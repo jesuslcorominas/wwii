@@ -8,6 +8,8 @@ import com.jesuslcorominas.wwii.core.game.TestGames.BB_L1
 import com.jesuslcorominas.wwii.core.game.TestGames.BB_WEST
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -135,6 +137,21 @@ class GameEngineApplyTest {
         )
         assertIs<EngineRejection.ContextMismatch>(
             rejection(start.copy(rulesetId = RulesetId("other")), GameAction.EndPhase(Side.AXIS)),
+        )
+    }
+
+    @Test
+    fun aStatePlayedWithOtherRulesIsRejected() {
+        val otherRules = start.copy(rules = RulesPreset.ADVANCED.config)
+
+        assertEquals(
+            EngineRejection.ContextMismatch("rules", "classic", "advanced"),
+            rejection(otherRules, GameAction.EndPhase(Side.AXIS)),
+        )
+        val oneBlock = RulesPreset.build(RulesPreset.CLASSIC, mapOf(RuleBlock.TRANSPORT to RulesPreset.ADVANCED))
+        assertEquals(
+            EngineRejection.ContextMismatch("rules", "classic", "classic+transport:advanced"),
+            rejection(start.copy(rules = oneBlock), GameAction.EndPhase(Side.AXIS)),
         )
     }
 

@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.game
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.catalog.NationRole
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 
 /**
  * The rules a game is played with: the extension point of the engine. Every rule that differs between
@@ -13,6 +14,12 @@ import com.jesuslcorominas.wwii.core.nation.Side
  */
 interface Ruleset {
     val id: RulesetId
+
+    /**
+     * The values of every rule that differs between rulesets. Rules read them here, never by asking
+     * which preset is played. The engine saves them with the game and refuses a state played with others.
+     */
+    val config: RulesConfig
 
     /** Order of turns, sides and phases. */
     val turnSequence: TurnSequence

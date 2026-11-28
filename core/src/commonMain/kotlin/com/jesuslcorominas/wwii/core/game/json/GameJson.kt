@@ -32,7 +32,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -111,6 +111,7 @@ object GameJson {
             catalog = catalogId,
             setup = setupId,
             ruleset = rulesetId.value,
+            rules = rules.toDto(),
             seed = seed.toString(),
             rng = rng.value.toString(),
             turn = position.turn,
@@ -146,6 +147,7 @@ object GameJson {
             catalogId = catalog,
             setupId = setup,
             rulesetId = RulesetId(ruleset),
+            rules = rules.toDomain(),
             seed = requireNotNull(seed.toLongOrNull()) { "seed must be a 64-bit integer, was $seed" },
             rng = RngState(requireNotNull(rng.toLongOrNull()) { "rng must be a 64-bit integer, was $rng" }),
             position = TurnPosition(turn, side.toDomain(), PhaseId(phase)),
@@ -196,20 +198,20 @@ object GameJson {
     private fun HexCoord.toDto() = HexDto(q, r)
 
     private fun HexDto.toDomain() = HexCoord(q, r)
-
-    private fun GameSideDto.toDomain() =
-        when (this) {
-            GameSideDto.AXIS -> Side.AXIS
-            GameSideDto.WESTERN_ALLIES -> Side.WESTERN_ALLIES
-            GameSideDto.USSR -> Side.USSR
-            GameSideDto.NEUTRAL -> Side.NEUTRAL
-        }
-
-    private fun Side.toDto() =
-        when (this) {
-            Side.AXIS -> GameSideDto.AXIS
-            Side.WESTERN_ALLIES -> GameSideDto.WESTERN_ALLIES
-            Side.USSR -> GameSideDto.USSR
-            Side.NEUTRAL -> GameSideDto.NEUTRAL
-        }
 }
+
+internal fun GameSideDto.toDomain() =
+    when (this) {
+        GameSideDto.AXIS -> Side.AXIS
+        GameSideDto.WESTERN_ALLIES -> Side.WESTERN_ALLIES
+        GameSideDto.USSR -> Side.USSR
+        GameSideDto.NEUTRAL -> Side.NEUTRAL
+    }
+
+internal fun Side.toDto() =
+    when (this) {
+        Side.AXIS -> GameSideDto.AXIS
+        Side.WESTERN_ALLIES -> GameSideDto.WESTERN_ALLIES
+        Side.USSR -> GameSideDto.USSR
+        Side.NEUTRAL -> GameSideDto.NEUTRAL
+    }
