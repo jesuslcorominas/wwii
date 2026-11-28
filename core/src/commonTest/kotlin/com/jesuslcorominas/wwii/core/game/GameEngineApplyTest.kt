@@ -1,0 +1,245 @@
+package com.jesuslcorominas.wwii.core.game
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.game.TestGames.AA_L1
+import com.jesuslcorominas.wwii.core.game.TestGames.AA_L2
+import com.jesuslcorominas.wwii.core.game.TestGames.ALFA_CITY
+import com.jesuslcorominas.wwii.core.game.TestGames.BB_L1
+import com.jesuslcorominas.wwii.core.game.TestGames.BB_WEST
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.Side
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class GameEngineApplyTest {
+    private val engine = TestGames.engine()
+    private val start = engine.start(seed = 7)
+
+    private fun rejection(
+        state: GameState,
+        action: GameAction,
+    ): Rejection = assertIs<ActionResult.Rejected>(engine.apply(state, action)).reason
+
+    private fun applied(
+        state: GameState,
+        action: GameAction,
+    ): ActionResult.Applied = assertIs<ActionResult.Applied>(engine.apply(state, action))
+
+    /** State after both deployments, at the Axis movement phase of turn 1. */
+    private val turnOne: GameState =
+        (engine.replay(start, TestGames.ACTIONS.take(7)) as ReplayResult.Completed).state
+
+    @Test
+    fun placeCounterGoesThroughTheRuleset() {
+        val result = applied(start, GameAction.PlaceCounter(Side.AXIS, AA_L1, ALFA_CITY))
+
+        assertEquals(CounterLocation.OnMap(ALFA_CITY), result.state.locationOf(AA_L1))
+        assertEquals(listOf(AA_L1), result.state.countersAt(ALFA_CITY))
+    }
+
+    @Test
+    fun rulesetRejectionsAreTypedAndKeepTheState() {
+        val reason = rejection(start, GameAction.PlaceCounter(Side.AXIS, AA_L1, BB_WEST))
+
+        assertEquals(TestRejection("outside AA"), reason)
+    }
+
+    @Test
+    fun actionsOfTheInactiveSideAreRejected() {
+        val reason = rejection(start, GameAction.PlaceCounter(Side.WESTERN_ALLIES, BB_L1, BB_WEST))
+
+        assertEquals(EngineRejection.NotActiveSide(Side.AXIS, Side.WESTERN_ALLIES), reason)
+    }
+
+    @Test
+    fun unknownCountersAreRejected() {
+        val ghost = CounterId("ZZ-L01")
+
+        assertEquals(
+            EngineRejection.UnknownCounter(ghost),
+            rejection(start, GameAction.PlaceCounter(Side.AXIS, ghost, ALFA_CITY)),
+        )
+    }
+
+    @Test
+    fun countersOfAnotherSideAreRejected() {
+        assertEquals(
+            EngineRejection.NotOwnCounter(BB_L1, Side.AXIS),
+            rejection(start, GameAction.PlaceCounter(Side.AXIS, BB_L1, BB_WEST)),
+        )
+    }
+
+    @Test
+    fun hexesOffTheMapAreRejected() {
+        val far = HexCoord(40, 40)
+
+        assertEquals(EngineRejection.HexNotOnMap(far), rejection(start, GameAction.PlaceCounter(Side.AXIS, AA_L1, far)))
+        assertEquals(
+            EngineRejection.HexNotOnMap(far),
+            rejection(turnOne, GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 0), far))),
+        )
+        assertEquals(
+            EngineRejection.HexNotOnMap(far),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, far, listOf(AA_L1))),
+        )
+    }
+
+    @Test
+    fun emptyMovesAndCombatsAreRejected() {
+        assertEquals(
+            EngineRejection.EmptyPath,
+            rejection(turnOne, GameAction.MoveCounter(Side.AXIS, AA_L1, emptyList())),
+        )
+        assertEquals(
+            EngineRejection.NoAttackers,
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, emptyList())),
+        )
+    }
+
+    @Test
+    fun repeatedCountersAreRejected() {
+        assertEquals(
+            EngineRejection.RepeatedCounter(AA_L1),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1, AA_L2, AA_L1))),
+        )
+        assertEquals(
+            EngineRejection.RepeatedCounter(AA_L1),
+            rejection(turnOne, GameAction.Embark(Side.AXIS, AA_L1, AA_L1)),
+        )
+    }
+
+    @Test
+    fun attackersOfAnotherSideAreRejected() {
+        assertEquals(
+            EngineRejection.NotOwnCounter(BB_L1, Side.AXIS),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1, BB_L1))),
+        )
+    }
+
+    @Test
+    fun actionsTheRulesetDoesNotKnowAreNotSupported() {
+        val embark = GameAction.Embark(Side.AXIS, AA_L1, AA_L2)
+
+        assertEquals(EngineRejection.NotSupported(embark, RulesetId("test")), rejection(start, embark))
+    }
+
+    @Test
+    fun aStateOfAnotherContextIsRejected() {
+        val foreign = start.copy(mapId = "elsewhere")
+
+        assertEquals(
+            EngineRejection.ContextMismatch("map", "test-small", "elsewhere"),
+            rejection(foreign, GameAction.EndPhase(Side.AXIS)),
+        )
+        assertIs<EngineRejection.ContextMismatch>(
+            rejection(start.copy(rulesetId = RulesetId("other")), GameAction.EndPhase(Side.AXIS)),
+        )
+    }
+
+    @Test
+    fun endPhaseAdvancesWithTheTurnSequence() {
+        val result = applied(start, GameAction.EndPhase(Side.AXIS))
+
+        val next = TurnPosition(0, Side.WESTERN_ALLIES, TestRuleset.DEPLOYMENT)
+        assertEquals(next, result.state.position)
+        assertEquals(listOf(EngineEvent.PhaseEnded(start.position), EngineEvent.PhaseStarted(next)), result.events)
+    }
+
+    @Test
+    fun endPhaseRunsTheRulesetHookFirst() {
+        val hooked =
+            object : Ruleset by TestRuleset {
+                override fun onPhaseEnd(
+                    context: GameContext,
+                    state: GameState,
+                    dice: Dice,
+                ): ActionResult = ActionResult.Applied(state.withCounter(AA_L1, CounterLocation.Eliminated))
+            }
+        val engine = TestGames.engine(hooked)
+
+        val result = assertIs<ActionResult.Applied>(engine.apply(engine.start(7), GameAction.EndPhase(Side.AXIS)))
+
+        assertEquals(CounterLocation.Eliminated, result.state.locationOf(AA_L1))
+    }
+
+    @Test
+    fun endPhaseAfterTheLastPhaseIsRejected() {
+        val last = start.copy(position = TurnPosition(4, Side.WESTERN_ALLIES, TestRuleset.COMBAT))
+
+        assertEquals(
+            EngineRejection.NoNextPhase(last.position),
+            rejection(last, GameAction.EndPhase(Side.WESTERN_ALLIES)),
+        )
+    }
+
+    @Test
+    fun theRulesetHookDoesNotRunWhenNothingFollows() {
+        var hookCalls = 0
+        val counting =
+            object : Ruleset by TestRuleset {
+                override fun onPhaseEnd(
+                    context: GameContext,
+                    state: GameState,
+                    dice: Dice,
+                ): ActionResult {
+                    hookCalls++
+                    return ActionResult.Applied(state)
+                }
+            }
+        val engine = TestGames.engine(counting)
+        val last = engine.start(7).copy(position = TurnPosition(4, Side.WESTERN_ALLIES, TestRuleset.COMBAT))
+
+        assertIs<ActionResult.Rejected>(engine.apply(last, GameAction.EndPhase(Side.WESTERN_ALLIES)))
+
+        assertEquals(0, hookCalls)
+    }
+
+    @Test
+    fun diceAreThrownFromTheStateAndTheGeneratorAdvances() {
+        val combat = applied(turnOne, GameAction.EndPhase(Side.AXIS)).state
+
+        val result = applied(combat, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1)))
+
+        val expected = Dice(combat.rng).also { it.roll() }
+        assertEquals(expected.state, result.state.rng)
+        assertEquals(listOf(EngineEvent.DiceRolled(expected.rolls)), result.events)
+    }
+
+    @Test
+    fun actionsWithoutDiceKeepTheGenerator() {
+        val result = applied(start, GameAction.PlaceCounter(Side.AXIS, AA_L1, ALFA_CITY))
+
+        assertEquals(start.rng, result.state.rng)
+        assertTrue(result.events.isEmpty())
+    }
+
+    @Test
+    fun rejectedActionsDoNotConsumeTheGenerator() {
+        // A ruleset that throws dice and then rejects the move: those dice must not count.
+        val diceThenReject =
+            object : Ruleset by TestRuleset {
+                override fun resolve(
+                    context: GameContext,
+                    state: GameState,
+                    action: GameAction,
+                    dice: Dice,
+                ): ActionResult {
+                    if (action !is GameAction.MoveCounter) return TestRuleset.resolve(context, state, action, dice)
+                    repeat(3) { dice.roll() }
+                    return ActionResult.Rejected(TestRejection("changed my mind"))
+                }
+            }
+        val engine = TestGames.engine(diceThenReject)
+        val turnOne = (engine.replay(engine.start(7), TestGames.ACTIONS.take(7)) as ReplayResult.Completed).state
+        val move = GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 0)))
+
+        assertIs<ActionResult.Rejected>(engine.apply(turnOne, move))
+
+        // The next dice come from the generator of the state, as if the rejected move never happened.
+        val combat = assertIs<ActionResult.Applied>(engine.apply(turnOne, GameAction.EndPhase(Side.AXIS))).state
+        val attack = assertIs<ActionResult.Applied>(engine.apply(combat, TestGames.ACTIONS[9]))
+        assertEquals(Dice(turnOne.rng).also { it.roll() }.state, attack.state.rng)
+    }
+}

@@ -1,0 +1,117 @@
+package com.jesuslcorominas.wwii.core.game
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.Side
+
+/** Outcome of applying an action: never an exception for a rule. */
+sealed interface ActionResult {
+    /** The action was legal: the new [state] and what happened, in order. */
+    data class Applied(
+        val state: GameState,
+        val events: List<GameEvent> = emptyList(),
+    ) : ActionResult
+
+    /** The action was illegal: the state does not change. */
+    data class Rejected(
+        val reason: Rejection,
+    ) : ActionResult
+}
+
+/**
+ * Something that happened while applying an action, for the interface and the log. Open so that each
+ * ruleset can add its own; the engine's are [EngineEvent]. Events are not saved: a replay derives them
+ * again.
+ */
+interface GameEvent
+
+/** Events produced by the engine itself. */
+sealed interface EngineEvent : GameEvent {
+    data class PhaseEnded(
+        val position: TurnPosition,
+    ) : EngineEvent
+
+    data class PhaseStarted(
+        val position: TurnPosition,
+    ) : EngineEvent
+
+    /** Dice thrown while applying the action, in order. */
+    data class DiceRolled(
+        val rolls: List<DieRoll>,
+    ) : EngineEvent
+}
+
+/**
+ * Why an action was rejected. Open so that each ruleset can add its own reasons; the structural checks
+ * of the engine are [EngineRejection]. [message] is for logs and tests, not for the screen.
+ */
+interface Rejection {
+    val message: String
+}
+
+/** Reasons the engine rejects an action before any rule of the ruleset is consulted. */
+sealed interface EngineRejection : Rejection {
+    /** The state was written for another map, catalog, setup or ruleset than the engine's. */
+    data class ContextMismatch(
+        val what: String,
+        val expected: String,
+        val found: String,
+    ) : EngineRejection {
+        override val message get() = "The state is for $what $found but the engine plays $expected"
+    }
+
+    data class NotActiveSide(
+        val active: Side,
+        val actual: Side,
+    ) : EngineRejection {
+        override val message get() = "It is the turn of $active, not of $actual"
+    }
+
+    data class UnknownCounter(
+        val counter: CounterId,
+    ) : EngineRejection {
+        override val message get() = "Counter $counter is not in the game"
+    }
+
+    data class NotOwnCounter(
+        val counter: CounterId,
+        val side: Side,
+    ) : EngineRejection {
+        override val message get() = "Counter $counter does not belong to $side"
+    }
+
+    data class HexNotOnMap(
+        val hex: HexCoord,
+    ) : EngineRejection {
+        override val message get() = "Hex $hex is not on the map"
+    }
+
+    data object EmptyPath : EngineRejection {
+        override val message get() = "A move needs at least one hex"
+    }
+
+    data object NoAttackers : EngineRejection {
+        override val message get() = "A combat needs at least one attacker"
+    }
+
+    data class RepeatedCounter(
+        val counter: CounterId,
+    ) : EngineRejection {
+        override val message get() = "Counter $counter appears more than once in the action"
+    }
+
+    /** The phase cannot end because the turn sequence has nothing after it. */
+    data class NoNextPhase(
+        val position: TurnPosition,
+    ) : EngineRejection {
+        override val message get() = "Nothing comes after $position"
+    }
+
+    /** The ruleset has no rule for this action. */
+    data class NotSupported(
+        val action: GameAction,
+        val ruleset: RulesetId,
+    ) : EngineRejection {
+        override val message get() = "Ruleset $ruleset does not support $action"
+    }
+}

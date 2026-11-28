@@ -1,0 +1,219 @@
+package com.jesuslcorominas.wwii.core.game
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.NationId
+
+/**
+ * The game engine: starts games and applies actions. Pure: the same state and action always give the
+ * same result, and the only source of randomness is the generator stored in the state.
+ */
+class GameEngine(
+    val context: GameContext,
+) {
+    private val ruleset get() = context.ruleset
+
+    /**
+     * The initial state of a game started with [seed]. Every counter of the catalog gets a location:
+     * the ones of the initial deployment wait in their territory ([CounterLocation.PendingDeployment]),
+     * the rest are in [CounterLocation.Reserve]. Counter ids are given in catalog order, following
+     * the order of the deployment, so the same data always give the same state. Each city belongs to
+     * the nation of the territory of its hex.
+     */
+    fun start(seed: Long): GameState =
+        GameState(
+            mapId = context.map.id,
+            catalogId = context.catalog.id,
+            setupId = context.setup.id,
+            rulesetId = ruleset.id,
+            seed = seed,
+            rng = RngState.seeded(seed),
+            position = ruleset.turnSequence.first(),
+            counters = initialCounters(),
+            cityOwners = initialCityOwners(),
+            nations =
+                context.catalog.nations.associate {
+                    it.id to NationStatus(side = it.initialSide, atWar = ruleset.atWarAtStart(it))
+                },
+        )
+
+    /** Applies [action] to [state]. A rejected action leaves the state as it was. */
+    fun apply(
+        state: GameState,
+        action: GameAction,
+    ): ActionResult {
+        val rejection = contextMismatch(state) ?: wrongSide(state, action) ?: structuralIssue(state, action)
+        if (rejection != null) return ActionResult.Rejected(rejection)
+
+        val dice = Dice(state.rng)
+        val result =
+            when (action) {
+                is GameAction.EndPhase -> endPhase(state, dice)
+                else -> ruleset.resolve(context, state, action, dice)
+            }
+        return when (result) {
+            is ActionResult.Rejected -> result
+            is ActionResult.Applied -> {
+                val rolls = dice.rolls
+                val events = if (rolls.isEmpty()) result.events else result.events + EngineEvent.DiceRolled(rolls)
+                ActionResult.Applied(result.state.copy(rng = dice.state), events)
+            }
+        }
+    }
+
+    /** Applies [actions] in order from [initial]. Stops at the first rejected action. */
+    fun replay(
+        initial: GameState,
+        actions: List<GameAction>,
+    ): ReplayResult {
+        var state = initial
+        actions.forEachIndexed { index, action ->
+            when (val result = apply(state, action)) {
+                is ActionResult.Applied -> state = result.state
+                is ActionResult.Rejected -> return ReplayResult.Failed(index, action, result.reason, state)
+            }
+        }
+        return ReplayResult.Completed(state)
+    }
+
+    /** Replays a saved game. */
+    fun replay(game: SavedGame): ReplayResult = replay(game.initial, game.actions)
+
+    private fun initialCounters(): Map<CounterId, CounterLocation> {
+        val catalog = context.catalog
+        val locations = LinkedHashMap<CounterId, CounterLocation>()
+        for (nation in catalog.nations) {
+            val counters = catalog.countersOf(nation.id)
+            for (type in CounterType.entries) {
+                val pool = counters.filter { it.type == type }.iterator()
+                for (deployment in context.setup.deploymentOf(nation.id)) {
+                    repeat(deployment.counts[type]) {
+                        locations[pool.next().id] = CounterLocation.PendingDeployment(deployment.territory)
+                    }
+                }
+                pool.forEach { locations[it.id] = CounterLocation.Reserve }
+            }
+        }
+        return locations
+    }
+
+    private fun initialCityOwners(): Map<CityId, NationId> =
+        context.map.hexes
+            .mapNotNull { hex ->
+                val city = hex.city ?: return@mapNotNull null
+                val owner = context.map.territoryAt(hex.coord)?.nation ?: return@mapNotNull null
+                city.id to owner
+            }.toMap()
+
+    private fun endPhase(
+        state: GameState,
+        dice: Dice,
+    ): ActionResult {
+        // Checked first: when nothing follows, the phase does not close and the ruleset hook does not run.
+        val next =
+            ruleset.turnSequence.next(state.position, context.setup.turns)
+                ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
+        val closed = ruleset.onPhaseEnd(context, state, dice)
+        if (closed !is ActionResult.Applied) return closed
+        return ActionResult.Applied(
+            closed.state.copy(position = next),
+            closed.events + EngineEvent.PhaseEnded(state.position) + EngineEvent.PhaseStarted(next),
+        )
+    }
+
+    private fun contextMismatch(state: GameState): Rejection? {
+        val checks =
+            listOf(
+                Triple("map", context.map.id, state.mapId),
+                Triple("catalog", context.catalog.id, state.catalogId),
+                Triple("setup", context.setup.id, state.setupId),
+                Triple("ruleset", ruleset.id.value, state.rulesetId.value),
+            )
+        return checks
+            .firstOrNull { (_, expected, found) -> expected != found }
+            ?.let { (what, expected, found) -> EngineRejection.ContextMismatch(what, expected, found) }
+    }
+
+    private fun wrongSide(
+        state: GameState,
+        action: GameAction,
+    ): Rejection? =
+        if (action.side != state.activeSide) EngineRejection.NotActiveSide(state.activeSide, action.side) else null
+
+    private fun structuralIssue(
+        state: GameState,
+        action: GameAction,
+    ): Rejection? =
+        when (action) {
+            is GameAction.EndPhase -> null
+            is GameAction.PlaceCounter -> ownCounter(state, action, action.counter) ?: onMap(action.hex)
+            is GameAction.MoveCounter ->
+                ownCounter(state, action, action.counter)
+                    ?: if (action.path.isEmpty()) {
+                        EngineRejection.EmptyPath
+                    } else {
+                        action.path.firstNotNullOfOrNull(
+                            ::onMap,
+                        )
+                    }
+            is GameAction.DeclareCombat ->
+                onMap(action.target)
+                    ?: if (action.attackers.isEmpty()) {
+                        EngineRejection.NoAttackers
+                    } else {
+                        distinct(action.attackers)
+                            ?: action.attackers.firstNotNullOfOrNull { ownCounter(state, action, it) }
+                    }
+            is GameAction.Embark ->
+                distinct(listOf(action.counter, action.carrier))
+                    ?: ownCounter(state, action, action.counter)
+                    ?: ownCounter(state, action, action.carrier)
+        }
+
+    private fun ownCounter(
+        state: GameState,
+        action: GameAction,
+        id: CounterId,
+    ): Rejection? {
+        val counter = context.counter(id)
+        if (counter == null || id !in state.counters) return EngineRejection.UnknownCounter(id)
+        return if (state.sideOfOrNull(counter.nation) != action.side) {
+            EngineRejection.NotOwnCounter(id, action.side)
+        } else {
+            null
+        }
+    }
+
+    private fun onMap(hex: HexCoord): Rejection? = if (hex in context.map) null else EngineRejection.HexNotOnMap(hex)
+
+    private fun distinct(counters: List<CounterId>): Rejection? =
+        counters
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .firstOrNull { it.value > 1 }
+            ?.let { EngineRejection.RepeatedCounter(it.key) }
+}
+
+/** Outcome of replaying a list of actions. */
+sealed interface ReplayResult {
+    data class Completed(
+        val state: GameState,
+    ) : ReplayResult
+
+    /** The action at [index] was rejected; [state] is the state just before it. */
+    data class Failed(
+        val index: Int,
+        val action: GameAction,
+        val reason: Rejection,
+        val state: GameState,
+    ) : ReplayResult
+}
+
+/** A game as it is saved and shared: its initial state (with the seed) and every action played. */
+data class SavedGame(
+    val initial: GameState,
+    val actions: List<GameAction>,
+)
