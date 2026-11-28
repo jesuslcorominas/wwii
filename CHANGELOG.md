@@ -35,3 +35,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   Natural Earth, de dominio público.
 - Id estable de ciudad (`City.id`) en el mapa, con validación de formato y unicidad, búsqueda con
   `HexMap.cityHex` y comprobación de las ciudades de los refuerzos especiales contra el mapa.
+- Estado de partida en `core` (paquete `game`): estado inmutable, acciones como datos, motor puro que
+  devuelve el estado nuevo o un rechazo tipado, punto de extensión `Ruleset` para los reglamentos,
+  generador de números aleatorios propio con semilla, replay y formato JSON versionado del estado y de
+  la partida guardada. El estado inicial sale del despliegue, con una fase para colocar las fichas.

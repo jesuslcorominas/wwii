@@ -1,0 +1,194 @@
+# Estado de partida y motor
+
+Cómo representa `core` una partida, cómo aplica las acciones, de dónde salen los dados y cómo se guarda
+una partida para rehacerla. El código está en
+`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/game/`. Las decisiones de fondo están en
+[0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+
+## Qué hace `core/.../game` y qué no
+
+| `core/.../game` | Fuera de este paquete |
+|---|---|
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de movimiento, combate, refuerzos, transporte y victoria (#8-#17) |
+| Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
+| RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
+| Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
+
+## Una partida
+
+```
+GameContext (mapa, catálogo, setup, reglamento) + semilla
+        │  GameEngine.start
+        ▼
+  estado inicial ──▶ apply(acción 1) ──▶ estado 1 ──▶ apply(acción 2) ──▶ …
+```
+
+Partida = estado inicial (que lleva la semilla) + lista de acciones. `GameEngine.replay` aplica la
+lista en orden y devuelve el estado final o la primera acción rechazada, con su índice y su motivo.
+
+## Contexto
+
+`GameContext(map, catalog, setup, ruleset)` reúne lo que no cambia durante la partida. Al crearlo se
+comprueba que el setup es del catálogo y encaja con el mapa (`SetupMapValidator`); si no, lanza
+`IllegalArgumentException`, porque es un error de configuración y no una regla. El estado guarda los
+ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatch`).
+
+## Estado (`GameState`)
+
+| Campo | Qué es |
+|---|---|
+| `mapId`, `catalogId`, `setupId`, `rulesetId` | Con qué datos y reglas se juega |
+| `seed` | Semilla con la que empezó la partida (identifica la partida) |
+| `rng` | Estado actual del generador (`RngState`) |
+| `position` | `TurnPosition(turn, side, phase)`: turno (0 es el despliegue), bando activo y fase |
+| `counters` | Dónde está cada ficha del catálogo (`CounterLocation`) |
+| `cityOwners` | Nación que controla cada ciudad, por `CityId` |
+| `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
+
+Las fases (`PhaseId`) las define el reglamento. El bando de una nación sale del estado (`sideOf`), no
+del catálogo, porque cambia durante la partida.
+
+Ubicaciones de una ficha:
+
+| `CounterLocation` | Significado |
+|---|---|
+| `OnMap(hex)` | En el tablero |
+| `PendingDeployment(territory)` | Del despliegue inicial, esperando a que su bando la coloque en un hex del territorio |
+| `Reserve` | Todavía fuera de juego: un refuerzo futuro |
+| `Aboard(carrier)` | Transportada por otra ficha |
+| `Eliminated` | Fuera de la partida para siempre |
+
+Consultas: `locationOf`, `countersAt(hex)`, `countersAboard`, `countersIn`, `sideOf`, `isAtWar`,
+`ownerOf(city)` y `controllerOf(city)`. Las listas de fichas salen ordenadas por id. Para cambiar el
+estado se usan `withCounter`, `withCityOwner` y `withNation`, que devuelven un estado nuevo.
+
+### Estado inicial
+
+`GameEngine.start(seed)`:
+
+- Recorre el catálogo por nación y tipo. Las primeras fichas de cada tipo van, en el orden del
+  despliegue del setup, a `PendingDeployment` en su territorio; el resto queda en `Reserve`. Las fichas
+  de un tipo son iguales, así que el reparto de ids es arbitrario pero siempre el mismo.
+- Cada ciudad es de la nación del territorio de su hex.
+- Cada nación empieza en su bando del catálogo. Está en guerra si el reglamento lo dice
+  (`Ruleset.atWarAtStart`); por defecto, las que no son neutrales ni de entrada tardía.
+- La posición es `ruleset.turnSequence.first()` y el generador empieza en la semilla.
+- Los refuerzos especiales del Avanzado no se aplican aquí: son cosa del reglamento y de la colocación
+  de refuerzos.
+
+## Acciones (`GameAction`)
+
+Cada acción lleva el bando que la emite (`side`).
+
+| Acción | Qué pide |
+|---|---|
+| `EndPhase(side)` | Cerrar la fase actual |
+| `PlaceCounter(side, counter, hex)` | Colocar una ficha del despliegue o un refuerzo |
+| `MoveCounter(side, counter, path)` | Mover una ficha por una ruta de hexes (sin el de salida) |
+| `DeclareCombat(side, target, attackers)` | Atacar un hex con unas fichas |
+| `Embark(side, counter, carrier)` | Subir una ficha a un transporte |
+
+## Aplicar una acción
+
+`GameEngine.apply(state, action)` devuelve `ActionResult`:
+
+- `Applied(state, events)`: el estado nuevo y lo que pasó, en orden.
+- `Rejected(reason)`: la acción es ilegal y el estado no cambia. Nunca hay excepciones para las reglas.
+
+Pasos:
+
+1. **Chequeos comunes** (`EngineRejection`): contexto correcto, `side` es el bando activo, las fichas
+   existen y son del bando que actúa, los hexes están en el mapa, la ruta y la lista de atacantes no
+   están vacías y no repiten fichas.
+2. **`EndPhase`**: el motor llama a `Ruleset.onPhaseEnd` y avanza a `turnSequence.next`. Emite
+   `PhaseEnded` y `PhaseStarted`. Si no queda nada después, rechaza con `NoNextPhase`.
+3. **El resto de acciones**: `Ruleset.resolve`. Por defecto, `NotSupported`.
+4. El motor guarda en el estado nuevo el generador tal como quedó y, si hubo tiradas, añade el evento
+   `DiceRolled`.
+
+Los eventos y los motivos de rechazo no se guardan: un replay los vuelve a producir.
+
+## El reglamento (`Ruleset`)
+
+Punto de extensión del motor. Clásico y Avanzado serán implementaciones de esta interfaz (#8), y cada
+regla que difiere entre ellos vive detrás de ella, nunca en un `if (classic)` del motor.
+
+| Miembro | Para qué |
+|---|---|
+| `id` | Lo guarda el estado, para rehacer la partida con las mismas reglas |
+| `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`) |
+| `atWarAtStart(nation)` | Quién está en guerra al empezar |
+| `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
+| `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
+
+`Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
+
+`FixedTurnSequence(sides, phases, deploymentPhase)` es una secuencia de orden fijo: en el turno 0 cada
+bando coloca su despliegue; del turno 1 al último (`setup.turns`), cada bando juega todas las fases. La
+secuencia de turno real, con iniciativa, llega en #9.
+
+## Dados (`GameRng`, `Dice`)
+
+- `GameRng` es SplitMix64: un `Long` de estado (`RngState`), solo aritmética entera de 64 bits, así que
+  la misma semilla da los mismos números en JVM, iOS y Wasm. Sus funciones son puras: devuelven el valor
+  y el estado siguiente.
+- `nextInt(bound)` descarta las tiradas que sesgarían el resultado, así que todos los valores son
+  igual de probables.
+- `Dice` envuelve el generador durante una acción: `roll(caras)` tira un dado y lo anota;
+  `nextInt(bound)` da un número sin anotarlo (desempates, barajar). No sale nunca de un `apply`.
+- No hay otra fuente de aleatoriedad: nada de `kotlin.random` ni de la hora del sistema.
+
+## Formato JSON
+
+`GameJson.encodeState` / `decodeState` para un estado y `encodeSavedGame` / `decodeSavedGame` para una
+partida guardada. La codificación es estable (listas ordenadas por id) y las claves desconocidas se
+rechazan. Un documento de otra versión o mal formado lanza `InvalidGameDocumentException` con la lista
+de problemas; decodificar no comprueba las reglas, eso lo hace el replay.
+
+Partida guardada:
+
+```json
+{
+  "formatVersion": 1,
+  "initial": {
+    "map": "europe-1939",
+    "catalog": "europe-1939",
+    "setup": "europe-1939",
+    "ruleset": "classic",
+    "seed": "1939",
+    "rng": "1939",
+    "turn": 0,
+    "side": "axis",
+    "phase": "deployment",
+    "counters": [
+      { "id": "DEU-L01", "location": { "type": "pending_deployment", "territory": "DEU" } },
+      { "id": "DEU-L13", "location": { "type": "reserve" } }
+    ],
+    "cities": [ { "city": "berlin", "nation": "DEU" } ],
+    "nations": [ { "nation": "DEU", "side": "axis", "atWar": true } ]
+  },
+  "actions": [
+    { "type": "place_counter", "side": "axis", "counter": "DEU-L01", "hex": { "q": 20, "r": 18 } },
+    { "type": "end_phase", "side": "axis" }
+  ]
+}
+```
+
+Un estado suelto es `{ "formatVersion": 1, "state": { … } }`, con los mismos campos que `initial`.
+
+| Clave | Valores |
+|---|---|
+| `seed`, `rng` | Entero de 64 bits como texto decimal (JavaScript y Firestore solo guardan 53 bits) |
+| `side` | `axis`, `western_allies`, `ussr`, `neutral` |
+| `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
+| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`target`, `attackers`), `embark` (`counter`, `carrier`) |
+
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`.
+
+## Tests
+
+- `commonTest/.../game`: RNG (valores de referencia de SplitMix64, rango, reparto), estado, secuencia
+  fija, estado inicial, cada rechazo del motor, replay y JSON. Usan `TestRuleset`, un reglamento
+  inventado solo para los tests, sobre el mapa, catálogo y setup pequeños de los tests.
+- `jvmTest/.../game/Europe1939GameTest`: estado inicial con los datos reales de `data/` (todas las
+  fichas ubicadas, despliegue por territorio, 278 ciudades con dueño) e ida y vuelta por JSON.
