@@ -37,7 +37,8 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 
 | Campo | Qué es |
 |---|---|
-| `mapId`, `catalogId`, `setupId`, `rulesetId` | Con qué datos y reglas se juega |
+| `mapId`, `catalogId`, `setupId`, `rulesetId` | Con qué datos y qué implementación del reglamento se juega |
+| `rules` | Valores de las reglas (`RulesConfig`), enteros; ver [Reglamento configurable](reglamento.md) |
 | `seed` | Semilla con la que empezó la partida (identifica la partida) |
 | `rng` | Estado actual del generador (`RngState`) |
 | `position` | `TurnPosition(turn, side, phase)`: turno (0 es el despliegue), bando activo y fase |
@@ -64,8 +65,8 @@ estado se usan `withCounter`, `withCityOwner` y `withNation`, que devuelven un e
 
 ### Cómo crece el estado
 
-Las reglas que vienen (#8-#17) añaden lo que necesiten (producción, suministro, bonificaciones
-cobradas, opciones del reglamento…) como campos tipados nuevos de `GameState`, con valor por defecto,
+Las reglas que vienen (#9-#17) añaden lo que necesiten (producción, suministro, bonificaciones
+cobradas…) como campos tipados nuevos de `GameState`, con valor por defecto,
 su DTO en `GameJson` y su test de ida y vuelta. No hay un campo genérico para el reglamento: cualquiera
 (motor, IA, interfaz) lee el estado sin conocer el reglamento que lo escribió. Mientras no haya
 partidas guardadas en producción, cambiar el formato solo exige subir `formatVersion`. Ver la
@@ -106,7 +107,8 @@ Cada acción lleva el bando que la emite (`side`).
 
 Pasos:
 
-1. **Chequeos comunes** (`EngineRejection`): contexto correcto, `side` es el bando activo, las fichas
+1. **Chequeos comunes** (`EngineRejection`): contexto correcto (mapa, catálogo, setup, reglamento y
+   configuración de las reglas), `side` es el bando activo, las fichas
    existen y son del bando que actúa, los hexes están en el mapa, la ruta y la lista de atacantes no
    están vacías y no repiten fichas.
 2. **`EndPhase`**: el motor llama a `Ruleset.onPhaseEnd` y avanza a `turnSequence.next`. Emite
@@ -119,12 +121,14 @@ Los eventos y los motivos de rechazo no se guardan: un replay los vuelve a produ
 
 ## El reglamento (`Ruleset`)
 
-Punto de extensión del motor. Clásico y Avanzado serán implementaciones de esta interfaz (#8), y cada
-regla que difiere entre ellos vive detrás de ella, nunca en un `if (classic)` del motor.
+Punto de extensión del motor. Clásico y Avanzado son la misma implementación, `StandardRuleset`, con
+distinta configuración (`RulesConfig`); cada regla que difiere entre ellos lee esa configuración, nunca
+un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configurable](reglamento.md).
 
 | Miembro | Para qué |
 |---|---|
-| `id` | Lo guarda el estado, para rehacer la partida con las mismas reglas |
+| `id` | Qué implementación es (`standard`). Lo guarda el estado |
+| `config` | Valores de las reglas. `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros |
 | `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
@@ -134,7 +138,8 @@ regla que difiere entre ellos vive detrás de ella, nunca en un `if (classic)` d
 
 `FixedTurnSequence(sides, phases, deploymentPhase)` es una secuencia de orden fijo: en el turno 0 cada
 bando coloca su despliegue; del turno 1 al último (`setup.turns`), cada bando juega todas las fases. La
-secuencia de turno real, con iniciativa, llega en #9.
+secuencia de `StandardRuleset` es `ScheduledTurnSequence`, que sigue el orden por tramos de turno de la
+configuración; la tirada de iniciativa llega en #9.
 
 ## Dados (`GameRng`, `Dice`)
 
@@ -158,12 +163,13 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
     "setup": "europe-1939",
-    "ruleset": "classic",
+    "ruleset": "standard",
+    "rules": { "movement": { … }, "combat": { … }, … },
     "seed": "1939",
     "rng": "1939",
     "turn": 0,
@@ -183,16 +189,18 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 1, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 2, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
+| `rules` | Configuración completa del reglamento; formato en [Reglamento configurable](reglamento.md#formato-json) |
 | `seed`, `rng` | Entero de 64 bits como texto decimal (JavaScript y Firestore solo guardan 53 bits) |
 | `side` | `axis`, `western_allies`, `ussr`, `neutral` |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`target`, `attackers`), `embark` (`counter`, `carrier`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`.
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`; los documentos de la
+versión 1 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 

@@ -113,7 +113,7 @@ Modelo y formato en [Despliegue y refuerzos](formato-despliegue.md), cifras en
 
 - Paquete `core/.../game`: `GameState` inmutable (posición, ubicación de cada ficha, dueño de cada
   ciudad, bando y guerra de cada nación, semilla y generador), acciones selladas (`GameAction`) y
-  `GameEngine` con `start`, `apply` y `replay`. Depende de `map`, `catalog`, `setup` y `nation`.
+  `GameEngine` con `start`, `apply` y `replay`. Depende de `map`, `catalog`, `setup`, `nation` y `ruleset`.
 - `apply` devuelve `Applied` (estado nuevo y eventos) o `Rejected` (motivo tipado), nunca excepciones.
 - El reglamento se enchufa con la interfaz `Ruleset`: el motor hace los chequeos comunes y avanza la
   fase con su `TurnSequence`; el resto lo resuelve el reglamento.
@@ -122,6 +122,18 @@ Modelo y formato en [Despliegue y refuerzos](formato-despliegue.md), cifras en
 
 Modelo y formato en [Estado de partida y motor](motor-estado.md). Ver
 [0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+
+### Reglamento
+
+- Paquete `core/.../ruleset`: `RulesConfig` con todas las reglas que difieren entre reglamentos, como
+  datos puros y variantes selladas, agrupadas en bloques (`RuleBlock`); presets Clásico y Avanzado
+  (`RulesPreset`) y opciones por bloques. Depende de `catalog`, `map`, `nation` y `setup`; `game`
+  depende de él y él no depende de `game`.
+- `StandardRuleset(config)` en `core/.../game` es la única implementación de `Ruleset`: los presets
+  son la misma lógica con distintos valores. La configuración se guarda entera con la partida.
+
+Parámetros, valores y formato en [Reglamento configurable](reglamento.md). Ver
+[0015. Reglamento como configuración guardada con la partida](decisiones/0015-reglamento-como-configuracion-guardada.md).
 
 ### Reglamentos
 

@@ -1,0 +1,242 @@
+# Reglamento configurable
+
+Qué reglas cambian entre reglamentos, qué valores tiene cada preset, cómo se combinan y cómo se guarda
+el reglamento con la partida. El código está en
+`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ruleset/` y su enchufe en el motor en
+`core/.../game/StandardRuleset.kt`. Las decisiones de fondo están en
+[0003. Reglamento configurable](decisiones/0003-reglamento-configurable.md) y
+[0015. Reglamento como configuración guardada con la partida](decisiones/0015-reglamento-como-configuracion-guardada.md).
+
+## Idea
+
+- Un reglamento es un `RulesConfig`: datos puros e inmutables que se validan al crearse.
+- Hay una sola implementación del reglamento, `StandardRuleset(config)`. Clásico y Avanzado son el
+  mismo código con valores distintos.
+- Cada regla del motor lee la parte de `context.ruleset.config` que necesita. Ninguna pregunta qué
+  preset se juega.
+- Cuando una regla tiene variantes (dos sistemas de combate, dos formas de pagar la montaña…), la
+  variante es un tipo sellado con sus parámetros. La regla hace un `when` exhaustivo sobre ella: si
+  mañana aparece una tercera variante, el compilador señala cada regla que tiene que tratarla.
+- Los dos presets son de la campaña de Europa 1939, porque nombran la URSS (`SUN`) y ciudades por id.
+  Otro teatro traerá sus propios presets con el mismo modelo (D7).
+
+## Bloques
+
+Las reglas se agrupan en bloques (`RuleBlock`) que solo tienen sentido juntos. Un bloque es la unidad
+de las opciones sueltas: una partida puede tomar un bloque entero del otro preset, nunca un valor
+suelto. Así no salen combinaciones sin equilibrar, como factores de 1 con un dado de 0 a 9.
+
+| Bloque | Qué incluye |
+|---|---|
+| `COMBAT` | Factores de combate, sistema de combate, ataque combinado, bonificación por río, ataque a varias zonas de control y qué pasa con el perdedor |
+| `MOUNTAIN` | Coste de movimiento y defensa en montaña |
+| `PASS_OVER` | Si se puede mover a través de hexes ocupados |
+| `TRANSPORT` | Capacidad naval y aérea, coste de embarque y puente naval en estrechos |
+| `TURN_ORDER` | Orden de los bandos en cada turno |
+| `CITY_CAPTURE` | Cuándo cuenta como tomada una ciudad enemiga |
+| `CITY_VICTORY` | Condiciones de victoria extra por ciudades |
+| `SPECIAL_REINFORCEMENTS` | Qué refuerzos especiales del setup están en juego |
+| `WAR_ENTRY` | Naciones que empiezan fuera de la guerra y cuándo pueden entrar |
+
+Fuera de los bloques, comunes a los dos presets: el factor de movimiento por tipo de ficha, el coste
+de cruzar un río, la proporción de fichas que da la victoria y qué pasa tras el último turno.
+
+## Parámetros y valores
+
+T/N/A = terrestre / naval / aérea.
+
+| Parámetro | Clásico | Avanzado |
+|---|---|---|
+| **Comunes** | | |
+| Factor de movimiento T/N/A (`movement.factors`) | 5 / 8 / 12 | 5 / 8 / 12 |
+| Coste extra al cruzar un río (`movement.riverCrossingCost`) | 1 | 1 |
+| Proporción de fichas para ganar (`victory.forceRatio`) | 3 | 3 |
+| Tras el último turno sin ganador (`victory.afterLastTurn`) | Empate | Empate |
+| **Combate** (`COMBAT`) | | |
+| Factor de combate T/N/A (`combat.factors`) | 1 / 1 / 1 | 5 / 6 / 5 |
+| Sistema (`combat.system`) | `ScaledDie`: cada bando tira un dado y lo multiplica por la suma de sus factores; gana el mayor, el empate se repite y el perdedor queda eliminado | `UnitRolls`: cada ficha tira y suma su factor; gana el mejor resultado y el empate no tiene efecto; después el ganador tira una vez por ficha que combatió y cada tirada por encima del factor del perdedor le quita una ficha |
+| Caras del dado | 2, 3, 3, 4, 4, 5 | 0 a 9 |
+| Máximo de fichas por bando en un combate | 2, todas adyacentes entre sí | Sin límite |
+| Ataque combinado: atacantes / defensor / defensor naval | 3 / 2 / 2 | 7 / 5 / 6 |
+| Ataque combinado: caen los dos atacantes si fallan y la tirada de bajas es al menos | Nunca | 8 |
+| Ataque combinado contra un defensor en montaña | No | No |
+| Bonificación al defensor con un río entre él y todos los atacantes | 0 | +1 |
+| Ficha que acaba en varias zonas de control enemigas (`multipleZones`) | Ataca a una, la que elija | Ataca a todas, salvo las que ataquen otras fichas propias |
+| Perdedor (`loser`) | Eliminado | Se retira al hex más alejado de los atacantes (si no puede, eliminado); las fichas propias que atraviesa tiran contra su factor o también se retiran; el atacante puede avanzar al hex vacío |
+| **Montaña** (`MOUNTAIN`), sin efecto sobre aviones | | |
+| Movimiento | −1 al movimiento si la ruta entra en montaña | Cada hex de montaña cuesta 2 |
+| Defensa | Factor del defensor × 2 | +1 a la tirada del defensor |
+| **Paso sobre fichas** (`PASS_OVER`) | | |
+| Mover a través de hexes ocupados | Nunca | A través de fichas propias de superficie, +1 por cada una; nunca a través de enemigas |
+| **Transporte** (`TRANSPORT`) | | |
+| Fichas terrestres por ficha naval | 1 | 2 |
+| Fichas terrestres por ficha aérea | 1 | 1 |
+| Coste de embarque | 1 punto al subir y 1 al bajar | Todo el movimiento del turno |
+| Puente naval en un estrecho | No | Hasta 2 fichas por turno, coste 1 cada una |
+| **Orden de turno** (`TURN_ORDER`) | | |
+| Turnos 1-7 | Eje, URSS, Occidentales | Eje, URSS, Occidentales |
+| Turnos 8-12 | Eje, URSS, Occidentales | Iniciativa (empate: orden inverso al del turno anterior) |
+| Turnos 13-18 | Eje, URSS, Occidentales | URSS, Occidentales, Eje |
+| **Conquista** (`CITY_CAPTURE`) | | |
+| Ciudad enemiga tomada | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro al final del turno |
+| **Victoria por ciudades** (`CITY_VICTORY`) | | |
+| Controlar todas al final de cualquier turno | — | london, paris, moscow, berlin, rome, stalingrad, leningrad, suez, tripoli, helsinki |
+| Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo de D14 |
+| **Refuerzos especiales** (`SPECIAL_REINFORCEMENTS`) | | |
+| Especiales del setup en juego | Ninguno | Todos |
+| **Entrada en guerra** (`WAR_ENTRY`) | | |
+| URSS (`SUN`) | Fuera de la guerra hasta el turno 5, salvo que la ataquen | Fuera de la guerra hasta el turno 6, salvo que la ataquen |
+
+Las ciudades van siempre por id estable (D12, D14), nunca por nombre. Los especiales del setup de
+Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
+
+## Opciones sueltas
+
+```kotlin
+// Clásico con el transporte del Avanzado, y seguir jugando tras el último turno.
+val config = RulesPreset.build(
+    base = RulesPreset.CLASSIC,
+    blocks = mapOf(RuleBlock.TRANSPORT to RulesPreset.ADVANCED),
+    afterLastTurn = AfterLastTurn.KEEP_PLAYING,
+)
+val ruleset = StandardRuleset(config)
+```
+
+- `RulesPreset.build(base, blocks, afterLastTurn)` parte del preset `base`, toma cada bloque de
+  `blocks` del preset al que apunta y fija qué pasa tras el último turno (empate por defecto).
+- `RulesConfig.withBlock(bloque, from)` cambia un solo bloque de una configuración.
+- `RulesPreset.describe(config)` dice de dónde sale cada bloque: el preset base (el que coincide en
+  más bloques), los bloques que cambian y de qué preset salen (`null` si no salen de ninguno) y la
+  opción de fin de campaña. Se deriva de los valores; no se guarda ninguna etiqueta aparte. Su `label`
+  (`classic`, `classic+transport:advanced+keep_playing`, `advanced+pass_over:custom`…) sirve para logs y
+  rechazos; la interfaz pondrá sus propios textos.
+
+## Dónde consulta cada regla
+
+Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depende del preset.
+
+| Regla (issue) | Lee |
+|---|---|
+| Secuencia de turno (#9) | `turnOrder.ruleFor(turno)` y `ScheduledTurnSequence` |
+| Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` |
+| Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` |
+| Transporte | `transport` |
+| Conquista | `cityCapture` |
+| Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
+| Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)` |
+| Victoria (#17) | `victory`, `cityVictory.conditions` |
+
+## Lo que ya existe y lo que falta
+
+### Orden de turno (#9)
+
+Ya existe:
+
+- `TurnOrder`: tramos (`TurnOrderSegment`) que empiezan en un turno de campaña y siguen hasta el
+  siguiente tramo. `ruleFor(turno)` devuelve la regla vigente; el turno 0 (despliegue) usa la del 1.
+- `TurnOrderRule.Fixed(sides)` y `TurnOrderRule.Initiative(sides, tieBreak)`, con
+  `InitiativeTieBreak.REVERSE_PREVIOUS_ORDER`. En la iniciativa, `sides` son los bandos que tiran y el
+  orden de referencia.
+- `ScheduledTurnSequence`: avanza turno a turno con el orden de cada tramo. Los tramos fijos ya
+  funcionan. En los de iniciativa usa de momento el orden de referencia de `sides`.
+- Fases provisionales de `StandardRuleset`: despliegue en el turno 0; movimiento y combate por bando.
+
+Le falta a #9:
+
+- Tirar la iniciativa al empezar cada turno de un tramo `Initiative`, con `Dice` (la tirada tiene que
+  quedar en el replay), y aplicar el desempate con el orden real del turno anterior. `TurnSequence.next`
+  no recibe dados, así que el orden tirado tendrá que vivir en el estado (un campo tipado nuevo, como
+  pide la ADR 0014) o en el gancho `onPhaseEnd`.
+- Las fases reales del turno (por ejemplo, colocar refuerzos antes de mover) en lugar de las
+  provisionales.
+
+### Entrada en guerra (#16)
+
+Ya existe:
+
+- `WarEntryRules` con una lista de `DelayedEntry(nación, earliestTurn, unlessAttacked)`.
+- `StandardRuleset.atWarAtStart`: una nación con entrada retrasada empieza fuera de la guerra. Las
+  demás siguen la regla por defecto de `Ruleset` (en guerra si no es neutral ni de entrada tardía).
+
+Le falta a #16:
+
+- Meter a la nación en la guerra al llegar a `earliestTurn`, o antes si `unlessAttacked` y la atacan o
+  entran en su territorio, cambiando su `NationStatus`.
+- La entrada de los neutrales al ser agredidos y el bando al que pasan. No es un parámetro que cambie
+  entre presets, así que no está en `RulesConfig`.
+
+## Formato JSON
+
+El estado guarda la configuración completa en la clave `rules` (ver
+[Estado de partida y motor](motor-estado.md)), nunca el nombre del preset. Si un preset cambia en una
+versión futura, las partidas guardadas se rehacen con los valores con que se jugaron. Las claves
+desconocidas se rechazan; un valor inválido (capacidad 0, tramos desordenados, mínimo mayor que la
+lista…) hace que el documento se rechace como mal formado.
+
+El Clásico, tal como se guarda:
+
+```json
+"rules": {
+  "movement": { "factors": { "land": 5, "naval": 8, "air": 12 }, "riverCrossingCost": 1 },
+  "combat": {
+    "factors": { "land": 1, "naval": 1, "air": 1 },
+    "system": { "type": "scaled_die", "faces": [2, 3, 3, 4, 4, 5], "maxCountersPerSide": 2 },
+    "combinedAttack": { "attackerFactor": 3, "defenderFactor": 2, "navalDefenderFactor": 2, "allowedAgainstMountain": false },
+    "riverDefenseBonus": 0,
+    "multipleZones": "choose_one",
+    "loser": { "type": "eliminated" }
+  },
+  "mountain": {
+    "movement": { "type": "penalty_when_crossed", "points": 1 },
+    "defense": { "type": "multiply_factor", "factor": 2 }
+  },
+  "passOver": { "type": "never" },
+  "transport": { "navalCapacity": 1, "airCapacity": 1, "embarkCost": { "type": "points", "boarding": 1, "landing": 1 } },
+  "turnOrder": [ { "fromTurn": 1, "rule": { "type": "fixed", "sides": ["axis", "ussr", "western_allies"] } } ],
+  "cityCapture": "occupied_or_encircled",
+  "cityVictory": [],
+  "specials": { "type": "none" },
+  "warEntry": [ { "nation": "SUN", "earliestTurn": 5, "unlessAttacked": true } ],
+  "victory": { "forceRatio": 3, "afterLastTurn": "draw" }
+}
+```
+
+| Clave | Valores |
+|---|---|
+| `combat.system.type` | `scaled_die` (`faces`, `maxCountersPerSide` opcional), `unit_rolls` (`faces`) |
+| `combat.combinedAttack.bothAttackersLostFrom` | Entero; si falta, nunca caen los dos |
+| `combat.multipleZones` | `choose_one`, `all_engaged` |
+| `combat.loser.type` | `eliminated`, `retreat` (`winnerMayAdvance`, `friendlyStandCheck`) |
+| `mountain.movement.type` | `penalty_when_crossed` (`points`), `cost_per_hex` (`cost`) |
+| `mountain.defense.type` | `multiply_factor` (`factor`), `add_to_roll` (`bonus`) |
+| `passOver.type` | `never`, `own_surface` (`extraCost`) |
+| `transport.embarkCost.type` | `points` (`boarding`, `landing`), `whole_movement` |
+| `transport.straitBridge` | `{ countersPerTurn, cost }`; si falta, no hay puente |
+| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`) |
+| `cityCapture` | `occupied_or_encircled`, `occupied_at_end_of_turn` |
+| `cityVictory[].type` | `hold_all` (`cities`), `hold_at_least_at_end` (`cities`, `minimum`) |
+| `specials.type` | `none`, `all`, `only` (`ids`, ordenados) |
+| `victory.afterLastTurn` | `draw`, `keep_playing` |
+
+### Migración desde la versión 1
+
+La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
+`UnsupportedFormatVersion`, sin migración automática: no hay partidas v1 fuera de los tests, y
+asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
+no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
+`formatVersion` traerá su migración desde la anterior.
+
+## Tests
+
+- `commonTest/.../ruleset/RulesPresetTest`: tabla de valores esperados por preset y bloque, lo común,
+  que cada bloque cambia entre presets, que una opción cambia solo su bloque, `build`, «seguir jugando»
+  y `describe`.
+- `commonTest/.../ruleset/RulesConfigTest`: validación de cada parámetro y las consultas.
+- `commonTest/.../game/StandardRulesetTest`: orden de los 18 turnos por preset, el turno de iniciativa
+  provisional, un bloque de orden tomado del otro preset, quién empieza en guerra y la configuración
+  guardada en el estado.
+- `commonTest/.../game/GameJsonRulesTest`: ida y vuelta y replay desde JSON con los dos presets, con
+  bloques cambiados y con especiales sueltos; rechazo de valores inválidos y de un estado con otras
+  reglas.
+- `jvmTest/.../game/Europe1939RulesetTest`: los dos presets sobre los datos reales (URSS fuera de la
+  guerra, las 36 ciudades existen en el mapa, especiales activos, JSON).
