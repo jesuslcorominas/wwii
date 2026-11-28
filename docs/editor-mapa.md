@@ -10,6 +10,8 @@ depende de `core`.
 ./gradlew :mapeditor:run --args="<ruta al mapa>.json"
 ```
 
+La ruta puede ser relativa a la raíz del repo, por ejemplo `data/maps/europe-1939.json`.
+
 ## Imagen de referencia
 
 **Archivo › Cargar imagen de referencia** abre una imagen PNG o JPG desde cualquier ruta local. La
@@ -48,6 +50,25 @@ La calibración se guarda junto al mapa en `<mapa>.editor.json` (por ejemplo, `e
 
 La rejilla solo se dibuja en la parte visible y cuando los hexes miden al menos 8 píxeles en pantalla;
 con menos zoom solo se ven los hexes pintados.
+
+Al alejarse, el mapa se simplifica según lo que mide un hex en pantalla (en dp, así que se ve igual
+en cualquier densidad de pantalla):
+
+| Hex en pantalla | Nombres | Símbolos |
+|---|---|---|
+| 60 dp o más | Todas las ciudades | Todos |
+| 30-60 dp | Capitales de nación y de territorio | Todos |
+| 15-30 dp | Capitales de nación | Todos |
+| 7-15 dp | Ninguno | Todos |
+| Menos de 7 dp | Ninguno | Solo capitales, ríos y estrechos |
+
+Un nombre que taparía a otro más importante no se dibuja: primero las capitales de nación, luego las
+de territorio y luego el resto. Los nombres crecen con el zoom (el 40 % del ancho del hex en dp),
+entre 13 y 30 sp; los de las capitales van en negrita y todos llevan un halo claro para leerse sobre
+ríos, fronteras y colores. La rejilla se atenúa al alejarse (se ve entera con hexes de 30 dp o más)
+para no tapar el resto.
+
+El panel lateral ocupa todo el alto de la ventana; la línea de estado va solo bajo el mapa.
 
 ## Pintar
 
