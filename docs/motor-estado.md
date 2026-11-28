@@ -62,6 +62,15 @@ Consultas: `locationOf`, `countersAt(hex)`, `countersAboard`, `countersIn`, `sid
 `ownerOf(city)` y `controllerOf(city)`. Las listas de fichas salen ordenadas por id. Para cambiar el
 estado se usan `withCounter`, `withCityOwner` y `withNation`, que devuelven un estado nuevo.
 
+### Cómo crece el estado
+
+Las reglas que vienen (#8-#17) añaden lo que necesiten (producción, suministro, bonificaciones
+cobradas, opciones del reglamento…) como campos tipados nuevos de `GameState`, con valor por defecto,
+su DTO en `GameJson` y su test de ida y vuelta. No hay un campo genérico para el reglamento: cualquiera
+(motor, IA, interfaz) lee el estado sin conocer el reglamento que lo escribió. Mientras no haya
+partidas guardadas en producción, cambiar el formato solo exige subir `formatVersion`. Ver la
+[ADR 0014](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+
 ### Estado inicial
 
 `GameEngine.start(seed)`:
@@ -192,3 +201,7 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`.
   inventado solo para los tests, sobre el mapa, catálogo y setup pequeños de los tests.
 - `jvmTest/.../game/Europe1939GameTest`: estado inicial con los datos reales de `data/` (todas las
   fichas ubicadas, despliegue por territorio, 278 ciudades con dueño) e ida y vuelta por JSON.
+- `jvmTest/.../game/Europe1939ReplayTest`: los tres bandos colocan todo su despliegue real y cierran su
+  fase; la partida guardada y el estado final se comparan byte a byte tras pasar por JSON.
+- Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
+  rechazarla (`GameEngineApplyTest`).

@@ -192,4 +192,32 @@ class GameEngineApplyTest {
         assertEquals(start.rng, result.state.rng)
         assertTrue(result.events.isEmpty())
     }
+
+    @Test
+    fun rejectedActionsDoNotConsumeTheGenerator() {
+        // A ruleset that throws dice and then rejects the move: those dice must not count.
+        val diceThenReject =
+            object : Ruleset by TestRuleset {
+                override fun resolve(
+                    context: GameContext,
+                    state: GameState,
+                    action: GameAction,
+                    dice: Dice,
+                ): ActionResult {
+                    if (action !is GameAction.MoveCounter) return TestRuleset.resolve(context, state, action, dice)
+                    repeat(3) { dice.roll() }
+                    return ActionResult.Rejected(TestRejection("changed my mind"))
+                }
+            }
+        val engine = TestGames.engine(diceThenReject)
+        val turnOne = (engine.replay(engine.start(7), TestGames.ACTIONS.take(7)) as ReplayResult.Completed).state
+        val move = GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 0)))
+
+        assertIs<ActionResult.Rejected>(engine.apply(turnOne, move))
+
+        // The next dice come from the generator of the state, as if the rejected move never happened.
+        val combat = assertIs<ActionResult.Applied>(engine.apply(turnOne, GameAction.EndPhase(Side.AXIS))).state
+        val attack = assertIs<ActionResult.Applied>(engine.apply(combat, TestGames.ACTIONS[9]))
+        assertEquals(Dice(turnOne.rng).also { it.roll() }.state, attack.state.rng)
+    }
 }
