@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import java.io.File
 import kotlin.test.Test
@@ -26,6 +27,7 @@ class Europe1939ReplayTest {
     private val ruleset =
         object : Ruleset by TestRuleset {
             override val id = RulesetId("europe-test")
+            override val config = Europe1939Rulesets.classic.config
             override val turnSequence =
                 FixedTurnSequence(sides, listOf(TestRuleset.MOVEMENT, TestRuleset.COMBAT), TestRuleset.DEPLOYMENT)
         }

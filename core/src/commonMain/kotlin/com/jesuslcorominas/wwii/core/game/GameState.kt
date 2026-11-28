@@ -6,6 +6,7 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import kotlin.jvm.JvmInline
 
 /** Identifier of a phase of the turn (`deployment`, `movement`…). Phases are defined by the ruleset. */
@@ -81,6 +82,8 @@ data class GameState(
     val catalogId: String,
     val setupId: String,
     val rulesetId: RulesetId,
+    /** Values of the rules the game is played with, saved whole so a replay never depends on a preset. */
+    val rules: RulesConfig,
     /** Seed the game was started with; kept to identify the game, the generator runs from [rng]. */
     val seed: Long,
     val rng: RngState,

@@ -60,6 +60,13 @@ sealed interface EngineRejection : Rejection {
         override val message get() = "The state is for $what $found but the engine plays $expected"
     }
 
+    /** The state was played with other rule values than the ruleset's config; [differences] names the parts. */
+    data class RulesMismatch(
+        val differences: List<String>,
+    ) : EngineRejection {
+        override val message get() = "The state was played with other rules: ${differences.joinToString()} differ"
+    }
+
     data class NotActiveSide(
         val active: Side,
         val actual: Side,

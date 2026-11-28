@@ -15,6 +15,8 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.json.toRulesConfig
+import com.jesuslcorominas.wwii.core.ruleset.json.toRulesDto
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
@@ -32,7 +34,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -111,6 +113,7 @@ object GameJson {
             catalog = catalogId,
             setup = setupId,
             ruleset = rulesetId.value,
+            rules = rules.toRulesDto(),
             seed = seed.toString(),
             rng = rng.value.toString(),
             turn = position.turn,
@@ -146,6 +149,7 @@ object GameJson {
             catalogId = catalog,
             setupId = setup,
             rulesetId = RulesetId(ruleset),
+            rules = rules.toRulesConfig(),
             seed = requireNotNull(seed.toLongOrNull()) { "seed must be a 64-bit integer, was $seed" },
             rng = RngState(requireNotNull(rng.toLongOrNull()) { "rng must be a 64-bit integer, was $rng" }),
             position = TurnPosition(turn, side.toDomain(), PhaseId(phase)),
