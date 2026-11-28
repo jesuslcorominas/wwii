@@ -65,6 +65,8 @@ class FixedTurnSequence(
         require(sides.isNotEmpty()) { "A turn sequence needs at least one side" }
         require(sides.distinct().size == sides.size) { "Sides must not repeat" }
         require(phases.isNotEmpty()) { "A turn sequence needs at least one phase" }
+        require(phases.distinct().size == phases.size) { "Phases must not repeat" }
+        require(deploymentPhase !in phases) { "The deployment phase must not be one of the turn phases" }
     }
 
     override fun first(): TurnPosition = TurnPosition(DEPLOYMENT_TURN, sides.first(), deploymentPhase)
