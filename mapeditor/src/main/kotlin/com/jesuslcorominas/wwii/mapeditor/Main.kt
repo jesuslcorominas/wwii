@@ -112,23 +112,24 @@ private fun EditorWindowContent(state: EditorState) {
     var territoryEditing by remember { mutableStateOf<Territory?>(null) }
     var territoryDialogOpen by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            MapCanvas(state, Modifier.weight(1f).fillMaxHeight())
-            SidePanel(
-                state,
-                onEditTerritory = {
-                    territoryEditing = it
-                    territoryDialogOpen = true
-                },
-                modifier = Modifier.width(380.dp).fillMaxHeight(),
+    // The side panel takes the whole height of the window; the status line only goes under the map.
+    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            MapCanvas(state, Modifier.weight(1f).fillMaxWidth())
+            Text(
+                state.status.ifEmpty { " " },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        Text(
-            state.status.ifEmpty { " " },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        SidePanel(
+            state,
+            onEditTerritory = {
+                territoryEditing = it
+                territoryDialogOpen = true
+            },
+            modifier = Modifier.width(380.dp).fillMaxHeight(),
         )
     }
 
