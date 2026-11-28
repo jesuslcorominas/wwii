@@ -1,8 +1,9 @@
-package com.jesuslcorominas.wwii.core.game.json
+package com.jesuslcorominas.wwii.core.ruleset.json
 
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.CityCaptureRule
 import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
@@ -31,10 +32,11 @@ import com.jesuslcorominas.wwii.core.ruleset.VictoryRules
 import com.jesuslcorominas.wwii.core.ruleset.WarEntryRules
 import com.jesuslcorominas.wwii.core.setup.SpecialId
 
-// Conversion between RulesConfig and its DTOs. Domain constructors validate the values, so an invalid
-// config in a document fails with IllegalArgumentException, which GameJson reports as malformed.
+// Conversion between RulesConfig and its DTOs, shared by RulesJson and GameJson. Domain constructors
+// validate the values, so an invalid config fails with IllegalArgumentException, which both report as a
+// malformed document.
 
-internal fun RulesConfig.toDto() =
+internal fun RulesConfig.toRulesDto() =
     RulesDto(
         movement = MovementDto(movement.factors.toDto(), movement.riverCrossingCost),
         combat =
@@ -143,7 +145,7 @@ internal fun RulesConfig.toDto() =
             ),
     )
 
-internal fun RulesDto.toDomain(): RulesConfig {
+internal fun RulesDto.toRulesConfig(): RulesConfig {
     if (specials is SpecialsOnlyDto) {
         require(specials.ids.distinct().size == specials.ids.size) { "a special appears more than once" }
     }
@@ -267,3 +269,19 @@ private fun Map<CounterType, Int>.toDto() =
     FactorsDto(getValue(CounterType.LAND), getValue(CounterType.NAVAL), getValue(CounterType.AIR))
 
 private fun FactorsDto.toDomain() = mapOf(CounterType.LAND to land, CounterType.NAVAL to naval, CounterType.AIR to air)
+
+private fun Side.toDto() =
+    when (this) {
+        Side.AXIS -> RulesSideDto.AXIS
+        Side.WESTERN_ALLIES -> RulesSideDto.WESTERN_ALLIES
+        Side.USSR -> RulesSideDto.USSR
+        Side.NEUTRAL -> RulesSideDto.NEUTRAL
+    }
+
+private fun RulesSideDto.toDomain() =
+    when (this) {
+        RulesSideDto.AXIS -> Side.AXIS
+        RulesSideDto.WESTERN_ALLIES -> Side.WESTERN_ALLIES
+        RulesSideDto.USSR -> Side.USSR
+        RulesSideDto.NEUTRAL -> Side.NEUTRAL
+    }

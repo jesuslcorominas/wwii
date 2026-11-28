@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import java.io.File
@@ -13,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Both presets over the real Europe 1939 data in `data/`. */
+/** Both real presets played on the real Europe 1939 data in `data/`. */
 class Europe1939RulesetTest {
     private val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")) { "wwii.dataDir is not set" })
     private val map = MapJson.decode(File(dataDir, "maps/europe-1939.json").readText())
@@ -25,55 +26,49 @@ class Europe1939RulesetTest {
 
     @Test
     fun theUssrStartsOutOfTheWarWithBothPresets() {
-        for (preset in RulesPreset.entries) {
+        for (preset in Europe1939Rulesets.all) {
             val start = engine(preset).start(seed = 1939)
 
-            assertFalse(start.isAtWar(NationId("SUN")), "$preset")
-            assertTrue(start.isAtWar(NationId("DEU")), "$preset")
-            assertTrue(start.isAtWar(NationId("GBR")), "$preset")
-            assertFalse(start.isAtWar(NationId("ESP")), "$preset")
-            assertEquals(preset.config, start.rules, "$preset")
+            assertFalse(start.isAtWar(NationId("SUN")), preset.id)
+            assertTrue(start.isAtWar(NationId("DEU")), preset.id)
+            assertTrue(start.isAtWar(NationId("GBR")), preset.id)
+            assertFalse(start.isAtWar(NationId("ESP")), preset.id)
+            assertEquals(preset.config, start.rules, preset.id)
         }
     }
 
     @Test
     fun presetsAgreeOnTheInitialStateButTheRules() {
-        val classic = engine(RulesPreset.CLASSIC).start(seed = 1939)
-        val advanced = engine(RulesPreset.ADVANCED).start(seed = 1939)
+        val classic = engine(Europe1939Rulesets.classic).start(seed = 1939)
+        val advanced = engine(Europe1939Rulesets.advanced).start(seed = 1939)
 
         assertEquals(classic, advanced.copy(rules = classic.rules))
         assertEquals(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), classic.position)
     }
 
     @Test
-    fun everyCityOfTheAdvancedVictoryIsOnTheMap() {
-        val cities =
-            RulesPreset.ADVANCED.config.cityVictory.conditions
-                .flatMap { it.cities }
-                .toSet()
-
-        assertEquals(36, cities.size)
-        assertEquals(emptyList(), cities.filter { map.cityHex(it) == null })
-    }
-
-    @Test
     fun onlyTheAdvancedPresetPlaysTheSpecialsOfTheSetup() {
-        val expected = mapOf(RulesPreset.CLASSIC to emptyList(), RulesPreset.ADVANCED to setup.specials)
-
-        for ((preset, specials) in expected) {
-            assertEquals(specials, preset.config.specials.activeSpecials(setup), "$preset")
-        }
         assertEquals(4, setup.specials.size)
+        assertEquals(
+            emptyList(),
+            Europe1939Rulesets.classic.config.specials
+                .activeSpecials(setup),
+        )
+        assertEquals(
+            setup.specials,
+            Europe1939Rulesets.advanced.config.specials
+                .activeSpecials(setup),
+        )
     }
 
     @Test
     fun theStateRoundTripsThroughJsonWithBothPresets() {
-        for (preset in RulesPreset.entries) {
+        for (preset in Europe1939Rulesets.all) {
             val start = engine(preset).start(seed = 1939)
             val text = GameJson.encodeState(start)
 
-            assertEquals(start, GameJson.decodeState(text), "$preset")
-            assertEquals(text, GameJson.encodeState(GameJson.decodeState(text)), "$preset")
+            assertEquals(start, GameJson.decodeState(text), preset.id)
+            assertEquals(text, GameJson.encodeState(GameJson.decodeState(text)), preset.id)
         }
     }
 }

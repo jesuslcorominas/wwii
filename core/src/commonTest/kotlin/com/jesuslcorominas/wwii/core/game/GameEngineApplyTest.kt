@@ -9,7 +9,7 @@ import com.jesuslcorominas.wwii.core.game.TestGames.BB_WEST
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -141,17 +141,16 @@ class GameEngineApplyTest {
     }
 
     @Test
-    fun aStatePlayedWithOtherRulesIsRejected() {
-        val otherRules = start.copy(rules = RulesPreset.ADVANCED.config)
+    fun aStatePlayedWithOtherRulesIsRejectedNamingWhatDiffers() {
+        val oneBlock = TestRulesets.scaled().build(mapOf(RuleBlock.TRANSPORT to TestRulesets.unitRolls()))
 
         assertEquals(
-            EngineRejection.ContextMismatch("rules", "classic", "advanced"),
-            rejection(otherRules, GameAction.EndPhase(Side.AXIS)),
-        )
-        val oneBlock = RulesPreset.build(RulesPreset.CLASSIC, mapOf(RuleBlock.TRANSPORT to RulesPreset.ADVANCED))
-        assertEquals(
-            EngineRejection.ContextMismatch("rules", "classic", "classic+transport:advanced"),
+            EngineRejection.RulesMismatch(listOf("transport")),
             rejection(start.copy(rules = oneBlock), GameAction.EndPhase(Side.AXIS)),
+        )
+        assertEquals(
+            EngineRejection.RulesMismatch(RuleBlock.entries.map { it.name.lowercase() }),
+            rejection(start.copy(rules = TestRulesets.unitRolls().config), GameAction.EndPhase(Side.AXIS)),
         )
     }
 

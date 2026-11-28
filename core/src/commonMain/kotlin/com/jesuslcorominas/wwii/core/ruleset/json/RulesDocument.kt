@@ -1,10 +1,19 @@
-package com.jesuslcorominas.wwii.core.game.json
+package com.jesuslcorominas.wwii.core.ruleset.json
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Serialized form of the rules config saved with a game (see docs/reglamento.md). Every value is written,
-// never the preset id: a saved game keeps the rules it was played with even if a preset changes.
+// Serialized form of a rules config (see docs/reglamento.md): the body of a ruleset file in
+// data/rulesets/ and the "rules" of a saved game. Every value is written, never a preset id, so a saved
+// game keeps the rules it was played with even if a preset changes.
+
+@Serializable
+internal data class RulesetDocument(
+    val formatVersion: Int,
+    val id: String,
+    val name: String,
+    val rules: RulesDto,
+)
 
 @Serializable
 internal data class RulesDto(
@@ -179,19 +188,19 @@ internal data class TurnOrderSegmentDto(
 
 @Serializable
 internal sealed class TurnOrderRuleDto {
-    abstract val sides: List<GameSideDto>
+    abstract val sides: List<RulesSideDto>
 }
 
 @Serializable
 @SerialName("fixed")
 internal data class FixedOrderDto(
-    override val sides: List<GameSideDto>,
+    override val sides: List<RulesSideDto>,
 ) : TurnOrderRuleDto()
 
 @Serializable
 @SerialName("initiative")
 internal data class InitiativeOrderDto(
-    override val sides: List<GameSideDto>,
+    override val sides: List<RulesSideDto>,
     val tieBreak: TieBreakDto,
 ) : TurnOrderRuleDto()
 
@@ -265,4 +274,19 @@ internal enum class AfterLastTurnDto {
 
     @SerialName("keep_playing")
     KEEP_PLAYING,
+}
+
+@Serializable
+internal enum class RulesSideDto {
+    @SerialName("axis")
+    AXIS,
+
+    @SerialName("western_allies")
+    WESTERN_ALLIES,
+
+    @SerialName("ussr")
+    USSR,
+
+    @SerialName("neutral")
+    NEUTRAL,
 }
