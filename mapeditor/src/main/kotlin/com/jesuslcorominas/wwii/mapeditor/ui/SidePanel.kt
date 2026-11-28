@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -23,6 +24,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,19 @@ fun SidePanel(
     state: EditorState,
     onEditTerritory: (Territory?) -> Unit,
     modifier: Modifier = Modifier,
+) {
+    // Plain texts (checkbox labels, image path, slider names) take the colour of the section titles:
+    // outside a Surface they would default to black on the dark panel.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+        SidePanelContent(state, onEditTerritory, modifier)
+    }
+}
+
+@Composable
+private fun SidePanelContent(
+    state: EditorState,
+    onEditTerritory: (Territory?) -> Unit,
+    modifier: Modifier,
 ) {
     Column(
         modifier
