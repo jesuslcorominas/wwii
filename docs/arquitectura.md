@@ -109,6 +109,20 @@ Modelo y formato en [Despliegue y refuerzos](formato-despliegue.md), cifras en
 [Diseño de la tabla de refuerzos](diseno-refuerzos.md). Ver
 [0013. Despliegue y refuerzos como dato](decisiones/0013-despliegue-y-refuerzos-como-dato.md).
 
+### Estado de partida y motor
+
+- Paquete `core/.../game`: `GameState` inmutable (posición, ubicación de cada ficha, dueño de cada
+  ciudad, bando y guerra de cada nación, semilla y generador), acciones selladas (`GameAction`) y
+  `GameEngine` con `start`, `apply` y `replay`. Depende de `map`, `catalog`, `setup` y `nation`.
+- `apply` devuelve `Applied` (estado nuevo y eventos) o `Rejected` (motivo tipado), nunca excepciones.
+- El reglamento se enchufa con la interfaz `Ruleset`: el motor hace los chequeos comunes y avanza la
+  fase con su `TurnSequence`; el resto lo resuelve el reglamento.
+- Dados con un SplitMix64 propio (`GameRng`, `Dice`), igual en todas las plataformas.
+- `GameJson` guarda el estado y la partida (estado inicial + acciones) con `formatVersion`.
+
+Modelo y formato en [Estado de partida y motor](motor-estado.md). Ver
+[0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+
 ### Reglamentos
 
 Cada partida se juega con el reglamento **Clásico** o el **Avanzado**. El reglamento es un objeto de

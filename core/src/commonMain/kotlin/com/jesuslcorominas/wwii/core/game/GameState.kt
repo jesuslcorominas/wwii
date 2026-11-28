@@ -1,0 +1,140 @@
+package com.jesuslcorominas.wwii.core.game
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import kotlin.jvm.JvmInline
+
+/** Identifier of a phase of the turn (`deployment`, `movement`…). Phases are defined by the ruleset. */
+@JvmInline
+value class PhaseId(
+    val value: String,
+) {
+    init {
+        require(value.isNotBlank()) { "PhaseId must not be blank" }
+    }
+
+    override fun toString(): String = value
+}
+
+/** Identifier of a ruleset. The game state stores it so that a replay uses the same rules. */
+@JvmInline
+value class RulesetId(
+    val value: String,
+) {
+    init {
+        require(value.isNotBlank()) { "RulesetId must not be blank" }
+    }
+
+    override fun toString(): String = value
+}
+
+/** Where a game stands: [turn] (0 is the initial deployment), the [side] playing and its [phase]. */
+data class TurnPosition(
+    val turn: Int,
+    val side: Side,
+    val phase: PhaseId,
+)
+
+/** Where a counter is. Every counter of the catalog has exactly one location. */
+sealed interface CounterLocation {
+    /** On the board, in [hex]. */
+    data class OnMap(
+        val hex: HexCoord,
+    ) : CounterLocation
+
+    /** Part of the initial deployment, waiting to be placed on a hex of [territory]. */
+    data class PendingDeployment(
+        val territory: TerritoryId,
+    ) : CounterLocation
+
+    /** Not in play yet: a future reinforcement. */
+    data object Reserve : CounterLocation
+
+    /** Carried by the transport [carrier]. */
+    data class Aboard(
+        val carrier: CounterId,
+    ) : CounterLocation
+
+    /** Out of the game. Eliminated counters never come back. */
+    data object Eliminated : CounterLocation
+}
+
+/** What a nation is doing in the war: the [side] it fights for now and whether it is [atWar]. */
+data class NationStatus(
+    val side: Side,
+    val atWar: Boolean,
+)
+
+/**
+ * The whole state of a game at one moment. Immutable: actions produce a new state through
+ * `GameEngine.apply`.
+ *
+ * Map, catalog, setup and ruleset are referenced by id, not embedded: the engine receives them in a
+ * `GameContext` and refuses to apply actions to a state written for other ones.
+ */
+data class GameState(
+    val mapId: String,
+    val catalogId: String,
+    val setupId: String,
+    val rulesetId: RulesetId,
+    /** Seed the game was started with; kept to identify the game, the generator runs from [rng]. */
+    val seed: Long,
+    val rng: RngState,
+    val position: TurnPosition,
+    /** Location of every counter of the catalog. */
+    val counters: Map<CounterId, CounterLocation>,
+    /** Nation that controls each city of the map. */
+    val cityOwners: Map<CityId, NationId>,
+    /** Side and war status of every nation of the catalog. */
+    val nations: Map<NationId, NationStatus>,
+) {
+    val turn: Int get() = position.turn
+    val activeSide: Side get() = position.side
+    val phase: PhaseId get() = position.phase
+
+    fun locationOf(counter: CounterId): CounterLocation? = counters[counter]
+
+    /** Counters on [hex], ordered by id. */
+    fun countersAt(hex: HexCoord): List<CounterId> = countersWhere { it == CounterLocation.OnMap(hex) }
+
+    /** Counters carried by [carrier], ordered by id. */
+    fun countersAboard(carrier: CounterId): List<CounterId> = countersWhere { it == CounterLocation.Aboard(carrier) }
+
+    /** Counters at [location], ordered by id. */
+    fun countersIn(location: CounterLocation): List<CounterId> = countersWhere { it == location }
+
+    /** Side [nation] fights for now, or null if the nation is not in the game. */
+    fun sideOfOrNull(nation: NationId): Side? = nations[nation]?.side
+
+    /** Side [nation] fights for now. Throws [IllegalArgumentException] if the nation is not in the game. */
+    fun sideOf(nation: NationId): Side = requireNotNull(sideOfOrNull(nation)) { "Nation $nation is not in the game" }
+
+    fun isAtWar(nation: NationId): Boolean = nations[nation]?.atWar == true
+
+    fun ownerOf(city: CityId): NationId? = cityOwners[city]
+
+    /** Side that controls [city] now, through the nation that owns it. */
+    fun controllerOf(city: CityId): Side? = ownerOf(city)?.let(::sideOfOrNull)
+
+    fun withCounter(
+        counter: CounterId,
+        location: CounterLocation,
+    ): GameState = copy(counters = counters + (counter to location))
+
+    fun withCityOwner(
+        city: CityId,
+        owner: NationId,
+    ): GameState = copy(cityOwners = cityOwners + (city to owner))
+
+    fun withNation(
+        nation: NationId,
+        status: NationStatus,
+    ): GameState = copy(nations = nations + (nation to status))
+
+    private fun countersWhere(predicate: (CounterLocation) -> Boolean): List<CounterId> =
+        counters.filterValues(predicate).keys.sortedBy { it.value }
+}
