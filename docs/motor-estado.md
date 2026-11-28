@@ -67,7 +67,8 @@ estado se usan `withCounter`, `withCityOwner` y `withNation`, que devuelven un e
 
 Las reglas que vienen (#9-#17) añaden lo que necesiten (producción, suministro, bonificaciones
 cobradas…) como campos tipados nuevos de `GameState`, con valor por defecto,
-su DTO en `GameJson` y su test de ida y vuelta. No hay un campo genérico para el reglamento: cualquiera
+su DTO en `GameJson` y su test de ida y vuelta. El reglamento también va tipado (`rules`, un
+`RulesConfig` completo, ver [Reglamento configurable](reglamento.md)), no como un saco genérico: cualquiera
 (motor, IA, interfaz) lee el estado sin conocer el reglamento que lo escribió. Mientras no haya
 partidas guardadas en producción, cambiar el formato solo exige subir `formatVersion`. Ver la
 [ADR 0014](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
@@ -128,7 +129,7 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | Miembro | Para qué |
 |---|---|
 | `id` | Qué implementación es (`standard`). Lo guarda el estado |
-| `config` | Valores de las reglas. `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros |
+| `config` | Valores de las reglas. `GameContext` comprueba que encajan con los datos, `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros (`RulesMismatch`, con las partes que difieren) |
 | `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |

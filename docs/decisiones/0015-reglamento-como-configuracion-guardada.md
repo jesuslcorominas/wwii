@@ -15,23 +15,29 @@ que consultarán esos valores.
 ## Decisión
 
 - **Datos puros.** Un reglamento es un `RulesConfig` inmutable, validado al crearse, en el paquete
-  `core/.../ruleset`. Cuando una regla tiene variantes, la variante es un tipo sellado con sus
+  `core/.../ruleset`. `core` solo conoce este modelo: ni el motor ni las reglas dependen de un preset. Cuando una regla tiene variantes, la variante es un tipo sellado con sus
   parámetros (`CombatSystem.ScaledDie` o `UnitRolls`, `MountainMovement.PenaltyWhenCrossed` o
   `CostPerHex`…), no un booleano. Cada regla hace un `when` exhaustivo sobre la variante.
 - **Una sola implementación.** `StandardRuleset(config)` implementa `Ruleset` para todos los presets.
   La interfaz `Ruleset` gana `val config: RulesConfig`.
-- **Presets y opciones por bloques.** `RulesPreset.CLASSIC` y `ADVANCED` son configuraciones
-  predefinidas de la campaña de Europa. Las opciones sueltas toman un bloque entero (`RuleBlock`) de
-  otro preset, nunca un valor suelto (decisión del usuario). Tras el último turno sin ganador, la
+- **Presets como datos de cada teatro.** Un preset (`RulesPreset`: id, nombre y configuración) es un
+  fichero de `data/rulesets/`, como el mapa, el catálogo y el setup (D7, D9), y se lee con `RulesJson`,
+  que tiene su propio `formatVersion`. Europa 1939 trae `classic.json` y `advanced.json`.
+- **Validados contra el contexto.** Al crear un `GameContext`, `RulesContextValidator` comprueba que
+  las naciones, ciudades y especiales que nombra la configuración existen en el catálogo, el mapa y el
+  setup. Si no, es un error de configuración.
+- **Opciones por bloques.** Las opciones sueltas toman un bloque entero (`RuleBlock`) de otro preset,
+  nunca un valor suelto (decisión del usuario). Tras el último turno sin ganador, la
   partida acaba en empate por defecto; seguir jugando es una opción al crear la partida (decisión del
   usuario).
 - **Valores de mecánica.** Los presets usan los números de mecánica de las reglas en que se inspiran
   (factores, dados, costes, capacidades, turnos), con nombres, ids y textos propios (decisión del
   usuario).
 - **Guardada entera con la partida.** `GameState.rules` lleva la configuración completa y `GameJson` la
-  escribe valor a valor en `formatVersion` 2, nunca como nombre de preset. El motor rechaza un estado
-  cuya configuración no coincide con la del reglamento (`ContextMismatch`). La etiqueta de preset y
-  opciones (`RulesPreset.describe`) se deriva de los valores; no se guarda aparte.
+  escribe valor a valor en `formatVersion` 2, nunca como id de preset. El motor rechaza un estado cuya
+  configuración no coincide con la del reglamento con `RulesMismatch`, que nombra las partes que
+  difieren. La etiqueta de preset y opciones (`RulesDescription.of(config, presets)`) se deriva de los
+  valores y de los presets que se le pasen; no se guarda aparte.
 - **Sin migración de la versión 1.** Los documentos v1, que no tenían reglas, se rechazan como versión
   no soportada. No hay partidas v1 fuera de los tests.
 
@@ -43,6 +49,9 @@ Valores, formato y puntos de consulta en [Reglamento configurable](../reglamento
   de los valores del código del momento. Retocar un preset cambiaría partidas ya jugadas.
 - **Guardar la configuración y además la etiqueta del preset:** dos fuentes que pueden contradecirse.
   La etiqueta se calcula a partir de los valores.
+- **Presets como un enum de `core`:** mete datos de un teatro (la
+  URSS, las 36 ciudades, el orden de bandos) en el código del motor, en contra de D7 y D9, y hace que el
+  motor dependa de Europa para algo tan básico como el texto de un rechazo.
 - **Una clase de `Ruleset` por preset:** duplica la lógica común y facilita que un reglamento herede por
   error una regla del otro.
 - **Booleanos y números sueltos en vez de variantes selladas:** permiten combinaciones sin sentido (un
@@ -54,8 +63,10 @@ Valores, formato y puntos de consulta en [Reglamento configurable](../reglamento
 ## Consecuencias
 
 - Cada regla nueva decide si es común o depende del reglamento. Si depende, entra en `RulesConfig` con
-  su DTO, sus valores en los dos presets, su bloque y su test por preset, y sube `formatVersion` si
-  cambia el formato.
+  su DTO, sus valores en los ficheros de `data/rulesets/`, su bloque y sus tests, y sube el
+  `formatVersion` de `RulesJson` y de `GameJson` si cambia el formato.
+- Si una regla nueva nombra naciones, ciudades u otros ids de los datos, `RulesContextValidator` los
+  comprueba.
 - Una partida guardada pesa algo más (la configuración ocupa unos cientos de bytes) a cambio de ser
   reproducible sin depender de la versión de los presets.
 - Añadir una variante nueva (un tercer sistema de combate) rompe la compilación de cada regla que la
