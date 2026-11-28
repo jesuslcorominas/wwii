@@ -20,7 +20,7 @@ class RulesConfigTest {
         assertFailsWith<IllegalArgumentException> { MovementRules(factors - CounterType.AIR, 1) }
         assertFailsWith<IllegalArgumentException> { MovementRules(factors + (CounterType.AIR to 0), 1) }
         assertFailsWith<IllegalArgumentException> { MovementRules(factors, -1) }
-        val combat = RulesPreset.CLASSIC.config.combat
+        val combat = TestRulesets.scaled().config.combat
         assertFailsWith<IllegalArgumentException> { combat.copy(factors = factors - CounterType.LAND) }
         assertFailsWith<IllegalArgumentException> { combat.copy(riverDefenseBonus = -1) }
     }

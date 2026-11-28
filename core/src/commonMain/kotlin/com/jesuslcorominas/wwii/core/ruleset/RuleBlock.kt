@@ -47,3 +47,21 @@ fun RulesConfig.withBlock(
         RuleBlock.SPECIAL_REINFORCEMENTS -> copy(specials = from.specials)
         RuleBlock.WAR_ENTRY -> copy(warEntry = from.warEntry)
     }
+
+/** This config with each block of [blocks] taken whole from the config it maps to. */
+fun RulesConfig.withBlocks(blocks: Map<RuleBlock, RulesConfig>): RulesConfig =
+    blocks.entries.fold(this) { config, (block, from) -> config.withBlock(block, from) }
+
+/**
+ * The parts in which this config differs from [other], by name: the blocks (`combat`, `transport`…)
+ * plus `movement` and `victory`. Empty when both are equal.
+ */
+fun RulesConfig.differencesFrom(other: RulesConfig): List<String> {
+    val blocks = RuleBlock.entries.filter { it.valueIn(this) != it.valueIn(other) }.map { it.name.lowercase() }
+    val shared =
+        listOfNotNull(
+            "movement".takeIf { movement != other.movement },
+            "victory".takeIf { victory != other.victory },
+        )
+    return shared + blocks
+}

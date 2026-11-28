@@ -21,7 +21,7 @@ sealed interface SpecialSelection {
         override fun isActive(id: SpecialId) = true
     }
 
-    /** Only the specials in [ids]; ids the setup does not have are ignored. */
+    /** Only the specials in [ids]. `RulesContextValidator` checks that the setup has them all. */
     data class Only(
         val ids: Set<SpecialId>,
     ) : SpecialSelection {
