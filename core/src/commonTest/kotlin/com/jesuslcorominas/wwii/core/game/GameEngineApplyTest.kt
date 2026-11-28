@@ -175,6 +175,28 @@ class GameEngineApplyTest {
     }
 
     @Test
+    fun theRulesetHookDoesNotRunWhenNothingFollows() {
+        var hookCalls = 0
+        val counting =
+            object : Ruleset by TestRuleset {
+                override fun onPhaseEnd(
+                    context: GameContext,
+                    state: GameState,
+                    dice: Dice,
+                ): ActionResult {
+                    hookCalls++
+                    return ActionResult.Applied(state)
+                }
+            }
+        val engine = TestGames.engine(counting)
+        val last = engine.start(7).copy(position = TurnPosition(4, Side.WESTERN_ALLIES, TestRuleset.COMBAT))
+
+        assertIs<ActionResult.Rejected>(engine.apply(last, GameAction.EndPhase(Side.WESTERN_ALLIES)))
+
+        assertEquals(0, hookCalls)
+    }
+
+    @Test
     fun diceAreThrownFromTheStateAndTheGeneratorAdvances() {
         val combat = applied(turnOne, GameAction.EndPhase(Side.AXIS)).state
 

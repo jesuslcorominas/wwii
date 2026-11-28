@@ -111,11 +111,12 @@ class GameEngine(
         state: GameState,
         dice: Dice,
     ): ActionResult {
-        val closed = ruleset.onPhaseEnd(context, state, dice)
-        if (closed !is ActionResult.Applied) return closed
+        // Checked first: when nothing follows, the phase does not close and the ruleset hook does not run.
         val next =
             ruleset.turnSequence.next(state.position, context.setup.turns)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
+        val closed = ruleset.onPhaseEnd(context, state, dice)
+        if (closed !is ActionResult.Applied) return closed
         return ActionResult.Applied(
             closed.state.copy(position = next),
             closed.events + EngineEvent.PhaseEnded(state.position) + EngineEvent.PhaseStarted(next),

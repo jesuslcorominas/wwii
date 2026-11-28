@@ -56,5 +56,7 @@ class FixedTurnSequenceTest {
         assertFailsWith<IllegalArgumentException> {
             FixedTurnSequence(listOf(Side.AXIS, Side.AXIS), listOf(move), deploy)
         }
+        assertFailsWith<IllegalArgumentException> { FixedTurnSequence(listOf(Side.AXIS), listOf(move, move), deploy) }
+        assertFailsWith<IllegalArgumentException> { FixedTurnSequence(listOf(Side.AXIS), listOf(move, deploy), deploy) }
     }
 }
