@@ -1,9 +1,10 @@
 # Reglamento configurable
 
 Qué reglas cambian entre reglamentos, qué valores tiene cada preset, cómo se combinan y cómo se guarda
-el reglamento con la partida. El código está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ruleset/` y su enchufe en el motor en
-`core/.../game/StandardRuleset.kt`. Las decisiones de fondo están en
+el reglamento con la partida. El modelo está en
+`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ruleset/`, su enchufe en el motor en
+`core/.../game/StandardRuleset.kt` y los presets de la campaña de Europa en
+[`data/rulesets/`](../data/rulesets/). Las decisiones de fondo están en
 [0003. Reglamento configurable](decisiones/0003-reglamento-configurable.md) y
 [0015. Reglamento como configuración guardada con la partida](decisiones/0015-reglamento-como-configuracion-guardada.md).
 
@@ -17,8 +18,14 @@ el reglamento con la partida. El código está en
 - Cuando una regla tiene variantes (dos sistemas de combate, dos formas de pagar la montaña…), la
   variante es un tipo sellado con sus parámetros. La regla hace un `when` exhaustivo sobre ella: si
   mañana aparece una tercera variante, el compilador señala cada regla que tiene que tratarla.
-- Los dos presets son de la campaña de Europa 1939, porque nombran la URSS (`SUN`) y ciudades por id.
-  Otro teatro traerá sus propios presets con el mismo modelo (D7).
+- Los presets son datos de cada teatro, como el mapa, el catálogo y el setup (D7, D9):
+  `data/rulesets/classic.json` y `data/rulesets/advanced.json` para Europa 1939. `core` solo conoce el
+  modelo; ni el motor ni ninguna regla depende de un preset concreto. Un preset (`RulesPreset`) es un
+  id, un nombre para mostrar y su `RulesConfig`, y se carga con `RulesJson.decode`.
+- Al crear un `GameContext` se comprueba con `RulesContextValidator` que la configuración encaja con
+  los datos: las naciones de la entrada en guerra están en el catálogo, las ciudades de la victoria en
+  el mapa y los especiales que nombra la selección en el setup. Si no, es un error de configuración
+  (`IllegalArgumentException`), igual que un setup que no encaja con el mapa.
 
 ## Bloques
 
@@ -43,7 +50,7 @@ de cruzar un río, la proporción de fichas que da la victoria y qué pasa tras 
 
 ## Parámetros y valores
 
-T/N/A = terrestre / naval / aérea.
+Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aérea.
 
 | Parámetro | Clásico | Avanzado |
 |---|---|---|
@@ -87,29 +94,33 @@ T/N/A = terrestre / naval / aérea.
 | **Entrada en guerra** (`WAR_ENTRY`) | | |
 | URSS (`SUN`) | Fuera de la guerra hasta el turno 5, salvo que la ataquen | Fuera de la guerra hasta el turno 6, salvo que la ataquen |
 
-Las ciudades van siempre por id estable (D12, D14), nunca por nombre. Los especiales del setup de
+Las ciudades y naciones van siempre por id estable (D9, D12, D14), nunca por nombre. Los especiales del setup de
 Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
 
 ## Opciones sueltas
 
 ```kotlin
 // Clásico con el transporte del Avanzado, y seguir jugando tras el último turno.
-val config = RulesPreset.build(
-    base = RulesPreset.CLASSIC,
-    blocks = mapOf(RuleBlock.TRANSPORT to RulesPreset.ADVANCED),
+val classic = RulesJson.decode(classicText)      // texto de data/rulesets/classic.json
+val advanced = RulesJson.decode(advancedText)
+val config = classic.build(
+    blocks = mapOf(RuleBlock.TRANSPORT to advanced),
     afterLastTurn = AfterLastTurn.KEEP_PLAYING,
 )
 val ruleset = StandardRuleset(config)
 ```
 
-- `RulesPreset.build(base, blocks, afterLastTurn)` parte del preset `base`, toma cada bloque de
-  `blocks` del preset al que apunta y fija qué pasa tras el último turno (empate por defecto).
-- `RulesConfig.withBlock(bloque, from)` cambia un solo bloque de una configuración.
-- `RulesPreset.describe(config)` dice de dónde sale cada bloque: el preset base (el que coincide en
-  más bloques), los bloques que cambian y de qué preset salen (`null` si no salen de ninguno) y la
-  opción de fin de campaña. Se deriva de los valores; no se guarda ninguna etiqueta aparte. Su `label`
-  (`classic`, `classic+transport:advanced+keep_playing`, `advanced+pass_over:custom`…) sirve para logs y
-  rechazos; la interfaz pondrá sus propios textos.
+- `preset.build(blocks, afterLastTurn)` parte del preset, toma cada bloque de `blocks` del preset al
+  que apunta y fija qué pasa tras el último turno (empate por defecto).
+- `RulesConfig.withBlock(bloque, from)` y `withBlocks(mapa)` cambian bloques de una configuración.
+- `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le
+  pasen: el preset base (el que coincide en más bloques), los bloques que cambian y de qué preset salen
+  (`null` si no salen de ninguno) y la opción de fin de campaña. Se deriva de los valores; no se guarda
+  ninguna etiqueta aparte. Su `label` (`classic`, `classic+transport:advanced+keep_playing`,
+  `advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
+- `RulesConfig.differencesFrom(otra)` nombra las partes que difieren (`movement`, `victory` y los
+  bloques en minúsculas). El motor la usa para rechazar un estado jugado con otras reglas
+  (`EngineRejection.RulesMismatch`), sin depender de ningún preset.
 
 ## Dónde consulta cada regla
 
@@ -167,13 +178,25 @@ Le falta a #16:
 
 ## Formato JSON
 
-El estado guarda la configuración completa en la clave `rules` (ver
-[Estado de partida y motor](motor-estado.md)), nunca el nombre del preset. Si un preset cambia en una
-versión futura, las partidas guardadas se rehacen con los valores con que se jugaron. Las claves
-desconocidas se rechazan; un valor inválido (capacidad 0, tramos desordenados, mínimo mayor que la
-lista…) hace que el documento se rechace como mal formado.
+La configuración tiene el mismo formato en dos sitios:
 
-El Clásico, tal como se guarda:
+- **Fichero de reglamento** (`data/rulesets/<id>.json`), que lee y escribe `RulesJson` con su propio
+  `formatVersion` (hoy 1):
+
+  ```json
+  { "formatVersion": 1, "id": "classic", "name": "Clásico", "rules": { … } }
+  ```
+
+  Un fichero de otra versión o mal formado lanza `InvalidRulesetException` con la lista de problemas.
+- **Partida guardada:** el estado guarda la configuración completa en la clave `rules` (ver
+  [Estado de partida y motor](motor-estado.md)), nunca el id del preset. Si un preset cambia en una
+  versión futura, las partidas guardadas se rehacen con los valores con que se jugaron.
+
+En los dos, las claves desconocidas se rechazan y un valor inválido (capacidad 0, tramos desordenados,
+mínimo mayor que la lista…) hace que el documento se rechace como mal formado. Que las naciones,
+ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la partida, no la lectura.
+
+`rules` del Clásico:
 
 ```json
 "rules": {
@@ -228,15 +251,22 @@ no haya partidas guardadas en producción. A partir de la primera versión publi
 
 ## Tests
 
-- `commonTest/.../ruleset/RulesPresetTest`: tabla de valores esperados por preset y bloque, lo común,
-  que cada bloque cambia entre presets, que una opción cambia solo su bloque, `build`, «seguir jugando»
-  y `describe`.
+Los tests comunes usan dos presets inventados para el mapa, catálogo y setup pequeños de los tests
+(`TestRulesets`: uno con dado por suma de factores y otro con tirada por ficha, que difieren en todos
+los bloques). Los presets reales se comprueban en JVM contra `data/`.
+
 - `commonTest/.../ruleset/RulesConfigTest`: validación de cada parámetro y las consultas.
-- `commonTest/.../game/StandardRulesetTest`: orden de los 18 turnos por preset, el turno de iniciativa
-  provisional, un bloque de orden tomado del otro preset, quién empieza en guerra y la configuración
-  guardada en el estado.
-- `commonTest/.../game/GameJsonRulesTest`: ida y vuelta y replay desde JSON con los dos presets, con
-  bloques cambiados y con especiales sueltos; rechazo de valores inválidos y de un estado con otras
-  reglas.
-- `jvmTest/.../game/Europe1939RulesetTest`: los dos presets sobre los datos reales (URSS fuera de la
-  guerra, las 36 ciudades existen en el mapa, especiales activos, JSON).
+- `commonTest/.../ruleset/RulesBlocksTest`: una opción cambia solo su bloque, `build`, «seguir
+  jugando», `RulesDescription` y `differencesFrom`.
+- `commonTest/.../ruleset/RulesJsonTest`: ida y vuelta, versión no soportada y documentos mal formados.
+- `commonTest/.../ruleset/RulesContextValidatorTest`: naciones, ciudades y especiales desconocidos.
+- `commonTest/.../game/StandardRulesetTest`: orden de turno por preset, el turno de iniciativa
+  provisional, un bloque de orden tomado del otro preset, quién empieza en guerra, reglas que no encajan
+  con los datos y la configuración guardada en el estado.
+- `commonTest/.../game/GameJsonRulesTest`: ida y vuelta y replay desde JSON por preset, con bloques
+  cambiados y con «seguir jugando»; rechazo de valores inválidos y de un estado con otras reglas.
+- `jvmTest/.../ruleset/Europe1939RulesetsTest`: los ficheros reales contra la tabla de valores de este
+  documento, orden de los 18 turnos, que encajan con el mapa, catálogo y setup reales, ida y vuelta y
+  `RulesDescription`.
+- `jvmTest/.../game/Europe1939RulesetTest`: los dos presets reales jugados sobre los datos reales (URSS
+  fuera de la guerra, especiales activos, JSON del estado).
