@@ -38,6 +38,15 @@ pueden obligar a rehacer esta base.
   con `formatVersion` 1 y DTOs separados del dominio. La semilla y el generador van como texto porque
   JavaScript y Firestore solo guardan enteros de 53 bits.
 
+- **Cómo crece el estado.** Lo que necesiten las reglas siguientes (puntos de producción, suministro,
+  bonificaciones ya cobradas, opciones del reglamento…) entra como **campos tipados nuevos** de
+  `GameState`, con valor por defecto, su DTO en `GameJson` y su test de ida y vuelta, en la PR de la
+  regla que los usa. Nada de un saco genérico de claves y valores: el motor y la IA leen el estado sin
+  saber qué reglamento lo escribió. Un dato que solo tenga sentido en un reglamento va igualmente
+  tipado, opcional, y lo rellena solo ese reglamento. Mientras no haya partidas guardadas en
+  producción, un cambio de formato sube `formatVersion` sin migración; después, cada subida trae su
+  migración desde la versión anterior.
+
 El modelo y el formato están en [Estado de partida y motor](../motor-estado.md).
 
 ## Alternativas consideradas
@@ -49,6 +58,9 @@ El modelo y el formato están en [Estado de partida y motor](../motor-estado.md)
 - **Rechazos y eventos sellados:** una clase sellada no admite subclases fuera de su paquete, y los
   reglamentos tendrán los suyos.
 - **Anotar el dominio con `@Serializable`:** ata el formato guardado a cada cambio del modelo.
+- **Un campo genérico y opaco que posee el reglamento** (mapa de claves o JSON libre): ahorra tocar el
+  formato, pero nadie más puede leer ese estado sin conocer el reglamento, y los errores de tipo salen
+  al cargar una partida en lugar de al compilar.
 - **Guardar el mapa o el catálogo dentro del estado:** el estado pesaría mucho más y cada partida
   llevaría una copia de datos que ya están en `data/`.
 - **Colocar el despliegue de forma automática o con hexes fijos en el JSON:** el usuario prefirió que
