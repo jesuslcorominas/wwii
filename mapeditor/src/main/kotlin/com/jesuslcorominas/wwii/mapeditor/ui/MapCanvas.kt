@@ -21,11 +21,13 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.jesuslcorominas.wwii.core.map.CityKind
@@ -64,7 +66,8 @@ fun MapCanvas(
             gridArea?.let { (minX, minY, maxX, maxY) -> outlines(layout, layout.coordsInside(minX, minY, maxX, maxY)) }
         }
     val fills = remember(layout, state.draft) { fillsByColor(layout, state.draft) }
-    val detail = LevelOfDetail.forHexWidth(layout.hexWidth * state.scale)
+    val hexDp = layout.hexWidth * state.scale / LocalDensity.current.density
+    val detail = LevelOfDetail.forHexWidth(hexDp)
 
     Canvas(
         modifier
@@ -89,14 +92,14 @@ fun MapCanvas(
                 drawPath(
                     it,
                     EditorColors.grid,
-                    alpha = LevelOfDetail.gridAlpha(layout.hexWidth * state.scale),
+                    alpha = LevelOfDetail.gridAlpha(hexDp),
                     style = Stroke(width = px),
                 )
             }
             drawFeatures(state.draft, layout, px, detail)
             drawHighlights(state, layout, px)
         }
-        drawLabels(state, layout, detail, textMeasurer)
+        drawLabels(state, layout, detail, LevelOfDetail.labelSize(hexDp).sp, textMeasurer)
     }
 }
 
@@ -108,10 +111,10 @@ private fun DrawScope.drawLabels(
     state: EditorState,
     layout: HexLayout,
     detail: LevelOfDetail,
+    fontSize: TextUnit,
     textMeasurer: TextMeasurer,
 ) {
     if (detail.labelledCities.isEmpty()) return
-    val fontSize = LevelOfDetail.labelSize(layout.hexWidth * state.scale).sp
     val candidates =
         state.draft.hexes
             .filter { it.city != null && it.city!!.kind in detail.labelledCities }
