@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TestMaps
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
 import com.jesuslcorominas.wwii.core.setup.TestSetups
 
 /** Rejections of [TestRuleset]. */
@@ -29,6 +30,8 @@ object TestRuleset : Ruleset {
     val COMBAT = PhaseId("combat")
 
     override val id = RulesetId("test")
+
+    override val config = RulesPreset.CLASSIC.config
 
     override val turnSequence =
         FixedTurnSequence(

@@ -26,6 +26,7 @@ internal data class StateDto(
     val catalog: String,
     val setup: String,
     val ruleset: String,
+    val rules: RulesDto,
     val seed: String,
     val rng: String,
     val turn: Int,

@@ -32,6 +32,7 @@ class GameEngineStartTest {
         assertEquals("test-small", state.catalogId)
         assertEquals("test-small", state.setupId)
         assertEquals(RulesetId("test"), state.rulesetId)
+        assertEquals(TestRuleset.config, state.rules)
         assertEquals(42L, state.seed)
         assertEquals(RngState.seeded(42), state.rng)
     }
