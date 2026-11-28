@@ -1,0 +1,133 @@
+package com.jesuslcorominas.wwii.core.game
+
+import com.jesuslcorominas.wwii.core.game.TestGames.AA_A1
+import com.jesuslcorominas.wwii.core.game.TestGames.AA_L1
+import com.jesuslcorominas.wwii.core.game.TestGames.AA_L2
+import com.jesuslcorominas.wwii.core.game.TestGames.ACTIONS
+import com.jesuslcorominas.wwii.core.game.json.GameDocumentIssue
+import com.jesuslcorominas.wwii.core.game.json.GameJson
+import com.jesuslcorominas.wwii.core.game.json.InvalidGameDocumentException
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.Side
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class GameJsonTest {
+    private val engine = TestGames.engine()
+
+    private val midGame: GameState =
+        assertIs<ReplayResult.Completed>(engine.replay(engine.start(Long.MIN_VALUE + 5), ACTIONS))
+            .state
+            .withCounter(AA_A1, CounterLocation.Aboard(AA_L1))
+
+    @Test
+    fun stateRoundTrip() {
+        assertEquals(midGame, GameJson.decodeState(GameJson.encodeState(midGame)))
+        assertEquals(midGame, GameJson.decodeState(GameJson.encodeState(midGame, prettyPrint = true)))
+    }
+
+    @Test
+    fun everyLocationRoundTrips() {
+        val state =
+            midGame
+                .withCounter(AA_L1, CounterLocation.OnMap(HexCoord(-3, 7)))
+                .withCounter(AA_L2, CounterLocation.Eliminated)
+                .withCounter(TestGames.AA_L3, CounterLocation.Reserve)
+
+        assertEquals(state, GameJson.decodeState(GameJson.encodeState(state)))
+    }
+
+    @Test
+    fun encodingIsStable() {
+        val reordered =
+            midGame.copy(
+                counters =
+                    midGame.counters.entries
+                        .reversed()
+                        .associate { it.key to it.value },
+            )
+
+        assertEquals(GameJson.encodeState(midGame), GameJson.encodeState(reordered))
+    }
+
+    @Test
+    fun seedAndGeneratorTravelAsText() {
+        val text = GameJson.encodeState(midGame)
+
+        assertTrue("\"seed\":\"${Long.MIN_VALUE + 5}\"" in text, text)
+        assertTrue("\"rng\":\"${midGame.rng.value}\"" in text, text)
+    }
+
+    @Test
+    fun replayOfADecodedSavedGameGivesTheSameState() {
+        val start = engine.start(seed = 2026)
+        val played = assertIs<ReplayResult.Completed>(engine.replay(start, ACTIONS)).state
+
+        val loaded = GameJson.decodeSavedGame(GameJson.encodeSavedGame(SavedGame(start, ACTIONS)))
+
+        assertEquals(SavedGame(start, ACTIONS), loaded)
+        assertEquals(played, assertIs<ReplayResult.Completed>(engine.replay(loaded)).state)
+    }
+
+    @Test
+    fun everyActionRoundTrips() {
+        val actions =
+            listOf(
+                GameAction.EndPhase(Side.USSR),
+                GameAction.PlaceCounter(Side.AXIS, AA_L1, HexCoord(1, 2)),
+                GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 2), HexCoord(2, 2))),
+                GameAction.DeclareCombat(Side.WESTERN_ALLIES, HexCoord(0, 0), listOf(AA_L1, AA_L2)),
+                GameAction.Embark(Side.NEUTRAL, AA_L1, AA_A1),
+            )
+        val game = SavedGame(engine.start(1), actions)
+
+        assertEquals(game, GameJson.decodeSavedGame(GameJson.encodeSavedGame(game, prettyPrint = true)))
+    }
+
+    @Test
+    fun unsupportedVersionIsRejected() {
+        val text = GameJson.encodeState(midGame).replace("\"formatVersion\":1", "\"formatVersion\":2")
+
+        val error = assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(text) }
+
+        assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(2, 1)), error.issues)
+    }
+
+    @Test
+    fun malformedDocumentsAreRejected() {
+        val valid = GameJson.encodeState(midGame)
+        val broken =
+            listOf(
+                "not json",
+                "[]",
+                "{}",
+                """{"formatVersion":1}""",
+                valid.replace("\"seed\":\"", "\"seed\":\"x"),
+                valid.replace("\"phase\":\"movement\"", "\"phase\":\" \""),
+                valid.replace("\"formatVersion\":1", "\"formatVersion\":1,\"extra\":true"),
+                valid.replace("\"type\":\"reserve\"", "\"type\":\"limbo\""),
+            )
+
+        for (text in broken) {
+            val error = assertFailsWith<InvalidGameDocumentException>(text) { GameJson.decodeState(text) }
+            assertIs<GameDocumentIssue.MalformedDocument>(error.issues.single(), text)
+        }
+    }
+
+    @Test
+    fun repeatedEntriesAreRejected() {
+        val valid = GameJson.encodeState(midGame)
+        val first = Regex("""\{"id":"AA-A01","location":\{[^}]*\}\}""").find(valid)!!.value
+        val duplicated = valid.replace(first, "$first,$first")
+
+        assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(duplicated) }
+    }
+
+    @Test
+    fun aStateIsNotASavedGame() {
+        assertFailsWith<InvalidGameDocumentException> { GameJson.decodeSavedGame(GameJson.encodeState(midGame)) }
+    }
+}
