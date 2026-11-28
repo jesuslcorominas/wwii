@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.core.game.json
 
+import com.jesuslcorominas.wwii.core.ruleset.json.RulesDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -26,6 +27,7 @@ internal data class StateDto(
     val catalog: String,
     val setup: String,
     val ruleset: String,
+    val rules: RulesDto,
     val seed: String,
     val rng: String,
     val turn: Int,

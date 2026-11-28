@@ -39,3 +39,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   devuelve el estado nuevo o un rechazo tipado, punto de extensión `Ruleset` para los reglamentos,
   generador de números aleatorios propio con semilla, replay y formato JSON versionado del estado y de
   la partida guardada. El estado inicial sale del despliegue, con una fase para colocar las fichas.
+- Reglamento configurable en `core` (paquete `ruleset`): todas las reglas que difieren entre
+  reglamentos como datos (combate, montaña, paso sobre fichas, transporte, orden de turno, conquista,
+  victoria por ciudades, refuerzos especiales y entrada en guerra), con formato JSON versionado,
+  validación contra mapa, catálogo y setup, y opciones para tomar un bloque entero de otro preset o
+  seguir jugando tras el último turno. Presets Clásico y Avanzado de la campaña de Europa en
+  `data/rulesets/`. Todos comparten una sola implementación, `StandardRuleset`, y la configuración se
+  guarda entera con la partida (formato del estado en la versión 2).

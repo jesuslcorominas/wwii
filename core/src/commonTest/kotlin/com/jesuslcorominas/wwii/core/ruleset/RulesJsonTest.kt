@@ -1,0 +1,77 @@
+package com.jesuslcorominas.wwii.core.ruleset
+
+import com.jesuslcorominas.wwii.core.ruleset.json.InvalidRulesetException
+import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
+import com.jesuslcorominas.wwii.core.ruleset.json.RulesetIssue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class RulesJsonTest {
+    @Test
+    fun presetsRoundTrip() {
+        for (preset in TestRulesets.all()) {
+            assertEquals(preset, RulesJson.decode(RulesJson.encode(preset)), preset.id)
+            assertEquals(preset, RulesJson.decode(RulesJson.encode(preset, prettyPrint = true)), preset.id)
+        }
+    }
+
+    @Test
+    fun theFixturesDecodeToTheirValues() {
+        val scaled = TestRulesets.scaled()
+        assertEquals("test-scaled", scaled.id)
+        assertEquals(CombatSystem.ScaledDie(listOf(2, 3, 3, 4, 4, 5), 2), scaled.config.combat.system)
+        assertEquals(null, scaled.config.transport.straitBridge)
+        val unitRolls = TestRulesets.unitRolls()
+        assertEquals(StraitBridge(2, 1), unitRolls.config.transport.straitBridge)
+        assertEquals(8, unitRolls.config.combat.combinedAttack.bothAttackersLostFrom)
+        assertIs<TurnOrderRule.Initiative>(unitRolls.config.turnOrder.ruleFor(2))
+    }
+
+    @Test
+    fun specialIdsAreWrittenInOrder() {
+        val text = RulesJson.encode(TestRulesets.unitRolls())
+
+        assertTrue("\"ids\":[\"key-cities\",\"late-bravo\"]" in text, text)
+    }
+
+    @Test
+    fun unsupportedVersionIsRejected() {
+        val text = RulesJson.encode(TestRulesets.scaled()).replace("\"formatVersion\":1", "\"formatVersion\":2")
+
+        val error = assertFailsWith<InvalidRulesetException> { RulesJson.decode(text) }
+
+        assertEquals(listOf(RulesetIssue.UnsupportedFormatVersion(2, 1)), error.issues)
+    }
+
+    @Test
+    fun malformedDocumentsAreRejected() {
+        val valid = RulesJson.encode(TestRulesets.unitRolls())
+        val broken =
+            listOf(
+                "not json",
+                "[]",
+                "{}",
+                """{"formatVersion":1}""",
+                valid.replace("\"id\":\"test-unit-rolls\"", "\"id\":\" \""),
+                valid.replace("\"formatVersion\":1", "\"formatVersion\":1,\"extra\":true"),
+                valid.replace("\"navalCapacity\":2", "\"navalCapacity\":0"),
+                valid.replace("\"forceRatio\":3", "\"forceRatio\":1"),
+                valid.replace("\"minimum\":3", "\"minimum\":9"),
+                valid.replace("\"fromTurn\":2", "\"fromTurn\":7"),
+                valid.replace("\"type\":\"unit_rolls\"", "\"type\":\"coin_flip\""),
+                valid.replace("\"cityCapture\":\"occupied_at_end_of_turn\"", "\"cityCapture\":\"never\""),
+                valid.replace(",\"riverDefenseBonus\":1", ""),
+                valid.replace("\"ids\":[\"key-cities\",\"late-bravo\"]", "\"ids\":[\"x\",\"x\"]"),
+                valid.replace("\"sides\":[\"ussr\",", "\"sides\":[\"neutral\","),
+            )
+
+        for (text in broken) {
+            assertTrue(text != valid, "the replacement must apply")
+            val error = assertFailsWith<InvalidRulesetException>(text) { RulesJson.decode(text) }
+            assertIs<RulesetIssue.MalformedDocument>(error.issues.single(), text)
+        }
+    }
+}

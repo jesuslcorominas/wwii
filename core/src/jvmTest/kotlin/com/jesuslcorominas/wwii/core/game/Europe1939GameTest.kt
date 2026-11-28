@@ -9,6 +9,7 @@ import com.jesuslcorominas.wwii.core.map.HexMap
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.wwii.core.setup.CounterCounts
 import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
@@ -37,6 +38,7 @@ class Europe1939GameTest {
     private val ruleset =
         object : Ruleset {
             override val id = RulesetId("europe-test")
+            override val config = Europe1939Rulesets.classic.config
             override val turnSequence =
                 FixedTurnSequence(
                     sides = listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.USSR),

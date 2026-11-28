@@ -22,6 +22,7 @@ se descartaron y sus consecuencias.
 | [0012](0012-mapa-generado-desde-geografia-publica.md) | Mapa generado desde geografía de dominio público, con ids de ciudad estables | Aceptada |
 | [0013](0013-despliegue-y-refuerzos-como-dato.md) | Despliegue inicial, tabla de refuerzos y refuerzos especiales como dato | Aceptada |
 | [0014](0014-estado-de-partida-y-reglamento-enchufable.md) | Estado de partida inmutable, acciones con resultado tipado, reglamento enchufable y RNG propio | Aceptada |
+| [0015](0015-reglamento-como-configuracion-guardada.md) | Reglamento como configuración de datos guardada con la partida, presets y opciones por bloques | Aceptada |
 
 ## Cómo añadir un ADR
 

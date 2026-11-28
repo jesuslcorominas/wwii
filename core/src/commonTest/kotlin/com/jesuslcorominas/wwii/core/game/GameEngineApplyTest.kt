@@ -8,6 +8,8 @@ import com.jesuslcorominas.wwii.core.game.TestGames.BB_L1
 import com.jesuslcorominas.wwii.core.game.TestGames.BB_WEST
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -135,6 +137,20 @@ class GameEngineApplyTest {
         )
         assertIs<EngineRejection.ContextMismatch>(
             rejection(start.copy(rulesetId = RulesetId("other")), GameAction.EndPhase(Side.AXIS)),
+        )
+    }
+
+    @Test
+    fun aStatePlayedWithOtherRulesIsRejectedNamingWhatDiffers() {
+        val oneBlock = TestRulesets.scaled().build(mapOf(RuleBlock.TRANSPORT to TestRulesets.unitRolls()))
+
+        assertEquals(
+            EngineRejection.RulesMismatch(listOf("transport")),
+            rejection(start.copy(rules = oneBlock), GameAction.EndPhase(Side.AXIS)),
+        )
+        assertEquals(
+            EngineRejection.RulesMismatch(RuleBlock.entries.map { it.name.lowercase() }),
+            rejection(start.copy(rules = TestRulesets.unitRolls().config), GameAction.EndPhase(Side.AXIS)),
         )
     }
 

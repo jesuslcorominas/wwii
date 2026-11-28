@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.Counter
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.map.HexMap
+import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
 import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
 
@@ -11,8 +12,9 @@ import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
  * Everything a game is played with besides its state: the map, the catalog, the setup and the ruleset.
  * They are data and configuration, never globals, so one engine can play any theatre.
  *
- * Throws [IllegalArgumentException] if the setup was not written for [catalog] or does not fit [map]:
- * that is a configuration error, not a rule of the game.
+ * Throws [IllegalArgumentException] if the setup was not written for [catalog] or does not fit [map], or
+ * if the rules name nations, cities or specials these data do not have: that is a configuration error,
+ * not a rule of the game.
  */
 class GameContext(
     val map: HexMap,
@@ -26,6 +28,10 @@ class GameContext(
         }
         val issues = SetupMapValidator.validate(setup, catalog, map)
         require(issues.isEmpty()) { "Setup ${setup.id} does not fit map ${map.id}: ${issues.joinToString("; ")}" }
+        val rulesIssues = RulesContextValidator.validate(ruleset.config, catalog, map, setup)
+        require(rulesIssues.isEmpty()) {
+            "Ruleset ${ruleset.id} does not fit these data: ${rulesIssues.joinToString("; ") { it.message }}"
+        }
     }
 
     private val counterById: Map<CounterId, Counter> = catalog.counters.associateBy { it.id }

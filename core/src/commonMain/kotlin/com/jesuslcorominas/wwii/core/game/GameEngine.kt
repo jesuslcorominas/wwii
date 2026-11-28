@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.ruleset.differencesFrom
 
 /**
  * The game engine: starts games and applies actions. Pure: the same state and action always give the
@@ -28,6 +29,7 @@ class GameEngine(
             catalogId = context.catalog.id,
             setupId = context.setup.id,
             rulesetId = ruleset.id,
+            rules = ruleset.config,
             seed = seed,
             rng = RngState.seeded(seed),
             position = ruleset.turnSequence.first(),
@@ -131,9 +133,13 @@ class GameEngine(
                 Triple("setup", context.setup.id, state.setupId),
                 Triple("ruleset", ruleset.id.value, state.rulesetId.value),
             )
-        return checks
-            .firstOrNull { (_, expected, found) -> expected != found }
-            ?.let { (what, expected, found) -> EngineRejection.ContextMismatch(what, expected, found) }
+        val mismatch =
+            checks
+                .firstOrNull { (_, expected, found) -> expected != found }
+                ?.let { (what, expected, found) -> EngineRejection.ContextMismatch(what, expected, found) }
+        if (mismatch != null) return mismatch
+        val differences = state.rules.differencesFrom(ruleset.config)
+        return if (differences.isEmpty()) null else EngineRejection.RulesMismatch(differences)
     }
 
     private fun wrongSide(
