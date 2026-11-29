@@ -22,7 +22,8 @@ que consultarán esos valores.
   La interfaz `Ruleset` gana `val config: RulesConfig`.
 - **Presets como datos de cada teatro.** Un preset (`RulesPreset`: id, nombre y configuración) es un
   fichero de `data/rulesets/`, como el mapa, el catálogo y el setup (D7, D9), y se lee con `RulesJson`,
-  que tiene su propio `formatVersion`. Europa 1939 trae `classic.json` y `advanced.json`.
+  que tiene su propio `formatVersion`. Europa 1939 trae `classic.json` y `advanced.json` (renombrados en #9 a
+  `europe-1939-classic.json` y `europe-1939-advanced.json`, con el id igual al nombre del fichero).
 - **Validados contra el contexto.** Al crear un `GameContext`, `RulesContextValidator` comprueba que
   las naciones, ciudades y especiales que nombra la configuración existen en el catálogo, el mapa y el
   setup. Si no, es un error de configuración.

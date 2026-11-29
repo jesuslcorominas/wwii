@@ -4,6 +4,7 @@
   "name": "Campaña de Europa 1939-1945",
   "catalog": "europe-1939",
   "turns": 18,
+  "calendar": {"startYear": 1939, "startMonth": 9, "monthsPerTurn": 4},
   "deployment": [
     {"nation": "DEU", "territory": "DEU", "land": 12, "naval": 2, "air": 3},
     {"nation": "ITA", "territory": "ITA", "land": 3, "naval": 3, "air": 1},

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fichas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a5a12}a:hover{color:#4a3608}
+</style>
+</helmet>
+<div style="width: 1100px; height: 2040px; box-sizing: border-box; background: #e9dfc4; color: #2b2414; font-family: Inter, system-ui, sans-serif; padding: 40px; display: flex; gap: 40px">
+  <img src="/_blob/476db681d7d780a69442f78e2ed43a17" alt="Hoja de fichas: cada nación con sus fichas de tierra, mar y aire, y los neutrales con sus variantes al entrar en guerra" style="width: 680px; height: 1920px; flex-shrink: 0">
+  <div style="display: flex; flex-direction: column; gap: 28px; min-width: 0">
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">Anatomía</h2>
+      <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45">
+        <li><b>Cuerpo</b>: color y forma del bando. La forma sola ya identifica el bando en escala de grises.</li>
+        <li><b>Emblema</b> (arriba a la izquierda): disco de la nación. Distingue naciones dentro de un mismo bando.</li>
+        <li><b>Código</b> (arriba a la derecha): ISO 3166 alfa-3, igual en todos los idiomas. Se oculta en zoom lejano.</li>
+        <li><b>Símbolo de tipo</b> (centro abajo): siluetas macizas iguales para todas las naciones: tierra (carro de perfil), mar (buque de guerra de perfil), aire (caza en planta). Es el elemento más grande: debe leerse a 24 dp.</li>
+      </ol>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">Estados</h2>
+      <img src="/_blob/df2dbecb4fff7fc8c4e50272ff9c1bbb" alt="Estados de ficha: normal, seleccionada, ya movida, transporta una ficha y debe combatir" style="width: 340px; height: 92px">
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45">
+        <li>Seleccionada: anillo latón de 3 dp por fuera.</li>
+        <li>Ya movida: opacidad 45 %.</li>
+        <li>Transporte cargado: insignia con el número de fichas a bordo.</li>
+        <li>Debe combatir (dentro de ZOC enemiga): insignia de flecha.</li>
+      </ul>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">Tamaños</h2>
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45">
+        <li>Diseño en rejilla de 64 × 64.</li>
+        <li>Zoom de juego: 36–48 dp (hex de 44–56 dp). Todo visible.</li>
+        <li>Zoom medio: 24–35 dp. Sin código.</li>
+        <li>Vista estratégica: &lt; 24 dp. Solo cuerpo y símbolo; sin emblema.</li>
+      </ul>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">Emblemas: reglas</h2>
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45">
+        <li>Nada de esvástica, runas, águilas de régimen, fasces ni hoz y martillo.</li>
+        <li>Alemania: cruz de brazos rectos (blanco y negro), dibujada por nosotros.</li>
+        <li>Italia: escarapela tricolor, sin fasces.</li>
+        <li>Finlandia: cruz nórdica azul; nunca el emblema aéreo de 1939.</li>
+        <li>URSS: estrella roja lisa, sin hoz y martillo.</li>
+        <li>Holanda: triángulo naranja; Polonia: damero rojo y blanco.</li>
+        <li>Resto: escarapelas o franjas con los colores nacionales.</li>
+      </ul>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">Neutrales</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45">Fondo arena con borde interior discontinuo mientras son neutrales. Al entrar en guerra adoptan el cuerpo del bando al que se unen y conservan su emblema y su código. España, Suiza: Eje u Occidentales; Suecia, Turquía: Eje o URSS.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":2040}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object RulesJson {
     /** Version written by [encode] and the only one [decode] accepts. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =

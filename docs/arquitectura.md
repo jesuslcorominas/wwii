@@ -130,7 +130,7 @@ Modelo y formato en [Estado de partida y motor](motor-estado.md). Ver
   `RulesJson` para leer presets y `RulesContextValidator` para comprobarlos contra mapa, catálogo y
   setup. Depende de `catalog`, `map`, `nation` y `setup`; `game` depende de él y él no depende de
   `game`.
-- Los presets son datos de cada teatro: `data/rulesets/classic.json` y `advanced.json` para Europa.
+- Los presets son datos de cada teatro: `data/rulesets/europe-1939-classic.json` y `europe-1939-advanced.json` para Europa.
   `core` no conoce ninguno.
 - `StandardRuleset(config)` en `core/.../game` es la única implementación de `Ruleset`: los presets
   son la misma lógica con distintos valores. La configuración se guarda entera con la partida.
@@ -164,6 +164,8 @@ Ver [0006. Escenarios cortos como modo rápido](decisiones/0006-escenarios-como-
     con panel inferior.
 
 Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-ventana.md).
+
+El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`](diseno/HANDOFF.md).
 
 ## Datos y servicios externos
 

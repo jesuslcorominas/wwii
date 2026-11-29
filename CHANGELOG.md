@@ -46,9 +46,28 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   seguir jugando tras el último turno. Presets Clásico y Avanzado de la campaña de Europa en
   `data/rulesets/`. Todos comparten una sola implementación, `StandardRuleset`, y la configuración se
   guarda entera con la partida (formato del estado en la versión 2).
+- Secuencia de turno en `core`: despliegue y, en cada turno, las fases de refuerzos, movimiento,
+  combate y fin de cada bando. Orden fijo o por iniciativa (un dado por bando, empates al revés que el
+  turno anterior) tirada con el generador de la partida, guardado en el estado y anunciado con un
+  evento al empezar cada turno (formato del estado en la versión 3). Calendario de la campaña en el
+  setup (Europa: 18 turnos de cuatro meses, de septiembre de 1939 a agosto de 1945) y asientos de
+  jugador para que un jugador lleve varios bandos.
+- Paquete de diseño en `docs/diseno/`: guía visual, tokens, pantallas y componentes, mapa de
+  navegación, fichas, mapa de referencia, sus generadores y una copia estática de las pantallas
+  (`export/`).
+
+### Cambiado
+
+- Los presets del reglamento llevan el teatro en el nombre y en el id:
+  `data/rulesets/europe-1939-classic.json` y `europe-1939-advanced.json`.
+- El formato de los presets del reglamento pasa a la versión 2: la iniciativa lleva su dado.
+- El reglamento se comprueba también contra el orden de turno: un tramo fuera de la campaña o un bando
+  con naciones que no juega es un error de configuración.
 
 ### Corregido
 
+- El motor ya no lanza una excepción con un estado cargado en una posición imposible (fase o bando que
+  no están en la secuencia, turno fuera de la campaña): rechaza cualquier acción con un motivo tipado.
 - `CI Gate` ya no pasa en verde si falla la detección del ámbito de la PR o un job se salta sin
   motivo, y la compilación de Android, escritorio y web en Linux es obligatoria en las PR a `develop`.
 

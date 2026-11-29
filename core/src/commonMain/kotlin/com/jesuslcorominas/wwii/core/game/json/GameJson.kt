@@ -34,7 +34,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 2
+    const val FORMAT_VERSION = 3
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -119,6 +119,7 @@ object GameJson {
             turn = position.turn,
             side = position.side.toDto(),
             phase = position.phase.value,
+            turnOrder = turnOrder.map { it.toDto() },
             counters =
                 counters.entries.sortedBy { it.key.value }.map {
                     CounterStateDto(
@@ -144,6 +145,10 @@ object GameJson {
         require(counterIds.distinct().size == counterIds.size) { "a counter appears more than once" }
         require(cities.map { it.city }.distinct().size == cities.size) { "a city appears more than once" }
         require(nations.map { it.nation }.distinct().size == nations.size) { "a nation appears more than once" }
+        require(turn >= 0) { "turn must not be negative, was $turn" }
+        require(turnOrder.isNotEmpty()) { "turnOrder must not be empty" }
+        require(turnOrder.distinct().size == turnOrder.size) { "a side appears more than once in turnOrder" }
+        require(GameSideDto.NEUTRAL !in turnOrder) { "neutrals do not take turns" }
         return GameState(
             mapId = map,
             catalogId = catalog,
@@ -153,6 +158,7 @@ object GameJson {
             seed = requireNotNull(seed.toLongOrNull()) { "seed must be a 64-bit integer, was $seed" },
             rng = RngState(requireNotNull(rng.toLongOrNull()) { "rng must be a 64-bit integer, was $rng" }),
             position = TurnPosition(turn, side.toDomain(), PhaseId(phase)),
+            turnOrder = turnOrder.map { it.toDomain() },
             counters = counters.associate { CounterId(it.id) to it.location.toDomain() },
             cityOwners = cities.associate { CityId(it.city) to NationId(it.nation) },
             nations = nations.associate { NationId(it.nation) to NationStatus(it.side.toDomain(), it.atWar) },
