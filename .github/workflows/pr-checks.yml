@@ -9,8 +9,8 @@ concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# Read-only by default. Jobs that need more ask for it, and no job here gets a secret:
-# lint, tests and builds run the PR's code.
+# Read-only by default. Jobs that need more ask for it. Only coverage-comment gets a
+# secret, and it runs no code from the PR: lint, tests and builds do.
 permissions:
   contents: read
 
@@ -142,22 +142,37 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   # Coverage comment.
   #
-  # Kept apart from test-and-coverage so the job that publishes runs no code from the
-  # PR: it only downloads the report artifact and posts it with GITHUB_TOKEN. Not part
-  # of ci-gate: coverage is informative. On PRs from forks the token is read-only and
-  # the action only logs a warning.
+  # The only job in this workflow that gets a secret (BOTOMINAS_TOKEN, to comment as
+  # botominas). It is kept apart from test-and-coverage so the token never shares a job
+  # with the PR's code: no checkout, no Gradle, it only downloads the report artifact
+  # and runs a pinned action on it. Not part of ci-gate: coverage is informative. PRs
+  # from forks get no secrets, so there it is skipped.
   # ─────────────────────────────────────────────────────────────
   coverage-comment:
     name: Coverage comment
     needs: test-and-coverage
     if: always() && needs.test-and-coverage.result != 'cancelled'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
+    # Comments as botominas, so GITHUB_TOKEN gets nothing. download-artifact reads this
+    # run's artifacts with the runner's own token.
+    permissions: {}
 
     steps:
+      # Skipped, not failed, while the secret is missing.
+      - name: Check BOTOMINAS_TOKEN
+        id: bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
+        run: |
+          if [ -n "$BOT_TOKEN" ]; then
+            echo "available=true" >> $GITHUB_OUTPUT
+          else
+            echo "available=false" >> $GITHUB_OUTPUT
+            echo "::warning::BOTOMINAS_TOKEN no está configurado, se omite el comentario de cobertura."
+          fi
+
       - name: Download coverage report
+        if: steps.bot.outputs.available == 'true'
         id: download
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -166,11 +181,11 @@ jobs:
           path: coverage
 
       - name: Post coverage comment on PR
-        if: steps.download.outcome == 'success'
+        if: steps.bot.outputs.available == 'true' && steps.download.outcome == 'success'
         uses: Madrapps/jacoco-report@7c362aca34caf958e7b1c03464bd8781db9f8da7 # v1.7.1
         with:
           paths: ${{ github.workspace }}/coverage/report.xml
-          token: ${{ github.token }}
+          token: ${{ secrets.BOTOMINAS_TOKEN }}
           min-coverage-overall: 0
           min-coverage-changed-files: 80
           title: '📊 Code Coverage'

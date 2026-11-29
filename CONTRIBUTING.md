@@ -55,9 +55,9 @@ ficheros de la PR; si no puede listarlos, los lanza todos por precaución:
 
 Una PR que solo cambia documentación o plantillas pasa sin los jobs de macOS.
 
-La CI comenta la cobertura del motor en la PR. Es informativa: no bloquea `CI Gate`. La publica un job
-aparte, **Coverage comment**, que no ejecuta código de la PR ni usa secretos: descarga el informe y lo
-comenta con el token del propio workflow.
+La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
+publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción
+fijada por SHA.
 
 #### Cómo decide CI Gate
 
@@ -83,6 +83,12 @@ bash .github/scripts/ci-gate-test.sh
   actualizar una, resuelve el SHA del tag nuevo y cambia los dos.
 - Los jobs que ejecutan código de la PR (Gradle) no reciben secretos, y cada workflow declara los
   permisos mínimos de `GITHUB_TOKEN`.
+- `BOTOMINAS_TOKEN` solo llega, en las PR, al job **Coverage comment** (y a **Notify failure** en
+  `release.yml`). Están separados de los tests porque Gradle ejecuta código de la PR, que podría leer el
+  token o reescribir la acción ya descargada si compartiera job con él. En esos jobs no hay checkout ni
+  Gradle: solo se descarga el informe y se pasa a una acción fijada por SHA. No metas pasos que
+  ejecuten código del repo en ellos. Esto protege del código que ejecuta Gradle, no de una PR que
+  cambie el propio workflow: por eso las PR de forks no reciben secretos.
 - `gradle-wrapper.properties` fija `distributionSha256Sum`. Al subir de versión de Gradle, usa el
   checksum que publica Gradle para la distribución `-bin`:
 

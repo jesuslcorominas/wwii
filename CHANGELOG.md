@@ -54,6 +54,6 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 ### Seguridad
 
-- CI: acciones fijadas por SHA, comentario de cobertura publicado sin secretos desde un job que no
+- CI: acciones fijadas por SHA, el token del bot solo llega al job que publica la cobertura, que no
   ejecuta código de la PR, checksum de la distribución de Gradle y validación del wrapper, permisos
   mínimos por workflow y `Tests & Lint` sin forma de saltarse en `main`.
