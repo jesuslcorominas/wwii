@@ -19,12 +19,15 @@ el reglamento con la partida. El modelo está en
   variante es un tipo sellado con sus parámetros. La regla hace un `when` exhaustivo sobre ella: si
   mañana aparece una tercera variante, el compilador señala cada regla que tiene que tratarla.
 - Los presets son datos de cada teatro, como el mapa, el catálogo y el setup (D7, D9):
-  `data/rulesets/classic.json` y `data/rulesets/advanced.json` para Europa 1939. `core` solo conoce el
-  modelo; ni el motor ni ninguna regla depende de un preset concreto. Un preset (`RulesPreset`) es un
-  id, un nombre para mostrar y su `RulesConfig`, y se carga con `RulesJson.decode`.
+  `data/rulesets/europe-1939-classic.json` y `data/rulesets/europe-1939-advanced.json` para Europa
+  1939. El nombre del fichero lleva el teatro, como `data/maps`, `data/catalogs` y `data/setup`, y el id
+  del preset es el nombre del fichero (`europe-1939-classic`). `core` solo conoce el modelo; ni el motor
+  ni ninguna regla depende de un preset concreto. Un preset (`RulesPreset`) es un id, un nombre para
+  mostrar y su `RulesConfig`, y se carga con `RulesJson.decode`.
 - Al crear un `GameContext` se comprueba con `RulesContextValidator` que la configuración encaja con
   los datos: las naciones de la entrada en guerra están en el catálogo, las ciudades de la victoria en
-  el mapa y los especiales que nombra la selección en el setup. Si no, es un error de configuración
+  el mapa, los especiales que nombra la selección en el setup, y el orden de turno juega todos los
+  bandos del catálogo dentro de la campaña (ver [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
   (`IllegalArgumentException`), igual que un setup que no encaja con el mapa.
 
 ## Bloques
@@ -82,7 +85,7 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | Puente naval en un estrecho | No | Hasta 2 fichas por turno, coste 1 cada una |
 | **Orden de turno** (`TURN_ORDER`) | | |
 | Turnos 1-7 | Eje, URSS, Occidentales | Eje, URSS, Occidentales |
-| Turnos 8-12 | Eje, URSS, Occidentales | Iniciativa (empate: orden inverso al del turno anterior) |
+| Turnos 8-12 | Eje, URSS, Occidentales | Iniciativa con un dado de 1 a 6 (empate: orden inverso al del turno anterior) |
 | Turnos 13-18 | Eje, URSS, Occidentales | URSS, Occidentales, Eje |
 | **Conquista** (`CITY_CAPTURE`) | | |
 | Ciudad enemiga tomada | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro al final del turno |
@@ -101,7 +104,7 @@ Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
 
 ```kotlin
 // Clásico con el transporte del Avanzado, y seguir jugando tras el último turno.
-val classic = RulesJson.decode(classicText)      // texto de data/rulesets/classic.json
+val classic = RulesJson.decode(classicText)      // texto de data/rulesets/europe-1939-classic.json
 val advanced = RulesJson.decode(advancedText)
 val config = classic.build(
     blocks = mapOf(RuleBlock.TRANSPORT to advanced),
@@ -116,8 +119,8 @@ val ruleset = StandardRuleset(config)
 - `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le
   pasen: el preset base (el que coincide en más bloques), los bloques que cambian y de qué preset salen
   (`null` si no salen de ninguno) y la opción de fin de campaña. Se deriva de los valores; no se guarda
-  ninguna etiqueta aparte. Su `label` (`classic`, `classic+transport:advanced+keep_playing`,
-  `advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
+  ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
+  `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
 - `RulesConfig.differencesFrom(otra)` nombra las partes que difieren (`movement`, `victory` y los
   bloques en minúsculas). El motor la usa para rechazar un estado jugado con otras reglas
   (`EngineRejection.RulesMismatch`), sin depender de ningún preset.
@@ -128,7 +131,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 
 | Regla (issue) | Lee |
 |---|---|
-| Secuencia de turno (#9) | `turnOrder.ruleFor(turno)` y `ScheduledTurnSequence` |
+| Secuencia de turno (#9) | `turnOrder.ruleFor(turno)`, `ScheduledTurnSequence` y `InitiativeOrder` (hecho) |
 | Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` |
 | Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` |
 | Transporte | `transport` |
@@ -137,29 +140,49 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)` |
 | Victoria (#17) | `victory`, `cityVictory.conditions` |
 
-## Lo que ya existe y lo que falta
+## Orden de turno y fases
 
-### Orden de turno (#9)
+Lo implementa `ScheduledTurnSequence` a partir de `turnOrder` (ver
+[Estado de partida y motor](motor-estado.md#secuencia-de-turno-turnsequence) y la
+[ADR 0017](decisiones/0017-orden-de-turno-en-el-estado.md)).
 
-Ya existe:
+- **Fases.** En el turno 0 cada bando coloca su despliegue (`deployment`), uno tras otro. Del turno 1 al
+  último, cada bando juega seguidas sus cuatro fases: `reinforcements` (colocar refuerzos), `movement`,
+  `combat` y `end`. Cada fase se cierra con `EndPhase`, también la de fin, a la que se engancharán los
+  efectos de final del turno del bando; la interfaz puede cerrarla sola si no hay nada que hacer. Las
+  reglas de cada fase llegan en sus issues.
+- **Tramos.** `TurnOrder` es una lista de tramos (`TurnOrderSegment`) que empiezan en un turno de
+  campaña y siguen hasta el siguiente. `ruleFor(turno)` devuelve la regla vigente; el despliegue usa el
+  orden de referencia del turno 1.
+- **Orden fijo** (`TurnOrderRule.Fixed(sides)`): los bandos juegan siempre en ese orden.
+- **Iniciativa** (`TurnOrderRule.Initiative(sides, tieBreak, faces)`): al empezar el turno cada bando de
+  `sides` tira el dado `faces` (en ese orden, con los dados del estado, así que la tirada queda en el
+  replay) y juega primero el que más saca. Con `REVERSE_PREVIOUS_ORDER`, los empatados juegan al revés de
+  como jugaron entre ellos el turno anterior: si el Eje jugó antes que la URSS y empatan, ahora juega
+  antes la URSS; con un empate a tres, el orden anterior entero al revés. Lo calcula
+  `InitiativeOrder.resolve`, una función pura.
+- **Estado y eventos.** El orden decidido se guarda en `GameState.turnOrder` y el motor emite
+  `TurnStarted(turno, orden, tiradas)` al empezar cada turno.
+- **Calendario.** Las fechas de cada turno son del setup, no del reglamento: ver
+  [Formato del despliegue](formato-despliegue.md). En Europa 1939, el turno 1 es septiembre-diciembre
+  de 1939 y el 18, mayo-agosto de 1945.
+- **Comprobado contra los datos** (`RulesContextValidator`): ningún tramo empieza después del último
+  turno del setup, cada bando con naciones en el catálogo juega en todos los tramos y ningún tramo nombra
+  un bando sin naciones.
 
-- `TurnOrder`: tramos (`TurnOrderSegment`) que empiezan en un turno de campaña y siguen hasta el
-  siguiente tramo. `ruleFor(turno)` devuelve la regla vigente; el turno 0 (despliegue) usa la del 1.
-- `TurnOrderRule.Fixed(sides)` y `TurnOrderRule.Initiative(sides, tieBreak)`, con
-  `InitiativeTieBreak.REVERSE_PREVIOUS_ORDER`. En la iniciativa, `sides` son los bandos que tiran y el
-  orden de referencia.
-- `ScheduledTurnSequence`: avanza turno a turno con el orden de cada tramo. Los tramos fijos ya
-  funcionan. En los de iniciativa usa de momento el orden de referencia de `sides`.
-- Fases provisionales de `StandardRuleset`: despliegue en el turno 0; movimiento y combate por bando.
+### «Seguir jugando» tras el último turno (#17)
 
-Le falta a #9:
+`victory.afterLastTurn = KEEP_PLAYING` todavía no tiene efecto: tras el último turno, el último `EndPhase`
+se rechaza con `NoNextPhase`, igual que con `DRAW`. Cuando llegue la victoria (#17), se conectará así:
 
-- Tirar la iniciativa al empezar cada turno de un tramo `Initiative`, con `Dice` (la tirada tiene que
-  quedar en el replay), y aplicar el desempate con el orden real del turno anterior. `TurnSequence.next`
-  no recibe dados, así que el orden tirado tendrá que vivir en el estado (un campo tipado nuevo, como
-  pide la ADR 0014) o en el gancho `onPhaseEnd`.
-- Las fases reales del turno (por ejemplo, colocar refuerzos antes de mover) en lugar de las
-  provisionales.
+- `next` devolverá `TurnStep.NewTurn(últimoTurno + 1)` en vez de `null` si la configuración pide seguir
+  y no hay ganador. Quién ha ganado lo decide el gancho de victoria al cerrar el turno, así que la
+  secuencia lo leerá del estado.
+- El orden de los turnos de más sigue la regla del último tramo (`ruleFor` ya lo hace) y el calendario
+  sigue sumando periodos (`periodOf` no tiene tope).
+- `check` admitirá turnos por encima de `setup.turns` solo en ese caso.
+
+## Lo que falta en otras issues
 
 ### Entrada en guerra (#16)
 
@@ -184,7 +207,7 @@ La configuración tiene el mismo formato en dos sitios:
   `formatVersion` (hoy 1):
 
   ```json
-  { "formatVersion": 1, "id": "classic", "name": "Clásico", "rules": { … } }
+  { "formatVersion": 1, "id": "europe-1939-classic", "name": "Clásico", "rules": { … } }
   ```
 
   Un fichero de otra versión o mal formado lanza `InvalidRulesetException` con la lista de problemas.
@@ -235,7 +258,7 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 | `passOver.type` | `never`, `own_surface` (`extraCost`) |
 | `transport.embarkCost.type` | `points` (`boarding`, `landing`), `whole_movement` |
 | `transport.straitBridge` | `{ countersPerTurn, cost }`; si falta, no hay puente |
-| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`) |
+| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`, `faces`: caras del dado, al menos dos) |
 | `cityCapture` | `occupied_or_encircled`, `occupied_at_end_of_turn` |
 | `cityVictory[].type` | `hold_all` (`cities`), `hold_at_least_at_end` (`cities`, `minimum`) |
 | `specials.type` | `none`, `all`, `only` (`ids`, ordenados) |
@@ -259,14 +282,20 @@ los bloques). Los presets reales se comprueban en JVM contra `data/`.
 - `commonTest/.../ruleset/RulesBlocksTest`: una opción cambia solo su bloque, `build`, «seguir
   jugando», `RulesDescription` y `differencesFrom`.
 - `commonTest/.../ruleset/RulesJsonTest`: ida y vuelta, versión no soportada y documentos mal formados.
-- `commonTest/.../ruleset/RulesContextValidatorTest`: naciones, ciudades y especiales desconocidos.
-- `commonTest/.../game/StandardRulesetTest`: orden de turno por preset, el turno de iniciativa
-  provisional, un bloque de orden tomado del otro preset, quién empieza en guerra, reglas que no encajan
+- `commonTest/.../ruleset/RulesContextValidatorTest`: naciones, ciudades y especiales desconocidos;
+  tramos del orden de turno fuera de la campaña y bandos que faltan o sobran.
+- `commonTest/.../ruleset/InitiativeOrderTest`: orden por tiradas, empate a dos y a tres contra el turno
+  anterior.
+- `commonTest/.../game/StandardRulesetTest`: fases por bando, orden de turno por preset, la tirada de
+  iniciativa con los dados del estado, órdenes posibles de cada tramo, un bloque de orden tomado del otro
+  preset, quién empieza en guerra, reglas que no encajan
   con los datos y la configuración guardada en el estado.
 - `commonTest/.../game/GameJsonRulesTest`: ida y vuelta y replay desde JSON por preset, con bloques
   cambiados y con «seguir jugando»; rechazo de valores inválidos y de un estado con otras reglas.
 - `jvmTest/.../ruleset/Europe1939RulesetsTest`: los ficheros reales contra la tabla de valores de este
   documento, orden de los 18 turnos, que encajan con el mapa, catálogo y setup reales, ida y vuelta y
   `RulesDescription`.
+- `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con cada preset (ver
+  [Estado de partida y motor](motor-estado.md#tests)).
 - `jvmTest/.../game/Europe1939RulesetTest`: los dos presets reales jugados sobre los datos reales (URSS
   fuera de la guerra, especiales activos, JSON del estado).
