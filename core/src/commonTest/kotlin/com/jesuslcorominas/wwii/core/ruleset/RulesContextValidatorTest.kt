@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.TestMaps
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.setup.SpecialId
 import com.jesuslcorominas.wwii.core.setup.TestSetups
 import kotlin.test.Test
@@ -48,6 +49,37 @@ class RulesContextValidatorTest {
                 RulesContextIssue.UnknownSpecial(SpecialId("ghost")),
             ),
             validate(config),
+        )
+    }
+
+    @Test
+    fun theTurnOrderMustMakeEverySideWithNationsPlayWithinTheCampaign() {
+        val tieBreak = InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
+        val order =
+            TurnOrder(
+                listOf(
+                    // The test catalog has Axis and Western Allies nations, no USSR ones; the setup has 4 turns.
+                    TurnOrderSegment(1, TurnOrderRule.Fixed(listOf(Side.AXIS, Side.WESTERN_ALLIES))),
+                    TurnOrderSegment(2, TurnOrderRule.Fixed(listOf(Side.AXIS))),
+                    TurnOrderSegment(
+                        3,
+                        TurnOrderRule.Initiative(
+                            listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.USSR),
+                            tieBreak,
+                            (1..6).toList(),
+                        ),
+                    ),
+                    TurnOrderSegment(5, TurnOrderRule.Fixed(listOf(Side.WESTERN_ALLIES, Side.AXIS))),
+                ),
+            )
+
+        assertEquals(
+            listOf(
+                RulesContextIssue.SideMissingFromTurnOrder(Side.WESTERN_ALLIES, 2),
+                RulesContextIssue.SideWithoutNations(Side.USSR, 3),
+                RulesContextIssue.TurnOrderSegmentAfterLastTurn(5, 4),
+            ),
+            validate(TestRulesets.scaled().config.copy(turnOrder = order)),
         )
     }
 

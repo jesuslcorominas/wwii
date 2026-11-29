@@ -5,6 +5,8 @@ import com.jesuslcorominas.wwii.core.map.TestMaps
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.DelayedEntry
+import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
+import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeTieBreak
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
 import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
@@ -19,18 +21,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** What [StandardRuleset] already does with its config, checked for each test preset. */
+/** What [StandardRuleset] does with its config, checked for each test preset. */
 class StandardRulesetTest {
-    private val axisFirst = listOf(Side.AXIS, Side.USSR, Side.WESTERN_ALLIES)
-    private val ussrFirst = listOf(Side.USSR, Side.WESTERN_ALLIES, Side.AXIS)
-
-    /** Order of sides in each turn of a 4-turn campaign (the test setup), turn 0 being the deployment. */
-    private val expectedOrders =
-        mapOf(
-            "test-scaled" to (0..4).associateWith { axisFirst },
-            // Turn 2 is an initiative turn: until #9 rolls for it, it keeps the reference order.
-            "test-unit-rolls" to (0..4).associateWith { if (it >= 3) ussrFirst else axisFirst },
-        )
+    private val axisFirst = listOf(Side.AXIS, Side.WESTERN_ALLIES)
+    private val alliesFirst = listOf(Side.WESTERN_ALLIES, Side.AXIS)
+    private val phases = StandardRuleset.PHASES
 
     @Test
     fun everyPresetIsTheSameRulesetWithDifferentValues() {
@@ -40,11 +35,37 @@ class StandardRulesetTest {
     }
 
     @Test
-    fun theTurnSequenceFollowsTheTurnOrderOfEachPreset() {
-        for (preset in TestRulesets.all()) {
-            val played = walk(StandardRuleset(preset.config).turnSequence, lastTurn = 4)
+    fun eachSidePlaysReinforcementsMovementCombatAndEnd() {
+        assertEquals(
+            listOf("reinforcements", "movement", "combat", "end"),
+            phases.map { it.value },
+        )
+        val turnOne =
+            StandardRuleset(TestRulesets.scaled().config)
+                .turnSequence
+                .walk(lastTurn = 4)
+                .map { it.position }
+                .filter { it.turn == 1 }
+        assertEquals(axisFirst.flatMap { side -> phases.map { TurnPosition(1, side, it) } }, turnOne)
+    }
 
-            assertEquals(expectedOrders.getValue(preset.id), played, preset.id)
+    @Test
+    fun aFixedOrderPlaysTheSameOrderEveryTurn() {
+        val orders = StandardRuleset(TestRulesets.scaled().config).turnSequence.walk(lastTurn = 4).ordersByTurn()
+
+        assertEquals((0..4).associateWith { axisFirst }, orders)
+    }
+
+    @Test
+    fun theSegmentsOfThePresetDecideTheOrderOfEachTurn() {
+        for (seed in 1L..20L) {
+            val orders = StandardRuleset(TestRulesets.unitRolls().config).turnSequence.walk(4, seed).ordersByTurn()
+
+            assertEquals(axisFirst, orders[0], "deployment, seed $seed")
+            assertEquals(axisFirst, orders[1], "turn 1, seed $seed")
+            assertEquals(axisFirst.toSet(), orders.getValue(2).toSet(), "initiative turn, seed $seed")
+            assertEquals(alliesFirst, orders[3], "turn 3, seed $seed")
+            assertEquals(alliesFirst, orders[4], "turn 4, seed $seed")
         }
     }
 
@@ -53,24 +74,80 @@ class StandardRulesetTest {
         val lastSide = mapOf("test-scaled" to Side.WESTERN_ALLIES, "test-unit-rolls" to Side.AXIS)
         for (preset in TestRulesets.all()) {
             val sequence = StandardRuleset(preset.config).turnSequence
-            val first = sequence.first()
-            assertEquals(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), first, preset.id)
-            val positions = generateSequence(first) { sequence.next(it, 4) }.toList()
+            assertEquals(TurnStart(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), axisFirst), sequence.first())
+            val walked = sequence.walk(lastTurn = 4)
+            val last = walked.last()
 
-            assertEquals(3 + 4 * 3 * StandardRuleset.PHASES.size, positions.size, preset.id)
-            assertEquals(TurnPosition(4, lastSide.getValue(preset.id), StandardRuleset.COMBAT), positions.last())
-            assertNull(sequence.next(positions.last(), 4), preset.id)
+            assertEquals(2 + 4 * 2 * phases.size, walked.size, preset.id)
+            assertEquals(TurnPosition(4, lastSide.getValue(preset.id), StandardRuleset.END), last.position, preset.id)
+            assertNull(sequence.next(last.position, last.order, 4), preset.id)
         }
     }
 
     @Test
-    fun aSideOutsideTheOrderOfItsTurnIsAnError() {
-        val order = TurnOrder(listOf(TurnOrderSegment(1, TurnOrderRule.Fixed(listOf(Side.AXIS)))))
-        val sequence = ScheduledTurnSequence(order, StandardRuleset.PHASES, StandardRuleset.DEPLOYMENT)
+    fun anInitiativeTurnRollsOneDiePerSideInTheReferenceOrder() {
+        val sequence = StandardRuleset(TestRulesets.unitRolls().config).turnSequence
+        for (seed in 1L..20L) {
+            val dice = Dice(RngState.seeded(seed))
+            val same = Dice(RngState.seeded(seed))
 
-        assertFailsWith<IllegalArgumentException> {
-            sequence.next(TurnPosition(1, Side.USSR, StandardRuleset.MOVEMENT), 4)
+            val start = sequence.startTurn(2, axisFirst, dice)
+
+            val expectedRolls = axisFirst.map { InitiativeRoll(it, same.roll(6)) }
+            val expectedOrder =
+                InitiativeOrder.resolve(expectedRolls, axisFirst, InitiativeTieBreak.REVERSE_PREVIOUS_ORDER)
+            assertEquals(expectedRolls, start.initiative, "seed $seed")
+            assertEquals(expectedOrder, start.order, "seed $seed")
+            assertEquals(TurnPosition(2, expectedOrder.first(), phases.first()), start.position, "seed $seed")
+            assertEquals(same.rolls, dice.rolls, "seed $seed")
         }
+    }
+
+    @Test
+    fun aFixedTurnRollsNothing() {
+        val sequence = StandardRuleset(TestRulesets.unitRolls().config).turnSequence
+        val dice = Dice(RngState.seeded(7))
+
+        val start = sequence.startTurn(3, axisFirst, dice)
+
+        assertEquals(TurnStart(TurnPosition(3, Side.WESTERN_ALLIES, phases.first()), alliesFirst), start)
+        assertEquals(emptyList(), dice.rolls)
+    }
+
+    @Test
+    fun theDieOfTheRuleGivesTheInitiativeValues() {
+        val faces = listOf(10, 20, 30)
+        val order = initiativeOrder(listOf(Side.AXIS, Side.WESTERN_ALLIES), faces)
+        val start =
+            ScheduledTurnSequence(
+                order,
+                phases,
+                StandardRuleset.DEPLOYMENT,
+            ).startTurn(1, emptyList(), Dice(RngState.seeded(5)))
+
+        assertTrue(start.initiative.all { it.value in faces }, "${start.initiative}")
+    }
+
+    @Test
+    fun anInitiativeOrderIsAnyOrderOfItsSidesAFixedOneOnlyItsOwn() {
+        val sequence = StandardRuleset(TestRulesets.unitRolls().config).turnSequence
+        val position = { turn: Int, side: Side -> TurnPosition(turn, side, StandardRuleset.MOVEMENT) }
+
+        assertNull(sequence.check(position(2, Side.WESTERN_ALLIES), alliesFirst, 4))
+        assertNull(sequence.check(position(2, Side.AXIS), axisFirst, 4))
+        assertEquals(
+            PositionIssue.OrderDoesNotFitTurn(axisFirst, 3),
+            sequence.check(position(3, Side.AXIS), axisFirst, 4),
+        )
+        assertEquals(
+            PositionIssue.OrderDoesNotFitTurn(listOf(Side.AXIS), 2),
+            sequence.check(position(2, Side.AXIS), listOf(Side.AXIS), 4),
+        )
+        assertNull(sequence.next(position(3, Side.AXIS), axisFirst, 4), "an order the turn does not admit")
+        assertEquals(
+            PositionIssue.OrderDoesNotFitTurn(alliesFirst, 0),
+            sequence.check(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), alliesFirst, 4),
+        )
     }
 
     @Test
@@ -83,39 +160,17 @@ class StandardRulesetTest {
         }
         assertFailsWith<IllegalArgumentException> { ScheduledTurnSequence(order, listOf(deployment), deployment) }
         assertNull(
-            ScheduledTurnSequence(
-                order,
-                StandardRuleset.PHASES,
-                deployment,
-            ).next(TurnPosition(0, Side.WESTERN_ALLIES, deployment), 0),
+            ScheduledTurnSequence(order, phases, deployment)
+                .next(TurnPosition(0, Side.WESTERN_ALLIES, deployment), axisFirst, 0),
         )
     }
 
     @Test
-    fun anInitiativeSegmentKeepsItsReferenceOrderForNow() {
-        val order =
-            TurnOrder(
-                listOf(
-                    TurnOrderSegment(1, TurnOrderRule.Fixed(listOf(Side.AXIS, Side.USSR))),
-                    TurnOrderSegment(
-                        2,
-                        TurnOrderRule.Initiative(
-                            listOf(Side.USSR, Side.AXIS),
-                            InitiativeTieBreak.REVERSE_PREVIOUS_ORDER,
-                        ),
-                    ),
-                ),
-            )
-        val sequence = ScheduledTurnSequence(order, listOf(StandardRuleset.MOVEMENT), StandardRuleset.DEPLOYMENT)
+    fun theDeploymentUsesTheReferenceOrderOfAnInitiativeFirstTurn() {
+        val sides = listOf(Side.USSR, Side.AXIS)
+        val sequence = ScheduledTurnSequence(initiativeOrder(sides, D6), phases, StandardRuleset.DEPLOYMENT)
 
-        assertEquals(
-            mapOf(
-                0 to listOf(Side.AXIS, Side.USSR),
-                1 to listOf(Side.AXIS, Side.USSR),
-                2 to listOf(Side.USSR, Side.AXIS),
-            ),
-            walk(sequence, lastTurn = 2),
-        )
+        assertEquals(TurnStart(TurnPosition(0, Side.USSR, StandardRuleset.DEPLOYMENT), sides), sequence.first())
     }
 
     @Test
@@ -123,8 +178,8 @@ class StandardRulesetTest {
         val mixed = TestRulesets.scaled().build(mapOf(RuleBlock.TURN_ORDER to TestRulesets.unitRolls()))
 
         assertEquals(
-            expectedOrders.getValue("test-unit-rolls"),
-            walk(StandardRuleset(mixed).turnSequence, lastTurn = 4),
+            StandardRuleset(TestRulesets.unitRolls().config).turnSequence.walk(4, seed = 9).ordersByTurn(),
+            StandardRuleset(mixed).turnSequence.walk(4, seed = 9).ordersByTurn(),
         )
     }
 
@@ -174,15 +229,22 @@ class StandardRulesetTest {
                 engine.apply(start, place),
             )
             val ended = engine.apply(start, GameAction.EndPhase(Side.AXIS)) as ActionResult.Applied
-            assertEquals(TurnPosition(0, Side.USSR, StandardRuleset.DEPLOYMENT), ended.state.position, preset.id)
+            assertEquals(
+                TurnPosition(0, Side.WESTERN_ALLIES, StandardRuleset.DEPLOYMENT),
+                ended.state.position,
+                preset.id,
+            )
         }
     }
 
-    private fun walk(
-        sequence: TurnSequence,
-        lastTurn: Int,
-    ): Map<Int, List<Side>> =
-        generateSequence(sequence.first()) { sequence.next(it, lastTurn) }
-            .groupBy({ it.turn }, { it.side })
-            .mapValues { (_, sides) -> sides.distinct() }
+    private fun initiativeOrder(
+        sides: List<Side>,
+        faces: List<Int>,
+    ) = TurnOrder(
+        listOf(TurnOrderSegment(1, TurnOrderRule.Initiative(sides, InitiativeTieBreak.REVERSE_PREVIOUS_ORDER, faces))),
+    )
+
+    private companion object {
+        val D6 = (1..6).toList()
+    }
 }

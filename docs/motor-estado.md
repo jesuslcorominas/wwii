@@ -3,7 +3,9 @@
 Cómo representa `core` una partida, cómo aplica las acciones, de dónde salen los dados y cómo se guarda
 una partida para rehacerla. El código está en
 `core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/game/`. Las decisiones de fondo están en
-[0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+[0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md)
+y, para la secuencia de turno, en
+[0017. Orden de turno en el estado](decisiones/0017-orden-de-turno-en-el-estado.md).
 
 ## Qué hace `core/.../game` y qué no
 
@@ -42,6 +44,7 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 | `seed` | Semilla con la que empezó la partida (identifica la partida) |
 | `rng` | Estado actual del generador (`RngState`) |
 | `position` | `TurnPosition(turn, side, phase)`: turno (0 es el despliegue), bando activo y fase |
+| `turnOrder` | Orden en que juegan los bandos el turno actual, decidido al empezarlo (por iniciativa, si toca) |
 | `counters` | Dónde está cada ficha del catálogo (`CounterLocation`) |
 | `cityOwners` | Nación que controla cada ciudad, por `CityId` |
 | `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
@@ -83,7 +86,8 @@ partidas guardadas en producción, cambiar el formato solo exige subir `formatVe
 - Cada ciudad es de la nación del territorio de su hex.
 - Cada nación empieza en su bando del catálogo. Está en guerra si el reglamento lo dice
   (`Ruleset.atWarAtStart`); por defecto, las que no son neutrales ni de entrada tardía.
-- La posición es `ruleset.turnSequence.first()` y el generador empieza en la semilla.
+- La posición y el orden son los de `ruleset.turnSequence.first()` (el despliegue, sin dados) y el
+  generador empieza en la semilla.
 - Los refuerzos especiales del Avanzado no se aplican aquí: son cosa del reglamento y de la colocación
   de refuerzos.
 
@@ -109,11 +113,15 @@ Cada acción lleva el bando que la emite (`side`).
 Pasos:
 
 1. **Chequeos comunes** (`EngineRejection`): contexto correcto (mapa, catálogo, setup, reglamento y
-   configuración de las reglas), `side` es el bando activo, las fichas
+   configuración de las reglas), posición posible en la secuencia del reglamento (`InvalidPosition`,
+   ver abajo), `side` es el bando activo, las fichas
    existen y son del bando que actúa, los hexes están en el mapa, la ruta y la lista de atacantes no
    están vacías y no repiten fichas.
-2. **`EndPhase`**: el motor llama a `Ruleset.onPhaseEnd` y avanza a `turnSequence.next`. Emite
-   `PhaseEnded` y `PhaseStarted`. Si no queda nada después, rechaza con `NoNextPhase`.
+2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si no queda nada, rechaza con
+   `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite `PhaseEnded`. Si
+   sigue otra fase o bando del mismo turno, pasa a esa posición. Si empieza un turno, llama a
+   `turnSequence.startTurn` con los mismos dados (la iniciativa se tira después de los efectos de fin),
+   guarda el orden nuevo en `turnOrder` y emite `TurnStarted`. Termina con `PhaseStarted`.
 3. **El resto de acciones**: `Ruleset.resolve`. Por defecto, `NotSupported`.
 4. El motor guarda en el estado nuevo el generador tal como quedó y, si hubo tiradas, añade el evento
    `DiceRolled`.
@@ -130,17 +138,43 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 |---|---|
 | `id` | Qué implementación es (`standard`). Lo guarda el estado |
 | `config` | Valores de las reglas. `GameContext` comprueba que encajan con los datos, `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros (`RulesMismatch`, con las partes que difieren) |
-| `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`) |
+| `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`, ver abajo) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
-`FixedTurnSequence(sides, phases, deploymentPhase)` es una secuencia de orden fijo: en el turno 0 cada
-bando coloca su despliegue; del turno 1 al último (`setup.turns`), cada bando juega todas las fases. La
-secuencia de `StandardRuleset` es `ScheduledTurnSequence`, que sigue el orden por tramos de turno de la
-configuración; la tirada de iniciativa llega en #9.
+## Secuencia de turno (`TurnSequence`)
+
+| Función | Qué hace |
+|---|---|
+| `first()` | Posición y orden del despliegue (`TurnStart`). Sin dados |
+| `next(posición, orden, últimoTurno)` | Pura: `TurnStep.Within(posición)` para otra fase u otro bando del mismo turno, `TurnStep.NewTurn(turno)` al acabar el turno, o `null` al acabar la campaña. Nunca lanza: con una posición imposible devuelve `null` |
+| `startTurn(turno, ordenAnterior, dados)` | Decide el orden del turno y su primera posición. En un turno de iniciativa tira con `Dice` y devuelve las tiradas |
+| `check(posición, orden, últimoTurno)` | Por qué la posición no puede darse (`PositionIssue`), o `null` |
+
+En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del turno 1 al último
+(`setup.turns`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese
+recorrido; `FixedTurnSequence(sides, phases, deploymentPhase)` lo usa con un orden fijo y
+`ScheduledTurnSequence` (la de `StandardRuleset`) con el orden por tramos de la configuración, tirando
+la iniciativa en los tramos que la piden. Fases y orden de cada preset en
+[Reglamento configurable](reglamento.md#orden-de-turno-y-fases).
+
+**Posiciones imposibles.** Un estado puede llegar corrupto o manipulado (partida guardada, Firestore).
+Antes de cualquier acción, el motor pasa `check` y rechaza con `EngineRejection.InvalidPosition`:
+
+| `PositionIssue` | Cuándo |
+|---|---|
+| `TurnOutOfRange` | Turno fuera de `0..setup.turns` |
+| `OrderDoesNotFitTurn` | Orden con bandos repetidos, o que no es el del tramo (fijo: exactamente sus bandos; iniciativa: cualquier orden de sus bandos; despliegue: el orden de referencia del turno 1) |
+| `SideNotInOrder` | El bando activo no juega en ese orden |
+| `PhaseNotInTurn` | Fase que no es la del despliegue en el turno 0, o que no es del turno en los demás |
+
+**Un jugador con varios bandos.** `PlayerSeats(Map<PlayerId, Set<Side>>)` dice qué bandos lleva cada
+jugador (un bando, un jugador como mucho; los neutrales no se juegan). La secuencia nunca junta bandos:
+quien lleva los Aliados y la URSS juega cada uno en su momento y manda las acciones con el bando activo
+(`activePlayer(state)`). Todavía no se guarda con la partida; lo harán las partidas en línea (#26, #45).
 
 ## Dados (`GameRng`, `Dice`)
 
@@ -164,7 +198,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -176,6 +210,7 @@ Partida guardada:
     "turn": 0,
     "side": "axis",
     "phase": "deployment",
+    "turnOrder": ["axis", "ussr", "western_allies"],
     "counters": [
       { "id": "DEU-L01", "location": { "type": "pending_deployment", "territory": "DEU" } },
       { "id": "DEU-L13", "location": { "type": "reserve" } }
@@ -190,18 +225,19 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 2, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 3, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
 | `rules` | Configuración completa del reglamento; formato en [Reglamento configurable](reglamento.md#formato-json) |
 | `seed`, `rng` | Entero de 64 bits como texto decimal (JavaScript y Firestore solo guardan 53 bits) |
 | `side` | `axis`, `western_allies`, `ussr`, `neutral` |
+| `turn`, `turnOrder` | `turn` no puede ser negativo; `turnOrder` no puede estar vacío, repetir bandos ni tener `neutral`. Que encajen con el reglamento lo comprueba el motor (`InvalidPosition`) |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`target`, `attackers`), `embark` (`counter`, `carrier`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`; los documentos de la
-versión 1 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules` y la 3, `turnOrder`;
+los documentos de las versiones 1 y 2 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
@@ -212,5 +248,13 @@ versión 1 se rechazan sin migración (ver [Reglamento configurable](reglamento.
   fichas ubicadas, despliegue por territorio, 278 ciudades con dueño) e ida y vuelta por JSON.
 - `jvmTest/.../game/Europe1939ReplayTest`: los tres bandos colocan todo su despliegue real y cierran su
   fase; la partida guardada y el estado final se comparan byte a byte tras pasar por JSON.
+- `commonTest/.../game/TurnSequenceEngineTest`: orden del despliegue en el estado, `TurnStarted` con la
+  iniciativa tirada con los dados del estado, campaña entera rehecha por JSON, la semilla decide la
+  iniciativa, y cada `PositionIssue` rechazado para cualquier acción, también desde un JSON con fase
+  inventada. `FixedTurnSequenceTest` y `StandardRulesetTest` prueban la secuencia por separado
+  (`TurnWalk.kt` la recorre como el motor) y `PlayerSeatsTest`, los asientos.
+- `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con los dos presets (orden de cada
+  bloque del Avanzado, desempate contra el turno anterior, replay por JSON), un jugador con Aliados y
+  URSS, y el calendario.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).

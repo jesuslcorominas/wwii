@@ -23,6 +23,7 @@ fondo en [0013. Despliegue y refuerzos como dato](decisiones/0013-despliegue-y-r
 | `Deployment(nation, territory, counts)` | Fichas de una nación en un territorio al empezar |
 | `Reinforcement(turn, nation, counts)` | Fichas que recibe una nación al principio de un turno (1 a `turns`) |
 | `SpecialReinforcement(id, name, effect)` | Regla opcional con un `SpecialId` estable |
+| `CampaignCalendar(start, monthsPerTurn)` | Fechas de la campaña: el turno 1 empieza en el mes `start` (`YearMonth`) y cada turno dura `monthsPerTurn` meses. Opcional |
 | `GameSetup` | Todo lo anterior para un catálogo y un número de turnos. Solo existe validado |
 
 Efectos de los especiales (`SpecialEffect`):
@@ -41,6 +42,11 @@ Consultas de `GameSetup`: `deploymentOf(nación)`, `reinforcementsAt(turno)`,
 `reinforcementsOf(nación)`, `deployedCountOf`, `reinforcementCountOf`, `baseTotalOf` (despliegue más
 refuerzos base) y `special(id)`.
 
+`calendar.periodOf(turno)` da los meses que cubre un turno de campaña (`TurnPeriod`, primer y último
+mes, los dos incluidos). El turno 0, el despliegue, no tiene periodo. Europa 1939 empieza en septiembre
+de 1939 con turnos de cuatro meses: el turno 1 va de septiembre a diciembre de 1939 y el 18, de mayo a
+agosto de 1945.
+
 ## Formato JSON
 
 ```json
@@ -50,6 +56,7 @@ refuerzos base) y `special(id)`.
   "name": "Campaña de Europa 1939-1945",
   "catalog": "europe-1939",
   "turns": 18,
+  "calendar": { "startYear": 1939, "startMonth": 9, "monthsPerTurn": 4 },
   "deployment": [
     { "nation": "DEU", "territory": "DEU", "land": 12, "naval": 2, "air": 3 }
   ],
@@ -73,6 +80,8 @@ refuerzos base) y `special(id)`.
 - `formatVersion`: hoy solo existe la 1. Cualquier otra se rechaza.
 - `catalog`: id del catálogo para el que están escritos los datos. Tiene que coincidir con el que se
   pasa a `decode`.
+- `calendar` es opcional; sin él, los turnos no tienen fecha. `startMonth` va de 1 a 12 y
+  `monthsPerTurn` es al menos 1; si no, el documento se rechaza como mal formado.
 - `land`, `naval` y `air` valen 0 si se omiten, y `encode` no escribe los ceros.
 - Los especiales y las condiciones llevan su tipo en la clave `type`.
 - Bandos en minúsculas: `axis`, `western_allies`, `ussr`, `neutral`.

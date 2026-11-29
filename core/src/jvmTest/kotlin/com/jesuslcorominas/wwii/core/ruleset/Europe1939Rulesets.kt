@@ -9,8 +9,11 @@ object Europe1939Rulesets {
         File(requireNotNull(System.getProperty("wwii.dataDir")) { "wwii.dataDir is not set" })
     }
 
-    val classic: RulesPreset by lazy { load("classic") }
-    val advanced: RulesPreset by lazy { load("advanced") }
+    const val CLASSIC = "europe-1939-classic"
+    const val ADVANCED = "europe-1939-advanced"
+
+    val classic: RulesPreset by lazy { load(CLASSIC) }
+    val advanced: RulesPreset by lazy { load(ADVANCED) }
     val all: List<RulesPreset> get() = listOf(classic, advanced)
 
     fun text(id: String): String = File(dataDir, "rulesets/$id.json").readText()
