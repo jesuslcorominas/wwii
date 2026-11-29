@@ -223,10 +223,11 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   aliadas. En el de otra nación solo entra si su nación puede agredirla. Una nación fuera de la guerra
   (la URSS antes de su turno) se mueve por su territorio, el de sus aliados y el mar. La agresión se
   aplica tras el movimiento, en el orden de la ruta, con la diplomacia de #16. Una zona de control que
-  se active por esa agresión no afecta al movimiento que la provocó. Hoy toda ficha entra en cada hex de
-  tierra de su ruta, también las aéreas al sobrevolar. **Pendiente de decidir:** si sobrevolar un
-  territorio cuenta como entrar en él (un avión que cruza Suiza la metería en la guerra). Es una sola
-  función del motor (`countsAsEntry`).
+  se active por esa agresión no afecta al movimiento que la provocó. Las terrestres y navales entran en
+  cada hex de tierra de su ruta. Las aéreas solo entran en el territorio del hex donde acaban:
+  sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
+  meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
+  acabar en él (decisión D25). Lo decide una sola función del motor, `countsAsEntry`.
 
 ## Entrada en guerra (#16)
 

@@ -177,6 +177,83 @@ class MovementSupportTest {
     }
 
     @Test
+    fun anAircraftFlyingOverANeutralAndLandingAtHomeEntersOnlyItsOwnTerritory() {
+        val air = counter(BB, 'A', 1)
+        val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
+        val belligerence = RecordingBelligerence()
+
+        val result =
+            Movement.resolve(
+                context,
+                state,
+                move(Side.WESTERN_ALLIES, air, HexCoord(5, 4), HexCoord(6, 3), HexCoord(6, 2)),
+                StandardRuleset.MOVEMENT,
+                belligerence,
+            )
+
+        assertIs<ActionResult.Applied>(result)
+        assertEquals(listOf(HexCoord(6, 2)), belligerence.entered, "flying over Neutria is not entering it")
+    }
+
+    @Test
+    fun anAircraftLandingInANeutralEntersIt() {
+        val air = counter(BB, 'A', 1)
+        val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
+        val belligerence = RecordingBelligerence()
+
+        Movement.resolve(
+            context,
+            state,
+            move(Side.WESTERN_ALLIES, air, HexCoord(5, 4), HexCoord(5, 5)),
+            StandardRuleset.MOVEMENT,
+            belligerence,
+        )
+
+        assertEquals(listOf(HexCoord(5, 5)), belligerence.entered)
+    }
+
+    @Test
+    fun aForbiddenTerritoryCanBeFlownOverButNotLandedIn() {
+        val air = counter(BB, 'A', 1)
+        val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
+        val noNeutria =
+            object : Belligerence by StateBelligerence {
+                override fun mayEnterTerritoryOf(
+                    context: GameContext,
+                    state: GameState,
+                    mover: NationId,
+                    owner: NationId,
+                ) = owner != NN && StateBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
+            }
+
+        val reach = Movement.reachable(context, state, air, noNeutria)!!
+        val landing =
+            Movement.resolve(
+                context,
+                state,
+                move(Side.WESTERN_ALLIES, air, HexCoord(5, 4)),
+                StandardRuleset.MOVEMENT,
+                noNeutria,
+            )
+
+        assertTrue(HexCoord(6, 2) in reach)
+        val overflight =
+            Movement.resolve(
+                context,
+                state,
+                move(Side.WESTERN_ALLIES, air, HexCoord(5, 4), HexCoord(6, 3), HexCoord(6, 2)),
+                StandardRuleset.MOVEMENT,
+                noNeutria,
+            )
+        assertIs<ActionResult.Applied>(overflight)
+        assertTrue(reach.destinations.keys.none { context.map.territoryAt(it)?.nation == NN })
+        assertEquals(
+            MovementRejection.ForbiddenTerritory(HexCoord(5, 4)),
+            assertIs<ActionResult.Rejected>(landing).reason,
+        )
+    }
+
+    @Test
     fun calledDirectlyAnEmptyOrOffBoardPathIsRejectedNotThrown() {
         val land = counter(AA, 'L', 1)
         val state = MovementWorld.state(context, mapOf(land to HexCoord(0, 0)))

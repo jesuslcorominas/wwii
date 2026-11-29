@@ -37,7 +37,8 @@ se escriben por separado, tarde o temprano dirán cosas distintas.
   estados visitados. `pathTo` reconstruye la ruta solo cuando se pide.
 - **Guerra tras una interfaz.** Quién es enemigo, qué territorio se puede pisar y qué pasa al pisarlo
   se consultan a `Belligerence`, sin depender de cómo se implemente la diplomacia. Si el paso por un
-  territorio cuenta como entrada es una sola función, `countsAsEntry`.
+  territorio cuenta como entrada es una sola función, `countsAsEntry`: las aéreas solo entran en el
+  territorio donde acaban (decisión D25 del usuario).
 
 ## Medición
 
