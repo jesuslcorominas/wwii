@@ -79,6 +79,9 @@ class FixedTurnSequenceTest {
         assertNull(sequence.next(turnOne.copy(side = Side.NEUTRAL), order, 2))
         assertNull(sequence.next(turnOne.copy(phase = PhaseId("bogus")), order, 2))
         assertNull(sequence.next(TurnPosition(0, Side.AXIS, move), order, 2))
+        assertNull(sequence.next(turnOne.copy(turn = 5), order, 2))
+        assertNull(sequence.next(TurnPosition(-1, Side.USSR, fight), order, 2))
+        assertNull(sequence.next(turnOne, order.reversed(), 2))
     }
 
     @Test

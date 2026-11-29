@@ -143,6 +143,7 @@ class StandardRulesetTest {
             PositionIssue.OrderDoesNotFitTurn(listOf(Side.AXIS), 2),
             sequence.check(position(2, Side.AXIS), listOf(Side.AXIS), 4),
         )
+        assertNull(sequence.next(position(3, Side.AXIS), axisFirst, 4), "an order the turn does not admit")
         assertEquals(
             PositionIssue.OrderDoesNotFitTurn(alliesFirst, 0),
             sequence.check(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), alliesFirst, 4),

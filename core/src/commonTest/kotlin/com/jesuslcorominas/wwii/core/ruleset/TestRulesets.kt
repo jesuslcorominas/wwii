@@ -14,7 +14,7 @@ object TestRulesets {
     const val SCALED =
         """
         {
-          "formatVersion": 1, "id": "test-scaled", "name": "Scaled test rules",
+          "formatVersion": 2, "id": "test-scaled", "name": "Scaled test rules",
           "rules": {
             "movement": { "factors": { "land": 5, "naval": 8, "air": 12 }, "riverCrossingCost": 1 },
             "combat": {
@@ -39,7 +39,7 @@ object TestRulesets {
     const val UNIT_ROLLS =
         """
         {
-          "formatVersion": 1, "id": "test-unit-rolls", "name": "Unit rolls test rules",
+          "formatVersion": 2, "id": "test-unit-rolls", "name": "Unit rolls test rules",
           "rules": {
             "movement": { "factors": { "land": 5, "naval": 8, "air": 12 }, "riverCrossingCost": 1 },
             "combat": {

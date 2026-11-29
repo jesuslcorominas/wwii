@@ -57,6 +57,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 - Los presets del reglamento llevan el teatro en el nombre y en el id:
   `data/rulesets/europe-1939-classic.json` y `europe-1939-advanced.json`.
+- El formato de los presets del reglamento pasa a la versión 2: la iniciativa lleva su dado.
 - El reglamento se comprueba también contra el orden de turno: un tramo fuera de la campaña o un bando
   con naciones que no juega es un error de configuración.
 

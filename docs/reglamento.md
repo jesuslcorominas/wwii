@@ -204,10 +204,11 @@ Le falta a #16:
 La configuración tiene el mismo formato en dos sitios:
 
 - **Fichero de reglamento** (`data/rulesets/<id>.json`), que lee y escribe `RulesJson` con su propio
-  `formatVersion` (hoy 1):
+  `formatVersion` (hoy 2: la versión 2 añadió el dado de la iniciativa, `faces`; los ficheros de la 1 se
+  rechazan sin migración porque no hay presets fuera del repo):
 
   ```json
-  { "formatVersion": 1, "id": "europe-1939-classic", "name": "Clásico", "rules": { … } }
+  { "formatVersion": 2, "id": "europe-1939-classic", "name": "Clásico", "rules": { … } }
   ```
 
   Un fichero de otra versión o mal formado lanza `InvalidRulesetException` con la lista de problemas.
@@ -266,7 +267,8 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 
 ### Migración desde la versión 1
 
-La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
+Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder` (ver
+[Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
 `UnsupportedFormatVersion`, sin migración automática: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
