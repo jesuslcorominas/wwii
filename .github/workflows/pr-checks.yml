@@ -77,6 +77,9 @@ jobs:
             echo "::notice::La PR no toca el build de las apps, se omite el build completo en macOS."
           fi
 
+      - name: Prueba de CI, fallo simulado de scope
+        run: exit 1
+
   lint:
     name: Lint (ktlint)
     runs-on: ubuntu-latest
