@@ -110,6 +110,7 @@ internal fun RulesConfig.toRulesDto() =
                                 when (rule.tieBreak) {
                                     InitiativeTieBreak.REVERSE_PREVIOUS_ORDER -> TieBreakDto.REVERSE_PREVIOUS_ORDER
                                 },
+                                rule.faces,
                             )
                     }
                 TurnOrderSegmentDto(segment.fromTurn, rule)
@@ -223,6 +224,7 @@ internal fun RulesDto.toRulesConfig(): RulesConfig {
                                     when (rule.tieBreak) {
                                         TieBreakDto.REVERSE_PREVIOUS_ORDER -> InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
                                     },
+                                    rule.faces,
                                 )
                         }
                     TurnOrderSegment(segment.fromTurn, rule)

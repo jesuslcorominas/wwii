@@ -23,8 +23,9 @@ class GameEngine(
      * the order of the deployment, so the same data always give the same state. Each city belongs to
      * the nation of the territory of its hex.
      */
-    fun start(seed: Long): GameState =
-        GameState(
+    fun start(seed: Long): GameState {
+        val start = ruleset.turnSequence.first()
+        return GameState(
             mapId = context.map.id,
             catalogId = context.catalog.id,
             setupId = context.setup.id,
@@ -32,7 +33,8 @@ class GameEngine(
             rules = ruleset.config,
             seed = seed,
             rng = RngState.seeded(seed),
-            position = ruleset.turnSequence.first(),
+            position = start.position,
+            turnOrder = start.order,
             counters = initialCounters(),
             cityOwners = initialCityOwners(),
             nations =
@@ -40,13 +42,18 @@ class GameEngine(
                     it.id to NationStatus(side = it.initialSide, atWar = ruleset.atWarAtStart(it))
                 },
         )
+    }
 
     /** Applies [action] to [state]. A rejected action leaves the state as it was. */
     fun apply(
         state: GameState,
         action: GameAction,
     ): ActionResult {
-        val rejection = contextMismatch(state) ?: wrongSide(state, action) ?: structuralIssue(state, action)
+        val rejection =
+            contextMismatch(state)
+                ?: invalidPosition(state)
+                ?: wrongSide(state, action)
+                ?: structuralIssue(state, action)
         if (rejection != null) return ActionResult.Rejected(rejection)
 
         val dice = Dice(state.rng)
@@ -113,17 +120,36 @@ class GameEngine(
         state: GameState,
         dice: Dice,
     ): ActionResult {
+        val sequence = ruleset.turnSequence
         // Checked first: when nothing follows, the phase does not close and the ruleset hook does not run.
-        val next =
-            ruleset.turnSequence.next(state.position, context.setup.turns)
+        val step =
+            sequence.next(state.position, state.turnOrder, context.setup.turns)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
         val closed = ruleset.onPhaseEnd(context, state, dice)
         if (closed !is ActionResult.Applied) return closed
-        return ActionResult.Applied(
-            closed.state.copy(position = next),
-            closed.events + EngineEvent.PhaseEnded(state.position) + EngineEvent.PhaseStarted(next),
-        )
+        val ended = closed.events + EngineEvent.PhaseEnded(state.position)
+        return when (step) {
+            is TurnStep.Within ->
+                ActionResult.Applied(
+                    closed.state.copy(position = step.position),
+                    ended + EngineEvent.PhaseStarted(step.position),
+                )
+            // The new turn is decided after the end-of-phase effects, so its initiative rolls come last.
+            is TurnStep.NewTurn -> {
+                val start = sequence.startTurn(step.turn, closed.state.turnOrder, dice)
+                ActionResult.Applied(
+                    closed.state.copy(position = start.position, turnOrder = start.order),
+                    ended + EngineEvent.TurnStarted(step.turn, start.order, start.initiative) +
+                        EngineEvent.PhaseStarted(start.position),
+                )
+            }
+        }
     }
+
+    private fun invalidPosition(state: GameState): Rejection? =
+        ruleset.turnSequence
+            .check(state.position, state.turnOrder, context.setup.turns)
+            ?.let { EngineRejection.InvalidPosition(state.position, state.turnOrder, it) }
 
     private fun contextMismatch(state: GameState): Rejection? {
         val checks =

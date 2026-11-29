@@ -65,7 +65,9 @@ class RulesJsonTest {
                 valid.replace("\"cityCapture\":\"occupied_at_end_of_turn\"", "\"cityCapture\":\"never\""),
                 valid.replace(",\"riverDefenseBonus\":1", ""),
                 valid.replace("\"ids\":[\"key-cities\",\"late-bravo\"]", "\"ids\":[\"x\",\"x\"]"),
-                valid.replace("\"sides\":[\"ussr\",", "\"sides\":[\"neutral\","),
+                valid.replace("\"sides\":[\"western_allies\",", "\"sides\":[\"neutral\","),
+                valid.replace("\"faces\":[1,2,3,4,5,6]", "\"faces\":[1]"),
+                valid.replace(",\"faces\":[1,2,3,4,5,6]", ""),
             )
 
         for (text in broken) {
