@@ -193,9 +193,10 @@ class StandardRulesetTest {
     }
 
     @Test
-    fun withoutDelayedEntriesTheDefaultDecides() {
+    fun withoutADelayedEntryTheDefaultDecides() {
         for (preset in TestRulesets.all()) {
-            val config = preset.config.copy(warEntry = WarEntryRules(emptyList()))
+            // CC keeps its entry: a late entry nation needs one.
+            val config = preset.config.copy(warEntry = WarEntryRules(listOf(DelayedEntry(NationId("CC"), 3, false))))
             val start = TestGames.engine(StandardRuleset(config)).start(seed = 1)
 
             assertEquals(setOf(NationId("AA"), NationId("BB")), start.nations.filterValues { it.atWar }.keys)

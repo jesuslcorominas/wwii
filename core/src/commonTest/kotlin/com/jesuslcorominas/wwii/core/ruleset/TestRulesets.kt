@@ -6,7 +6,7 @@ import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
  * Two small invented presets for the test map, catalog and setup, not the real ones of `data/rulesets/`.
  * Every block differs between them:
  *
- * - [SCALED]: one die times the factors, fixed order, AA out of the war until turn 3, no specials.
+ * - [SCALED]: one die times the factors, fixed order, AA out of the war until turn 3, CC until turn 3, no specials.
  * - [UNIT_ROLLS]: one roll per counter, initiative in turn 2 and another order from turn 3, AA out of the
  *   war until turn 4, two city conditions and two specials of the test setup.
  */
@@ -30,7 +30,10 @@ object TestRulesets {
             "cityCapture": "occupied_or_encircled",
             "cityVictory": [],
             "specials": { "type": "none" },
-            "warEntry": [ { "nation": "AA", "earliestTurn": 3, "unlessAttacked": true } ],
+            "warEntry": [
+              { "nation": "AA", "earliestTurn": 3, "unlessAttacked": true },
+              { "nation": "CC", "earliestTurn": 3, "unlessAttacked": false }
+            ],
             "victory": { "forceRatio": 3, "afterLastTurn": "draw" }
           }
         }
@@ -66,7 +69,10 @@ object TestRulesets {
               { "type": "hold_at_least_at_end", "cities": ["alfa-city", "bravo-city", "bravo-port", "colony-town"], "minimum": 3 }
             ],
             "specials": { "type": "only", "ids": ["key-cities", "late-bravo"] },
-            "warEntry": [ { "nation": "AA", "earliestTurn": 4, "unlessAttacked": true } ],
+            "warEntry": [
+              { "nation": "AA", "earliestTurn": 4, "unlessAttacked": true },
+              { "nation": "CC", "earliestTurn": 3, "unlessAttacked": false }
+            ],
             "victory": { "forceRatio": 3, "afterLastTurn": "draw" }
           }
         }

@@ -111,6 +111,21 @@ class RulesConfigTest {
     }
 
     @Test
+    fun warEntryDoesNotDependOnTheOrderOfItsNations() {
+        val sun = DelayedEntry(NationId("SUN"), 5, unlessAttacked = true)
+        val usa = DelayedEntry(NationId("USA"), 8, unlessAttacked = false)
+        val config = TestRulesets.scaled().config
+
+        val one = config.copy(warEntry = WarEntryRules(listOf(usa, sun)))
+        val other = config.copy(warEntry = WarEntryRules(listOf(sun, usa)))
+
+        assertEquals(listOf(sun, usa), one.warEntry.delayed)
+        assertEquals(other, one)
+        assertEquals(other.hashCode(), one.hashCode())
+        assertEquals(emptyList(), one.differencesFrom(other))
+    }
+
+    @Test
     fun victoryNeedsARatioOfAtLeastTwo() {
         assertFailsWith<IllegalArgumentException> { VictoryRules(1, AfterLastTurn.DRAW) }
     }

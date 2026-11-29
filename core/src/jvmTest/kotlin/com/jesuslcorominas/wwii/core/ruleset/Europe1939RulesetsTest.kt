@@ -135,7 +135,11 @@ class Europe1939RulesetsTest {
             assertEquals(e.cityConditions, config.cityVictory.conditions.size, "${preset.id} city conditions")
             assertEquals(e.specials, config.specials, "${preset.id} specials")
             assertEquals(e.ussrEntry, config.warEntry.earliestTurnOf(NationId("SUN")), "${preset.id} USSR entry")
-            assertEquals(listOf(NationId("SUN")), config.warEntry.delayed.map { it.nation }, "${preset.id} war entry")
+            assertEquals(
+                listOf(DelayedEntry(NationId("SUN"), e.ussrEntry, true), DelayedEntry(NationId("USA"), 8, false)),
+                config.warEntry.delayed,
+                "${preset.id} war entry",
+            )
         }
     }
 
