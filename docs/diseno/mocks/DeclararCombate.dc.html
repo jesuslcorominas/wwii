@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tablero · declarar combate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 44px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 4px; background: #1c222b; border-bottom: 1px solid #333d4a">
+    <a href="MenuPartida.dc.html" aria-label="Menú de partida" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column; line-height: 1.1">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 17px">Turno 3 / 6</span>
+      <span style="font-size: 11px; color: #9aa3ad">Verano 1941</span>
+    </div>
+    <span style="display: flex; align-items: center; gap: 6px; background: #262e39; padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600">
+      <span style="width: 10px; height: 10px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje · tu turno
+    </span>
+    <ol aria-label="Fases del turno" style="list-style: none; margin: 0 0 0 8px; padding: 0; display: flex; align-items: center; gap: 4px; font-size: 12px">
+      <li style="color: #9aa3ad; padding: 4px 8px">Refuerzos ✓</li>
+      <li style="color: #9aa3ad; padding: 4px 8px">Movimiento ✓</li>
+      <li aria-current="step" style="background: #d9a441; color: #1a1408; font-weight: 600; padding: 4px 10px; border-radius: 6px">Combate · declarar</li>
+    </ol>
+    <div style="margin-left: auto; font-size: 12px; color: #9aa3ad">Reglamento Avanzado</div>
+  </header>
+
+  <div style="display: flex; flex-grow: 1; min-height: 0">
+    <div style="position: relative; width: 504px; height: 346px; flex-shrink: 0; overflow: hidden">
+      <svg width="504" height="346" viewBox="120 0 504 346" role="img" aria-label="Mapa: el jugador asigna dos fichas alemanas contra una soviética" style="display: block">
+        <defs>
+          <pattern id="hexd" width="38.1" height="66" patternUnits="userSpaceOnUse">
+            <path d="M19.05 0 L38.1 11 L38.1 33 L19.05 44 L0 33 L0 11 Z M19.05 44 L19.05 66" fill="none" stroke="#2b2414" stroke-opacity="0.22" stroke-width="1"></path>
+          </pattern>
+        </defs>
+        <rect x="120" width="504" height="346" fill="#a7c1cb"></rect>
+        <path d="M0 70 C60 60 120 92 170 72 C220 52 255 22 290 0 L624 0 L624 286 C566 300 520 268 470 288 C430 304 405 346 380 346 L0 346 Z" fill="#ece3c9"></path>
+        <path d="M352 0 C340 40 362 80 345 120 C330 160 352 200 330 240 C316 270 322 310 312 346" fill="none" stroke="#4a7c92" stroke-width="3" stroke-linecap="round"></path>
+        <rect x="120" width="504" height="346" fill="url(#hexd)"></rect>
+        <path transform="translate(304.8 121)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z" fill="#ea7550" fill-opacity="0.3" stroke="#8a3219" stroke-width="2"></path>
+        <path transform="translate(304.8 187)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z" fill="none" stroke="#2b2414" stroke-width="1.5" stroke-dasharray="4 3"></path>
+        <path d="M280 121 L284 121" stroke="#2b2414" stroke-width="3"></path>
+        <path d="M278 113 L289 121 L278 129" fill="none" stroke="#2b2414" stroke-width="3" stroke-linejoin="round"></path>
+        <path d="M296 145 L299 137" stroke="#2b2414" stroke-width="3"></path>
+        <path d="M291 139 L300 134 L303 145" fill="none" stroke="#2b2414" stroke-width="3" stroke-linejoin="round"></path>
+        <g transform="translate(266.7 121)">
+          <rect x="-16" y="-16" width="32" height="32" rx="5" fill="none" stroke="#d9a441" stroke-width="3"></rect>
+          <rect x="-13" y="-13" width="26" height="26" rx="1.5" fill="#2c3137" stroke="#0f1215" stroke-width="1.5"></rect>
+          <g transform="translate(0 0.5) scale(0.5)"><g fill="#f2efe6"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-3" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="2.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="8" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="13.3" cy="6" r="2.1" fill="#2c3137"></circle></g>
+        </g>
+        <g transform="translate(285.75 154)">
+          <rect x="-16" y="-16" width="32" height="32" rx="5" fill="none" stroke="#d9a441" stroke-width="3"></rect>
+          <rect x="-13" y="-13" width="26" height="26" rx="1.5" fill="#2c3137" stroke="#0f1215" stroke-width="1.5"></rect>
+          <g transform="translate(0 0.5) scale(0.5)"><g fill="#f2efe6"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-3" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="2.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="8" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="13.3" cy="6" r="2.1" fill="#2c3137"></circle></g>
+        </g>
+        <g transform="translate(266.7 187)">
+          <rect x="-13" y="-13" width="26" height="26" rx="1.5" fill="#2c3137" stroke="#0f1215" stroke-width="1.5"></rect>
+          <g transform="translate(0 0.5) scale(0.5)"><g fill="#f2efe6"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-3" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="2.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="8" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="13.3" cy="6" r="2.1" fill="#2c3137"></circle></g>
+          <g transform="translate(13 -13)"><circle r="7" fill="#ffffff" stroke="#1a1408" stroke-width="1.5"></circle><path d="M-3 0L3 0M0.5 -2.5L3 0L0.5 2.5" stroke="#1a1408" stroke-width="1.6" fill="none"></path></g>
+        </g>
+        <g transform="translate(304.8 121)">
+          <path d="M-7 -13H7L13 -7V7L7 13H-7L-13 7V-7Z" fill="#ea7550" stroke="#8a3219" stroke-width="1.5"></path>
+          <g transform="translate(0 0.5) scale(0.5)"><g fill="#2b1a14"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-3" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="2.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="8" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="13.3" cy="6" r="2.1" fill="#ea7550"></circle></g>
+        </g>
+        <g transform="translate(304.8 187)">
+          <path d="M-7 -13H7L13 -7V7L7 13H-7L-13 7V-7Z" fill="#ea7550" stroke="#8a3219" stroke-width="1.5"></path>
+          <g transform="translate(0 0.5) scale(0.5)"><g fill="#2b1a14"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-3" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="2.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="8" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="13.3" cy="6" r="2.1" fill="#ea7550"></circle></g>
+        </g>
+      </svg>
+      <div style="position: absolute; left: 10px; bottom: 10px; background: rgba(18,22,28,0.88); border: 1px solid #333d4a; border-radius: 8px; padding: 6px 10px; font-size: 12px; max-width: 300px">Toca una ficha propia para añadirla o quitarla del ataque.</div>
+    </div>
+
+    <section aria-label="Declarar combate" style="flex-grow: 1; background: #1c222b; border-left: 1px solid #333d4a; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 22px">Declarar combate</h2>
+        <span style="font-size: 12px; color: #9aa3ad">1 de 3 pendientes</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+        <div style="background: #262e39; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9aa3ad">Atacan</span>
+          <span>2 × Terrestre (DEU)</span>
+          <span style="color: #9aa3ad">factor 5 + 5</span>
+        </div>
+        <div style="background: #262e39; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9aa3ad">Defiende</span>
+          <span>1 × Terrestre (SUN)</span>
+          <span style="color: #9aa3ad">factor 5 · sin terreno</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Probabilidad de ganar</span><b style="font-family: 'Barlow Condensed', sans-serif; font-size: 20px">64 %</b></div>
+        <div role="img" aria-label="Ganar 64 por ciento, empate 9, perder 27" style="display: flex; height: 12px; border-radius: 6px; overflow: hidden">
+          <span style="width: 64%; background: #d9a441"></span>
+          <span style="width: 9%; background: #9aa3ad"></span>
+          <span style="width: 27%; background: #4d5866"></span>
+        </div>
+        <div style="display: flex; gap: 12px; font-size: 11px; color: #9aa3ad">
+          <span>Ganar 64 %</span><span>Empate 9 %</span><span>Perder 27 %</span>
+        </div>
+        <div style="font-size: 12px; color: #c3c8ce">Si ganas: 2 tiradas de eliminación (una por atacante). Si pierdes: retirada.</div>
+      </div>
+      <div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" style="min-height: 44px; background: #262e39; color: #e8e4d8; border: 1px solid #333d4a; border-radius: 10px; font-family: inherit; font-size: 14px">Cancelar</button>
+        <a href="Combate.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; background: #d9a441; color: #1a1408; border-radius: 10px; font-size: 14px; font-weight: 600">Tirar dados</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fin de partida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; background: #1c222b; border-bottom: 1px solid #333d4a">
+    <div style="display: flex; gap: 8px" aria-hidden="true">
+      <svg width="44" height="44" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="16" fill="#3a6fb0" stroke="#1d3a63" stroke-width="3"></rect></svg>
+      <svg width="44" height="44" viewBox="0 0 64 64"><path d="M15 3H49L61 15V49L49 61H15L3 49V15Z" fill="#ea7550" stroke="#8a3219" stroke-width="3"></path></svg>
+    </div>
+    <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #9aa3ad">Fin de la partida · turno 18</div>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 42px; line-height: 1">Victoria aliada</h1>
+    <p style="margin: 0; font-size: 14px; color: #c3c8ce">Occidentales y URSS controlan 22 de las 36 ciudades objetivo al terminar el último turno.</p>
+  </div>
+  <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px; flex-grow: 1">
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+      <caption style="text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; padding-bottom: 8px">Desglose</caption>
+      <thead>
+        <tr style="color: #9aa3ad; font-size: 12px; text-align: left">
+          <th scope="col" style="padding: 6px 0; font-weight: 500">Bando</th>
+          <th scope="col" style="padding: 6px 0; font-weight: 500; text-align: right">Fichas</th>
+          <th scope="col" style="padding: 6px 0; font-weight: 500; text-align: right">Ciudades</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-top: 1px solid #333d4a"><th scope="row" style="padding: 12px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje</span></th><td style="text-align: right">31</td><td style="text-align: right">14</td></tr>
+        <tr style="border-top: 1px solid #333d4a"><th scope="row" style="padding: 12px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 5px; background: #3a6fb0; display: inline-block"></span>Occidentales</span></th><td style="text-align: right">34</td><td style="text-align: right">12</td></tr>
+        <tr style="border-top: 1px solid #333d4a"><th scope="row" style="padding: 12px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 8px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 0H9L12 3V9L9 12H3L0 9V3Z" fill="#ea7550"></path></svg>URSS</span></th><td style="text-align: right">40</td><td style="text-align: right">10</td></tr>
+      </tbody>
+    </table>
+    <div style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+      <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Condiciones</span>
+      <span>✓ 20 o más ciudades objetivo tras el turno 18</span>
+      <span style="color: #9aa3ad">✗ Rendición del Eje · ✗ Triple de fichas · ✗ Aniquilación</span>
+    </div>
+    <div style="font-size: 13px; color: #c3c8ce">Mayor peso en la victoria: Occidentales (12 ciudades).</div>
+  </div>
+  <div style="padding: 0 20px 28px; display: flex; flex-direction: column; gap: 8px">
+    <a href="NuevaPartida.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; background: #d9a441; color: #1a1408; border-radius: 12px; font-weight: 600; font-size: 16px">Nueva partida</a>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" style="min-height: 48px; background: #262e39; color: #e8e4d8; border: 1px solid #333d4a; border-radius: 12px; font-family: inherit; font-size: 14px">Ver el mapa final</button>
+      <a href="Main.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; background: #262e39; border: 1px solid #333d4a; border-radius: 12px; font-size: 14px">Menú</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

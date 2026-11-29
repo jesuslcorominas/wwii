@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crear partida privada</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px; flex-shrink: 0">
+    <a href="MisPartidas.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 28px; flex-grow: 1">Partida privada</h1>
+  </header>
+  <div style="padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 18px; flex-grow: 1; min-height: 0">
+    <section style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Jugadores</div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><button type="button" aria-pressed="false" style="text-align: left; background: #1c222b; border: 2px solid #333d4a; color: #e8e4d8; border-radius: 12px; padding: 10px 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px; min-height: 76px"><span style="font-weight: 600; font-size: 15px">2</span><span style="font-size: 12px; color: #c3c8ce; line-height: 1.35">1 contra 1. La IA lleva el tercer bando</span></button><button type="button" aria-pressed="true" style="text-align: left; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 12px; padding: 10px 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px; min-height: 76px"><span style="font-weight: 600; font-size: 15px">3</span><span style="font-size: 12px; color: #c3c8ce; line-height: 1.35">Un bando cada uno. La IA cubre huecos</span></button><button type="button" aria-pressed="false" style="text-align: left; background: #1c222b; border: 2px solid #333d4a; color: #e8e4d8; border-radius: 12px; padding: 10px 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px; min-height: 76px"><span style="font-weight: 600; font-size: 15px">4</span><span style="font-size: 12px; color: #c3c8ce; line-height: 1.35">Occidentales repartidos. Solo personas</span></button></div></section>
+    <section style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Partida</div><div style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; box-sizing: border-box; color: #e8e4d8"><span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1"><span style="font-size: 15px">Escenario</span></span><span style="font-size: 14px; color: #c3c8ce">Campaña completa</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></div></section>
+    <section style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Reglamento</div><div role="group" aria-label="Reglamento" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #1c222b; border: 1px solid #333d4a; border-radius: 10px; padding: 4px; gap: 4px"><button type="button" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">Clásico</button><button type="button" aria-pressed="true" style="min-height: 44px; background: #d9a441; border: 0; color: #1a1408; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600">Avanzado</button></div></section>
+    <section style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Plazo por turno</div><div role="group" aria-label="Plazo por turno" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #1c222b; border: 1px solid #333d4a; border-radius: 10px; padding: 4px; gap: 4px"><button type="button" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">10 min</button><button type="button" aria-pressed="true" style="min-height: 44px; background: #d9a441; border: 0; color: #1a1408; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600">24 h</button><button type="button" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">48 h</button></div></section>
+    <section style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Tu bando</div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><button type="button" aria-pressed="true" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block; flex-shrink: 0"></span>Eje</button><button type="button" aria-pressed="false" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><span style="width: 12px; height: 12px; border-radius: 5px; background: #3a6fb0; display: inline-block; flex-shrink: 0"></span>Occidentales</button><button type="button" aria-pressed="false" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex-shrink: 0"><path d="M3 0H9L12 3V9L9 12H3L0 9V3Z" fill="#ea7550"></path></svg>URSS</button></div></section>
+  </div>
+  <div style="padding: 12px 20px 28px; flex-shrink: 0"><a href="SalaEspera.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #d9a441; color: #1a1408; border: 0; border-radius: 12px; font-family: inherit; font-weight: 600; font-size: 15px; box-sizing: border-box; padding: 0 16px">Crear y obtener código</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
