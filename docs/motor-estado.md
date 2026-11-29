@@ -11,7 +11,7 @@ y, para la secuencia de turno, en
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de movimiento, combate, refuerzos, transporte y victoria (#8-#17) |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de movimiento, combate, refuerzos, transporte y victoria (#8-#17); la diplomacia vive en `core/.../diplomacy` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -176,6 +176,46 @@ jugador (un bando, un jugador como mucho; los neutrales no se juegan). La secuen
 quien lleva los Aliados y la URSS juega cada uno en su momento y manda las acciones con el bando activo
 (`activePlayer(state)`). Todavía no se guarda con la partida; lo harán las partidas en línea (#26, #45).
 
+**Entrada en guerra al cambiar de turno.** `StandardRuleset.onPhaseEnd` mira qué viene
+(`turnSequence.next`): si es `TurnStep.NewTurn`, llama a `Diplomacy.startOfTurn` y las naciones con
+entrada retrasada que tocan entran en guerra. Sus eventos van antes de `PhaseEnded`, `TurnStarted` y
+`PhaseStarted`, y antes de la tirada de iniciativa del turno nuevo.
+
+## Diplomacia
+
+`core/.../diplomacy/Diplomacy` decide quién está en guerra y con qué bando. Son funciones puras sobre el
+estado que llaman las reglas; no hay ninguna acción para declarar la guerra: entra quien es agredido o
+quien llega a su turno. Las decisiones están en la
+[ADR 0016](decisiones/0016-entrada-de-neutrales-y-agresion.md) y los valores en
+[Reglamento configurable](reglamento.md#entrada-en-guerra-16).
+
+| Función | Qué hace |
+|---|---|
+| `aggression(context, state, agresor, objetivo)` | El agresor ataca al objetivo. Devuelve `ActionResult`: la regla que la llama (combate) rechaza su acción con el mismo motivo o encadena el estado y los eventos |
+| `entry(context, state, agresor, hex)` | Una ficha del agresor entra en un hex. En el mar o en territorio propio o aliado no pasa nada; si no, es una agresión contra la nación del territorio. La llamará el movimiento |
+| `startOfTurn(context, state, turno)` | Mete en guerra, por orden de id, a las naciones con entrada retrasada que tocan. Lo llama `StandardRuleset.onPhaseEnd` |
+| `canAttack(state, nación)` | Solo puede atacar una nación en guerra |
+| `alliedTerritories(context, state, nación)` | Territorios de las naciones del bando actual de la nación: donde refuerza EEUU, que no está en el mapa |
+
+Resultado de una agresión:
+
+| Caso | Resultado |
+|---|---|
+| Alguna nación no está en la partida | `DiplomacyRejection.UnknownNation` |
+| El agresor no está en guerra (un neutral, la URSS antes de entrar) | `AggressorNotAtWar` |
+| Son del mismo bando o de bandos aliados (Occidentales y URSS) | `NotAnEnemy` |
+| El objetivo es neutral | Pasa al bando de su fila del catálogo para el bando del agresor, en guerra |
+| El objetivo está fuera de la guerra y su entrada es `unlessAttacked` | Entra en guerra en su bando |
+| El objetivo está fuera de la guerra y su entrada no lo permite | `CannotBeAttacked` |
+| El objetivo ya está en guerra | Sin cambios ni eventos |
+
+Cada entrada emite `DiplomacyEvent.NationEnteredWar(nación, bando, causa)`, con causa
+`WarEntryCause.Scheduled(turno)` o `WarEntryCause.Attacked(agresor)`. Es lo que leerá el resumen de
+turno de la interfaz. Los bandos aliados los define `Side.isAlliedWith` (paquete `nation`).
+
+La diplomacia no añade campos al estado: cambia el `NationStatus` de cada nación, que ya guardaba bando
+y guerra, así que el formato de la partida no cambia.
+
 ## Dados (`GameRng`, `Dice`)
 
 - `GameRng` es SplitMix64: un `Long` de estado (`RngState`), solo aritmética entera de 64 bits, así que
@@ -256,5 +296,11 @@ los documentos de las versiones 1 y 2 se rechazan sin migración (ver [Reglament
 - `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con los dos presets (orden de cada
   bloque del Avanzado, desempate contra el turno anterior, replay por JSON), un jugador con Aliados y
   URSS, y el calendario.
+- `commonTest/.../diplomacy`: cada caso de la agresión y de la entrada por hex, la entrada programada
+  y los territorios aliados sobre un mundo pequeño propio (`DiplomacyWorld`); la entrada al cambiar de
+  turno a través del motor y en replay (`WarEntryEngineTest`).
+- `jvmTest/.../diplomacy/Europe1939DiplomacyTest`: con los datos reales y los dos presets, cada neutral
+  agredido por cada bando, la URSS y EEUU entrando en su turno, la URSS invadida antes de tiempo o
+  intentando atacar, y el ataque a Polonia y Yugoslavia.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).

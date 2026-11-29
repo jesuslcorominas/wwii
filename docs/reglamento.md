@@ -25,9 +25,11 @@ el reglamento con la partida. El modelo está en
   ni ninguna regla depende de un preset concreto. Un preset (`RulesPreset`) es un id, un nombre para
   mostrar y su `RulesConfig`, y se carga con `RulesJson.decode`.
 - Al crear un `GameContext` se comprueba con `RulesContextValidator` que la configuración encaja con
-  los datos: las naciones de la entrada en guerra están en el catálogo, las ciudades de la victoria en
-  el mapa, los especiales que nombra la selección en el setup, y el orden de turno juega todos los
-  bandos del catálogo dentro de la campaña (ver [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
+  los datos: las naciones de la entrada en guerra están en el catálogo, no son neutrales y entran dentro
+  de la campaña (`earliestTurn` no pasa de `setup.turns`); toda nación de entrada tardía del catálogo
+  tiene su entrada; las ciudades de la victoria están en el mapa, los especiales que nombra la selección
+  en el setup, y el orden de turno juega todos los bandos del catálogo dentro de la campaña (ver
+  [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
   (`IllegalArgumentException`), igual que un setup que no encaja con el mapa.
 
 ## Bloques
@@ -96,6 +98,7 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | Especiales del setup en juego | Ninguno | Todos |
 | **Entrada en guerra** (`WAR_ENTRY`) | | |
 | URSS (`SUN`) | Fuera de la guerra hasta el turno 5, salvo que la ataquen | Fuera de la guerra hasta el turno 6, salvo que la ataquen |
+| EEUU (`USA`) | Fuera de la guerra hasta el turno 8; no se le puede atacar antes | Igual |
 
 Las ciudades y naciones van siempre por id estable (D9, D12, D14), nunca por nombre. Los especiales del setup de
 Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
@@ -137,7 +140,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Transporte | `transport` |
 | Conquista | `cityCapture` |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
-| Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)` |
+| Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)`; la tabla de neutrales sale del catálogo |
 | Victoria (#17) | `victory`, `cityVictory.conditions` |
 
 ## Orden de turno y fases
@@ -182,22 +185,29 @@ se rechaza con `NoNextPhase`, igual que con `DRAW`. Cuando llegue la victoria (#
   sigue sumando periodos (`periodOf` no tiene tope).
 - `check` admitirá turnos por encima de `setup.turns` solo en ese caso.
 
-## Lo que falta en otras issues
+## Entrada en guerra (#16)
 
-### Entrada en guerra (#16)
+Hecho en `core/.../diplomacy` (ver [Estado de partida y motor](motor-estado.md#diplomacia)):
 
-Ya existe:
-
-- `WarEntryRules` con una lista de `DelayedEntry(nación, earliestTurn, unlessAttacked)`.
-- `StandardRuleset.atWarAtStart`: una nación con entrada retrasada empieza fuera de la guerra. Las
-  demás siguen la regla por defecto de `Ruleset` (en guerra si no es neutral ni de entrada tardía).
-
-Le falta a #16:
-
-- Meter a la nación en la guerra al llegar a `earliestTurn`, o antes si `unlessAttacked` y la atacan o
-  entran en su territorio, cambiando su `NationStatus`.
-- La entrada de los neutrales al ser agredidos y el bando al que pasan. No es un parámetro que cambie
-  entre presets, así que no está en `RulesConfig`.
+- `WarEntryRules` con una lista de `DelayedEntry(nación, earliestTurn, unlessAttacked)`, siempre
+  ordenada por nación: dos configuraciones con las mismas entradas en otro orden son iguales y no dan
+  un `RulesMismatch` falso.
+- Una nación con entrada retrasada empieza fuera de la guerra (`StandardRuleset.atWarAtStart`) y entra
+  sola al empezar el turno `earliestTurn`. Si `unlessAttacked`, entra antes en cuanto la agreden; si
+  no, no se la puede atacar hasta entonces. La URSS solo entra antes si el agresor entra en territorio
+  soviético o ataca una ficha soviética: atacar a Polonia o Yugoslavia no la mete en guerra.
+- EEUU (`USA`, fuera del mapa) entra en el turno 8 con los dos presets y refuerza en los territorios de
+  las naciones de su bando (`Diplomacy.alliedTerritories`). Los límites de país invadido son de los
+  refuerzos.
+- Un neutral entra al ser agredido (entrar en su territorio o atacar una ficha suya) y pasa al bando
+  que dice su fila del catálogo para el bando del agresor (`Nation.joinsWhenAttacked`, ver
+  [Catálogo de naciones](formato-catalogo.md)). Portugal e Irlanda son neutrales sin fichas: al entrar
+  aportan sus territorios y ciudades. Dinamarca es un aliado menor de los Occidentales sin fichas, en
+  guerra desde el principio.
+- La tabla de neutrales no está en `RulesConfig` porque es igual en los dos reglamentos en que se
+  inspiran los presets: es dato del teatro, como el bando inicial. Si un teatro necesitara que cambiara
+  entre presets, tendría que pasar a un bloque del reglamento. Ver la
+  [ADR 0016](decisiones/0016-entrada-de-neutrales-y-agresion.md).
 
 ## Formato JSON
 
@@ -243,7 +253,10 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
   "cityCapture": "occupied_or_encircled",
   "cityVictory": [],
   "specials": { "type": "none" },
-  "warEntry": [ { "nation": "SUN", "earliestTurn": 5, "unlessAttacked": true } ],
+  "warEntry": [
+    { "nation": "SUN", "earliestTurn": 5, "unlessAttacked": true },
+    { "nation": "USA", "earliestTurn": 8, "unlessAttacked": false }
+  ],
   "victory": { "forceRatio": 3, "afterLastTurn": "draw" }
 }
 ```
@@ -263,6 +276,7 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 | `cityCapture` | `occupied_or_encircled`, `occupied_at_end_of_turn` |
 | `cityVictory[].type` | `hold_all` (`cities`), `hold_at_least_at_end` (`cities`, `minimum`) |
 | `specials.type` | `none`, `all`, `only` (`ids`, ordenados) |
+| `warEntry[]` | `nation`, `earliestTurn` (≥ 1), `unlessAttacked`; se escribe ordenada por nación |
 | `victory.afterLastTurn` | `draw`, `keep_playing` |
 
 ### Migración desde la versión 1
@@ -285,7 +299,8 @@ los bloques). Los presets reales se comprueban en JVM contra `data/`.
   jugando», `RulesDescription` y `differencesFrom`.
 - `commonTest/.../ruleset/RulesJsonTest`: ida y vuelta, versión no soportada y documentos mal formados.
 - `commonTest/.../ruleset/RulesContextValidatorTest`: naciones, ciudades y especiales desconocidos;
-  tramos del orden de turno fuera de la campaña y bandos que faltan o sobran.
+  tramos del orden de turno fuera de la campaña y bandos que faltan o sobran; entrada en guerra después
+  del último turno, neutral con entrada retrasada y nación de entrada tardía sin turno.
 - `commonTest/.../ruleset/InitiativeOrderTest`: orden por tiradas, empate a dos y a tres contra el turno
   anterior.
 - `commonTest/.../game/StandardRulesetTest`: fases por bando, orden de turno por preset, la tirada de

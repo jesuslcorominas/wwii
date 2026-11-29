@@ -138,6 +138,21 @@ Modelo y formato en [Estado de partida y motor](motor-estado.md). Ver
 Parámetros, valores y formato en [Reglamento configurable](reglamento.md). Ver
 [0015. Reglamento como configuración guardada con la partida](decisiones/0015-reglamento-como-configuracion-guardada.md).
 
+### Diplomacia
+
+- Paquete `core/.../diplomacy`: quién está en guerra y con qué bando. `Diplomacy.aggression` y
+  `Diplomacy.entry` son la operación «una nación agrede a otra», que llaman las reglas al mover y
+  atacar; `startOfTurn` mete en guerra a las entradas retrasadas. Emite `NationEnteredWar` y rechaza
+  con `DiplomacyRejection`.
+- Depende de `game`, `catalog`, `map`, `nation` y `ruleset`. Desde `game` solo la usa
+  `StandardRuleset`, que es la implementación concreta del reglamento: el motor (`GameEngine`) no la
+  conoce.
+- La tabla de qué bando toma cada neutral es dato del catálogo; las entradas retrasadas, del bloque
+  `WAR_ENTRY` del reglamento.
+
+Ver [Estado de partida y motor](motor-estado.md#diplomacia) y
+[0016. Tabla de entrada de neutrales en el catálogo y agresión como operación del motor](decisiones/0016-entrada-de-neutrales-y-agresion.md).
+
 ### Reglamentos
 
 Cada partida se juega con el reglamento **Clásico** o el **Avanzado**. El reglamento es un objeto de
