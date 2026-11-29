@@ -89,13 +89,14 @@ class GameJsonTest {
 
     @Test
     fun unsupportedVersionIsRejected() {
-        // Version 1 had no rules config; there are no version 1 games outside the tests, so it is not migrated.
-        for (version in listOf(1, 3)) {
-            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":2", "\"formatVersion\":$version")
+        // Version 1 had no rules config and version 2 no turn order; there are no such games outside the
+        // tests, so they are not migrated.
+        for (version in listOf(1, 2, 4)) {
+            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":3", "\"formatVersion\":$version")
 
             val error = assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(text) }
 
-            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 2)), error.issues)
+            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 3)), error.issues)
         }
     }
 
@@ -107,14 +108,20 @@ class GameJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":2}""",
+                """{"formatVersion":3}""",
                 valid.replace("\"seed\":\"", "\"seed\":\"x"),
                 valid.replace("\"phase\":\"movement\"", "\"phase\":\" \""),
-                valid.replace("\"formatVersion\":2", "\"formatVersion\":2,\"extra\":true"),
+                valid.replace("\"formatVersion\":3", "\"formatVersion\":3,\"extra\":true"),
                 valid.replace("\"type\":\"reserve\"", "\"type\":\"limbo\""),
+                valid.replace("\"turn\":1", "\"turn\":-3"),
+                valid.replace(ORDER, "\"turnOrder\":[]"),
+                valid.replace(ORDER, "\"turnOrder\":[\"axis\",\"axis\"]"),
+                valid.replace(ORDER, "\"turnOrder\":[\"axis\",\"neutral\"]"),
+                valid.replace("$ORDER,", ""),
             )
 
         for (text in broken) {
+            assertTrue(text != valid, "the replacement must apply")
             val error = assertFailsWith<InvalidGameDocumentException>(text) { GameJson.decodeState(text) }
             assertIs<GameDocumentIssue.MalformedDocument>(error.issues.single(), text)
         }
@@ -132,5 +139,9 @@ class GameJsonTest {
     @Test
     fun aStateIsNotASavedGame() {
         assertFailsWith<InvalidGameDocumentException> { GameJson.decodeSavedGame(GameJson.encodeState(midGame)) }
+    }
+
+    private companion object {
+        const val ORDER = "\"turnOrder\":[\"axis\",\"western_allies\"]"
     }
 }

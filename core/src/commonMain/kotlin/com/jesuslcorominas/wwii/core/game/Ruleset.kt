@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.game
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.catalog.NationRole
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 
 /**
@@ -47,16 +48,177 @@ interface Ruleset {
     ): ActionResult = ActionResult.Rejected(EngineRejection.NotSupported(action, id))
 }
 
-/** Order of turns, sides and phases of a ruleset. */
+/**
+ * Order of turns, sides and phases of a ruleset. The order the sides play in a turn is part of the game
+ * state ([GameState.turnOrder]): it is decided once when the turn starts ([startTurn], which may roll
+ * dice) and [next] only walks it, so walking stays pure.
+ */
 interface TurnSequence {
-    /** Where a new game starts. */
-    fun first(): TurnPosition
+    /** Where a new game starts, with the order of the initial deployment. No dice: nothing is rolled yet. */
+    fun first(): TurnStart
 
-    /** What follows [current] in a campaign of [lastTurn] turns, or null when nothing does. */
+    /**
+     * What follows [current], played in [order], in a campaign of [lastTurn] turns: the next phase or side
+     * of the same turn, the start of a new turn, or null when the campaign is over or the position is one
+     * [check] does not accept.
+     */
     fun next(
         current: TurnPosition,
+        order: List<Side>,
         lastTurn: Int,
-    ): TurnPosition?
+    ): TurnStep?
+
+    /**
+     * Starts [turn], a campaign turn (1 to the last) that [next] announced: decides its order (rolling with
+     * [dice] if the rules say so) and its first position.
+     */
+    fun startTurn(
+        turn: Int,
+        previousOrder: List<Side>,
+        dice: Dice,
+    ): TurnStart
+
+    /** Why [position] with [order] cannot happen in a campaign of [lastTurn] turns, or null if it can. */
+    fun check(
+        position: TurnPosition,
+        order: List<Side>,
+        lastTurn: Int,
+    ): PositionIssue?
+}
+
+/** The start of a turn: its first [position], the [order] of its sides and the initiative rolled, if any. */
+data class TurnStart(
+    val position: TurnPosition,
+    val order: List<Side>,
+    val initiative: List<InitiativeRoll> = emptyList(),
+)
+
+/** What comes after a position. */
+sealed interface TurnStep {
+    /** Another phase or side of the same turn. */
+    data class Within(
+        val position: TurnPosition,
+    ) : TurnStep
+
+    /** [turn] starts: its order is decided by [TurnSequence.startTurn]. */
+    data class NewTurn(
+        val turn: Int,
+    ) : TurnStep
+}
+
+/** Why a position of a state cannot happen in the turn sequence of the ruleset. */
+sealed interface PositionIssue {
+    val message: String
+
+    data class TurnOutOfRange(
+        val turn: Int,
+        val lastTurn: Int,
+    ) : PositionIssue {
+        override val message get() = "Turn $turn is outside 0..$lastTurn"
+    }
+
+    data class OrderDoesNotFitTurn(
+        val order: List<Side>,
+        val turn: Int,
+    ) : PositionIssue {
+        override val message get() = "Order $order is not a possible order of turn $turn"
+    }
+
+    data class SideNotInOrder(
+        val side: Side,
+        val order: List<Side>,
+    ) : PositionIssue {
+        override val message get() = "Side $side does not play in order $order"
+    }
+
+    data class PhaseNotInTurn(
+        val phase: PhaseId,
+        val turn: Int,
+    ) : PositionIssue {
+        override val message get() = "Phase $phase is not a phase of turn $turn"
+    }
+}
+
+/**
+ * The walk shared by the turn sequences of this package: in turn 0 each side of the order places its
+ * deployment in [deploymentPhase]; from turn 1 to the last, each side of the order plays every phase of
+ * [phases]. Subclasses say which orders each turn admits and how a turn starts.
+ */
+abstract class PhasedTurnSequence(
+    val phases: List<PhaseId>,
+    val deploymentPhase: PhaseId,
+) : TurnSequence {
+    init {
+        require(phases.isNotEmpty()) { "A turn sequence needs at least one phase" }
+        require(phases.distinct().size == phases.size) { "Phases must not repeat" }
+        require(deploymentPhase !in phases) { "The deployment phase must not be one of the turn phases" }
+    }
+
+    /** Whether [order] is a possible order of [turn]. */
+    protected abstract fun fits(
+        turn: Int,
+        order: List<Side>,
+    ): Boolean
+
+    /** The order the deployment is placed in. */
+    protected abstract fun deploymentOrder(): List<Side>
+
+    override fun first(): TurnStart {
+        val order = deploymentOrder()
+        return TurnStart(TurnPosition(DEPLOYMENT_TURN, order.first(), deploymentPhase), order)
+    }
+
+    override fun next(
+        current: TurnPosition,
+        order: List<Side>,
+        lastTurn: Int,
+    ): TurnStep? {
+        if (check(current, order, lastTurn) != null) return null
+        val sideIndex = order.indexOf(current.side)
+        val nextSide = order.getOrNull(sideIndex + 1)
+        if (current.turn == DEPLOYMENT_TURN) {
+            return when {
+                current.phase != deploymentPhase -> null
+                nextSide != null -> TurnStep.Within(TurnPosition(DEPLOYMENT_TURN, nextSide, deploymentPhase))
+                lastTurn >= 1 -> TurnStep.NewTurn(1)
+                else -> null
+            }
+        }
+        val phaseIndex = phases.indexOf(current.phase)
+        return when {
+            phaseIndex < 0 -> null
+            phaseIndex + 1 < phases.size -> TurnStep.Within(current.copy(phase = phases[phaseIndex + 1]))
+            nextSide != null -> TurnStep.Within(TurnPosition(current.turn, nextSide, phases.first()))
+            current.turn < lastTurn -> TurnStep.NewTurn(current.turn + 1)
+            else -> null
+        }
+    }
+
+    override fun check(
+        position: TurnPosition,
+        order: List<Side>,
+        lastTurn: Int,
+    ): PositionIssue? {
+        val turn = position.turn
+        val turnPhases = if (turn == DEPLOYMENT_TURN) listOf(deploymentPhase) else phases
+        return when {
+            turn !in DEPLOYMENT_TURN..lastTurn -> PositionIssue.TurnOutOfRange(turn, lastTurn)
+            order.distinct().size != order.size || !fits(turn, order) -> PositionIssue.OrderDoesNotFitTurn(order, turn)
+            position.side !in order -> PositionIssue.SideNotInOrder(position.side, order)
+            position.phase !in turnPhases -> PositionIssue.PhaseNotInTurn(position.phase, turn)
+            else -> null
+        }
+    }
+
+    /** First position of [turn] played in [order]. */
+    protected fun startOf(
+        turn: Int,
+        order: List<Side>,
+    ): TurnPosition = TurnPosition(turn, order.first(), phases.first())
+
+    companion object {
+        const val DEPLOYMENT_TURN = 0
+    }
 }
 
 /**
@@ -65,44 +227,28 @@ interface TurnSequence {
  */
 class FixedTurnSequence(
     val sides: List<Side>,
-    val phases: List<PhaseId>,
-    val deploymentPhase: PhaseId,
-) : TurnSequence {
+    phases: List<PhaseId>,
+    deploymentPhase: PhaseId,
+) : PhasedTurnSequence(phases, deploymentPhase) {
     init {
         require(sides.isNotEmpty()) { "A turn sequence needs at least one side" }
         require(sides.distinct().size == sides.size) { "Sides must not repeat" }
-        require(phases.isNotEmpty()) { "A turn sequence needs at least one phase" }
-        require(phases.distinct().size == phases.size) { "Phases must not repeat" }
-        require(deploymentPhase !in phases) { "The deployment phase must not be one of the turn phases" }
     }
 
-    override fun first(): TurnPosition = TurnPosition(DEPLOYMENT_TURN, sides.first(), deploymentPhase)
+    override fun fits(
+        turn: Int,
+        order: List<Side>,
+    ): Boolean = order == sides
 
-    override fun next(
-        current: TurnPosition,
-        lastTurn: Int,
-    ): TurnPosition? {
-        val sideIndex = sides.indexOf(current.side)
-        require(sideIndex >= 0) { "Side ${current.side} is not in this sequence" }
-        val nextSide = sides.getOrNull(sideIndex + 1)
-        if (current.turn == DEPLOYMENT_TURN) {
-            return when {
-                nextSide != null -> TurnPosition(DEPLOYMENT_TURN, nextSide, deploymentPhase)
-                lastTurn >= 1 -> TurnPosition(1, sides.first(), phases.first())
-                else -> null
-            }
-        }
-        val phaseIndex = phases.indexOf(current.phase)
-        require(phaseIndex >= 0) { "Phase ${current.phase} is not in this sequence" }
-        return when {
-            phaseIndex + 1 < phases.size -> current.copy(phase = phases[phaseIndex + 1])
-            nextSide != null -> TurnPosition(current.turn, nextSide, phases.first())
-            current.turn < lastTurn -> TurnPosition(current.turn + 1, sides.first(), phases.first())
-            else -> null
-        }
-    }
+    override fun deploymentOrder(): List<Side> = sides
+
+    override fun startTurn(
+        turn: Int,
+        previousOrder: List<Side>,
+        dice: Dice,
+    ): TurnStart = TurnStart(startOf(turn, sides), sides)
 
     companion object {
-        const val DEPLOYMENT_TURN = 0
+        const val DEPLOYMENT_TURN = PhasedTurnSequence.DEPLOYMENT_TURN
     }
 }

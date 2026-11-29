@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.setup.CampaignCalendar
 import com.jesuslcorominas.wwii.core.setup.CityBonus
 import com.jesuslcorominas.wwii.core.setup.CounterCounts
 import com.jesuslcorominas.wwii.core.setup.DeferredNation
@@ -16,6 +17,7 @@ import com.jesuslcorominas.wwii.core.setup.SpecialCondition
 import com.jesuslcorominas.wwii.core.setup.SpecialEffect
 import com.jesuslcorominas.wwii.core.setup.SpecialId
 import com.jesuslcorominas.wwii.core.setup.SpecialReinforcement
+import com.jesuslcorominas.wwii.core.setup.YearMonth
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -66,6 +68,10 @@ object SetupJson {
                 reinforcements = document.reinforcements.map { it.toDomain() },
                 specials = document.specials.map { it.toDomain() },
                 catalog = catalog,
+                calendar =
+                    document.calendar?.let {
+                        CampaignCalendar(YearMonth(it.startYear, it.startMonth), it.monthsPerTurn)
+                    },
             )
         } catch (e: InvalidSetupException) {
             throw e
@@ -89,6 +95,8 @@ object SetupJson {
                 deployment = setup.deployment.map { it.toDto() },
                 reinforcements = setup.reinforcements.map { it.toDto() },
                 specials = setup.specials.map { it.toDto() },
+                calendar =
+                    setup.calendar?.let { CalendarDto(it.start.year, it.start.month, it.monthsPerTurn) },
             )
         return (if (prettyPrint) pretty else compact).encodeToString(SetupDocument.serializer(), document)
     }
