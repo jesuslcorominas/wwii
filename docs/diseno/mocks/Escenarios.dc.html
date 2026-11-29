@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escenarios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a5a12}a:hover{color:#4a3608}
+</style>
+</helmet>
+<div style="width: 900px; height: 1500px; box-sizing: border-box; background: #e9dfc4; color: #2b2414; font-family: Inter, system-ui, sans-serif; padding: 40px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px">Escenarios: recorte del mapa común</h2>
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; max-width: 800px">Cada escenario es una región del mismo mapa. Fuera de la región, los hexes se cubren con papel claro al 72 % (se sigue viendo la geografía, pero no compite) y no admiten selección. Un borde latón de 3 dp marca el límite jugable. La cámara arranca encuadrando la región en la proporción de la ventana (aquí 844 × 390) y no deja desplazarse más de medio hex fuera del encuadre.</p>
+  </div>
+  <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+    <img src="/_blob/8b863ce6ad4d33d08163cc234ab4ec59" alt="Escenario Francia 1940: Benelux, Francia, oeste de Alemania y sur de Inglaterra" style="width: 820px; height: 379px; border: 1px solid #5f5238">
+    <figcaption style="font-size: 13px"><b>Francia 1940</b> · Benelux, Francia, oeste de Alemania y sur de Inglaterra · ~150 hexes</figcaption>
+  </figure>
+  <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+    <img src="/_blob/4200a6dc6449bf65628af769d8ff6403" alt="Escenario Barbarroja 1941: de Polonia y Rumanía a Leningrado, Moscú y Kiev" style="width: 820px; height: 379px; border: 1px solid #5f5238">
+    <figcaption style="font-size: 13px"><b>Barbarroja 1941</b> · de Polonia y Rumanía a Leningrado, Moscú y Kiev, con el Báltico · ~330 hexes. Es más ancha que la ventana: en móvil la cámara inicial debería centrarse en la frontera, con el resto a un desplazamiento.</figcaption>
+  </figure>
+  <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+    <img src="/_blob/19c223e532b55eef431824d9db7fc5dc" alt="Escenario Norte de África: de Túnez a Egipto, con Malta, Sicilia y el Levante" style="width: 820px; height: 379px; border: 1px solid #5f5238">
+    <figcaption style="font-size: 13px"><b>Norte de África</b> · de Túnez a Egipto, con Malta, Sicilia y el Levante · ~250 hexes (muchos de mar)</figcaption>
+  </figure>
+  <p style="margin: 0; font-size: 12px; color: #5a4f3a">Regiones provisionales trazadas como recuadros de longitud/latitud; el diseño real de cada escenario (#29) fijará la lista exacta de hexes.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

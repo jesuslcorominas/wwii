@@ -1,0 +1,508 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-25T10:00:00Z"
+ },
+ "title": "Mocks WWII",
+ "launch": {
+  "view": "canvas",
+  "page": "pantallas"
+ },
+ "pages": [
+  {
+   "id": "pantallas",
+   "name": "Pantallas"
+  },
+  {
+   "id": "navegacion",
+   "name": "Navegación y esqueletos"
+  },
+  {
+   "id": "componentes",
+   "name": "Componentes"
+  },
+  {
+   "id": "arte",
+   "name": "Arte y estilo"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Menú principal",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "NuevaPartida.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Nueva partida",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "MisPartidas.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mis partidas online",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "BuscarRival.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Buscar rival (1 contra 1 o 3 jugadores)",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Tutorial.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Reglamento y tutorial",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "FinPartida.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Fin de partida",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "TableroVertical.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Tablero en vertical (alternativa)",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "MenuTablet.dc.html": {
+   "x": 0,
+   "y": 1240,
+   "w": 1194,
+   "h": 834,
+   "title": "Nueva partida en tablet / escritorio (dos paneles)",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Tablero.dc.html": {
+   "x": 0,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · movimiento",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "DeclararCombate.dc.html": {
+   "x": 924,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · declarar combate",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Combate.dc.html": {
+   "x": 1848,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · resolución de combate",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Transporte.dc.html": {
+   "x": 2772,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · embarcar en transporte",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Refuerzos.dc.html": {
+   "x": 3696,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · refuerzos",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "PasaDispositivo.dc.html": {
+   "x": 4620,
+   "y": 2420,
+   "w": 844,
+   "h": 390,
+   "title": "Hotseat · pasa el dispositivo",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Paleta.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1200,
+   "h": 960,
+   "title": "Paleta, tipografía y accesibilidad",
+   "page": "arte"
+  },
+  "Fichas.dc.html": {
+   "x": 1280,
+   "y": 0,
+   "w": 1100,
+   "h": 2040,
+   "title": "Fichas",
+   "page": "arte"
+  },
+  "Mapa.dc.html": {
+   "x": 2460,
+   "y": 0,
+   "w": 1500,
+   "h": 1240,
+   "title": "Mapa de referencia",
+   "page": "arte"
+  },
+  "Escenarios.dc.html": {
+   "x": 4040,
+   "y": 0,
+   "w": 900,
+   "h": 1500,
+   "title": "Escenarios: recorte y encuadre",
+   "page": "arte"
+  },
+  "FichaEscenario.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ficha de escenario",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "CrearPrivada.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Partida privada (crear)",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "SalaEspera.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Sala de espera",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Ajustes.dc.html": {
+   "x": 4700,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ajustes",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Perfil.dc.html": {
+   "x": 5170,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil y cuenta",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Splash.dc.html": {
+   "x": 5640,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Splash",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "CargaPartida.dc.html": {
+   "x": 0,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Carga de partida",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Despliegue.dc.html": {
+   "x": 924,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · despliegue inicial",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "DetalleHex.dc.html": {
+   "x": 1848,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · detalle de hex",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "MenuPartida.dc.html": {
+   "x": 2772,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · menú de partida",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Objetivos.dc.html": {
+   "x": 3696,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · objetivos",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "ResumenTurno.dc.html": {
+   "x": 4620,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · resumen de turno",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "TurnoIA.dc.html": {
+   "x": 5544,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · turno de la IA",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "TurnoRival.dc.html": {
+   "x": 6468,
+   "y": 3170,
+   "w": 844,
+   "h": 390,
+   "title": "Tablero · turno del rival (online)",
+   "page": "pantallas",
+   "is_interactive": true
+  },
+  "Botones.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1200,
+   "h": 760,
+   "title": "Botones",
+   "page": "componentes"
+  },
+  "Controles.dc.html": {
+   "x": 1280,
+   "y": 0,
+   "w": 1200,
+   "h": 1000,
+   "title": "Controles",
+   "page": "componentes"
+  },
+  "Contenedores.dc.html": {
+   "x": 2560,
+   "y": 0,
+   "w": 1200,
+   "h": 1180,
+   "title": "Contenedores y diálogos",
+   "page": "componentes"
+  },
+  "Progreso.dc.html": {
+   "x": 3840,
+   "y": 0,
+   "w": 1200,
+   "h": 860,
+   "title": "Progreso, carga y turno",
+   "page": "componentes"
+  },
+  "Estados.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1200,
+   "h": 620,
+   "title": "Estados vacíos y de error",
+   "page": "componentes"
+  },
+  "Avisos.dc.html": {
+   "x": 1280,
+   "y": 1300,
+   "w": 1200,
+   "h": 900,
+   "title": "Avisos online (#46)",
+   "page": "componentes"
+  },
+  "HudMapa.dc.html": {
+   "x": 2560,
+   "y": 1300,
+   "w": 1200,
+   "h": 820,
+   "title": "HUD y estados del mapa",
+   "page": "componentes"
+  },
+  "Icono.dc.html": {
+   "x": 3840,
+   "y": 1300,
+   "w": 1200,
+   "h": 760,
+   "title": "Icono y splash",
+   "page": "componentes"
+  },
+  "Navegacion.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2260,
+   "h": 2452,
+   "title": "Mapa de navegación",
+   "page": "navegacion"
+  },
+  "Esqueletos.dc.html": {
+   "x": 2340,
+   "y": 0,
+   "w": 1500,
+   "h": 1360,
+   "title": "Esqueletos por formato",
+   "page": "navegacion"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "NuevaPartida.dc.html",
+  "MisPartidas.dc.html",
+  "BuscarRival.dc.html",
+  "Tutorial.dc.html",
+  "FinPartida.dc.html",
+  "TableroVertical.dc.html",
+  "MenuTablet.dc.html",
+  "Tablero.dc.html",
+  "DeclararCombate.dc.html",
+  "Combate.dc.html",
+  "Transporte.dc.html",
+  "Refuerzos.dc.html",
+  "PasaDispositivo.dc.html",
+  "Paleta.dc.html",
+  "Fichas.dc.html",
+  "Mapa.dc.html",
+  "Escenarios.dc.html",
+  "FichaEscenario.dc.html",
+  "CrearPrivada.dc.html",
+  "SalaEspera.dc.html",
+  "Ajustes.dc.html",
+  "Perfil.dc.html",
+  "Splash.dc.html",
+  "CargaPartida.dc.html",
+  "Despliegue.dc.html",
+  "DetalleHex.dc.html",
+  "MenuPartida.dc.html",
+  "Objetivos.dc.html",
+  "ResumenTurno.dc.html",
+  "TurnoIA.dc.html",
+  "TurnoRival.dc.html",
+  "Botones.dc.html",
+  "Controles.dc.html",
+  "Contenedores.dc.html",
+  "Progreso.dc.html",
+  "Estados.dc.html",
+  "Avisos.dc.html",
+  "HudMapa.dc.html",
+  "Icono.dc.html",
+  "Navegacion.dc.html",
+  "Esqueletos.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Menús en móvil (columna, vertical)",
+   "kind": "title1",
+   "maxW": 6030,
+   "page": "pantallas"
+  },
+  "t2": {
+   "x": 0,
+   "y": 1000,
+   "text": "Tablet, web y escritorio",
+   "kind": "title1",
+   "maxW": 1194,
+   "page": "pantallas"
+  },
+  "t3": {
+   "x": 0,
+   "y": 2180,
+   "text": "Partida (horizontal, diseño principal)",
+   "kind": "title1",
+   "maxW": 5464,
+   "page": "pantallas"
+  },
+  "n1": {
+   "x": 6110,
+   "y": 0,
+   "w": 360,
+   "size": "m",
+   "fill": "green",
+   "page": "pantallas",
+   "text": "Aprobado por el usuario (D6, con las enmiendas D8 y D10).\n\n• Todas las pantallas se pueden recorrer con Play: los botones enlazan con su destino.\n• El mapa completo de navegación está en la página «Navegación y esqueletos»; los componentes y sus estados, en «Componentes».\n• Turnos, tiradas, cifras y nombres de jugador son ilustrativos."
+  },
+  "a1": {
+   "x": 0,
+   "y": -300,
+   "text": "Arte y estilo",
+   "kind": "title1",
+   "maxW": 4940,
+   "page": "arte"
+  },
+  "t4": {
+   "x": 0,
+   "y": 2930,
+   "text": "Partida · estados y pantallas añadidas",
+   "kind": "title1",
+   "maxW": 7312,
+   "page": "pantallas"
+  },
+  "c1": {
+   "x": 0,
+   "y": -300,
+   "text": "Componentes",
+   "kind": "title1",
+   "maxW": 5040,
+   "page": "componentes"
+  },
+  "v1": {
+   "x": 0,
+   "y": -300,
+   "text": "Navegación y esqueletos",
+   "kind": "title1",
+   "maxW": 3840,
+   "page": "navegacion"
+  }
+ },
+ "designSystems": []
+}
