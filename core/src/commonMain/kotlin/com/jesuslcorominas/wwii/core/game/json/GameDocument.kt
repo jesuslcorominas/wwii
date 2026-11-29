@@ -33,6 +33,7 @@ internal data class StateDto(
     val turn: Int,
     val side: GameSideDto,
     val phase: String,
+    val turnOrder: List<GameSideDto>,
     val counters: List<CounterStateDto> = emptyList(),
     val cities: List<CityOwnerDto> = emptyList(),
     val nations: List<NationStatusDto> = emptyList(),

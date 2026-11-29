@@ -59,12 +59,17 @@ class RulesConfigTest {
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Fixed(emptyList()) }
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Fixed(listOf(Side.AXIS, Side.AXIS)) }
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Fixed(listOf(Side.NEUTRAL)) }
+        val tieBreak = InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
+        assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, listOf(1)) }
+        assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, emptyList()) }
+        assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(emptyList(), tieBreak, D6) }
     }
 
     @Test
     fun ruleForPicksTheSegmentInForce() {
         val first = TurnOrderRule.Fixed(listOf(Side.AXIS, Side.USSR))
-        val second = TurnOrderRule.Initiative(listOf(Side.USSR, Side.AXIS), InitiativeTieBreak.REVERSE_PREVIOUS_ORDER)
+        val second =
+            TurnOrderRule.Initiative(listOf(Side.USSR, Side.AXIS), InitiativeTieBreak.REVERSE_PREVIOUS_ORDER, D6)
         val order = TurnOrder(listOf(TurnOrderSegment(1, first), TurnOrderSegment(4, second)))
         assertEquals(first, order.ruleFor(0))
         assertEquals(first, order.ruleFor(3))
@@ -108,5 +113,9 @@ class RulesConfigTest {
     @Test
     fun victoryNeedsARatioOfAtLeastTwo() {
         assertFailsWith<IllegalArgumentException> { VictoryRules(1, AfterLastTurn.DRAW) }
+    }
+
+    private companion object {
+        val D6 = (1..6).toList()
     }
 }

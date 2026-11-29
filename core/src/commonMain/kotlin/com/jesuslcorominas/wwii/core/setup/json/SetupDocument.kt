@@ -16,6 +16,14 @@ internal data class SetupDocument(
     val deployment: List<DeploymentDto> = emptyList(),
     val reinforcements: List<ReinforcementDto> = emptyList(),
     val specials: List<SpecialDto> = emptyList(),
+    val calendar: CalendarDto? = null,
+)
+
+@Serializable
+internal data class CalendarDto(
+    val startYear: Int,
+    val startMonth: Int,
+    val monthsPerTurn: Int,
 )
 
 @Serializable
