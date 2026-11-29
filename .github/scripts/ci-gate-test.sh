@@ -37,13 +37,15 @@ check 0 "docs-only PR: both macOS builds skipped on purpose" \
 check 0 "launcher-only PR: iOS skipped on purpose, full build ran" \
   NEEDS_IOS_BUILD=false IOS_RESULT=skipped
 check 0 "full build failed: warns, does not block" MACOS_RESULT=failure
-check 0 "full build cancelled (timeout): warns, does not block" MACOS_RESULT=cancelled
+check 0 "full build cancelled: warns, does not block" MACOS_RESULT=cancelled
 
 # scope.
 for result in failure cancelled skipped; do
   check 1 "scope $result, builds skipped" \
     SCOPE_RESULT=$result NEEDS_IOS_BUILD= NEEDS_FULL_BUILD= IOS_RESULT=skipped MACOS_RESULT=skipped
 done
+check 1 "scope failed although every other job passed" SCOPE_RESULT=failure
+check 1 "scope with no result" SCOPE_RESULT=
 check 1 "scope failed even if its outputs said skip" \
   SCOPE_RESULT=failure NEEDS_IOS_BUILD=false NEEDS_FULL_BUILD=false IOS_RESULT=skipped MACOS_RESULT=skipped
 
@@ -60,9 +62,11 @@ for result in failure cancelled; do
 done
 check 1 "iOS skipped although scope asked for it" IOS_RESULT=skipped
 check 1 "iOS skipped with no scope output" NEEDS_IOS_BUILD= IOS_RESULT=skipped
+check 1 "iOS with no result" IOS_RESULT=
 
 # Full build (macOS).
 check 1 "full build skipped although scope asked for it" MACOS_RESULT=skipped
+check 1 "full build skipped with no scope output" NEEDS_FULL_BUILD= MACOS_RESULT=skipped
 check 1 "full build with no result" MACOS_RESULT=
 
 echo "ci-gate-test: $passed passed, $failed failed"

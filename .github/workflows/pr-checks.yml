@@ -234,8 +234,9 @@ jobs:
   # This job is the guard against `./gradlew build` breaking silently.
   #
   # A failure does NOT fail ci-gate while it stabilises (the launchers are already
-  # compiled, blocking, by build-apps). To promote it, make it blocking in
-  # .github/scripts/ci-gate.sh once it has proven reliable.
+  # compiled, blocking, by build-apps). There is no continue-on-error on purpose: it
+  # would report the job as `success` to ci-gate and hide the failure. ci-gate.sh is
+  # what keeps it non-blocking; to promote it, make it blocking there.
   #
   # Only runs when `scope` says the PR touches the app build. A skip that scope did
   # not ask for fails ci-gate.
@@ -245,7 +246,6 @@ jobs:
     needs: scope
     if: needs.scope.outputs.needs_full_build == 'true'
     runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 90
 
     steps:

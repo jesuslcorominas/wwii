@@ -63,7 +63,7 @@ elif [[ "$macos" == "skipped" ]]; then
 elif [[ "$macos" == "failure" ]]; then
   echo "⚠️ Full build (macOS): failure, not blocking yet, but ./gradlew build is broken"
 elif [[ "$macos" == "cancelled" ]]; then
-  echo "⚠️ Full build (macOS): cancelled, most likely it hit its timeout"
+  echo "⚠️ Full build (macOS): cancelled (timeout or a newer push)"
 else
   fail "Full build (macOS): unexpected result '${macos:-missing}'"
 fi
