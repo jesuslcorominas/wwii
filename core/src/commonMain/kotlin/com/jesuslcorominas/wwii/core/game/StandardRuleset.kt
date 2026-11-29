@@ -2,6 +2,8 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
+import com.jesuslcorominas.wwii.core.movement.Movement
+import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
@@ -13,8 +15,9 @@ import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
- * Today it covers what the engine already has: the turn sequence (phases, order and initiative), who
- * starts at war and the delayed entries. Every other action is still [EngineRejection.NotSupported] until its issue (movement, combat, transport…) arrives.
+ * Today it covers the turn sequence (phases, order and initiative), who starts at war, the delayed
+ * entries and movement ([Movement]). Every other action is still [EngineRejection.NotSupported] until its
+ * issue (combat, transport…) arrives.
  */
 class StandardRuleset(
     override val config: RulesConfig,
@@ -27,19 +30,34 @@ class StandardRuleset(
     override fun atWarAtStart(nation: Nation): Boolean =
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
 
-    /** When the next phase belongs to a new turn, the delayed entries due by then enter the war. */
+    /**
+     * Closing the [END] phase closes the turn of the side: its movement log starts empty for the next one.
+     * When the next phase belongs to a new turn, the delayed entries due by then enter the war.
+     */
     override fun onPhaseEnd(
         context: GameContext,
         state: GameState,
         dice: Dice,
     ): ActionResult {
+        val closed = if (state.phase == END && !state.movement.isEmpty) state.copy(movement = MovementLog()) else state
         val step = turnSequence.next(state.position, state.turnOrder, context.setup.turns)
         return if (step is TurnStep.NewTurn) {
-            Diplomacy.startOfTurn(context, state, step.turn)
+            Diplomacy.startOfTurn(context, closed, step.turn)
         } else {
-            ActionResult.Applied(state)
+            ActionResult.Applied(closed)
         }
     }
+
+    override fun resolve(
+        context: GameContext,
+        state: GameState,
+        action: GameAction,
+        dice: Dice,
+    ): ActionResult =
+        when (action) {
+            is GameAction.MoveCounter -> Movement.resolve(context, state, action, MOVEMENT)
+            else -> super.resolve(context, state, action, dice)
+        }
 
     companion object {
         val ID = RulesetId("standard")

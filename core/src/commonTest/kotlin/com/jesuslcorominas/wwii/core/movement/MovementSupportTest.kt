@@ -1,0 +1,166 @@
+package com.jesuslcorominas.wwii.core.movement
+
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.NationStatus
+import com.jesuslcorominas.wwii.core.game.ReplayResult
+import com.jesuslcorominas.wwii.core.game.SavedGame
+import com.jesuslcorominas.wwii.core.game.json.GameJson
+import com.jesuslcorominas.wwii.core.game.json.InvalidGameDocumentException
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.map.Terrain
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.AA
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.BB
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.NN
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.RR
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.counter
+import com.jesuslcorominas.wwii.core.movement.MovementWorld.move
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class MovementSupportTest {
+    private val context = MovementWorld.context()
+    private val graph = context.movementGraph
+
+    // --- MapGraph ---
+
+    @Test
+    fun theGraphIsBuiltOncePerContext() {
+        assertSame(graph, context.movementGraph)
+        assertEquals(context.map.hexes.size, graph.size)
+    }
+
+    @Test
+    fun theGraphKnowsNeighboursTerrainMountainsRiversAndOwners() {
+        val at = graph.indexOf(HexCoord(1, 0))
+
+        val neighbors = (0 until MapGraph.DIRECTIONS).map { graph.neighbor(at, it) }
+        val riverSides = (0 until MapGraph.DIRECTIONS).filter { graph.hasRiver(at, it) }
+
+        assertEquals(
+            HexCoord(1, 0).neighbors().map { if (it in context.map) graph.indexOf(it) else MapGraph.NONE },
+            neighbors,
+        )
+        assertEquals(listOf(0), riverSides)
+        assertEquals(Terrain.LAKE, graph.terrainOf(graph.indexOf(HexCoord(1, 1))))
+        assertTrue(graph.isMountain(graph.indexOf(HexCoord(3, 1))))
+        assertEquals(MapGraph.NONE, graph.nationIndexOf(graph.indexOf(MovementWorld.STRAIT)))
+        assertEquals(BB, graph.nations[graph.nationIndexOf(graph.indexOf(HexCoord(6, 2)))])
+        assertEquals(MapGraph.NONE, graph.indexOf(HexCoord(20, 20)))
+    }
+
+    // --- StateBelligerence ---
+
+    @Test
+    fun enemiesAreNationsAtWarOnSidesThatAreNotAllied() {
+        val state = MovementWorld.state(context, emptyMap())
+        val ussrAtWar = state.withNation(RR, NationStatus(Side.USSR, atWar = true))
+
+        assertTrue(StateBelligerence.areEnemies(state, AA, BB))
+        assertFalse(StateBelligerence.areEnemies(state, AA, RR))
+        assertFalse(StateBelligerence.areEnemies(state, AA, NN))
+        assertTrue(StateBelligerence.areEnemies(ussrAtWar, AA, RR))
+        assertFalse(StateBelligerence.areEnemies(ussrAtWar, BB, RR))
+    }
+
+    @Test
+    fun whoMayEnterWhichTerritory() {
+        val state = MovementWorld.state(context, emptyMap())
+
+        fun may(
+            mover: NationId,
+            owner: NationId,
+        ) = StateBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
+
+        assertTrue(may(AA, AA))
+        assertTrue(may(AA, BB), "an enemy at war")
+        assertTrue(may(AA, NN), "a neutral can be attacked")
+        assertTrue(may(AA, RR), "the USSR enters the war if attacked")
+        assertTrue(may(BB, RR), "allied")
+        assertTrue(may(RR, BB), "allied, even out of the war")
+        assertFalse(may(RR, NN), "out of the war it cannot attack")
+        assertFalse(may(RR, AA))
+    }
+
+    // --- Saved state ---
+
+    @Test
+    fun theMovementLogTravelsInTheJson() {
+        val land = counter(AA, 'L', 1)
+        val state = MovementWorld.state(context, mapOf(land to HexCoord(3, 0), counter(BB, 'L', 1) to HexCoord(5, 1)))
+        val moved =
+            assertIs<ActionResult.Applied>(
+                GameEngine(context).apply(state, move(Side.AXIS, land, HexCoord(4, 0), HexCoord(4, 1))),
+            ).state
+
+        val text = GameJson.encodeState(moved)
+
+        assertTrue("\"moved\":[\"AA-L01\"]" in text)
+        assertTrue("\"mustAttack\":[{\"counter\":\"AA-L01\",\"targets\":[{\"q\":5,\"r\":1}]}]" in text)
+        assertEquals(moved, GameJson.decodeState(text))
+        assertFalse("moved" in GameJson.encodeState(state), "an empty log is not written")
+    }
+
+    @Test
+    fun anInconsistentMovementLogIsRejected() {
+        val land = counter(AA, 'L', 1)
+        val state = MovementWorld.state(context, mapOf(land to HexCoord(3, 0)))
+        val valid = GameJson.encodeState(state.copy(movement = MovementLog(moved = setOf(land))))
+
+        val broken =
+            listOf(
+                valid.replace("\"moved\":[\"AA-L01\"]", "\"moved\":[\"AA-L01\",\"AA-L01\"]"),
+                valid.replace(
+                    "\"moved\":[\"AA-L01\"]",
+                    "\"mustAttack\":[{\"counter\":\"AA-L01\",\"targets\":[{\"q\":5,\"r\":1}]}]",
+                ),
+                valid.replace(
+                    "\"moved\":[\"AA-L01\"]",
+                    "\"moved\":[\"AA-L01\"],\"mustAttack\":[{\"counter\":\"AA-L01\",\"targets\":[]}]",
+                ),
+            )
+
+        for (text in broken) {
+            assertTrue(text != valid)
+            assertFailsWith<InvalidGameDocumentException>(text) { GameJson.decodeState(text) }
+        }
+    }
+
+    @Test
+    fun aGameWithMovesReplaysTheSameFromJson() {
+        val land = counter(AA, 'L', 1)
+        val naval = counter(AA, 'N', 1)
+        val initial =
+            MovementWorld.state(
+                context,
+                mapOf(
+                    land to HexCoord(3, 0),
+                    naval to HexCoord(0, 3),
+                    counter(BB, 'L', 1) to HexCoord(5, 1),
+                    counter(BB, 'L', 2) to HexCoord(5, 2),
+                ),
+            )
+        val actions =
+            listOf(
+                move(Side.AXIS, land, HexCoord(4, 0), HexCoord(4, 1)),
+                move(Side.AXIS, naval, HexCoord(1, 3), HexCoord(2, 3), HexCoord(3, 3), MovementWorld.STRAIT),
+                GameAction.EndPhase(Side.AXIS),
+            )
+        val engine = GameEngine(context)
+
+        val direct = assertIs<ReplayResult.Completed>(engine.replay(initial, actions)).state
+        val loaded = GameJson.decodeSavedGame(GameJson.encodeSavedGame(SavedGame(initial, actions)))
+        val again = assertIs<ReplayResult.Completed>(engine.replay(loaded)).state
+
+        assertEquals(direct, again)
+        assertEquals(setOf(land, naval), direct.movement.mustAttack.keys)
+    }
+}

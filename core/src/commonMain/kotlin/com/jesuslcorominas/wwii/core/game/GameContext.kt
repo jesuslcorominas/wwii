@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.Counter
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.map.HexMap
+import com.jesuslcorominas.wwii.core.movement.MapGraph
 import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
 import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
@@ -37,4 +38,7 @@ class GameContext(
     private val counterById: Map<CounterId, Counter> = catalog.counters.associateBy { it.id }
 
     fun counter(id: CounterId): Counter? = counterById[id]
+
+    /** The map as flat arrays for the movement search, built on first use and kept for the whole game. */
+    val movementGraph: MapGraph by lazy { MapGraph(map) }
 }
