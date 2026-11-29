@@ -5,13 +5,15 @@ una partida para rehacerla. El código está en
 `core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/game/`. Las decisiones de fondo están en
 [0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md)
 y, para la secuencia de turno, en
-[0017. Orden de turno en el estado](decisiones/0017-orden-de-turno-en-el-estado.md).
+[0017. Orden de turno en el estado](decisiones/0017-orden-de-turno-en-el-estado.md). El movimiento
+vive en `core/.../movement` (ver [Movimiento](#movimiento-coremovement) y la
+[ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)).
 
 ## Qué hace `core/.../game` y qué no
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de movimiento, combate, refuerzos, transporte y victoria (#8-#17); la diplomacia vive en `core/.../diplomacy` |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de combate, refuerzos, transporte y victoria (#11-#17); el movimiento vive en `core/.../movement` y la diplomacia en `core/.../diplomacy` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -30,7 +32,8 @@ lista en orden y devuelve el estado final o la primera acción rechazada, con su
 
 ## Contexto
 
-`GameContext(map, catalog, setup, ruleset)` reúne lo que no cambia durante la partida. Al crearlo se
+`GameContext(map, catalog, setup, ruleset)` reúne lo que no cambia durante la partida. También guarda,
+construido la primera vez que se pide, el grafo del mapa para el movimiento (`movementGraph`). Al crearlo se
 comprueba que el setup es del catálogo y encaja con el mapa (`SetupMapValidator`); si no, lanza
 `IllegalArgumentException`, porque es un error de configuración y no una regla. El estado guarda los
 ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatch`).
@@ -48,6 +51,7 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 | `counters` | Dónde está cada ficha del catálogo (`CounterLocation`) |
 | `cityOwners` | Nación que controla cada ciudad, por `CityId` |
 | `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
+| `movement` | `MovementLog`: fichas que ya movieron este turno y, de las que acabaron en zona de control enemiga, los hexes enemigos con los que tienen que combatir. Se vacía al cerrar la fase `end` del bando |
 
 Las fases (`PhaseId`) las define el reglamento. El bando de una nación sale del estado (`sideOf`), no
 del catálogo, porque cambia durante la partida.
@@ -145,6 +149,51 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
+`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement` y, al cerrar
+la fase `end`, vacía `GameState.movement`. Las demás acciones siguen en `NotSupported` hasta su issue.
+
+## Movimiento (`core/.../movement`)
+
+Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movimiento-y-zona-de-control).
+
+| Función | Qué hace |
+|---|---|
+| `Movement.reachable(contexto, estado, ficha)` | `Reach` de la ficha: hexes donde puede acabar (`destinations`, con coste mínimo y si la deja en zona de control enemiga) y `pathTo(hex)`, la ruta más barata. `null` si no está en el tablero o ya movió |
+| `Movement.reachableForSide(contexto, estado, bando)` | Lo mismo para todas las fichas del bando que pueden mover, por id, calculando una sola vez la ocupación y las zonas de control |
+| `Movement.resolve(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica una `MoveCounter` |
+
+- **Puro y sin fase.** El alcance no mira la fase: la interfaz y la IA pueden planificar en cualquier
+  momento. `resolve` exige la fase de movimiento.
+- **Las mismas reglas.** El alcance y la validación usan las mismas funciones de paso: toda ruta de
+  `pathTo` se acepta, con el coste que anuncia el alcance, y ningún hex fuera del alcance se acepta.
+- **Guerra y territorios** se consultan a `Belligerence` (`areEnemies`, `mayEnterTerritoryOf`,
+  `enter`). La implementación es `DiplomaticBelligerence`, sobre la [diplomacia](#diplomacia):
+  enemigas son las naciones en guerra de bandos no aliados (`isAlliedWith`). Se entra siempre en el
+  territorio propio o aliado y en el de otra nación solo si `Diplomacy.aggression` lo permite. Entrar
+  en un hex es `Diplomacy.entry`, que puede meter en la guerra a un neutral o a la URSS; sus eventos
+  `NationEnteredWar` se encadenan tras los del movimiento.
+- **Al aplicar** la ficha pasa al último hex, entra en `movement.moved` y, si acaba en zona de control
+  enemiga, en `movement.mustAttack` con los hexes de las fichas enemigas vecinas. Después se aplica,
+  en el orden de la ruta, la entrada en cada hex de tierra (`Belligerence.enter`).
+
+| Evento (`MovementEvent`) | Cuándo |
+|---|---|
+| `CounterMoved(ficha, desde, ruta, coste)` | Siempre, el primero |
+| `ZoneOfControlEntered(ficha, hex, hexesEnemigos)` | La ficha acaba en zona de control enemiga y tiene que combatir |
+
+| Rechazo (`MovementRejection`) | Cuándo |
+|---|---|
+| `NotMovementPhase` | Fuera de la fase de movimiento |
+| `NotOnMap` | La ficha no está en el tablero (reserva, embarcada, eliminada…) |
+| `AlreadyMoved` | La ficha ya movió este turno |
+| `NotAdjacent`, `RepeatedHex` | Ruta rota, que repite un hex o vuelve al de salida |
+| `WrongTerrain` | Terrestre fuera de tierra, naval fuera del mar, o cualquiera que acaba en un lago |
+| `ForbiddenTerritory` | Territorio en el que la nación de la ficha no puede entrar |
+| `Blocked` | Hex con fichas que no se pueden atravesar |
+| `StoppedByZoneOfControl` | La ruta sigue después de un hex con zona de control enemiga |
+| `DestinationOccupied` | El último hex no está vacío |
+| `TooFar` | El coste supera el factor de movimiento |
+
 ## Secuencia de turno (`TurnSequence`)
 
 | Función | Qué hace |
@@ -238,7 +287,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -265,7 +314,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 3, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 4, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -273,11 +322,12 @@ Un estado suelto es `{ "formatVersion": 3, "state": { … } }`, con los mismos c
 | `seed`, `rng` | Entero de 64 bits como texto decimal (JavaScript y Firestore solo guardan 53 bits) |
 | `side` | `axis`, `western_allies`, `ussr`, `neutral` |
 | `turn`, `turnOrder` | `turn` no puede ser negativo; `turnOrder` no puede estar vacío, repetir bandos ni tener `neutral`. Que encajen con el reglamento lo comprueba el motor (`InvalidPosition`) |
+| `moved`, `mustAttack` | Registro de movimiento del turno (`GameState.movement`); se omiten si están vacíos. `moved` es una lista de ids sin repetir; `mustAttack` es `[{ "counter": id, "targets": [hex, …] }]`, con objetivos no vacíos y solo de fichas que están en `moved` |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`target`, `attackers`), `embark` (`counter`, `carrier`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules` y la 3, `turnOrder`;
-los documentos de las versiones 1 y 2 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder` y la
+4, `moved` y `mustAttack`; los documentos de las versiones 1 a 3 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
@@ -302,5 +352,19 @@ los documentos de las versiones 1 y 2 se rechazan sin migración (ver [Reglament
 - `jvmTest/.../diplomacy/Europe1939DiplomacyTest`: con los datos reales y los dos presets, cada neutral
   agredido por cada bando, la URSS y EEUU entrando en su turno, la URSS invadida antes de tiempo o
   intentando atacar, y el ataque a Polonia y Yugoslavia.
+- `commonTest/.../movement/MovementTest`: sobre un tablero inventado (`MovementWorld`), coste de río y
+  de montaña con los dos modos, terreno de cada tipo, lagos y estrechos, paso sobre fichas con los dos
+  modos y sobre aviones, zonas de control terrestres y navales (costa y estrecho), salir de una zona de
+  control, aviones y neutrales sin zona de control, nación fuera de la guerra, una vez por turno, fase,
+  rutas rotas, vaciado al cerrar el turno. Dos propiedades: toda ruta del alcance se acepta con su
+  coste, y recorriendo todas las rutas simples de hasta 5 hexes se aceptan exactamente los destinos del
+  alcance, con el mismo coste mínimo.
+- `commonTest/.../movement/MovementSupportTest`: `MapGraph`, `DiplomaticBelligerence`, la entrada
+  en territorios en el orden de la ruta, el sobrevuelo (D25) con la diplomacia real (aterrizar en un
+  neutral lo mete en la guerra, sobrevolarlo no), el registro de movimiento en el JSON y el replay de
+  una partida con movimientos.
+- `jvmTest/.../movement/Europe1939MovementTest`: río, montaña, los 8 estrechos y la costa del mapa real
+  con los dos presets, y la medición del alcance de cada bando con todas las fichas en el tablero
+  (mediana < 20 ms en JVM, ver la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)).
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).

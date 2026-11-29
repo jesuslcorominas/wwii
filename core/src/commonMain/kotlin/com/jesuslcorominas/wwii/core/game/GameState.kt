@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
@@ -99,6 +100,8 @@ data class GameState(
     val cityOwners: Map<CityId, NationId>,
     /** Side and war status of every nation of the catalog. */
     val nations: Map<NationId, NationStatus>,
+    /** What the active side has moved this turn and the combats its moves force (see `Movement`). */
+    val movement: MovementLog = MovementLog(),
 ) {
     val turn: Int get() = position.turn
     val activeSide: Side get() = position.side

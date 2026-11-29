@@ -1,0 +1,92 @@
+package com.jesuslcorominas.wwii.core.movement
+
+import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+
+/**
+ * What movement needs to know about war and alliances: who exerts a zone of control on whom, which
+ * territories a nation may enter and what entering one does. Kept behind this small interface so the
+ * movement rules do not depend on how diplomacy is implemented.
+ */
+interface Belligerence {
+    /** Whether counters of [a] and [b] fight each other now: both at war, on sides that are not allied. */
+    fun areEnemies(
+        state: GameState,
+        a: NationId,
+        b: NationId,
+    ): Boolean
+
+    /**
+     * Whether a counter of [mover] may enter the territory of [owner]: always its own and allied ones;
+     * a foreign one only if entering it is an aggression [mover] can commit.
+     */
+    fun mayEnterTerritoryOf(
+        context: GameContext,
+        state: GameState,
+        mover: NationId,
+        owner: NationId,
+    ): Boolean
+
+    /** Applies the entry of a counter of [mover] into [hex]: an aggression when the territory is foreign. */
+    fun enter(
+        context: GameContext,
+        state: GameState,
+        mover: NationId,
+        hex: HexCoord,
+    ): ActionResult
+}
+
+/**
+ * [Belligerence] of the diplomacy rules ([Diplomacy]): enemies are nations at war on sides that are not
+ * allied; a counter may enter its own territory, an allied one, or any other whose nation its own may
+ * attack ([Diplomacy.aggression]); and entering a hex is [Diplomacy.entry], which may bring a neutral or a
+ * nation with a delayed entry into the war.
+ */
+object DiplomaticBelligerence : Belligerence {
+    override fun areEnemies(
+        state: GameState,
+        a: NationId,
+        b: NationId,
+    ): Boolean {
+        val first = state.nations[a] ?: return false
+        val second = state.nations[b] ?: return false
+        return first.atWar && second.atWar && !first.side.isAlliedWith(second.side)
+    }
+
+    override fun mayEnterTerritoryOf(
+        context: GameContext,
+        state: GameState,
+        mover: NationId,
+        owner: NationId,
+    ): Boolean {
+        if (owner == mover) return true
+        val moving = state.sideOfOrNull(mover) ?: return false
+        val owning = state.sideOfOrNull(owner) ?: return false
+        if (moving.isAlliedWith(owning)) return true
+        return Diplomacy.aggression(context, state, mover, owner) is ActionResult.Applied
+    }
+
+    override fun enter(
+        context: GameContext,
+        state: GameState,
+        mover: NationId,
+        hex: HexCoord,
+    ): ActionResult = Diplomacy.entry(context, state, mover, hex)
+}
+
+/**
+ * Whether passing through a land hex counts as entering its territory (an aggression when it is
+ * foreign). The single place that decides it: land and naval counters enter every land hex of their
+ * path; aircraft only enter the territory of the hex where they end, so flying over a territory is not an
+ * aggression (decision D25).
+ */
+internal fun countsAsEntry(
+    type: CounterType,
+    isDestination: Boolean,
+): Boolean = type != CounterType.AIR || isDestination

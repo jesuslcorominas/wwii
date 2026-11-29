@@ -135,7 +135,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Regla (issue) | Lee |
 |---|---|
 | Secuencia de turno (#9) | `turnOrder.ruleFor(turno)`, `ScheduledTurnSequence` y `InitiativeOrder` (hecho) |
-| Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` |
+| Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` (hecho, ver [Movimiento y zona de control](#movimiento-y-zona-de-control)) |
 | Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` |
 | Transporte | `transport` |
 | Conquista | `cityCapture` |
@@ -184,6 +184,50 @@ se rechaza con `NoNextPhase`, igual que con `DRAW`. Cuando llegue la victoria (#
 - El orden de los turnos de más sigue la regla del último tramo (`ruleFor` ya lo hace) y el calendario
   sigue sumando periodos (`periodOf` no tiene tope).
 - `check` admitirá turnos por encima de `setup.turns` solo en ese caso.
+
+## Movimiento y zona de control
+
+Lo implementa el paquete `core/.../movement` (ver [Estado de partida y motor](motor-estado.md#movimiento-coremovement)
+y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)). Los valores salen de
+`movement`, `mountain.movement` y `passOver`; lo demás es igual en los dos presets.
+
+- **Cuándo.** En la fase `movement` del bando activo, cada ficha del tablero mueve una vez por turno con
+  una sola `MoveCounter` (sin movimiento fraccionado). También las colocadas como refuerzo ese turno.
+- **Ruta.** Hexes adyacentes, sin repetir ni volver al de salida. Cada hex cuesta 1 y el total no puede
+  pasar del factor de movimiento del tipo (5 / 8 / 12).
+- **Medio.** Las terrestres van solo por tierra y las navales solo por mar, estrechos incluidos: no hay
+  puertos, y un barco «en la costa» es el que está en un mar junto a tierra. Las aéreas van por
+  cualquier hex, sobrevuelan lagos y no acaban en un lago. Nadie más cruza un lago.
+- **Ríos.** Una terrestre que cruza un lado con río paga `riverCrossingCost` más.
+- **Montaña** (solo terrestres). `penalty_when_crossed` (Clásico): si la ruta entra en algún hex de
+  montaña, el de llegada incluido y el de salida no, el factor baja `points` una sola vez.
+  `cost_per_hex` (Avanzado): cada hex de montaña cuesta `cost`.
+- **Estrechos.** Una terrestre no cruza de una orilla a otra por su cuenta: necesita transporte o el
+  puente naval del Avanzado (#13).
+- **Una ficha por hex.** El hex de llegada tiene que estar vacío (el transporte llega en #13).
+- **Paso sobre fichas.** Nunca se atraviesa un hex con fichas de otro bando: enemigas, neutrales o de
+  un bando aliado (las de la URSS para los Occidentales y al revés). Esta última es una regla del motor,
+  igual en los dos presets. Un hex con solo aviones propios se atraviesa sin coste extra. Por un hex
+  con fichas propias de superficie, `never` (Clásico) no deja pasar y `own_surface` (Avanzado) deja
+  pasar pagando `extraCost` más. Las aéreas sobrevuelan cualquier ficha.
+- **Zona de control.** Una ficha terrestre o naval de una nación en guerra controla sus seis vecinos
+  frente a las naciones enemigas: las que están en guerra en un bando no aliado. No la tienen las
+  aéreas, los neutrales ni las naciones fuera de la guerra. Una ficha de superficie que entra en zona
+  de control enemiga se detiene allí y tiene que combatir: queda en `GameState.movement.mustAttack` con
+  los hexes de las fichas enemigas vecinas, y el combate (#11) aplicará `combat.multipleZones`. La zona
+  afecta también entre tierra y mar: un barco detiene a una terrestre en la costa vecina, y una
+  terrestre en la costa (o en la orilla de un estrecho) detiene a los barcos del mar vecino. Las
+  aéreas ni la ejercen ni la sufren. Quien empieza el movimiento en zona de control puede salir, pero
+  se detiene en el siguiente hex con zona de control.
+- **Territorios y guerra.** Una ficha entra siempre en el territorio de su nación y en el de las
+  aliadas. En el de otra nación solo entra si su nación puede agredirla. Una nación fuera de la guerra
+  (la URSS antes de su turno) se mueve por su territorio, el de sus aliados y el mar. La agresión se
+  aplica tras el movimiento, en el orden de la ruta, con la diplomacia de #16. Una zona de control que
+  se active por esa agresión no afecta al movimiento que la provocó. Las terrestres y navales entran en
+  cada hex de tierra de su ruta. Las aéreas solo entran en el territorio del hex donde acaban:
+  sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
+  meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
+  acabar en él (decisión D25). Lo decide una sola función del motor, `countsAsEntry`.
 
 ## Entrada en guerra (#16)
 
@@ -284,7 +328,8 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 
 ### Migración desde la versión 1
 
-Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder` (ver
+Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder` y la 4,
+el registro de movimiento del turno (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
 `UnsupportedFormatVersion`, sin migración automática: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras

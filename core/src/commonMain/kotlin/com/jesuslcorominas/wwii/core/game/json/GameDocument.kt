@@ -37,6 +37,14 @@ internal data class StateDto(
     val counters: List<CounterStateDto> = emptyList(),
     val cities: List<CityOwnerDto> = emptyList(),
     val nations: List<NationStatusDto> = emptyList(),
+    val moved: List<String> = emptyList(),
+    val mustAttack: List<MustAttackDto> = emptyList(),
+)
+
+@Serializable
+internal data class MustAttackDto(
+    val counter: String,
+    val targets: List<HexDto>,
 )
 
 @Serializable

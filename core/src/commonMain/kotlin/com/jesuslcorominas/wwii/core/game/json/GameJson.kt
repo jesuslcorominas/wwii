@@ -13,6 +13,7 @@ import com.jesuslcorominas.wwii.core.game.TurnPosition
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.json.toRulesConfig
@@ -34,7 +35,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 3
+    const val FORMAT_VERSION = 4
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -138,6 +139,11 @@ object GameJson {
                 nations.entries
                     .sortedBy { it.key.value }
                     .map { NationStatusDto(it.key.value, it.value.side.toDto(), it.value.atWar) },
+            moved = movement.moved.map { it.value }.sorted(),
+            mustAttack =
+                movement.mustAttack.entries
+                    .sortedBy { it.key.value }
+                    .map { (counter, targets) -> MustAttackDto(counter.value, targets.sorted().map { it.toDto() }) },
         )
 
     private fun StateDto.toDomain(): GameState {
@@ -149,6 +155,13 @@ object GameJson {
         require(turnOrder.isNotEmpty()) { "turnOrder must not be empty" }
         require(turnOrder.distinct().size == turnOrder.size) { "a side appears more than once in turnOrder" }
         require(GameSideDto.NEUTRAL !in turnOrder) { "neutrals do not take turns" }
+        require(moved.distinct().size == moved.size) { "a counter appears more than once in moved" }
+        require(mustAttack.map { it.counter }.distinct().size == mustAttack.size) {
+            "a counter appears more than once in mustAttack"
+        }
+        require(mustAttack.all { it.targets.isNotEmpty() && it.counter in moved }) {
+            "every counter in mustAttack has targets and has moved"
+        }
         return GameState(
             mapId = map,
             catalogId = catalog,
@@ -162,6 +175,15 @@ object GameJson {
             counters = counters.associate { CounterId(it.id) to it.location.toDomain() },
             cityOwners = cities.associate { CityId(it.city) to NationId(it.nation) },
             nations = nations.associate { NationId(it.nation) to NationStatus(it.side.toDomain(), it.atWar) },
+            movement =
+                MovementLog(
+                    moved = moved.map(::CounterId).toSet(),
+                    mustAttack =
+                        mustAttack.associate {
+                            CounterId(it.counter) to
+                                it.targets.map { hex -> hex.toDomain() }
+                        },
+                ),
         )
     }
 
