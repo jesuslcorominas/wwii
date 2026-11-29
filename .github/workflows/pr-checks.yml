@@ -42,7 +42,7 @@ jobs:
           # If the API fails (rate limit, 5xx), fall through to the fallback below instead of
           # failing the job. A partial list on failure is discarded too.
           FILES=$(gh api \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            "repos/${{ github.repository }}/pulls/999999999/files" \
             --paginate --jq '.[].filename') || FILES=""
           echo "Changed files:"
           echo "$FILES"
