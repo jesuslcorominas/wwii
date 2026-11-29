@@ -10,11 +10,22 @@ dependencias externas.
 | `map.py` | Mapa de referencia y recortes de escenario: rejilla pointy-top de 110 km, tintes de control, fronteras por lado de hex, ríos, montañas, estrechos y ciudades. También escribe `map-stats.json`. |
 | `counters.py` | Las 84 fichas SVG (nación × tipo, y variantes de bando de los neutrales), la hoja `_hoja.svg` y `_estados.svg`. |
 | `cvd.py` | Simula deuteranopía, protanopía y tritanopía (Machado 2009) y da L*, ΔE y contraste entre colores. |
-| `tokens.py` | Genera `../tokens/tokens.json` (DTCG) desde la cabecera de `../DESIGN.md`. Necesita PyYAML. |
+| `tokens.py` | Genera `../tokens/tokens.json` (DTCG) desde la cabecera de `../DESIGN.md`. Medidas en px con la unidad de Compose en `$extensions` (ver `../tokens/README.md`). Necesita PyYAML. |
 | `handoff/` | Genera los artboards del paquete de desarrollo en `../mocks/`: pantallas de menú (`menus.py`), estados del tablero (`board.py`), componentes (`library.py`), navegación y su Mermaid (`nav.py`), y esqueletos e icono (`system.py`). Piezas comunes en `lib.py`. |
 | `export.py` | Exporta el lienzo a `../export/`: un PNG por artboard (paleta de 256 colores), `index.html` y `README.md`. Renderiza con Chrome sin interfaz y `export/shim.js` en lugar del runtime del lienzo. Solo regenera los PNG de los artboards que cambian. |
 
 ## Regenerar
+
+Los comandos de esta sección se lanzan desde `tools/`. Desde la raíz del repo funcionan igual con
+las rutas completas, por ejemplo:
+
+```bash
+python3 docs/diseno/tools/tokens.py docs/diseno/DESIGN.md docs/diseno/tokens/tokens.json
+```
+
+```bash
+python3 docs/diseno/tools/export.py docs/diseno/mocks docs/diseno/export
+```
 
 El mapa necesita Natural Earth 1:50m (dominio público), que no se guarda aquí. Descarga
 `ne_50m_land`, `ne_50m_admin_0_countries`, `ne_50m_rivers_lake_centerlines` y `ne_50m_lakes`

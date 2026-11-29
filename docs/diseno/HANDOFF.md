@@ -7,10 +7,11 @@ cosa y para qué issue sirve.
   lienzo (Pantallas, Navegación y esqueletos, Componentes, y Arte y estilo), con enlaces entre
   pantallas. En GitHub se ve en `export/README.md`.
 - **Fuentes del lienzo**: `mocks/*.dc.html` y `mocks/canvas.json`. Son HTML con estilos en línea, así
-  que los colores, las medidas y los textos se leen directamente del fichero. El lienzo interactivo
-  de Claude (con Play para recorrer las pantallas) se publica desde aquí y es privado de su dueño.
+  que los colores, las medidas y los textos se leen directamente del fichero. El prototipo navegable
+  (con Play para recorrer las pantallas) se publica desde estas fuentes.
 - **Tokens**: `tokens/tokens.json` (DTCG), generado desde la cabecera de `DESIGN.md`. El tema de Compose
-  debe salir de ahí, no de copiar hexadecimales.
+  debe salir de ahí, no de copiar hexadecimales. Las medidas van en `px` con su unidad de Compose
+  (`dp`, `sp`, `em`) al lado: ver `tokens/README.md`.
 - **Navegación**: `navegacion.md` (Mermaid) y el artboard `Navegacion`.
 - **Arte**: `counters/` (fichas SVG), `map/` (mapa de referencia y escenarios).
 
@@ -63,6 +64,24 @@ La vista estratégica no es una pantalla: son los niveles de zoom del tablero (t
 | `Esqueletos` | Regiones y medidas de los cinco formatos de pantalla |
 | `Icono` | Icono de la app, capas adaptativas, monocromo, notificación y splash |
 | `Paleta`, `Fichas`, `Mapa`, `Escenarios` | Arte aprobado en D6 y D8 |
+
+## Decisiones citadas
+
+`DESIGN.md` y los mocks citan decisiones del registro del proyecto por número. En resumen:
+
+| Decisión | Qué fija |
+|---|---|
+| D5 | Rejilla: hex pointy-top de 110 km sobre Lambert cónica conforme (paralelos 38° y 62°, meridiano 18° E). |
+| D6 | Estilo visual aprobado: paleta y forma por bando, fichas, estilo de mapa y mocks; `DESIGN.md` pasa a ser la guía. |
+| D8 | Símbolo de tipo de ficha: silueta detallada y maciza, igual para todas las naciones. |
+| D10 | Regla de lados: en dos paneles, el mapa a la izquierda y los controles a la derecha. |
+| D11 | Territorios de 1939: uno por nación, con colonias y posesiones aparte. |
+| D12 | Las ciudades tienen un id estable; nada se refiere a ellas por el nombre visible. |
+| D13 | Ajuste de D5 y D11: rejilla final de 42 × 49 (1140 hexes de tierra, 278 ciudades) y 8 estrechos. |
+| D14 | Formato del id de ciudad y lista de las 36 ciudades objetivo. |
+| D15 | Fondo del tablero: relieve sombreado de Natural Earth en baldosas, con las capas del juego en vectorial encima. |
+| D16 | El despliegue inicial es una fase de juego: cada bando coloca sus fichas en su territorio. |
+| D21 | El paquete de diseño vive en el repo, en `docs/diseno/`. |
 
 ## Pendiente fuera del diseño
 

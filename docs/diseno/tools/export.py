@@ -1,6 +1,7 @@
 """Exporta el lienzo a ficheros estáticos: un PNG por artboard, index.html y README.md.
 
 Uso (desde tools/): python3 export.py ../mocks ../export
+Desde la raíz del repo: python3 docs/diseno/tools/export.py docs/diseno/mocks docs/diseno/export
 
 Renderiza cada artboard de mocks/ con Chrome sin interfaz, sustituyendo el runtime del lienzo
 por export/shim.js y las imágenes subidas al lienzo por sus ficheros de map/ y counters/.

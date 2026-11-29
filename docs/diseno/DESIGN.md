@@ -334,7 +334,7 @@ components:
 
 ## Overview
 
-**Estado: vigente.** Aprobada por el usuario (decisión D6 del roadmap; la rejilla es la decisión D5). Es la referencia obligatoria para todo el arte y la UI.
+**Estado: vigente.** Aprobada en la decisión D6; la rejilla es la decisión D5. Las decisiones citadas por número se resumen en `HANDOFF.md`. Es la referencia obligatoria para todo el arte y la UI.
 
 Juego de mesa de guerra llevado al móvil: un **puesto de mando oscuro** (la interfaz) alrededor de un **mapa de papel** (el tablero). La interfaz se retira para que mande el mapa; el mapa se lee como una carta de campaña limpia, no como una ilustración recargada.
 
