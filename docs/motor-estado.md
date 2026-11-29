@@ -167,9 +167,11 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 - **Las mismas reglas.** El alcance y la validación usan las mismas funciones de paso: toda ruta de
   `pathTo` se acepta, con el coste que anuncia el alcance, y ningún hex fuera del alcance se acepta.
 - **Guerra y territorios** se consultan a `Belligerence` (`areEnemies`, `mayEnterTerritoryOf`,
-  `enter`). Hoy la implementación es `StateBelligerence`, que lee el estado y la entrada en guerra
-  retrasada del reglamento y deja entrar en territorio neutral o de la URSS fuera de la guerra sin
-  cambiar nada. La diplomacia de #16 la sustituirá para que esa entrada sea una agresión.
+  `enter`). La implementación es `DiplomaticBelligerence`, sobre la [diplomacia](#diplomacia):
+  enemigas son las naciones en guerra de bandos no aliados (`isAlliedWith`). Se entra siempre en el
+  territorio propio o aliado y en el de otra nación solo si `Diplomacy.aggression` lo permite. Entrar
+  en un hex es `Diplomacy.entry`, que puede meter en la guerra a un neutral o a la URSS; sus eventos
+  `NationEnteredWar` se encadenan tras los del movimiento.
 - **Al aplicar** la ficha pasa al último hex, entra en `movement.moved` y, si acaba en zona de control
   enemiga, en `movement.mustAttack` con los hexes de las fichas enemigas vecinas. Después se aplica,
   en el orden de la ruta, la entrada en cada hex de tierra (`Belligerence.enter`).
@@ -357,8 +359,10 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   rutas rotas, vaciado al cerrar el turno. Dos propiedades: toda ruta del alcance se acepta con su
   coste, y recorriendo todas las rutas simples de hasta 5 hexes se aceptan exactamente los destinos del
   alcance, con el mismo coste mínimo.
-- `commonTest/.../movement/MovementSupportTest`: `MapGraph`, `StateBelligerence`, el registro de
-  movimiento en el JSON y el replay de una partida con movimientos.
+- `commonTest/.../movement/MovementSupportTest`: `MapGraph`, `DiplomaticBelligerence`, la entrada
+  en territorios en el orden de la ruta, el sobrevuelo (D25) con la diplomacia real (aterrizar en un
+  neutral lo mete en la guerra, sobrevolarlo no), el registro de movimiento en el JSON y el replay de
+  una partida con movimientos.
 - `jvmTest/.../movement/Europe1939MovementTest`: río, montaña, los 8 estrechos y la costa del mapa real
   con los dos presets, y la medición del alcance de cada bando con todas las fichas en el tablero
   (mediana < 20 ms en JVM, ver la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)).

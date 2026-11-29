@@ -1,5 +1,7 @@
 package com.jesuslcorominas.wwii.core.movement
 
+import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.wwii.core.diplomacy.WarEntryCause
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
@@ -62,18 +64,18 @@ class MovementSupportTest {
         assertEquals(MapGraph.NONE, graph.indexOf(HexCoord(20, 20)))
     }
 
-    // --- StateBelligerence ---
+    // --- DiplomaticBelligerence ---
 
     @Test
     fun enemiesAreNationsAtWarOnSidesThatAreNotAllied() {
         val state = MovementWorld.state(context, emptyMap())
         val ussrAtWar = state.withNation(RR, NationStatus(Side.USSR, atWar = true))
 
-        assertTrue(StateBelligerence.areEnemies(state, AA, BB))
-        assertFalse(StateBelligerence.areEnemies(state, AA, RR))
-        assertFalse(StateBelligerence.areEnemies(state, AA, NN))
-        assertTrue(StateBelligerence.areEnemies(ussrAtWar, AA, RR))
-        assertFalse(StateBelligerence.areEnemies(ussrAtWar, BB, RR))
+        assertTrue(DiplomaticBelligerence.areEnemies(state, AA, BB))
+        assertFalse(DiplomaticBelligerence.areEnemies(state, AA, RR))
+        assertFalse(DiplomaticBelligerence.areEnemies(state, AA, NN))
+        assertTrue(DiplomaticBelligerence.areEnemies(ussrAtWar, AA, RR))
+        assertFalse(DiplomaticBelligerence.areEnemies(ussrAtWar, BB, RR))
     }
 
     @Test
@@ -83,7 +85,7 @@ class MovementSupportTest {
         fun may(
             mover: NationId,
             owner: NationId,
-        ) = StateBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
+        ) = DiplomaticBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
 
         assertTrue(may(AA, AA))
         assertTrue(may(AA, BB), "an enemy at war")
@@ -99,7 +101,7 @@ class MovementSupportTest {
 
     private class RecordingBelligerence(
         private val refuse: HexCoord? = null,
-    ) : Belligerence by StateBelligerence {
+    ) : Belligerence by DiplomaticBelligerence {
         val entered = mutableListOf<HexCoord>()
 
         override fun enter(
@@ -217,13 +219,13 @@ class MovementSupportTest {
         val air = counter(BB, 'A', 1)
         val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
         val noNeutria =
-            object : Belligerence by StateBelligerence {
+            object : Belligerence by DiplomaticBelligerence {
                 override fun mayEnterTerritoryOf(
                     context: GameContext,
                     state: GameState,
                     mover: NationId,
                     owner: NationId,
-                ) = owner != NN && StateBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
+                ) = owner != NN && DiplomaticBelligerence.mayEnterTerritoryOf(context, state, mover, owner)
             }
 
         val reach = Movement.reachable(context, state, air, noNeutria)!!
@@ -251,6 +253,49 @@ class MovementSupportTest {
             MovementRejection.ForbiddenTerritory(HexCoord(5, 4)),
             assertIs<ActionResult.Rejected>(landing).reason,
         )
+    }
+
+    @Test
+    fun withRealDiplomacyFlyingOverANeutralLeavesItOutOfTheWar() {
+        val air = counter(BB, 'A', 1)
+        val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
+
+        val result =
+            GameEngine(
+                context,
+            ).apply(state, move(Side.WESTERN_ALLIES, air, HexCoord(5, 4), HexCoord(6, 3), HexCoord(6, 2)))
+
+        val after = assertIs<ActionResult.Applied>(result)
+        assertEquals(NationStatus(Side.NEUTRAL, atWar = false), after.state.nations[NN])
+        assertTrue(after.events.none { it is DiplomacyEvent.NationEnteredWar })
+    }
+
+    @Test
+    fun withRealDiplomacyLandingInANeutralBringsItIntoTheWar() {
+        val air = counter(BB, 'A', 1)
+        val state = MovementWorld.state(context, mapOf(air to HexCoord(5, 3)), Side.WESTERN_ALLIES)
+
+        val result = GameEngine(context).apply(state, move(Side.WESTERN_ALLIES, air, HexCoord(5, 4)))
+
+        val after = assertIs<ActionResult.Applied>(result)
+        assertEquals(NationStatus(Side.AXIS, atWar = true), after.state.nations[NN])
+        assertEquals(
+            listOf(DiplomacyEvent.NationEnteredWar(NN, Side.AXIS, WarEntryCause.Attacked(BB))),
+            after.events.filterIsInstance<DiplomacyEvent.NationEnteredWar>(),
+        )
+    }
+
+    @Test
+    fun withRealDiplomacySailingIsNoEntryButSteppingIntoSovietLandIs() {
+        val naval = counter(AA, 'N', 1)
+        val state = MovementWorld.state(context, mapOf(naval to HexCoord(2, 3)))
+
+        val sailing = GameEngine(context).apply(state, move(Side.AXIS, naval, HexCoord(3, 3), MovementWorld.STRAIT))
+        val stepping = DiplomaticBelligerence.enter(context, state, AA, HexCoord(3, 4))
+
+        assertEquals(false, assertIs<ActionResult.Applied>(sailing).state.nations[RR]?.atWar, "the sea is nobody's")
+        assertTrue(DiplomaticBelligerence.mayEnterTerritoryOf(context, state, AA, RR))
+        assertEquals(true, assertIs<ActionResult.Applied>(stepping).state.nations[RR]?.atWar)
     }
 
     @Test

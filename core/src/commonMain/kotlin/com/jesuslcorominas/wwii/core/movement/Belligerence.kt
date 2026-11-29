@@ -1,12 +1,13 @@
 package com.jesuslcorominas.wwii.core.movement
 
 import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.nation.isAlliedWith
 
 /**
  * What movement needs to know about war and alliances: who exerts a zone of control on whom, which
@@ -42,11 +43,12 @@ interface Belligerence {
 }
 
 /**
- * [Belligerence] read from the game state: war status and sides of [GameState.nations] and the delayed
- * entries of the rules. Entering a foreign territory is allowed when it would be a legal aggression, but
- * nobody joins the war yet: that is the job of the diplomacy rules (#16).
+ * [Belligerence] of the diplomacy rules ([Diplomacy]): enemies are nations at war on sides that are not
+ * allied; a counter may enter its own territory, an allied one, or any other whose nation its own may
+ * attack ([Diplomacy.aggression]); and entering a hex is [Diplomacy.entry], which may bring a neutral or a
+ * nation with a delayed entry into the war.
  */
-object StateBelligerence : Belligerence {
+object DiplomaticBelligerence : Belligerence {
     override fun areEnemies(
         state: GameState,
         a: NationId,
@@ -54,7 +56,7 @@ object StateBelligerence : Belligerence {
     ): Boolean {
         val first = state.nations[a] ?: return false
         val second = state.nations[b] ?: return false
-        return first.atWar && second.atWar && !allied(first.side, second.side)
+        return first.atWar && second.atWar && !first.side.isAlliedWith(second.side)
     }
 
     override fun mayEnterTerritoryOf(
@@ -64,17 +66,10 @@ object StateBelligerence : Belligerence {
         owner: NationId,
     ): Boolean {
         if (owner == mover) return true
-        val moving = state.nations[mover] ?: return false
-        val owning = state.nations[owner] ?: return false
-        return when {
-            allied(moving.side, owning.side) -> true
-            !moving.atWar -> false
-            owning.atWar || owning.side == Side.NEUTRAL -> true
-            else ->
-                context.ruleset.config.warEntry
-                    .entryOf(owner)
-                    ?.unlessAttacked == true
-        }
+        val moving = state.sideOfOrNull(mover) ?: return false
+        val owning = state.sideOfOrNull(owner) ?: return false
+        if (moving.isAlliedWith(owning)) return true
+        return Diplomacy.aggression(context, state, mover, owner) is ActionResult.Applied
     }
 
     override fun enter(
@@ -82,20 +77,7 @@ object StateBelligerence : Belligerence {
         state: GameState,
         mover: NationId,
         hex: HexCoord,
-    ): ActionResult = ActionResult.Applied(state)
-
-    /** The same belligerent side, or the western allies and the USSR. Neutrals are allied with nobody. */
-    private fun allied(
-        a: Side,
-        b: Side,
-    ): Boolean =
-        when {
-            a == Side.NEUTRAL || b == Side.NEUTRAL -> false
-            a == b -> true
-            else -> a in ALLIES && b in ALLIES
-        }
-
-    private val ALLIES = setOf(Side.WESTERN_ALLIES, Side.USSR)
+    ): ActionResult = Diplomacy.entry(context, state, mover, hex)
 }
 
 /**

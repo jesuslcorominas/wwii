@@ -113,12 +113,15 @@ object MovementWorld {
     private const val CATALOG =
         """
         {
-          "formatVersion": 1, "id": "movement-test", "name": "Movement test",
+          "formatVersion": 2, "id": "movement-test", "name": "Movement test",
           "nations": [
             { "id": "AA", "name": "Alfa", "role": "major", "side": "axis" },
             { "id": "BB", "name": "Bravo", "role": "major", "side": "western_allies" },
             { "id": "RR", "name": "Red", "role": "major", "side": "ussr" },
-            { "id": "NN", "name": "Neutria", "role": "neutral", "side": "neutral" }
+            {
+              "id": "NN", "name": "Neutria", "role": "neutral", "side": "neutral",
+              "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" }
+            }
           ],
           "counters": [
             { "nation": "AA", "type": "land", "count": 6 },

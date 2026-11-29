@@ -28,7 +28,7 @@ object Movement {
         context: GameContext,
         state: GameState,
         counter: CounterId,
-        belligerence: Belligerence = StateBelligerence,
+        belligerence: Belligerence = DiplomaticBelligerence,
     ): Reach? {
         if (state.movement.hasMoved(counter)) return null
         val board = MovementBoard(context, state, belligerence)
@@ -44,7 +44,7 @@ object Movement {
         context: GameContext,
         state: GameState,
         side: Side,
-        belligerence: Belligerence = StateBelligerence,
+        belligerence: Belligerence = DiplomaticBelligerence,
     ): Map<CounterId, Reach> {
         val board = MovementBoard(context, state, belligerence)
         val search = ReachSearch(board)
@@ -71,7 +71,7 @@ object Movement {
         state: GameState,
         action: GameAction.MoveCounter,
         movementPhase: PhaseId,
-        belligerence: Belligerence = StateBelligerence,
+        belligerence: Belligerence = DiplomaticBelligerence,
     ): ActionResult {
         if (state.phase != movementPhase) return reject(MovementRejection.NotMovementPhase(state.phase.value))
         if (state.movement.hasMoved(action.counter)) return reject(MovementRejection.AlreadyMoved(action.counter))
