@@ -7,8 +7,12 @@ import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.DelayedEntry
 import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
+import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
+import com.jesuslcorominas.wwii.core.ruleset.TurnOrderSegment
 import com.jesuslcorominas.wwii.core.ruleset.WarEntryRules
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 
@@ -109,7 +113,11 @@ object DiplomacyWorld {
 
     fun context(): GameContext {
         val catalog = CatalogJson.decode(CATALOG)
-        val ruleset = StandardRuleset(TestRulesets.scaled().config.copy(warEntry = warEntry))
+        val order =
+            TurnOrder(
+                listOf(TurnOrderSegment(1, TurnOrderRule.Fixed(listOf(Side.AXIS, Side.USSR, Side.WESTERN_ALLIES)))),
+            )
+        val ruleset = StandardRuleset(TestRulesets.scaled().config.copy(warEntry = warEntry, turnOrder = order))
         return GameContext(MapJson.decode(MAP), catalog, SetupJson.decode(SETUP, catalog), ruleset)
     }
 
