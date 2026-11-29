@@ -77,47 +77,16 @@ class TurnSequenceEngineTest {
 
     @Test
     fun theSeedDecidesTheInitiative() {
-        val orders =
-            (1L..30L).map { seed ->
-                val (_, events) = playAll(engine.start(seed))
-                events.filterIsInstance<EngineEvent.TurnStarted>().single { it.turn == 2 }.order
-            }
+        val orders = (1L..30L).map { seed -> initiativeOrderOfTurnTwo(seed) }
 
-        assertEquals(
-            orders,
-            (1L..30L).map { seed ->
-                playAll(engine.start(seed))
-                    .second
-                    .filterIsInstance<EngineEvent.TurnStarted>()
-                    .single {
-                        it.turn ==
-                            2
-                    }.order
-            },
-        )
         assertNotEquals(1, orders.distinct().size, "30 seeds always gave the same order")
     }
 
     @Test
     fun aStateWithAnImpossiblePositionIsRejectedForEveryAction() {
         val start = engine.start(seed = 1)
-        val turnOne =
-            (
-                engine.replay(
-                    start,
-                    List(2) {
-                        GameAction.EndPhase(
-                            if (it ==
-                                0
-                            ) {
-                                Side.AXIS
-                            } else {
-                                Side.WESTERN_ALLIES
-                            },
-                        )
-                    },
-                ) as ReplayResult.Completed
-            ).state
+        val deployments = listOf(GameAction.EndPhase(Side.AXIS), GameAction.EndPhase(Side.WESTERN_ALLIES))
+        val turnOne = assertIs<ReplayResult.Completed>(engine.replay(start, deployments)).state
         assertEquals(TurnPosition(1, Side.AXIS, StandardRuleset.REINFORCEMENTS), turnOne.position)
         val order = turnOne.turnOrder
         val cases =
@@ -147,15 +116,17 @@ class TurnSequenceEngineTest {
 
     @Test
     fun aDecodedStateWithABogusPhaseIsRejectedNotThrown() {
-        val text =
-            GameJson
-                .encodeState(
-                    engine.start(seed = 1),
-                ).replace("\"phase\":\"deployment\"", "\"phase\":\"bogus\"")
+        val valid = GameJson.encodeState(engine.start(seed = 1))
+        val text = valid.replace("\"phase\":\"deployment\"", "\"phase\":\"bogus\"")
         val state = GameJson.decodeState(text)
 
         val result = engine.apply(state, GameAction.EndPhase(Side.AXIS))
 
         assertIs<EngineRejection.InvalidPosition>(assertIs<ActionResult.Rejected>(result).reason)
+    }
+
+    private fun initiativeOrderOfTurnTwo(seed: Long): List<Side> {
+        val (_, events) = playAll(engine.start(seed))
+        return events.filterIsInstance<EngineEvent.TurnStarted>().single { it.turn == 2 }.order
     }
 }

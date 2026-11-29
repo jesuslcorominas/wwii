@@ -13,8 +13,7 @@ import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
  * Today it covers what the engine already has: the turn sequence (phases, order and initiative) and who
- * starts at war. Every other action
- * is still [EngineRejection.NotSupported] until its issue (movement, combat, transport…) arrives.
+ * starts at war. Every other action is still [EngineRejection.NotSupported] until its issue (movement, combat, transport…) arrives.
  */
 class StandardRuleset(
     override val config: RulesConfig,

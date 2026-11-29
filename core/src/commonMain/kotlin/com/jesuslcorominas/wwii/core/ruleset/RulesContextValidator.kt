@@ -63,7 +63,9 @@ sealed class RulesContextIssue {
 /**
  * Checks that a rules config fits the data it is played with: every nation of the war entry is in the
  * catalog, every city of the city victory is on the map, every special the selection names is in the
- * setup, and the turn order makes every side with nations play and starts its segments within the campaign. The config is valid on its own; this is the cross check a game runs before using them together.
+ * setup, and the turn order makes every side with nations play and starts its segments within the
+ * campaign. The config is valid on its own; this is the cross check a game runs before using them
+ * together.
  */
 object RulesContextValidator {
     fun validate(
