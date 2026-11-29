@@ -72,8 +72,10 @@ class Europe1939TurnSequenceTest {
 
     @Test
     fun theAdvancedPresetPlaysItsThreeBlocks() {
+        val initiativeOrders = mutableSetOf<List<Side>>()
         for (seed in 1L..10L) {
             val starts = play(Europe1939Rulesets.advanced, seed).turnStarts.associateBy { it.turn }
+            initiativeOrders += (8..12).map { starts.getValue(it).order }
 
             for (turn in 1..7) assertEquals(AXIS_FIRST, starts.getValue(turn).order, "turn $turn, seed $seed")
             for (turn in 13..18) assertEquals(USSR_FIRST, starts.getValue(turn).order, "turn $turn, seed $seed")
@@ -90,6 +92,7 @@ class Europe1939TurnSequenceTest {
             }
             assertTrue((1..18).filter { it !in 8..12 }.all { starts.getValue(it).initiative.isEmpty() })
         }
+        assertTrue(initiativeOrders.size > 1, "the initiative always gave the same order: $initiativeOrders")
     }
 
     @Test
