@@ -161,10 +161,10 @@ class SetupMapValidatorTest {
             CatalogJson.decode(
                 """
                 {
-                  "formatVersion": 1, "id": "test-small", "name": "Neutrals",
+                  "formatVersion": 2, "id": "test-small", "name": "Neutrals",
                   "nations": [
-                    { "id": "AA", "name": "Alfa", "role": "neutral", "side": "neutral" },
-                    { "id": "BB", "name": "Bravo", "role": "neutral", "side": "neutral" }
+                    { "id": "AA", "name": "Alfa", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } },
+                    { "id": "BB", "name": "Bravo", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }
                   ],
                   "counters": [ { "nation": "AA", "type": "land", "count": 2 } ]
                 }

@@ -29,6 +29,7 @@ El catálogo es un dato, no un objeto global: cada mapa o escenario puede traer 
 | `side` | Bando inicial: `axis`, `western_allies`, `ussr` o `neutral` |
 | `lateEntry` | No está en juego al empezar. Cuándo entra lo deciden el reglamento y la tabla de refuerzos |
 | `offMap` | No tiene territorio en el mapa (entra por los territorios de sus aliados) |
+| `joinsWhenAttacked` | Solo neutrales: a qué bando pasa según el bando que la agrede (`axis`, `western_allies`, `ussr`). Ver [Entrada en guerra](reglamento.md#entrada-en-guerra-16) |
 
 Las colonias y posesiones no son naciones: son territorios del mapa que pertenecen a una nación.
 
@@ -56,14 +57,15 @@ Un `NationCatalog` siempre está validado: solo se crea con `NationCatalog.build
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "test-small",
   "name": "Catálogo de prueba",
   "nations": [
     { "id": "AA", "name": "Alfa", "role": "major", "side": "axis" },
     { "id": "BB", "name": "Bravo", "role": "minor", "side": "western_allies" },
     { "id": "CC", "name": "Charlie", "role": "major", "side": "western_allies", "lateEntry": true, "offMap": true },
-    { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral" }
+    { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral",
+      "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }
   ],
   "counters": [
     { "nation": "AA", "type": "land", "count": 3 },
@@ -75,13 +77,15 @@ Un `NationCatalog` siempre está validado: solo se crea con `NationCatalog.build
 
 Reglas del formato:
 
-- `formatVersion` es un entero en la raíz y es obligatorio. Hoy solo existe la versión `1`. Un
-  catálogo con otra versión, o sin ella, se rechaza antes de leer nada más. Cualquier cambio
-  incompatible del formato sube este número.
+- `formatVersion` es un entero en la raíz y es obligatorio. La versión actual es la `2`, que añadió
+  `joinsWhenAttacked`; un catálogo con otra versión, o sin ella, se rechaza antes de leer nada más, sin
+  migración (no hay catálogos fuera del repo). Cualquier cambio incompatible del formato sube este
+  número.
 - Las claves y los valores desconocidos se rechazan.
 - Las fichas van en una lista aparte de las naciones, con una entrada por nación y tipo. Una nación
   sin entradas no tiene fichas (en el ejemplo, `BB` y `DD`).
-- `lateEntry` y `offMap` valen `false` por defecto y se omiten al escribir.
+- `lateEntry` y `offMap` valen `false` por defecto y se omiten al escribir. `joinsWhenAttacked` se
+  omite en las naciones que no son neutrales y se escribe en el orden `axis`, `western_allies`, `ussr`.
 - `CatalogJson.encode(catálogo)` escribe el JSON compacto, y con `prettyPrint = true` con sangría.
   Leer lo escrito devuelve un catálogo igual, y volver a escribirlo da el mismo texto.
 
@@ -97,6 +101,9 @@ Reglas del formato:
 | Las fichas son de naciones del catálogo, una entrada por nación y tipo, con cantidad positiva | `UnknownNation`, `DuplicateCounterEntry`, `NonPositiveCount` |
 | Una nación neutral empieza en el bando `neutral`, y solo las neutrales pueden | `RoleSideMismatch` |
 | Una neutral no tiene entrada tardía | `LateEntryNeutral` |
+| Una neutral dice a qué bando pasa para cada bando agresor | `MissingJoinSide` |
+| Ese bando no es neutral ni aliado del agresor (Occidentales y URSS son aliados) | `InvalidJoinSide` |
+| Solo las neutrales tienen esa tabla | `JoinSidesOnNonNeutral` |
 | Toda nación principal tiene fichas | `MajorWithoutCounters` |
 
 ### Catálogo y mapa
@@ -133,7 +140,15 @@ comprueba que encajan y devuelve una lista de `CatalogMapIssue`:
 | Neutral | Suiza (`CHE`) | neutral | 2 | | |
 | Neutral | Irlanda (`IRL`), Portugal (`PRT`) | neutral | sin fichas | | |
 
-Por bando: Eje 61, Aliados Occidentales 46, URSS 34 y neutrales 11.
+Por bando: Eje 61, Aliados Occidentales 46, URSS 34 y neutrales 11. Dinamarca es un aliado menor de
+los Occidentales sin fichas, en guerra desde el principio: entrar en ella es atacar a un enemigo.
+
+A qué bando pasa cada neutral si la agreden (`joinsWhenAttacked`):
+
+| Neutral | Si la agreden los Occidentales o la URSS | Si la agrede el Eje |
+|---|---|---|
+| España, Suiza, Portugal, Irlanda | Eje | Aliados Occidentales |
+| Suecia, Turquía | Eje | URSS |
 
 Un test JVM (`core/src/jvmTest/.../Europe1939CatalogTest.kt`) carga el fichero real y comprueba
 estos números. `Europe1939MapTest` comprueba que el catálogo encaja con el mapa real

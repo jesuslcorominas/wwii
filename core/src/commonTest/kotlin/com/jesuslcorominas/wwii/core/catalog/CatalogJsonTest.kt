@@ -1,6 +1,8 @@
 package com.jesuslcorominas.wwii.core.catalog
 
 import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -34,7 +36,7 @@ class CatalogJsonTest {
     @Test
     fun encodeOmitsDefaultValuesAndWritesTheFormatVersion() {
         val text = CatalogJson.encode(TestCatalogs.valid())
-        assertTrue(text.startsWith("{\"formatVersion\":1,"))
+        assertTrue(text.startsWith("{\"formatVersion\":2,"))
         assertTrue("{\"id\":\"AA\",\"name\":\"Alfa\",\"role\":\"major\",\"side\":\"axis\"}" in text)
         assertTrue("\"side\":\"western_allies\",\"lateEntry\":true,\"offMap\":true" in text)
         assertTrue("{\"nation\":\"CC\",\"type\":\"naval\",\"count\":2}" in text)
@@ -42,15 +44,37 @@ class CatalogJsonTest {
     }
 
     @Test
-    fun rejectsUnknownFormatVersion() {
-        val text = TestCatalogs.VALID.replace("\"formatVersion\": 1", "\"formatVersion\": 2")
+    fun neutralTableRoundTripsInSideOrder() {
+        val catalog = CatalogJson.decode(TestCatalogs.WITH_UNPLACED_NEUTRAL)
+        val text = CatalogJson.encode(catalog)
+
+        assertEquals(
+            mapOf(Side.AXIS to Side.WESTERN_ALLIES, Side.WESTERN_ALLIES to Side.AXIS, Side.USSR to Side.AXIS),
+            catalog.nation(NationId("DD"))?.joinsWhenAttacked,
+        )
+        assertTrue(
+            "\"joinsWhenAttacked\":{\"axis\":\"western_allies\",\"western_allies\":\"axis\",\"ussr\":\"axis\"}" in text,
+        )
+        assertEquals(catalog, CatalogJson.decode(text))
+    }
+
+    @Test
+    fun rejectsAnUnknownSideInTheNeutralTable() {
+        val text = TestCatalogs.WITH_UNPLACED_NEUTRAL.replace("\"ussr\": \"axis\"", "\"martians\": \"axis\"")
         val e = assertFailsWith<InvalidCatalogException> { CatalogJson.decode(text) }
-        assertEquals(listOf<CatalogIssue>(CatalogIssue.UnsupportedFormatVersion(2, 1)), e.issues)
+        assertIs<CatalogIssue.MalformedDocument>(e.issues.single())
+    }
+
+    @Test
+    fun rejectsUnknownFormatVersion() {
+        val text = TestCatalogs.VALID.replace("\"formatVersion\": 2", "\"formatVersion\": 1")
+        val e = assertFailsWith<InvalidCatalogException> { CatalogJson.decode(text) }
+        assertEquals(listOf<CatalogIssue>(CatalogIssue.UnsupportedFormatVersion(1, 2)), e.issues)
     }
 
     @Test
     fun rejectsMissingFormatVersion() {
-        val text = TestCatalogs.VALID.replace("\"formatVersion\": 1,", "")
+        val text = TestCatalogs.VALID.replace("\"formatVersion\": 2,", "")
         val e = assertFailsWith<InvalidCatalogException> { CatalogJson.decode(text) }
         assertIs<CatalogIssue.MalformedDocument>(e.issues.single())
     }

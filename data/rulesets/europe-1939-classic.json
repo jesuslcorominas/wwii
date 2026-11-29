@@ -75,6 +75,11 @@
         "nation": "SUN",
         "earliestTurn": 5,
         "unlessAttacked": true
+      },
+      {
+        "nation": "USA",
+        "earliestTurn": 8,
+        "unlessAttacked": false
       }
     ],
     "victory": {

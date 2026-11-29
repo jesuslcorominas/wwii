@@ -1,6 +1,8 @@
 package com.jesuslcorominas.wwii.core.catalog
 
+import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.nation.isAlliedWith
 
 /** Checks every catalog rule and returns all the problems found (empty when the catalog is valid). */
 internal object CatalogValidator {
@@ -22,6 +24,9 @@ internal object CatalogValidator {
             val isNeutral = nation.role == NationRole.NEUTRAL
             if (isNeutral != (nation.initialSide == Side.NEUTRAL)) {
                 issues += CatalogIssue.RoleSideMismatch(nation.id, nation.role, nation.initialSide)
+            } else {
+                // Only once role and side agree: a mismatched nation would also report a table it should not have.
+                issues += joinSideIssues(nation, isNeutral)
             }
             if (isNeutral && nation.lateEntry) issues += CatalogIssue.LateEntryNeutral(nation.id)
         }
@@ -51,5 +56,29 @@ internal object CatalogValidator {
             .forEach { issues += CatalogIssue.MajorWithoutCounters(it.id) }
 
         return issues
+    }
+
+    private fun joinSideIssues(
+        nation: Nation,
+        isNeutral: Boolean,
+    ): List<CatalogIssue> {
+        val table = nation.joinsWhenAttacked
+        if (!isNeutral) {
+            return if (table.isEmpty()) {
+                emptyList()
+            } else {
+                listOf(
+                    CatalogIssue.JoinSidesOnNonNeutral(nation.id),
+                )
+            }
+        }
+        val missing = BELLIGERENT_SIDES.filter { it !in table }.map { CatalogIssue.MissingJoinSide(nation.id, it) }
+        val invalid =
+            table.entries
+                .sortedBy { it.key.ordinal }
+                .filter { (aggressor, joins) ->
+                    aggressor == Side.NEUTRAL || joins == Side.NEUTRAL || joins.isAlliedWith(aggressor)
+                }.map { (aggressor, joins) -> CatalogIssue.InvalidJoinSide(nation.id, aggressor, joins) }
+        return missing + invalid
     }
 }

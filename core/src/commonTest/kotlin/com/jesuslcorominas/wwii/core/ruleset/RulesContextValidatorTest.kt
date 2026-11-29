@@ -30,7 +30,11 @@ class RulesContextValidatorTest {
             TestRulesets.unitRolls().config.copy(
                 warEntry =
                     WarEntryRules(
-                        listOf(DelayedEntry(NationId("AA"), 2, true), DelayedEntry(NationId("ZZ"), 2, true)),
+                        listOf(
+                            DelayedEntry(NationId("AA"), 2, true),
+                            DelayedEntry(NationId("CC"), 3, false),
+                            DelayedEntry(NationId("ZZ"), 2, true),
+                        ),
                     ),
                 cityVictory =
                     CityVictoryRules(
@@ -81,6 +85,46 @@ class RulesContextValidatorTest {
             ),
             validate(TestRulesets.scaled().config.copy(turnOrder = order)),
         )
+    }
+
+    @Test
+    fun aDelayedEntryAfterTheLastTurnIsReported() {
+        val config =
+            TestRulesets.scaled().config.copy(
+                warEntry =
+                    WarEntryRules(
+                        listOf(DelayedEntry(NationId("AA"), 5, true), DelayedEntry(NationId("CC"), 4, false)),
+                    ),
+            )
+
+        assertEquals(listOf(RulesContextIssue.EntryAfterLastTurn(NationId("AA"), 5, 4)), validate(config))
+    }
+
+    @Test
+    fun aNeutralCannotHaveADelayedEntry() {
+        val withNeutral = TestCatalogs.withUnplacedNeutral()
+        val config =
+            TestRulesets.scaled().config.copy(
+                warEntry =
+                    WarEntryRules(
+                        listOf(DelayedEntry(NationId("CC"), 3, false), DelayedEntry(NationId("DD"), 2, true)),
+                    ),
+            )
+
+        assertEquals(
+            listOf(RulesContextIssue.DelayedNeutral(NationId("DD"))),
+            RulesContextValidator.validate(config, withNeutral, map, setup),
+        )
+    }
+
+    @Test
+    fun aLateEntryNationNeedsAnEntryTurn() {
+        val config =
+            TestRulesets.scaled().config.copy(
+                warEntry = WarEntryRules(listOf(DelayedEntry(NationId("AA"), 3, true))),
+            )
+
+        assertEquals(listOf(RulesContextIssue.LateEntryWithoutTurn(NationId("CC"))), validate(config))
     }
 
     @Test

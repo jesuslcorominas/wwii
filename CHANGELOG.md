@@ -55,6 +55,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Paquete de diseño en `docs/diseno/`: guía visual, tokens, pantallas y componentes, mapa de
   navegación, fichas, mapa de referencia, sus generadores y una copia estática de las pantallas
   (`export/`).
+- Diplomacia y entrada en guerra en `core` (paquete `diplomacy`): la URSS entra en su turno o al ser
+  invadida, EEUU entra en el turno 8 y refuerza en los territorios de su bando, y cada neutral entra al
+  ser agredido y pasa al bando contrario del agresor según el catálogo. Cada entrada se emite como
+  evento para el resumen de turno. La agresión es una operación que llamarán el movimiento y el combate.
 
 ### Cambiado
 
@@ -63,6 +67,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - El formato de los presets del reglamento pasa a la versión 2: la iniciativa lleva su dado.
 - El reglamento se comprueba también contra el orden de turno: un tramo fuera de la campaña o un bando
   con naciones que no juega es un error de configuración.
+- El catálogo pasa a `formatVersion` 2: cada neutral dice a qué bando pasa según el bando que lo
+  agrede.
+- La validación del reglamento contra los datos comprueba también que la entrada en guerra cae dentro
+  de la campaña, que ningún neutral tiene entrada retrasada y que toda nación de entrada tardía tiene
+  su turno. El orden de las entradas retrasadas ya no hace que dos configuraciones iguales se
+  comparen como distintas.
 
 ### Corregido
 

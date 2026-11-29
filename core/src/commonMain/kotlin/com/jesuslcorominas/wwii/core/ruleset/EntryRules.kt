@@ -29,23 +29,40 @@ sealed interface SpecialSelection {
     }
 }
 
-/** Nations that stay out of the war at the start: the [RuleBlock.WAR_ENTRY] block. */
-data class WarEntryRules(
-    val delayed: List<DelayedEntry>,
+/**
+ * Nations that stay out of the war at the start: the [RuleBlock.WAR_ENTRY] block. [delayed] is kept
+ * ordered by nation id, so two configs with the same entries in another order are equal and a saved
+ * game never fails with a false `RulesMismatch`.
+ */
+class WarEntryRules(
+    delayed: List<DelayedEntry>,
 ) {
+    val delayed: List<DelayedEntry> = delayed.sortedBy { it.nation.value }
+
     init {
-        require(delayed.map { it.nation }.distinct().size == delayed.size) { "A nation appears twice in war entry" }
+        require(
+            this.delayed
+                .map { it.nation }
+                .distinct()
+                .size == this.delayed.size,
+        ) { "A nation appears twice in war entry" }
     }
 
     /** First turn [nation] may enter the war by itself, or null if it starts at war. */
     fun earliestTurnOf(nation: NationId): Int? = entryOf(nation)?.earliestTurn
 
     fun entryOf(nation: NationId): DelayedEntry? = delayed.firstOrNull { it.nation == nation }
+
+    override fun equals(other: Any?): Boolean = other is WarEntryRules && delayed == other.delayed
+
+    override fun hashCode(): Int = delayed.hashCode()
+
+    override fun toString(): String = "WarEntryRules(delayed=$delayed)"
 }
 
 /**
- * [nation] starts out of the war and cannot enter it before [earliestTurn]; if [unlessAttacked], it
- * enters as soon as an enemy attacks it or enters its territory.
+ * [nation] starts out of the war and enters it when [earliestTurn] starts; if [unlessAttacked], it
+ * enters as soon as an enemy attacks it or enters its territory. Otherwise it cannot be attacked before.
  */
 data class DelayedEntry(
     val nation: NationId,

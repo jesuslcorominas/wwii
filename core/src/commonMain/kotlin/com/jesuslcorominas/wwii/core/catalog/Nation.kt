@@ -23,6 +23,9 @@ enum class NationRole {
  * @property lateEntry the nation is not in play when the game starts; when it enters is decided by
  *   the ruleset and the reinforcement table.
  * @property offMap the nation owns no territory on the map (it enters through its allies').
+ * @property joinsWhenAttacked only for neutral nations: the side the nation joins when a nation of each
+ *   belligerent side attacks it or enters its territory. Every neutral has one row per belligerent
+ *   side; it is data of the theatre, the same for every ruleset.
  */
 data class Nation(
     val id: NationId,
@@ -31,4 +34,5 @@ data class Nation(
     val initialSide: Side,
     val lateEntry: Boolean = false,
     val offMap: Boolean = false,
+    val joinsWhenAttacked: Map<Side, Side> = emptyMap(),
 )

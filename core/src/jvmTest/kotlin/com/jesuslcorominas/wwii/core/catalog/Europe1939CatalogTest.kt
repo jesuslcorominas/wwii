@@ -111,6 +111,30 @@ class Europe1939CatalogTest {
     }
 
     @Test
+    fun everyNeutralJoinsTheSideOppositeToItsAggressor() {
+        val westernIfAxis =
+            mapOf(
+                Side.AXIS to Side.WESTERN_ALLIES,
+                Side.WESTERN_ALLIES to Side.AXIS,
+                Side.USSR to Side.AXIS,
+            )
+        val ussrIfAxis = mapOf(Side.AXIS to Side.USSR, Side.WESTERN_ALLIES to Side.AXIS, Side.USSR to Side.AXIS)
+        val expected =
+            mapOf(
+                "ESP" to westernIfAxis,
+                "TUR" to ussrIfAxis,
+                "SWE" to ussrIfAxis,
+                "CHE" to westernIfAxis,
+                "IRL" to westernIfAxis,
+                "PRT" to westernIfAxis,
+            )
+
+        val actual = catalog.nationsOf(Side.NEUTRAL).associate { it.id.value to it.joinsWhenAttacked }
+
+        assertEquals(expected, actual)
+    }
+
+    @Test
     fun counterIdsAreUnique() {
         assertEquals(
             catalog.counters.size,

@@ -23,7 +23,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object CatalogJson {
     /** Version written by [encode] and the only one [decode] accepts. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -105,15 +105,13 @@ object CatalogJson {
                     NationRoleDto.MINOR -> NationRole.MINOR
                     NationRoleDto.NEUTRAL -> NationRole.NEUTRAL
                 },
-            initialSide =
-                when (side) {
-                    SideDto.AXIS -> Side.AXIS
-                    SideDto.WESTERN_ALLIES -> Side.WESTERN_ALLIES
-                    SideDto.USSR -> Side.USSR
-                    SideDto.NEUTRAL -> Side.NEUTRAL
-                },
+            initialSide = side.toDomain(),
             lateEntry = lateEntry,
             offMap = offMap,
+            joinsWhenAttacked =
+                joinsWhenAttacked.entries.associate { (by, joins) ->
+                    by.toDomain() to joins.toDomain()
+                },
         )
 
     private fun Nation.toDto() =
@@ -126,16 +124,30 @@ object CatalogJson {
                     NationRole.MINOR -> NationRoleDto.MINOR
                     NationRole.NEUTRAL -> NationRoleDto.NEUTRAL
                 },
-            side =
-                when (initialSide) {
-                    Side.AXIS -> SideDto.AXIS
-                    Side.WESTERN_ALLIES -> SideDto.WESTERN_ALLIES
-                    Side.USSR -> SideDto.USSR
-                    Side.NEUTRAL -> SideDto.NEUTRAL
-                },
+            side = initialSide.toDto(),
             lateEntry = lateEntry,
             offMap = offMap,
+            joinsWhenAttacked =
+                joinsWhenAttacked.entries
+                    .sortedBy { it.key.ordinal }
+                    .associate { (by, joins) -> by.toDto() to joins.toDto() },
         )
+
+    private fun SideDto.toDomain() =
+        when (this) {
+            SideDto.AXIS -> Side.AXIS
+            SideDto.WESTERN_ALLIES -> Side.WESTERN_ALLIES
+            SideDto.USSR -> Side.USSR
+            SideDto.NEUTRAL -> Side.NEUTRAL
+        }
+
+    private fun Side.toDto() =
+        when (this) {
+            Side.AXIS -> SideDto.AXIS
+            Side.WESTERN_ALLIES -> SideDto.WESTERN_ALLIES
+            Side.USSR -> SideDto.USSR
+            Side.NEUTRAL -> SideDto.NEUTRAL
+        }
 
     private fun CounterEntryDto.toDomain() = CounterEntry(NationId(nation), type.toDomain(), count)
 

@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.Nation
+import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
@@ -12,8 +13,8 @@ import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
- * Today it covers what the engine already has: the turn sequence (phases, order and initiative) and who
- * starts at war. Every other action is still [EngineRejection.NotSupported] until its issue (movement, combat, transport…) arrives.
+ * Today it covers what the engine already has: the turn sequence (phases, order and initiative), who
+ * starts at war and the delayed entries. Every other action is still [EngineRejection.NotSupported] until its issue (movement, combat, transport…) arrives.
  */
 class StandardRuleset(
     override val config: RulesConfig,
@@ -25,6 +26,20 @@ class StandardRuleset(
     /** Nations with a delayed entry start out of the war; the rest, as by default. */
     override fun atWarAtStart(nation: Nation): Boolean =
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
+
+    /** When the next phase belongs to a new turn, the delayed entries due by then enter the war. */
+    override fun onPhaseEnd(
+        context: GameContext,
+        state: GameState,
+        dice: Dice,
+    ): ActionResult {
+        val step = turnSequence.next(state.position, state.turnOrder, context.setup.turns)
+        return if (step is TurnStep.NewTurn) {
+            Diplomacy.startOfTurn(context, state, step.turn)
+        } else {
+            ActionResult.Applied(state)
+        }
+    }
 
     companion object {
         val ID = RulesetId("standard")

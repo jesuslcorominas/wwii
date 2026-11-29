@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.ruleset
 
 import com.jesuslcorominas.wwii.core.catalog.NationCatalog
+import com.jesuslcorominas.wwii.core.catalog.NationRole
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexMap
 import com.jesuslcorominas.wwii.core.nation.NationId
@@ -19,6 +20,29 @@ sealed class RulesContextIssue {
         val nation: NationId,
     ) : RulesContextIssue() {
         override val message get() = "War entry references unknown nation $nation"
+    }
+
+    /** A delayed entry comes after the last turn of the campaign: the nation would never enter. */
+    data class EntryAfterLastTurn(
+        val nation: NationId,
+        val earliestTurn: Int,
+        val lastTurn: Int,
+    ) : RulesContextIssue() {
+        override val message get() = "War entry of $nation in turn $earliestTurn comes after the last turn $lastTurn"
+    }
+
+    /** A neutral has a delayed entry: neutrals enter the war only when attacked. */
+    data class DelayedNeutral(
+        val nation: NationId,
+    ) : RulesContextIssue() {
+        override val message get() = "Neutral nation $nation cannot have a delayed war entry"
+    }
+
+    /** A late entry nation of the catalog has no delayed entry: it would never enter the war. */
+    data class LateEntryWithoutTurn(
+        val nation: NationId,
+    ) : RulesContextIssue() {
+        override val message get() = "Late entry nation $nation has no war entry turn"
     }
 
     /** A city victory condition names a city the map does not have. */
@@ -62,10 +86,10 @@ sealed class RulesContextIssue {
 
 /**
  * Checks that a rules config fits the data it is played with: every nation of the war entry is in the
- * catalog, every city of the city victory is on the map, every special the selection names is in the
- * setup, and the turn order makes every side with nations play and starts its segments within the
- * campaign. The config is valid on its own; this is the cross check a game runs before using them
- * together.
+ * catalog, is not neutral and enters within the campaign, every late entry nation has an entry turn,
+ * every city of the city victory is on the map, every special the selection names is in the setup, and
+ * the turn order makes every side with nations play and starts its segments within the campaign. The
+ * config is valid on its own; this is the cross check a game runs before using them together.
  */
 object RulesContextValidator {
     fun validate(
@@ -74,11 +98,25 @@ object RulesContextValidator {
         map: HexMap,
         setup: GameSetup,
     ): List<RulesContextIssue> {
+        val delayed = config.warEntry.delayed
         val nations =
-            config.warEntry.delayed
-                .map { it.nation }
-                .filter { catalog.nation(it) == null }
-                .map(RulesContextIssue::UnknownNation)
+            delayed.flatMap { entry ->
+                val nation = catalog.nation(entry.nation)
+                when {
+                    nation == null -> listOf(RulesContextIssue.UnknownNation(entry.nation))
+                    nation.role == NationRole.NEUTRAL -> listOf(RulesContextIssue.DelayedNeutral(entry.nation))
+                    else -> emptyList()
+                } +
+                    if (entry.earliestTurn > setup.turns) {
+                        listOf(RulesContextIssue.EntryAfterLastTurn(entry.nation, entry.earliestTurn, setup.turns))
+                    } else {
+                        emptyList()
+                    }
+            }
+        val withoutTurn =
+            catalog.nations
+                .filter { it.lateEntry && config.warEntry.entryOf(it.id) == null }
+                .map { RulesContextIssue.LateEntryWithoutTurn(it.id) }
         val cities =
             config.cityVictory.conditions
                 .flatMap { it.cities }
@@ -92,7 +130,7 @@ object RulesContextValidator {
                 .sortedBy { it.value }
                 .filter { setup.special(it) == null }
                 .map(RulesContextIssue::UnknownSpecial)
-        return nations + cities + specials + turnOrder(config.turnOrder, catalog, setup.turns)
+        return nations + withoutTurn + cities + specials + turnOrder(config.turnOrder, catalog, setup.turns)
     }
 
     private fun turnOrder(
