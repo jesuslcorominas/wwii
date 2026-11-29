@@ -25,6 +25,7 @@ se descartaron y sus consecuencias.
 | [0015](0015-reglamento-como-configuracion-guardada.md) | Reglamento como configuración de datos guardada con la partida, presets y opciones por bloques | Aceptada |
 | [0016](0016-entrada-de-neutrales-y-agresion.md) | Tabla de entrada de neutrales en el catálogo y agresión como operación del motor | Aceptada |
 | [0017](0017-orden-de-turno-en-el-estado.md) | Orden de turno en el estado, iniciativa tirada al empezar el turno y posición validada | Aceptada |
+| [0018](0018-alcance-de-movimiento-con-grafo-precalculado.md) | Alcance de movimiento con un grafo precalculado y una sola regla de paso | Aceptada |
 
 ## Cómo añadir un ADR
 

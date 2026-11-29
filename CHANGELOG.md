@@ -52,6 +52,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   evento al empezar cada turno (formato del estado en la versión 3). Calendario de la campaña en el
   setup (Europa: 18 turnos de cuatro meses, de septiembre de 1939 a agosto de 1945) y asientos de
   jugador para que un jugador lleve varios bandos.
+- Movimiento en `core` (paquete `movement`): factor por tipo de ficha, ríos y montaña según el
+  reglamento, una ficha por hex, paso sobre fichas propias según el reglamento y nunca sobre fichas de
+  otro bando, y zonas de control de las fichas terrestres y navales en guerra. Estas detienen la ficha
+  y dejan un combate pendiente. Cada ficha mueve una vez por turno, en su fase de movimiento. Para la
+  interfaz y la IA, el alcance y la ruta mínima de una ficha o de todas las de un bando, en unos 1,5 ms
+  con el mapa real en JVM (formato del estado en la versión 4).
 - Paquete de diseño en `docs/diseno/`: guía visual, tokens, pantallas y componentes, mapa de
   navegación, fichas, mapa de referencia, sus generadores y una copia estática de las pantallas
   (`export/`).
