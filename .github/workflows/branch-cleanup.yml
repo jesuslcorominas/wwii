@@ -5,8 +5,8 @@ on:
     types: [closed]
     branches: [main, develop]
 
-permissions:
-  contents: write
+# The branch is deleted as botominas; GITHUB_TOKEN gets nothing.
+permissions: {}
 
 jobs:
   delete-branch:
@@ -21,12 +21,14 @@ jobs:
       - name: Delete branch
         env:
           GH_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::warning::BOTOMINAS_TOKEN no está configurado, no se borra la rama."
             exit 0
           fi
-          gh api repos/${{ github.repository }}/git/refs/heads/${{ github.event.pull_request.head.ref }} \
+          gh api "repos/$REPO/git/refs/heads/$HEAD_REF" \
             -X DELETE \
-            && echo "✅ Branch '${{ github.event.pull_request.head.ref }}' deleted" \
+            && echo "✅ Branch '$HEAD_REF' deleted" \
             || echo "⚠️ Branch already deleted or not found, skipping"
