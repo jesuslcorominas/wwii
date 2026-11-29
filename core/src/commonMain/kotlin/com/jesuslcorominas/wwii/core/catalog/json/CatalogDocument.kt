@@ -23,6 +23,7 @@ internal data class NationDto(
     val side: SideDto,
     val lateEntry: Boolean = false,
     val offMap: Boolean = false,
+    val joinsWhenAttacked: Map<SideDto, SideDto> = emptyMap(),
 )
 
 @Serializable

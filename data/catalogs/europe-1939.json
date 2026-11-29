@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "europe-1939",
   "name": "Europa y norte de África, 1939",
   "nations": [
@@ -20,12 +20,12 @@
     { "id": "SUN", "name": "Unión Soviética", "role": "major", "side": "ussr" },
     { "id": "POL", "name": "Polonia", "role": "minor", "side": "ussr" },
     { "id": "YUG", "name": "Yugoslavia", "role": "minor", "side": "ussr" },
-    { "id": "ESP", "name": "España", "role": "neutral", "side": "neutral" },
-    { "id": "TUR", "name": "Turquía", "role": "neutral", "side": "neutral" },
-    { "id": "SWE", "name": "Suecia", "role": "neutral", "side": "neutral" },
-    { "id": "CHE", "name": "Suiza", "role": "neutral", "side": "neutral" },
-    { "id": "IRL", "name": "Irlanda", "role": "neutral", "side": "neutral" },
-    { "id": "PRT", "name": "Portugal", "role": "neutral", "side": "neutral" }
+    { "id": "ESP", "name": "España", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } },
+    { "id": "TUR", "name": "Turquía", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "ussr", "western_allies": "axis", "ussr": "axis" } },
+    { "id": "SWE", "name": "Suecia", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "ussr", "western_allies": "axis", "ussr": "axis" } },
+    { "id": "CHE", "name": "Suiza", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } },
+    { "id": "IRL", "name": "Irlanda", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } },
+    { "id": "PRT", "name": "Portugal", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }
   ],
   "counters": [
     { "nation": "DEU", "type": "land", "count": 30 },

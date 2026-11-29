@@ -11,7 +11,9 @@ class CatalogValidationTest {
     private val aa = NationId("AA")
     private val bb = NationId("BB")
     private val major = Nation(aa, "Alfa", NationRole.MAJOR, Side.AXIS)
-    private val neutral = Nation(bb, "Bravo", NationRole.NEUTRAL, Side.NEUTRAL)
+    private val joins =
+        mapOf(Side.AXIS to Side.WESTERN_ALLIES, Side.WESTERN_ALLIES to Side.AXIS, Side.USSR to Side.AXIS)
+    private val neutral = Nation(bb, "Bravo", NationRole.NEUTRAL, Side.NEUTRAL, joinsWhenAttacked = joins)
     private val aaLand = CounterEntry(aa, CounterType.LAND, 2)
 
     private fun issuesOf(
@@ -83,6 +85,45 @@ class CatalogValidationTest {
         assertEquals(
             listOf<CatalogIssue>(CatalogIssue.LateEntryNeutral(bb)),
             issuesOf(listOf(major, neutral.copy(lateEntry = true)), listOf(aaLand)),
+        )
+    }
+
+    @Test
+    fun neutralSaysWhichSideItJoinsForEveryBelligerentSide() {
+        assertEquals(
+            listOf<CatalogIssue>(
+                CatalogIssue.MissingJoinSide(bb, Side.WESTERN_ALLIES),
+                CatalogIssue.MissingJoinSide(bb, Side.USSR),
+            ),
+            issuesOf(listOf(major, neutral.copy(joinsWhenAttacked = mapOf(Side.AXIS to Side.USSR))), listOf(aaLand)),
+        )
+    }
+
+    @Test
+    fun neutralCannotJoinItsAggressorsAlliesOrStayNeutral() {
+        val table =
+            mapOf(
+                Side.AXIS to Side.AXIS,
+                Side.WESTERN_ALLIES to Side.USSR,
+                Side.USSR to Side.NEUTRAL,
+                Side.NEUTRAL to Side.AXIS,
+            )
+        assertEquals(
+            listOf<CatalogIssue>(
+                CatalogIssue.InvalidJoinSide(bb, Side.AXIS, Side.AXIS),
+                CatalogIssue.InvalidJoinSide(bb, Side.WESTERN_ALLIES, Side.USSR),
+                CatalogIssue.InvalidJoinSide(bb, Side.USSR, Side.NEUTRAL),
+                CatalogIssue.InvalidJoinSide(bb, Side.NEUTRAL, Side.AXIS),
+            ),
+            issuesOf(listOf(major, neutral.copy(joinsWhenAttacked = table)), listOf(aaLand)),
+        )
+    }
+
+    @Test
+    fun onlyNeutralsHaveATableOfSidesToJoin() {
+        assertEquals(
+            listOf<CatalogIssue>(CatalogIssue.JoinSidesOnNonNeutral(aa)),
+            issuesOf(listOf(major.copy(joinsWhenAttacked = joins), neutral), listOf(aaLand)),
         )
     }
 

@@ -137,7 +137,7 @@ class SetupValidationTest {
                     .replace(
                         """"offMap": true }""",
                         """"offMap": true },
-                    { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral" }""",
+                    { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }""",
                     ).replace(
                         """{ "nation": "CC", "type": "land", "count": 1 }""",
                         """{ "nation": "CC", "type": "land", "count": 1 },

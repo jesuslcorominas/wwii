@@ -15,7 +15,7 @@ object TestCatalogs {
     const val VALID =
         """
         {
-          "formatVersion": 1,
+          "formatVersion": 2,
           "id": "test-small",
           "name": "Small test catalog",
           "nations": [
@@ -38,8 +38,10 @@ object TestCatalogs {
         VALID.replace(
             """"offMap": true }""",
             """"offMap": true },
-            { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral" }""",
+            { "id": "DD", "name": "Delta", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }""",
         )
 
     fun valid(): NationCatalog = CatalogJson.decode(VALID)
+
+    fun withUnplacedNeutral(): NationCatalog = CatalogJson.decode(WITH_UNPLACED_NEUTRAL)
 }

@@ -69,6 +69,35 @@ sealed class CatalogIssue {
         override val message get() = "Neutral nation $nation cannot have a late entry"
     }
 
+    /** A neutral nation does not say which side it joins when a nation of [aggressor] attacks it. */
+    data class MissingJoinSide(
+        val nation: NationId,
+        val aggressor: Side,
+    ) : CatalogIssue() {
+        override val message get() =
+            "Neutral nation $nation does not say which side it joins when ${aggressor.name.lowercase()} attacks it"
+    }
+
+    /**
+     * A row of the neutral table is impossible: the aggressor is not a belligerent side, or the nation
+     * would join a neutral side or a side allied with its aggressor.
+     */
+    data class InvalidJoinSide(
+        val nation: NationId,
+        val aggressor: Side,
+        val joins: Side,
+    ) : CatalogIssue() {
+        override val message get() =
+            "Neutral nation $nation cannot join ${joins.name.lowercase()} when ${aggressor.name.lowercase()} attacks it"
+    }
+
+    /** Only neutral nations join a side when attacked; the rest already fight for one. */
+    data class JoinSidesOnNonNeutral(
+        val nation: NationId,
+    ) : CatalogIssue() {
+        override val message get() = "Nation $nation is not neutral and cannot have a table of sides to join"
+    }
+
     data class MajorWithoutCounters(
         val nation: NationId,
     ) : CatalogIssue() {
