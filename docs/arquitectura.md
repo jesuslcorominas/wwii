@@ -165,6 +165,8 @@ Ver [0006. Escenarios cortos como modo rápido](decisiones/0006-escenarios-como-
 
 Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-ventana.md).
 
+El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`](diseno/HANDOFF.md).
+
 ## Datos y servicios externos
 
 - No hay backend propio. Los servicios remotos (Auth, Firestore, Hosting, Remote Config, Crashlytics)

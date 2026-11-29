@@ -159,7 +159,7 @@ webApp/       Lanzador web (Kotlin/Wasm)
 mapeditor/    Editor del mapa: herramienta interna de escritorio (JVM), no se distribuye
 data/         Datos del juego (mapa, catálogo de naciones, despliegue y refuerzos, reglamentos; más adelante, escenarios)
 tools/mapgen/ Generador del mapa a partir de Natural Earth (Python, sin dependencias)
-docs/         Arquitectura y registro de decisiones
+docs/         Arquitectura, registro de decisiones y diseño (docs/diseno)
 ```
 
 `ui` depende de `core` y cada lanzador depende de `ui`; `mapeditor` depende solo de `core`, y `core` no
@@ -180,6 +180,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   refuerzos por turno, refuerzos especiales y su validación.
 - [Diseño de la tabla de refuerzos](docs/diseno-refuerzos.md): el porqué de cada cifra y cómo
   reequilibrarlas.
+- [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Registro de decisiones](docs/decisiones/README.md): una nota (ADR) por cada decisión vigente.
 - [Cómo contribuir](CONTRIBUTING.md): ramas, pull requests, commits, lint y tests.
 - [CHANGELOG](CHANGELOG.md): cambios por versión.

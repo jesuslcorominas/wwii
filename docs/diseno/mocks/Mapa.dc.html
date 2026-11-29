@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa de referencia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a5a12}a:hover{color:#4a3608}
+</style>
+</helmet>
+<div style="width: 1500px; height: 1240px; box-sizing: border-box; background: #e9dfc4; color: #2b2414; font-family: Inter, system-ui, sans-serif; padding: 30px; display: flex; gap: 30px">
+  <div style="display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
+    <img src="/_blob/307066c2b3a67ef2262e65ff9f8bc666" alt="Mapa de Europa y el norte de África en 1939 con rejilla hexagonal, control por bando, ríos, montañas, estrechos y ciudades objetivo" style="width: 1160px; height: 1142px; border: 1px solid #5f5238">
+    <div style="font-size: 12px; color: #5a4f3a">Geografía: Natural Earth 1:50m (dominio público). Proyección Lambert cónica conforme (paralelos 38° y 62°, meridiano 18° E). Fronteras de 1939 aproximadas: solo referencia de estilo, no son los datos de la issue #4.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+    <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1">Leyenda</h2>
+    <section style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+      <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5a4f3a">Control (tinte por hex)</h3>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 18px; background: #c8c2b0; border: 1px solid #5f5238"></span>Eje</div>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 18px; background: #b7c3d2; border: 1px solid #5f5238"></span>Aliados occidentales</div>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 18px; background: #eebba0; border: 1px solid #5f5238"></span>URSS</div>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 18px; background: #e3cf95; border: 1px solid #5f5238"></span>Neutral</div>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 18px; background: #d8d0b8; border: 1px dashed #5f5238"></span>Fuera de juego (rayado)</div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+      <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5a4f3a">Fronteras</h3>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="10" aria-hidden="true"><path d="M0 5H28" stroke="#2b2414" stroke-width="3"></path></svg>Entre bandos (frente)</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="10" aria-hidden="true"><path d="M0 5H28" stroke="#2b2414" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 3"></path></svg>Entre naciones</div>
+      <p style="margin: 0; color: #5a4f3a; line-height: 1.4">Siguen los lados de hex, no la geografía: son las que usan las reglas.</p>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+      <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5a4f3a">Ciudades</h3>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="20" viewBox="-14 -10 28 20" aria-hidden="true"><circle r="6" fill="#2b2414"></circle><path d="M0 -4.2L1.2 -1.3L4.2 -1.3L1.8 0.6L2.6 3.6L0 1.9L-2.6 3.6L-1.8 0.6L-4.2 -1.3L-1.2 -1.3Z" fill="#ece3c9"></path></svg>Capital de nación</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="20" viewBox="-14 -10 28 20" aria-hidden="true"><rect x="-4" y="-4" width="8" height="8" fill="#2b2414" transform="rotate(45)"></rect></svg>Capital de territorio</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="20" viewBox="-14 -10 28 20" aria-hidden="true"><circle r="3.6" fill="#2b2414"></circle></svg>Ciudad (todas son aeropuerto)</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="20" viewBox="-14 -10 28 20" aria-hidden="true"><circle r="8.5" fill="none" stroke="#b07f1e" stroke-width="2"></circle><circle r="3.6" fill="#2b2414"></circle></svg>Ciudad objetivo (anillo)</div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+      <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5a4f3a">Terreno</h3>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="16" viewBox="-14 -8 28 16" aria-hidden="true"><path d="M-9 5l5 -8l3 4l3 -6l7 10" fill="none" stroke="#6e5c3a" stroke-width="1.5" stroke-linejoin="round"></path></svg>Montaña</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="10" aria-hidden="true"><path d="M0 6C6 2 10 8 16 4S24 6 28 3" fill="none" stroke="#4a7c92" stroke-width="1.8"></path></svg>Río (geografía base)</div>
+      <div style="display: flex; align-items: center; gap: 8px"><svg width="28" height="20" viewBox="-14 -10 28 20" aria-hidden="true"><circle r="7" fill="#ffffff" stroke="#4a7c92" stroke-width="1.6"></circle><path d="M-3.5 0H3.5M1 -2.5L3.5 0L1 2.5M-1 -2.5L-3.5 0L-1 2.5" stroke="#4a7c92" stroke-width="1.4" fill="none"></path></svg>Estrecho jugable</div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45">
+      <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5a4f3a">Rejilla propuesta</h3>
+      <div>Hex pointy-top de <b>110 km</b> entre lados.</div>
+      <div>Rejilla de referencia de estilo: <b>42 × 48</b> hexes. La definitiva es <b>42 × 49</b> (2058, 1140 de tierra): ver DESIGN.md.</div>
+      <div>Movimiento terrestre 5 = 550 km por turno.</div>
+      <div>Pointy-top: filas horizontales, así el avance este–oeste del frente oriental va en línea recta.</div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

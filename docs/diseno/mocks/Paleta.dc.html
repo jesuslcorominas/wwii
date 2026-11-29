@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Paleta y tipografía</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9a441}a:hover{color:#f0c674}
+</style>
+</helmet>
+<div style="width: 1200px; height: 960px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; padding: 40px; display: flex; flex-direction: column; gap: 28px">
+  <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px">Paleta, tipografía y accesibilidad</h1>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; font-weight: 600">Bandos · color + luminosidad + forma</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{ sides }}" as="s" hint-placeholder-count="4">
+        <div style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true">
+              <sc-if value="{{ s.square }}" hint-placeholder-val="{{ true }}"><rect x="3" y="3" width="58" height="58" rx="3" fill="{{ s.fill }}" stroke="{{ s.border }}" stroke-width="3"></rect></sc-if>
+              <sc-if value="{{ s.round }}" hint-placeholder-val="{{ false }}"><rect x="3" y="3" width="58" height="58" rx="16" fill="{{ s.fill }}" stroke="{{ s.border }}" stroke-width="3"></rect></sc-if>
+              <sc-if value="{{ s.chamfer }}" hint-placeholder-val="{{ false }}"><path d="M15 3H49L61 15V49L49 61H15L3 49V15Z" fill="{{ s.fill }}" stroke="{{ s.border }}" stroke-width="3"></path></sc-if>
+              <sc-if value="{{ s.dashed }}" hint-placeholder-val="{{ false }}"><rect x="8" y="8" width="48" height="48" fill="none" stroke="{{ s.border }}" stroke-width="2" stroke-dasharray="5 4"></rect></sc-if>
+            </svg>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-weight: 600; font-size: 15px">{{ s.name }}</span>
+              <span style="font-size: 12px; color: #9aa3ad">{{ s.shape }}</span>
+            </div>
+          </div>
+          <div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #c3c8ce">{{ s.hex }} · L* {{ s.l }}</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 11px; color: #9aa3ad">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="height: 22px; border-radius: 4px; background: {{ s.fill }}"></span>Normal</div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="height: 22px; border-radius: 4px; background: {{ s.deut }}"></span>Deuteranopía</div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="height: 22px; border-radius: 4px; background: {{ s.prot }}"></span>Protanopía</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #c3c8ce; max-width: 980px">Luminosidad escalonada (L* 20 · 46 · 62 · 87): ningún par de bandos depende solo del tono. En las simulaciones de deuteranopía y protanopía (Machado 2009) todos los pares conservan ΔE ≥ 27; el par más ajustado, Occidentales/URSS en protanopía, se separa por el eje azul–amarillo, que esas personas sí perciben. La forma de la ficha es la tercera pista y la única que funciona en escala de grises.</p>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; font-weight: 600">Interfaz (tema oscuro)</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ ui }}" as="c" hint-placeholder-count="8">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="height: 44px; border-radius: 8px; border: 1px solid #333d4a; background: {{ c.hex }}"></span>
+            <span style="font-size: 12px; font-weight: 600">{{ c.name }}</span>
+            <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #9aa3ad">{{ c.hex }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; font-weight: 600">Mapa (papel)</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ map }}" as="c" hint-placeholder-count="8">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="height: 44px; border-radius: 8px; border: 1px solid #333d4a; background: {{ c.hex }}"></span>
+            <span style="font-size: 12px; font-weight: 600">{{ c.name }}</span>
+            <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #9aa3ad">{{ c.hex }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; font-weight: 600">Tipografía (ambas con licencia SIL OFL 1.1)</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Barlow Condensed</div>
+        <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 24px">Títulos, cifras del HUD · Turno 7 / 18</div>
+        <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.04em">BERLÍN · ETIQUETAS DE MAPA Y CÓDIGOS DEU ITA SUN</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-weight: 600; font-size: 28px; line-height: 1.1">Inter</div>
+        <div style="font-size: 16px">Texto de interfaz, botones y formularios.</div>
+        <div style="font-size: 13px; color: #c3c8ce">Ayudas y descripciones: 13 sp. Mínimo absoluto 11 sp solo en etiquetas en mayúsculas.</div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const side = (name, shape, hex, l, border, deut, prot, kind) => ({ name, shape, hex, l, fill: hex, border, deut, prot, square: kind === 's' || kind === 'n', round: kind === 'r', chamfer: kind === 'c', dashed: kind === 'n' });
+    return {
+      sides: [
+        side('Eje', 'Cuadrada, esquinas vivas', '#2c3137', '20', '#0f1215', '#2e3037', '#2f3137', 's'),
+        side('Aliados occidentales', 'Esquinas muy redondeadas', '#3a6fb0', '46', '#1d3a63', '#4168af', '#5273b3', 'r'),
+        side('URSS', 'Esquinas achaflanadas', '#ea7550', '62', '#8a3219', '#b1a04e', '#94874c', 'c'),
+        side('Neutral', 'Borde interior discontinuo', '#ead9a6', '87', '#7a6a3c', '#e9dca8', '#e4d7a3', 'n'),
+      ],
+      ui: [
+        { name: 'Fondo', hex: '#12161c' }, { name: 'Superficie', hex: '#1c222b' }, { name: 'Superficie alta', hex: '#262e39' }, { name: 'Contorno', hex: '#333d4a' },
+        { name: 'Texto', hex: '#e8e4d8' }, { name: 'Texto secundario', hex: '#9aa3ad' }, { name: 'Primario (latón)', hex: '#d9a441' }, { name: 'Aviso', hex: '#f0c674' },
+      ],
+      map: [
+        { name: 'Papel (tierra)', hex: '#ece3c9' }, { name: 'Mar', hex: '#a7c1cb' }, { name: 'Costa', hex: '#5f5238' }, { name: 'Río', hex: '#4a7c92' },
+        { name: 'Tinta', hex: '#2b2414' }, { name: 'Montaña', hex: '#6e5c3a' }, { name: 'Ciudad objetivo', hex: '#b07f1e' }, { name: 'Fuera de juego', hex: '#d8d0b8' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

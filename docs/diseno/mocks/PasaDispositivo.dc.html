@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hotseat · pasa el dispositivo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1a1408;text-decoration:none}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden">
+  <svg width="844" height="390" viewBox="0 0 844 390" aria-hidden="true" style="position: absolute; inset: 0">
+    <defs>
+      <pattern id="hexp" width="31.18" height="54" patternUnits="userSpaceOnUse">
+        <path d="M15.59 0 L31.18 9 L31.18 27 L15.59 36 L0 27 L0 9 Z M15.59 36 L15.59 54" fill="none" stroke="#e8e4d8" stroke-opacity="0.06" stroke-width="1"></path>
+      </pattern>
+    </defs>
+    <rect width="844" height="390" fill="url(#hexp)"></rect>
+  </svg>
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; max-width: 520px">
+    <svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><path d="M15 3H49L61 15V49L49 61H15L3 49V15Z" fill="#ea7550" stroke="#8a3219" stroke-width="3"></path><g transform="translate(32 34)"><rect x="-17" y="-10" width="34" height="20" fill="none" stroke="#2b1a14" stroke-width="3.5"></rect><path d="M-17 -10L17 10M-17 10L17 -10" stroke="#2b1a14" stroke-width="3.5"></path></g></svg>
+    <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #9aa3ad">Turno 3 · Verano 1941</div>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Le toca a la URSS</h1>
+    <p style="margin: 0; font-size: 15px; color: #c3c8ce">Pasa el dispositivo a Marta. El mapa está oculto para que no se vea la jugada anterior.</p>
+    <a href="Tablero.dc.html" style="margin-top: 8px; min-height: 52px; padding: 0 28px; display: inline-flex; align-items: center; background: #d9a441; color: #1a1408; border-radius: 12px; font-weight: 600; font-size: 16px">Soy Marta, empezar turno</a>
+    <div style="font-size: 12px; color: #9aa3ad">Resumen del turno del Eje: 3 combates, 1 ciudad tomada (Minsk).</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tablero en vertical</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 4px; background: #1c222b; border-bottom: 1px solid #333d4a">
+    <a href="MenuPartida.dc.html" aria-label="Menú de partida" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column; line-height: 1.15; flex-grow: 1">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 17px">Turno 3 / 6 · Verano 1941</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c3c8ce"><span style="width: 9px; height: 9px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje · Movimiento</span>
+    </div>
+    <span style="background: #d9a441; color: #1a1408; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px">2 / 3</span>
+  </header>
+
+  <div style="position: relative; height: 430px; flex-shrink: 0; overflow: hidden">
+    <svg width="390" height="430" viewBox="110 10 300 331" role="img" aria-label="Mapa: ficha alemana seleccionada con su alcance" style="display: block">
+      <defs>
+        <pattern id="hexv" width="38.1" height="66" patternUnits="userSpaceOnUse">
+          <path d="M19.05 0 L38.1 11 L38.1 33 L19.05 44 L0 33 L0 11 Z M19.05 44 L19.05 66" fill="none" stroke="#2b2414" stroke-opacity="0.22" stroke-width="1"></path>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="624" height="346" fill="#a7c1cb"></rect>
+      <path d="M0 70 C60 60 120 92 170 72 C220 52 255 22 290 0 L624 0 L624 286 C566 300 520 268 470 288 C430 304 405 346 380 346 L0 346 Z" fill="#ece3c9"></path>
+      <path d="M352 0 C340 40 362 80 345 120 C330 160 352 200 330 240 C316 270 322 310 312 346" fill="none" stroke="#4a7c92" stroke-width="3" stroke-linecap="round"></path>
+      <rect x="0" y="0" width="624" height="346" fill="url(#hexv)"></rect>
+      <g fill="#d9a441" fill-opacity="0.28" stroke="#b07f1e" stroke-width="1.5">
+        <path transform="translate(209.55 154)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(247.65 154)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(228.6 121)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(228.6 187)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(209.55 88)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(247.65 220)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+      </g>
+      <g fill="#2b2414" fill-opacity="0.10" stroke="#2b2414" stroke-width="1.5" stroke-dasharray="4 3">
+        <path transform="translate(266.7 121)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(285.75 154)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+        <path transform="translate(266.7 187)" d="M0 -22 L19.05 -11 L19.05 11 L0 22 L-19.05 11 L-19.05 -11 Z"></path>
+      </g>
+      <circle cx="381" cy="187" r="5" fill="#2b2414"></circle>
+      <text x="381" y="210" text-anchor="middle" font-size="10" font-family="Inter, sans-serif" font-weight="600" fill="#2b2414">Kiev</text>
+      <g transform="translate(171.45 154)">
+        <rect x="-16" y="-16" width="32" height="32" rx="5" fill="none" stroke="#d9a441" stroke-width="3"></rect>
+        <rect x="-13" y="-13" width="26" height="26" rx="1.5" fill="#2c3137" stroke="#0f1215" stroke-width="1.5"></rect>
+        <g transform="translate(0 0.5) scale(0.5)"><g fill="#f2efe6"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-3" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="2.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="8" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="13.3" cy="6" r="2.1" fill="#2c3137"></circle></g>
+      </g>
+      <g transform="translate(190.5 121)">
+        <rect x="-13" y="-13" width="26" height="26" rx="1.5" fill="#2c3137" stroke="#0f1215" stroke-width="1.5"></rect>
+        <g transform="translate(0 0.5) scale(0.5)"><g fill="#f2efe6"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="-3" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="2.5" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="8" cy="6" r="2.1" fill="#2c3137"></circle><circle cx="13.3" cy="6" r="2.1" fill="#2c3137"></circle></g>
+      </g>
+      <g transform="translate(304.8 121)">
+        <path d="M-7 -13H7L13 -7V7L7 13H-7L-13 7V-7Z" fill="#ea7550" stroke="#8a3219" stroke-width="1.5"></path>
+        <g transform="translate(0 0.5) scale(0.5)"><g fill="#2b1a14"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-3" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="2.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="8" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="13.3" cy="6" r="2.1" fill="#ea7550"></circle></g>
+      </g>
+      <g transform="translate(304.8 187)">
+        <path d="M-7 -13H7L13 -7V7L7 13H-7L-13 7V-7Z" fill="#ea7550" stroke="#8a3219" stroke-width="1.5"></path>
+        <g transform="translate(0 0.5) scale(0.5)"><g fill="#2b1a14"><rect x="-19" y="1.5" width="37" height="9" rx="4.5"></rect><path d="M-18 2L-15.5 -3.5H14L17.5 2Z"></path><path d="M-9 -3.5L-7 -9.5H5L7.5 -3.5Z"></path><rect x="6" y="-8" width="15" height="2.2"></rect><rect x="-5.5" y="-12" width="4.5" height="2.6"></rect></g><circle cx="-14" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-8.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="-3" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="2.5" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="8" cy="6" r="2.1" fill="#ea7550"></circle><circle cx="13.3" cy="6" r="2.1" fill="#ea7550"></circle></g>
+      </g>
+    </svg>
+  </div>
+
+  <section aria-label="Panel de partida" style="flex-grow: 1; background: #1c222b; border-top: 1px solid #333d4a; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box">
+    <div aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #4d5866"></div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="3" fill="#2c3137" stroke="#0f1215" stroke-width="3"></rect><g transform="translate(32 34)"><rect x="-17" y="-10" width="34" height="20" fill="none" stroke="#f2efe6" stroke-width="3.5"></rect><path d="M-17 -10L17 10M-17 10L17 -10" stroke="#f2efe6" stroke-width="3.5"></path></g></svg>
+      <div style="display: flex; flex-direction: column; flex-grow: 1">
+        <span style="font-weight: 600; font-size: 15px">Terrestre · Alemania</span>
+        <span style="font-size: 12px; color: #9aa3ad">Movimiento 3 / 5 · Combate 5</span>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" style="min-height: 44px; background: #262e39; color: #e8e4d8; border: 1px solid #333d4a; border-radius: 10px; font-family: inherit; font-size: 14px">Deshacer</button>
+      <button type="button" style="min-height: 44px; background: #d9a441; color: #1a1408; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600">Mover</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px">
+      <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Ciudades objetivo</span>
+      <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden" role="img" aria-label="Eje 14, Occidentales 12, URSS 10">
+        <span style="width: 39%; background: #2c3137; border-right: 1px solid #c3c8ce"></span><span style="width: 33%; background: #3a6fb0"></span><span style="width: 28%; background: #ea7550"></span>
+      </div>
+      <div style="display: flex; justify-content: space-between; color: #c3c8ce"><span>Eje 14</span><span>Occ. 12</span><span>URSS 10</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #c3c8ce">
+      <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Registro</span>
+      <span>Eje toma Minsk.</span>
+      <span>URSS pierde 1 ficha en Brest.</span>
+    </div>
+    <a href="DeclararCombate.dc.html" style="margin-top: auto; min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #d9a441; color: #f0c674; border-radius: 10px; font-size: 14px; font-weight: 600">Pasar a combates →</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
