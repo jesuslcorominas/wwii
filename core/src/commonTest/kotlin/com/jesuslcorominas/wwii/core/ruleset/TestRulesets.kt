@@ -14,7 +14,7 @@ object TestRulesets {
     const val SCALED =
         """
         {
-          "formatVersion": 1, "id": "test-scaled", "name": "Scaled test rules",
+          "formatVersion": 2, "id": "test-scaled", "name": "Scaled test rules",
           "rules": {
             "movement": { "factors": { "land": 5, "naval": 8, "air": 12 }, "riverCrossingCost": 1 },
             "combat": {
@@ -26,7 +26,7 @@ object TestRulesets {
             "mountain": { "movement": { "type": "penalty_when_crossed", "points": 1 }, "defense": { "type": "multiply_factor", "factor": 2 } },
             "passOver": { "type": "never" },
             "transport": { "navalCapacity": 1, "airCapacity": 1, "embarkCost": { "type": "points", "boarding": 1, "landing": 1 } },
-            "turnOrder": [ { "fromTurn": 1, "rule": { "type": "fixed", "sides": ["axis", "ussr", "western_allies"] } } ],
+            "turnOrder": [ { "fromTurn": 1, "rule": { "type": "fixed", "sides": ["axis", "western_allies"] } } ],
             "cityCapture": "occupied_or_encircled",
             "cityVictory": [],
             "specials": { "type": "none" },
@@ -39,7 +39,7 @@ object TestRulesets {
     const val UNIT_ROLLS =
         """
         {
-          "formatVersion": 1, "id": "test-unit-rolls", "name": "Unit rolls test rules",
+          "formatVersion": 2, "id": "test-unit-rolls", "name": "Unit rolls test rules",
           "rules": {
             "movement": { "factors": { "land": 5, "naval": 8, "air": 12 }, "riverCrossingCost": 1 },
             "combat": {
@@ -56,9 +56,9 @@ object TestRulesets {
               "straitBridge": { "countersPerTurn": 2, "cost": 1 }
             },
             "turnOrder": [
-              { "fromTurn": 1, "rule": { "type": "fixed", "sides": ["axis", "ussr", "western_allies"] } },
-              { "fromTurn": 2, "rule": { "type": "initiative", "sides": ["axis", "ussr", "western_allies"], "tieBreak": "reverse_previous_order" } },
-              { "fromTurn": 3, "rule": { "type": "fixed", "sides": ["ussr", "western_allies", "axis"] } }
+              { "fromTurn": 1, "rule": { "type": "fixed", "sides": ["axis", "western_allies"] } },
+              { "fromTurn": 2, "rule": { "type": "initiative", "sides": ["axis", "western_allies"], "tieBreak": "reverse_previous_order", "faces": [1, 2, 3, 4, 5, 6] } },
+              { "fromTurn": 3, "rule": { "type": "fixed", "sides": ["western_allies", "axis"] } }
             ],
             "cityCapture": "occupied_at_end_of_turn",
             "cityVictory": [

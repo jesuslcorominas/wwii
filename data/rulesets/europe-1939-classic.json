@@ -1,6 +1,6 @@
 {
-  "formatVersion": 1,
-  "id": "classic",
+  "formatVersion": 2,
+  "id": "europe-1939-classic",
   "name": "Clásico",
   "rules": {
     "movement": {

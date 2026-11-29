@@ -23,6 +23,7 @@ se descartaron y sus consecuencias.
 | [0013](0013-despliegue-y-refuerzos-como-dato.md) | Despliegue inicial, tabla de refuerzos y refuerzos especiales como dato | Aceptada |
 | [0014](0014-estado-de-partida-y-reglamento-enchufable.md) | Estado de partida inmutable, acciones con resultado tipado, reglamento enchufable y RNG propio | Aceptada |
 | [0015](0015-reglamento-como-configuracion-guardada.md) | Reglamento como configuración de datos guardada con la partida, presets y opciones por bloques | Aceptada |
+| [0017](0017-orden-de-turno-en-el-estado.md) | Orden de turno en el estado, iniciativa tirada al empezar el turno y posición validada | Aceptada |
 
 ## Cómo añadir un ADR
 

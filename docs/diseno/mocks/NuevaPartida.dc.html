@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nueva partida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 28px">Nueva partida</h1>
+  </header>
+
+  <div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 20px; flex-grow: 1">
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Modo</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" aria-pressed="true" style="text-align: left; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 12px; padding: 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-weight: 600; font-size: 15px">Rápido</span>
+          <span style="font-size: 12px; color: #c3c8ce">Escenario de 4–6 turnos</span>
+        </button>
+        <button type="button" aria-pressed="false" style="text-align: left; background: #1c222b; border: 2px solid #333d4a; color: #e8e4d8; border-radius: 12px; padding: 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-weight: 600; font-size: 15px">Campaña</span>
+          <span style="font-size: 12px; color: #c3c8ce">1939–1945 · 18 turnos</span>
+        </button>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Escenario</div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <button type="button" style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 15px">
+          <span>Francia 1940</span><span style="font-size: 12px; color: #9aa3ad">4 turnos · Eje vs Occ.</span>
+        </button>
+        <button type="button" aria-pressed="true" style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 15px">
+          <span style="font-weight: 600">Barbarroja 1941</span><span style="font-size: 12px; color: #c3c8ce">6 turnos · Eje vs URSS</span>
+        </button>
+        <button type="button" style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 15px">
+          <span>Norte de África</span><span style="font-size: 12px; color: #9aa3ad">5 turnos · Eje vs Occ.</span>
+        </button>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Reglamento</div>
+      <div role="group" aria-label="Reglamento" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #1c222b; border: 1px solid #333d4a; border-radius: 10px; padding: 4px; gap: 4px">
+        <button type="button" aria-pressed="false" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">Clásico</button>
+        <button type="button" aria-pressed="true" style="min-height: 44px; background: #d9a441; border: 0; color: #1a1408; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600">Avanzado</button>
+      </div>
+      <div style="font-size: 12px; color: #9aa3ad">Dado d10, retiradas y avance tras combate.</div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Bandos</div>
+      <div style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px; border-bottom: 1px solid #333d4a">
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="width: 14px; height: 14px; border-radius: 3px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje</span>
+          <span style="background: #d9a441; color: #1a1408; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px">Tú</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px; border-bottom: 1px solid #333d4a">
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="width: 14px; height: 14px; border-radius: 3px; background: #ea7550; display: inline-block"></span>URSS</span>
+          <span style="background: #262e39; color: #e8e4d8; font-size: 13px; padding: 6px 12px; border-radius: 999px">IA · Normal</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px; opacity: 0.55">
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="width: 14px; height: 14px; border-radius: 3px; background: #3a6fb0; display: inline-block"></span>Aliados occidentales</span>
+          <span style="font-size: 13px; color: #c3c8ce">No participa</span>
+        </div>
+      </div>
+      <div style="font-size: 12px; color: #9aa3ad">Toca un bando para cambiar entre Tú, IA o Humano (hotseat).</div>
+    </section>
+  </div>
+
+  <div style="padding: 16px 20px 28px">
+    <a href="FichaEscenario.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 56px; background: #d9a441; color: #1a1408; font-weight: 600; font-size: 17px; border-radius: 12px">Empezar partida</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
