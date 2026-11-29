@@ -46,3 +46,14 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   seguir jugando tras el último turno. Presets Clásico y Avanzado de la campaña de Europa en
   `data/rulesets/`. Todos comparten una sola implementación, `StandardRuleset`, y la configuración se
   guarda entera con la partida (formato del estado en la versión 2).
+
+### Corregido
+
+- `CI Gate` ya no pasa en verde si falla la detección del ámbito de la PR o un job se salta sin
+  motivo, y la compilación de Android, escritorio y web en Linux es obligatoria en las PR a `develop`.
+
+### Seguridad
+
+- CI: acciones fijadas por SHA, comentario de cobertura publicado sin secretos desde un job que no
+  ejecuta código de la PR, checksum de la distribución de Gradle y validación del wrapper, permisos
+  mínimos por workflow y `Tests & Lint` sin forma de saltarse en `main`.
