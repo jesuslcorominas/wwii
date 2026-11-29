@@ -8,27 +8,26 @@ on:
       - '**/*.md'
       - '.claude/**'
 
+# The PR is opened as botominas; GITHUB_TOKEN only reads.
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   open-pr:
     name: Create PR → main
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Create PR to main
         env:
           GH_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::warning::BOTOMINAS_TOKEN no está configurado, no se abre la PR de release."
             exit 0
           fi
 
-          BRANCH="${{ github.ref_name }}"
           VERSION="${BRANCH#release/}"
 
           EXISTING=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number')
