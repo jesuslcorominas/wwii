@@ -39,11 +39,15 @@ class RulesJsonTest {
 
     @Test
     fun unsupportedVersionIsRejected() {
-        val text = RulesJson.encode(TestRulesets.scaled()).replace("\"formatVersion\":1", "\"formatVersion\":2")
+        // Version 1 had no die for the initiative; there are no version 1 presets outside the repo.
+        for (version in listOf(1, 3)) {
+            val text =
+                RulesJson.encode(TestRulesets.scaled()).replace("\"formatVersion\":2", "\"formatVersion\":$version")
 
-        val error = assertFailsWith<InvalidRulesetException> { RulesJson.decode(text) }
+            val error = assertFailsWith<InvalidRulesetException> { RulesJson.decode(text) }
 
-        assertEquals(listOf(RulesetIssue.UnsupportedFormatVersion(2, 1)), error.issues)
+            assertEquals(listOf(RulesetIssue.UnsupportedFormatVersion(version, 2)), error.issues)
+        }
     }
 
     @Test
@@ -54,9 +58,9 @@ class RulesJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":1}""",
+                """{"formatVersion":2}""",
                 valid.replace("\"id\":\"test-unit-rolls\"", "\"id\":\" \""),
-                valid.replace("\"formatVersion\":1", "\"formatVersion\":1,\"extra\":true"),
+                valid.replace("\"formatVersion\":2", "\"formatVersion\":2,\"extra\":true"),
                 valid.replace("\"navalCapacity\":2", "\"navalCapacity\":0"),
                 valid.replace("\"forceRatio\":3", "\"forceRatio\":1"),
                 valid.replace("\"minimum\":3", "\"minimum\":9"),

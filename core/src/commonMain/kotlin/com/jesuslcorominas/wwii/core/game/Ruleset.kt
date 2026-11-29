@@ -59,8 +59,8 @@ interface TurnSequence {
 
     /**
      * What follows [current], played in [order], in a campaign of [lastTurn] turns: the next phase or side
-     * of the same turn, the start of a new turn, or null when the campaign is over. Only defined for a
-     * position [check] accepts; for any other it returns null.
+     * of the same turn, the start of a new turn, or null when the campaign is over or the position is one
+     * [check] does not accept.
      */
     fun next(
         current: TurnPosition,
@@ -68,7 +68,10 @@ interface TurnSequence {
         lastTurn: Int,
     ): TurnStep?
 
-    /** Starts [turn]: decides its order (rolling with [dice] if the rules say so) and its first position. */
+    /**
+     * Starts [turn], a campaign turn (1 to the last) that [next] announced: decides its order (rolling with
+     * [dice] if the rules say so) and its first position.
+     */
     fun startTurn(
         turn: Int,
         previousOrder: List<Side>,
@@ -170,8 +173,8 @@ abstract class PhasedTurnSequence(
         order: List<Side>,
         lastTurn: Int,
     ): TurnStep? {
+        if (check(current, order, lastTurn) != null) return null
         val sideIndex = order.indexOf(current.side)
-        if (sideIndex < 0) return null
         val nextSide = order.getOrNull(sideIndex + 1)
         if (current.turn == DEPLOYMENT_TURN) {
             return when {
