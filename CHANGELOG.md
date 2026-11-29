@@ -46,3 +46,6 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   seguir jugando tras el último turno. Presets Clásico y Avanzado de la campaña de Europa en
   `data/rulesets/`. Todos comparten una sola implementación, `StandardRuleset`, y la configuración se
   guarda entera con la partida (formato del estado en la versión 2).
+- Paquete de diseño en `docs/diseno/`: guía visual, tokens, pantallas y componentes, mapa de
+  navegación, fichas, mapa de referencia, sus generadores y una copia estática de las pantallas
+  (`export/`).

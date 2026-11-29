@@ -3,8 +3,8 @@
 Fuentes del lienzo de diseño. La copia que se abre sin herramientas está en `../export/`.
 
 Tiene cuatro páginas: **Pantallas**, **Navegación y esqueletos**, **Componentes** y **Arte y estilo**.
-La guía que manda es `../DESIGN.md`; estos ficheros son su ilustración. Aprobados por el usuario
-(decisión D6 del roadmap, con las enmiendas D8 y D10). El índice de pantallas, artboards e issues
+La guía que manda es `../DESIGN.md`; estos ficheros son su ilustración. Aprobados en la
+decisión D6, con las enmiendas D8 y D10 (resumidas en `../HANDOFF.md`). El índice de pantallas, artboards e issues
 está en `../HANDOFF.md`.
 
 Cada `.dc.html` es un artboard: HTML con estilos en línea, así que los colores, las medidas y los
