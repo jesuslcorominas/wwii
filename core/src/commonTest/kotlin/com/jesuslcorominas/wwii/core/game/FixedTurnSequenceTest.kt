@@ -10,16 +10,17 @@ class FixedTurnSequenceTest {
     private val deploy = PhaseId("deployment")
     private val move = PhaseId("movement")
     private val fight = PhaseId("combat")
-    private val sequence = FixedTurnSequence(listOf(Side.AXIS, Side.USSR), listOf(move, fight), deploy)
+    private val order = listOf(Side.AXIS, Side.USSR)
+    private val sequence = FixedTurnSequence(order, listOf(move, fight), deploy)
 
     @Test
     fun startsWithTheDeploymentOfTheFirstSide() {
-        assertEquals(TurnPosition(0, Side.AXIS, deploy), sequence.first())
+        assertEquals(TurnStart(TurnPosition(0, Side.AXIS, deploy), order), sequence.first())
     }
 
     @Test
     fun walksDeploymentThenEveryPhaseOfEverySideOfEveryTurn() {
-        val positions = generateSequence(sequence.first()) { sequence.next(it, lastTurn = 2) }.toList()
+        val positions = sequence.walk(lastTurn = 2).map { it.position }
 
         assertEquals(
             listOf(
@@ -39,14 +40,45 @@ class FixedTurnSequenceTest {
     }
 
     @Test
-    fun nothingFollowsTheDeploymentOfACampaignWithoutTurns() {
-        assertNull(sequence.next(TurnPosition(0, Side.USSR, deploy), lastTurn = 0))
+    fun theLastPhaseOfATurnStartsTheNextOne() {
+        assertEquals(TurnStep.NewTurn(2), sequence.next(TurnPosition(1, Side.USSR, fight), order, lastTurn = 2))
+        assertEquals(TurnStep.NewTurn(1), sequence.next(TurnPosition(0, Side.USSR, deploy), order, lastTurn = 2))
+        assertEquals(
+            TurnStart(TurnPosition(2, Side.AXIS, move), order),
+            sequence.startTurn(2, order, Dice(RngState.seeded(1))),
+        )
     }
 
     @Test
-    fun rejectsPositionsOutsideTheSequence() {
-        assertFailsWith<IllegalArgumentException> { sequence.next(TurnPosition(1, Side.NEUTRAL, move), 2) }
-        assertFailsWith<IllegalArgumentException> { sequence.next(TurnPosition(1, Side.AXIS, deploy), 2) }
+    fun nothingFollowsTheDeploymentOfACampaignWithoutTurns() {
+        assertNull(sequence.next(TurnPosition(0, Side.USSR, deploy), order, lastTurn = 0))
+    }
+
+    @Test
+    fun positionsOutsideTheSequenceAreReportedNotThrown() {
+        val turnOne = TurnPosition(1, Side.AXIS, move)
+        assertNull(sequence.check(turnOne, order, 2))
+        assertEquals(
+            PositionIssue.SideNotInOrder(Side.NEUTRAL, order),
+            sequence.check(turnOne.copy(side = Side.NEUTRAL), order, 2),
+        )
+        assertEquals(PositionIssue.PhaseNotInTurn(deploy, 1), sequence.check(turnOne.copy(phase = deploy), order, 2))
+        assertEquals(PositionIssue.PhaseNotInTurn(move, 0), sequence.check(turnOne.copy(turn = 0), order, 2))
+        assertEquals(PositionIssue.TurnOutOfRange(-1, 2), sequence.check(turnOne.copy(turn = -1), order, 2))
+        assertEquals(PositionIssue.TurnOutOfRange(3, 2), sequence.check(turnOne.copy(turn = 3), order, 2))
+        assertEquals(
+            PositionIssue.OrderDoesNotFitTurn(order.reversed(), 1),
+            sequence.check(turnOne, order.reversed(), 2),
+        )
+        assertEquals(
+            PositionIssue.OrderDoesNotFitTurn(listOf(Side.AXIS, Side.AXIS), 1),
+            sequence.check(turnOne, listOf(Side.AXIS, Side.AXIS), 2),
+        )
+
+        // An unchecked position never throws: nothing follows it.
+        assertNull(sequence.next(turnOne.copy(side = Side.NEUTRAL), order, 2))
+        assertNull(sequence.next(turnOne.copy(phase = PhaseId("bogus")), order, 2))
+        assertNull(sequence.next(TurnPosition(0, Side.AXIS, move), order, 2))
     }
 
     @Test

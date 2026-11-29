@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.game
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 
 /** Outcome of applying an action: never an exception for a rule. */
 sealed interface ActionResult {
@@ -35,6 +36,16 @@ sealed interface EngineEvent : GameEvent {
         val position: TurnPosition,
     ) : EngineEvent
 
+    /**
+     * Campaign [turn] starts and its sides play in [order]. [initiative] has the value each side rolled
+     * when the order was decided by initiative; it is empty in a fixed-order turn.
+     */
+    data class TurnStarted(
+        val turn: Int,
+        val order: List<Side>,
+        val initiative: List<InitiativeRoll> = emptyList(),
+    ) : EngineEvent
+
     /** Dice thrown while applying the action, in order. */
     data class DiceRolled(
         val rolls: List<DieRoll>,
@@ -65,6 +76,15 @@ sealed interface EngineRejection : Rejection {
         val differences: List<String>,
     ) : EngineRejection {
         override val message get() = "The state was played with other rules: ${differences.joinToString()} differ"
+    }
+
+    /** The position of the state cannot happen in the turn sequence of the ruleset (a corrupt or forged state). */
+    data class InvalidPosition(
+        val position: TurnPosition,
+        val turnOrder: List<Side>,
+        val issue: PositionIssue,
+    ) : EngineRejection {
+        override val message get() = "Invalid position $position: ${issue.message}"
     }
 
     data class NotActiveSide(

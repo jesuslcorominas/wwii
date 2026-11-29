@@ -202,6 +202,7 @@ internal data class FixedOrderDto(
 internal data class InitiativeOrderDto(
     override val sides: List<RulesSideDto>,
     val tieBreak: TieBreakDto,
+    val faces: List<Int>,
 ) : TurnOrderRuleDto()
 
 @Serializable

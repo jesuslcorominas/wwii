@@ -88,6 +88,11 @@ data class GameState(
     val seed: Long,
     val rng: RngState,
     val position: TurnPosition,
+    /**
+     * Order the sides play in the current turn, decided when the turn started (by initiative, if the rules
+     * say so). It always contains the active side, and the next turn may need it to break initiative ties.
+     */
+    val turnOrder: List<Side>,
     /** Location of every counter of the catalog. */
     val counters: Map<CounterId, CounterLocation>,
     /** Nation that controls each city of the map. */

@@ -43,7 +43,7 @@ class Europe1939RulesetsTest {
 
     private val expected =
         mapOf(
-            "classic" to
+            Europe1939Rulesets.CLASSIC to
                 Expected(
                     name = "Clásico",
                     combatFactors = listOf(1, 1, 1),
@@ -64,7 +64,7 @@ class Europe1939RulesetsTest {
                     specials = SpecialSelection.None,
                     ussrEntry = 5,
                 ),
-            "advanced" to
+            Europe1939Rulesets.ADVANCED to
                 Expected(
                     name = "Avanzado",
                     combatFactors = listOf(5, 6, 5),
@@ -126,6 +126,10 @@ class Europe1939RulesetsTest {
                     rule is TurnOrderRule.Initiative,
                     "${preset.id} initiative in $turn",
                 )
+                if (rule is TurnOrderRule.Initiative) {
+                    assertEquals((1..6).toList(), rule.faces, "${preset.id} initiative die")
+                    assertEquals(InitiativeTieBreak.REVERSE_PREVIOUS_ORDER, rule.tieBreak)
+                }
             }
             assertEquals(e.cityCapture, config.cityCapture, "${preset.id} city capture")
             assertEquals(e.cityConditions, config.cityVictory.conditions.size, "${preset.id} city conditions")
@@ -190,7 +194,7 @@ class Europe1939RulesetsTest {
             assertEquals(preset.id, RulesDescription.of(preset.config, presets).label)
         }
         val mixed = Europe1939Rulesets.classic.build(mapOf(RuleBlock.TRANSPORT to Europe1939Rulesets.advanced))
-        assertEquals("classic+transport:advanced", RulesDescription.of(mixed, presets).label)
+        assertEquals("europe-1939-classic+transport:europe-1939-advanced", RulesDescription.of(mixed, presets).label)
     }
 
     private companion object {

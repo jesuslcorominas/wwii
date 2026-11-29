@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "id": "advanced",
+  "id": "europe-1939-advanced",
   "name": "Avanzado",
   "rules": {
     "movement": {
@@ -74,7 +74,8 @@
         "rule": {
           "type": "initiative",
           "sides": ["axis", "ussr", "western_allies"],
-          "tieBreak": "reverse_previous_order"
+          "tieBreak": "reverse_previous_order",
+          "faces": [1, 2, 3, 4, 5, 6]
         }
       },
       {
