@@ -2,10 +2,14 @@ package com.jesuslcorominas.wwii.core.movement
 
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.GameEvent
+import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.ReplayResult
 import com.jesuslcorominas.wwii.core.game.SavedGame
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.game.json.InvalidGameDocumentException
 import com.jesuslcorominas.wwii.core.map.HexCoord
@@ -88,6 +92,87 @@ class MovementSupportTest {
         assertTrue(may(RR, BB), "allied, even out of the war")
         assertFalse(may(RR, NN), "out of the war it cannot attack")
         assertFalse(may(RR, AA))
+    }
+
+    // --- Entering territories ---
+
+    private class RecordingBelligerence(
+        private val refuse: HexCoord? = null,
+    ) : Belligerence by StateBelligerence {
+        val entered = mutableListOf<HexCoord>()
+
+        override fun enter(
+            context: GameContext,
+            state: GameState,
+            mover: NationId,
+            hex: HexCoord,
+        ): ActionResult {
+            entered += hex
+            if (hex == refuse) return ActionResult.Rejected(MovementRejection.ForbiddenTerritory(hex))
+            return ActionResult.Applied(state, listOf(Entered(hex)))
+        }
+    }
+
+    private data class Entered(
+        val hex: HexCoord,
+    ) : GameEvent
+
+    @Test
+    fun eachLandHexOfThePathIsEnteredInOrderAfterTheMove() {
+        val land = counter(AA, 'L', 1)
+        val state = MovementWorld.state(context, mapOf(land to HexCoord(3, 0)))
+        val path = listOf(HexCoord(4, 0), HexCoord(5, 0), HexCoord(6, 0))
+        val belligerence = RecordingBelligerence()
+
+        val result =
+            Movement.resolve(
+                context,
+                state,
+                move(Side.AXIS, land, *path.toTypedArray()),
+                StandardRuleset.MOVEMENT,
+                belligerence,
+            )
+
+        assertEquals(path, belligerence.entered)
+        assertEquals(path.map(::Entered), assertIs<ActionResult.Applied>(result).events.filterIsInstance<Entered>())
+    }
+
+    @Test
+    fun aRefusedEntryRejectsTheWholeMove() {
+        val land = counter(AA, 'L', 1)
+        val state = MovementWorld.state(context, mapOf(land to HexCoord(3, 0)))
+        val belligerence = RecordingBelligerence(refuse = HexCoord(5, 0))
+
+        val result =
+            Movement.resolve(
+                context,
+                state,
+                move(Side.AXIS, land, HexCoord(4, 0), HexCoord(5, 0), HexCoord(6, 0)),
+                StandardRuleset.MOVEMENT,
+                belligerence,
+            )
+
+        assertEquals(
+            MovementRejection.ForbiddenTerritory(HexCoord(5, 0)),
+            assertIs<ActionResult.Rejected>(result).reason,
+        )
+    }
+
+    @Test
+    fun aSeaPathEntersNoTerritory() {
+        val naval = counter(AA, 'N', 1)
+        val state = MovementWorld.state(context, mapOf(naval to HexCoord(0, 3)))
+        val belligerence = RecordingBelligerence()
+
+        Movement.resolve(
+            context,
+            state,
+            move(Side.AXIS, naval, HexCoord(1, 3), HexCoord(2, 3)),
+            StandardRuleset.MOVEMENT,
+            belligerence,
+        )
+
+        assertTrue(belligerence.entered.isEmpty())
     }
 
     // --- Saved state ---
