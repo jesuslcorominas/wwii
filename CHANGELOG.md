@@ -52,6 +52,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   evento al empezar cada turno (formato del estado en la versión 3). Calendario de la campaña en el
   setup (Europa: 18 turnos de cuatro meses, de septiembre de 1939 a agosto de 1945) y asientos de
   jugador para que un jugador lleve varios bandos.
+- Paquete de diseño en `docs/diseno/`: guía visual, tokens, pantallas y componentes, mapa de
+  navegación, fichas, mapa de referencia, sus generadores y una copia estática de las pantallas
+  (`export/`).
 
 ### Cambiado
 
