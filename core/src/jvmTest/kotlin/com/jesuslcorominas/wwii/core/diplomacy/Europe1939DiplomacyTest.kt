@@ -174,6 +174,25 @@ class Europe1939DiplomacyTest {
     }
 
     @Test
+    fun aNeutralJoinsTheSovietSideWhileTheSovietUnionStaysOut() {
+        for (preset in Europe1939Rulesets.all) {
+            for (code in listOf("SWE", "TUR")) {
+                val neutral = NationId(code)
+                val hex = map.hexesOf(map.territoriesOf(neutral).first().id).first()
+
+                val result =
+                    assertIs<ActionResult.Applied>(
+                        Diplomacy.entry(context(preset), start(preset), NationId("DEU"), hex),
+                    )
+
+                assertEquals(NationStatus(Side.USSR, atWar = true), result.state.nations[neutral], "${preset.id} $code")
+                assertFalse(result.state.isAtWar(sun), "${preset.id} $code")
+                assertTrue(Diplomacy.canAttack(result.state, neutral), "${preset.id} $code")
+            }
+        }
+    }
+
+    @Test
     fun denmarkIsAWesternMinorAtWarFromTheStart() {
         for (preset in Europe1939Rulesets.all) {
             val dnk = NationId("DNK")

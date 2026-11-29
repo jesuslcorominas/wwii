@@ -204,6 +204,9 @@ Hecho en `core/.../diplomacy` (ver [Estado de partida y motor](motor-estado.md#d
   [Catálogo de naciones](formato-catalogo.md)). Portugal e Irlanda son neutrales sin fichas: al entrar
   aportan sus territorios y ciudades. Dinamarca es un aliado menor de los Occidentales sin fichas, en
   guerra desde el principio.
+- Un neutral que pasa al bando de la URSS entra en guerra aunque la URSS todavía no haya entrado: si el
+  Eje agrede a Suecia o Turquía antes del turno soviético, el neutral lucha con la URSS y ella sigue
+  fuera hasta su turno o hasta que la agredan (D24).
 - La tabla de neutrales no está en `RulesConfig` porque es igual en los dos reglamentos en que se
   inspiran los presets: es dato del teatro, como el bando inicial. Si un teatro necesitara que cambiara
   entre presets, tendría que pasar a un bloque del reglamento. Ver la
