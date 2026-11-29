@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.movement
 
 import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
@@ -173,6 +174,18 @@ class MovementSupportTest {
         )
 
         assertTrue(belligerence.entered.isEmpty())
+    }
+
+    @Test
+    fun calledDirectlyAnEmptyOrOffBoardPathIsRejectedNotThrown() {
+        val land = counter(AA, 'L', 1)
+        val state = MovementWorld.state(context, mapOf(land to HexCoord(0, 0)))
+
+        val empty = Movement.resolve(context, state, move(Side.AXIS, land), StandardRuleset.MOVEMENT)
+        val off = Movement.resolve(context, state, move(Side.AXIS, land, HexCoord(-1, 0)), StandardRuleset.MOVEMENT)
+
+        assertEquals(EngineRejection.EmptyPath, assertIs<ActionResult.Rejected>(empty).reason)
+        assertEquals(EngineRejection.HexNotOnMap(HexCoord(-1, 0)), assertIs<ActionResult.Rejected>(off).reason)
     }
 
     // --- Saved state ---

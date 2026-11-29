@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.movement
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEvent
@@ -50,8 +51,10 @@ object Movement {
         val result = LinkedHashMap<CounterId, Reach>()
         for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
             if (location !is CounterLocation.OnMap || state.movement.hasMoved(id)) continue
+            // Filtered before preparing the counter, so other sides' zones of control are never worked out.
+            val nation = context.counter(id)?.nation ?: continue
+            if (state.sideOfOrNull(nation) != side) continue
             val mover = board.mover(id) ?: continue
-            if (mover.side != side) continue
             result[id] = search.run(mover)
         }
         return result
@@ -72,6 +75,13 @@ object Movement {
     ): ActionResult {
         if (state.phase != movementPhase) return reject(MovementRejection.NotMovementPhase(state.phase.value))
         if (state.movement.hasMoved(action.counter)) return reject(MovementRejection.AlreadyMoved(action.counter))
+        // The engine checks both before calling; repeated here because this function is public.
+        if (action.path.isEmpty()) return ActionResult.Rejected(EngineRejection.EmptyPath)
+        action.path.firstOrNull { it !in context.map }?.let {
+            return ActionResult.Rejected(
+                EngineRejection.HexNotOnMap(it),
+            )
+        }
         val board = MovementBoard(context, state, belligerence)
         val mover = board.mover(action.counter) ?: return reject(MovementRejection.NotOnMap(action.counter))
         val walk = walk(board, mover, action.path)
@@ -111,11 +121,8 @@ object Movement {
                 return Walk.Illegal(MovementRejection.StoppedByZoneOfControl(graph.coords[at]))
             }
             // The last hex is checked as a destination first: an occupied one is reported as such.
-            if (step ==
-                path.lastIndex
-            ) {
-                board.endIssue(mover, next)?.let { return Walk.Illegal(stepIssue(it, mover, hex)) }
-            }
+            val isLast = step == path.lastIndex
+            if (isLast) board.endIssue(mover, next)?.let { return Walk.Illegal(stepIssue(it, mover, hex)) }
             val cost = board.stepCost(mover, at, direction, next)
             if (cost < 0) return Walk.Illegal(stepIssue(cost, mover, hex))
             spent += cost
