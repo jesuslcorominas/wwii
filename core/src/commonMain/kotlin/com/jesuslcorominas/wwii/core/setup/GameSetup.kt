@@ -36,6 +36,8 @@ class GameSetup private constructor(
     val deployment: List<Deployment>,
     val reinforcements: List<Reinforcement>,
     val specials: List<SpecialReinforcement>,
+    /** Dates of the campaign turns, or null when the setup gives none. */
+    val calendar: CampaignCalendar?,
 ) {
     fun deploymentOf(nation: NationId): List<Deployment> = deployment.filter { it.nation == nation }
 
@@ -63,9 +65,11 @@ class GameSetup private constructor(
             turns == other.turns &&
             deployment == other.deployment &&
             reinforcements == other.reinforcements &&
-            specials == other.specials
+            specials == other.specials &&
+            calendar == other.calendar
 
-    override fun hashCode(): Int = listOf(id, name, catalogId, turns, deployment, reinforcements, specials).hashCode()
+    override fun hashCode(): Int =
+        listOf(id, name, catalogId, turns, deployment, reinforcements, specials, calendar).hashCode()
 
     override fun toString(): String =
         "GameSetup($id, $turns turns, ${deployment.size} deployments, ${reinforcements.size} reinforcements, " +
@@ -82,8 +86,9 @@ class GameSetup private constructor(
             reinforcements: List<Reinforcement>,
             specials: List<SpecialReinforcement>,
             catalog: NationCatalog,
+            calendar: CampaignCalendar? = null,
         ): GameSetup {
-            val setup = GameSetup(id, name, catalogId, turns, deployment, reinforcements, specials)
+            val setup = GameSetup(id, name, catalogId, turns, deployment, reinforcements, specials, calendar)
             val issues = SetupValidator.validate(setup, catalog)
             if (issues.isNotEmpty()) throw InvalidSetupException(issues)
             return setup

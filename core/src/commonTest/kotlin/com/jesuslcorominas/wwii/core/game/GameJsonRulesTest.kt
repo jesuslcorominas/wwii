@@ -51,7 +51,7 @@ class GameJsonRulesTest {
 
     @Test
     fun aSavedGameReplaysWithTheRulesItWasPlayedWith() {
-        val sides = listOf(Side.AXIS, Side.USSR, Side.WESTERN_ALLIES, Side.AXIS)
+        val sides = listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.AXIS, Side.AXIS)
         for ((name, config) in configs) {
             val (engine, start) = startWith(config)
             val actions = sides.map { GameAction.EndPhase(it) }
