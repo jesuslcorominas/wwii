@@ -29,16 +29,23 @@ en ellas sin PR.
 
 - Una PR por tarea, enlazando la issue que resuelve (`Closes #N`).
 - Rellena la [plantilla de PR](.github/PULL_REQUEST_TEMPLATE.md), incluido el checklist.
-- La rama se borra sola al mergear la PR.
+- La rama se borra sola al mergear la PR, si el secreto `BOTOMINAS_TOKEN` está configurado.
 
 ### Checks obligatorios
 
 | Rama destino | Check obligatorio | Qué comprueba |
 |---|---|---|
-| `develop` | `CI Gate` | Resume [`pr-checks.yml`](.github/workflows/pr-checks.yml): lint, tests del motor y build de iOS en simulador |
-| `main` | `Tests & Lint` | [`release.yml`](.github/workflows/release.yml): lint y tests del motor |
+| `develop` | `CI Gate` | Resume [`pr-checks.yml`](.github/workflows/pr-checks.yml): lint, tests del motor y del editor, compilación de las apps y build de iOS en simulador |
+| `main` | `Tests & Lint` | [`release.yml`](.github/workflows/release.yml): lint y tests del motor y del editor. No se puede saltar |
 
-En las PR a `develop`, los jobs de macOS solo corren si hacen falta:
+En las PR a `develop`, estos jobs corren siempre y bloquean:
+
+- **Lint (ktlint)**, que antes valida `gradle-wrapper.jar` contra los checksums que publica Gradle.
+- **Tests & Coverage**: `:core:allTests` y `:mapeditor:test`.
+- **Build apps (Linux)**: compila Android (`assembleDebug`), escritorio y web.
+
+Los jobs de macOS solo corren si hacen falta. Lo decide el job **Detect change scope** según los
+ficheros de la PR; si no puede listarlos, los lanza todos por precaución:
 
 - **iOS build (simulator)** corre cuando la PR toca `core`, `ui`, `iosApp`, el build de Gradle o el
   propio workflow. Es bloqueante.
@@ -46,9 +53,48 @@ En las PR a `develop`, los jobs de macOS solo corren si hacen falta:
   Gradle o el propio workflow. De momento no bloquea, pero un fallo significa que `./gradlew build`
   está roto y hay que arreglarlo.
 
-Una PR que solo cambia documentación o plantillas pasa con lint y tests en Linux.
+Una PR que solo cambia documentación o plantillas pasa sin los jobs de macOS.
 
-La CI comenta la cobertura del motor en la PR. Es informativa: no bloquea `CI Gate`.
+La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
+publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción
+fijada por SHA.
+
+#### Cómo decide CI Gate
+
+La decisión está en [`.github/scripts/ci-gate.sh`](.github/scripts/ci-gate.sh) y su test de tabla,
+[`ci-gate-test.sh`](.github/scripts/ci-gate-test.sh), corre en el mismo job antes de decidir:
+
+- **Detect change scope**, **Lint**, **Tests & Coverage** y **Build apps** tienen que terminar en
+  `success`. Fallido, cancelado o saltado hace fallar el gate.
+- **iOS build** tiene que terminar en `success`. Saltado solo vale si el scope terminó bien y decidió
+  que la PR no lo necesita.
+- **Full build (macOS)** no bloquea si falla o se cancela, pero si se salta sin que el scope lo haya
+  decidido, el gate falla.
+
+Para cambiar las reglas, edita los dos ficheros y comprueba en local:
+
+```bash
+bash .github/scripts/ci-gate-test.sh
+```
+
+#### Cadena de suministro
+
+- Las acciones de los workflows van fijadas por SHA de commit, con la versión en un comentario. Para
+  actualizar una, resuelve el SHA del tag nuevo y cambia los dos.
+- Los jobs que ejecutan código de la PR (Gradle) no reciben secretos, y cada workflow declara los
+  permisos mínimos de `GITHUB_TOKEN`.
+- `BOTOMINAS_TOKEN` solo llega, en las PR, al job **Coverage comment** (y a **Notify failure** en
+  `release.yml`). Están separados de los tests porque Gradle ejecuta código de la PR, que podría leer el
+  token o reescribir la acción ya descargada si compartiera job con él. En esos jobs no hay checkout ni
+  Gradle: solo se descarga el informe y se pasa a una acción fijada por SHA. No metas pasos que
+  ejecuten código del repo en ellos. Esto protege del código que ejecuta Gradle, no de una PR que
+  cambie el propio workflow: por eso las PR de forks no reciben secretos.
+- `gradle-wrapper.properties` fija `distributionSha256Sum`. Al subir de versión de Gradle, usa el
+  checksum que publica Gradle para la distribución `-bin`:
+
+  ```bash
+  ./gradlew wrapper --gradle-version <versión> --gradle-distribution-sha256-sum <sha256>
+  ```
 
 ## Commits
 

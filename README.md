@@ -189,12 +189,14 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 
 GitHub Actions:
 
-- **PR a `develop`** ([`pr-checks.yml`](.github/workflows/pr-checks.yml)): ktlint, tests del motor
-  con comentario de cobertura, build de iOS en simulador y build completo en macOS cuando la PR toca
-  código que lo necesita. El job **`CI Gate`** resume el resultado y es el check obligatorio para
-  mergear.
+- **PR a `develop`** ([`pr-checks.yml`](.github/workflows/pr-checks.yml)): ktlint, tests del motor y
+  del editor con comentario de cobertura, compilación de Android, escritorio y web, y build de iOS en
+  simulador y build completo en macOS cuando la PR toca código que lo necesita. El job **`CI Gate`**
+  resume el resultado y es el check obligatorio para mergear.
 - **PR a `main`** ([`release.yml`](.github/workflows/release.yml)): job **`Tests & Lint`**, obligatorio
   en `main`.
+- Acciones fijadas por SHA, wrapper de Gradle verificado y sin secretos en los jobs que ejecutan código
+  de la PR.
 - **Releases**: un push a `release/**` abre la PR a `main`; al mergearla se crea el GitHub Release
   `v<versión>` y una PR de sincronización `main → develop`.
 

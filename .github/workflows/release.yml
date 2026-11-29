@@ -8,61 +8,78 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only by default. Jobs that need more ask for it.
 permissions:
   contents: read
-  pull-requests: write
-  checks: write
 
 # Store publishing (Play, TestFlight) is added when there is an app to publish.
 
 jobs:
   # ─────────────────────────────────────────────────────────────
   # 1. Tests & Lint (required check on main)
+  #
+  # Runs the PR's code, so it gets no secret. There is no way to skip it.
   # ─────────────────────────────────────────────────────────────
   test:
     name: Tests & Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Detect skip-tests flag
-        id: skip
-        run: |
-          SHA="${{ github.event.pull_request.head.sha || github.sha }}"
-          git fetch origin "$SHA" --depth=1 2>/dev/null || true
-          COMMIT_MSG=$(git log -1 --format='%s' "$SHA")
-          if echo "$COMMIT_MSG" | grep -q '\[skip-tests\]'; then
-            echo "skip=true" >> $GITHUB_OUTPUT
-            echo "⏩ [skip-tests] detected, skipping tests and lint"
-          else
-            echo "skip=false" >> $GITHUB_OUTPUT
-          fi
+      # Checks gradle-wrapper.jar against the checksums Gradle publishes. The distribution
+      # itself is checked by distributionSha256Sum in gradle-wrapper.properties.
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - uses: actions/setup-java@v4
-        if: steps.skip.outputs.skip != 'true'
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
 
       - name: Grant gradlew permission
-        if: steps.skip.outputs.skip != 'true'
         run: chmod +x gradlew
 
       - name: Run ktlint
-        if: steps.skip.outputs.skip != 'true'
         run: ./gradlew ktlintCheck --no-daemon --stacktrace
 
       - name: Run tests & coverage
-        if: steps.skip.outputs.skip != 'true'
-        run: ./gradlew :core:allTests koverXmlReport --no-daemon --stacktrace
+        run: ./gradlew :core:allTests :mapeditor:test koverXmlReport --no-daemon --stacktrace
 
-      # Steps that act as botominas are skipped, not failed, while the secret is missing.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-results
+          path: '**/build/test-results/**/*.xml'
+          retention-days: 7
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-report
+          path: build/reports/kover/
+          retention-days: 7
+
+  # ─────────────────────────────────────────────────────────────
+  # 2. Coverage comment
+  #
+  # Apart from `test` so BOTOMINAS_TOKEN never shares a job with the PR's code: it
+  # only downloads the report artifact and runs a pinned action on it. Informative.
+  # ─────────────────────────────────────────────────────────────
+  coverage-comment:
+    name: Coverage comment
+    needs: [test]
+    if: always() && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    # Comments as botominas, so GITHUB_TOKEN gets nothing. download-artifact reads this
+    # run's artifacts with the runner's own token.
+    permissions: {}
+    steps:
+      # Skipped, not failed, while the secret is missing.
       - name: Check BOTOMINAS_TOKEN
         id: bot
-        if: always() && steps.skip.outputs.skip != 'true'
         env:
           BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
         run: |
@@ -73,11 +90,20 @@ jobs:
             echo "::warning::BOTOMINAS_TOKEN no está configurado, se omite el comentario de cobertura."
           fi
 
-      - name: Post coverage comment on PR
-        if: steps.skip.outputs.skip != 'true' && steps.bot.outputs.available == 'true'
-        uses: Madrapps/jacoco-report@v1.7.1
+      - name: Download coverage report
+        if: steps.bot.outputs.available == 'true'
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          paths: ${{ github.workspace }}/build/reports/kover/report.xml
+          name: coverage-report
+          path: coverage
+
+      - name: Post coverage comment on PR
+        if: steps.bot.outputs.available == 'true' && steps.download.outcome == 'success'
+        uses: Madrapps/jacoco-report@7c362aca34caf958e7b1c03464bd8781db9f8da7 # v1.7.1
+        with:
+          paths: ${{ github.workspace }}/coverage/report.xml
           token: ${{ secrets.BOTOMINAS_TOKEN }}
           min-coverage-overall: 0
           min-coverage-changed-files: 80
@@ -86,34 +112,26 @@ jobs:
           pass-emoji: '✅'
           fail-emoji: '❌'
 
-      - name: Upload test results
-        if: always() && steps.skip.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: '**/build/test-results/**/*.xml'
-          retention-days: 7
-
-      - name: Upload coverage report
-        if: always() && steps.skip.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: build/reports/kover/
-          retention-days: 7
-
   # ─────────────────────────────────────────────────────────────
-  # 2. Notify PR on failure
+  # 3. Notify PR on failure
+  #
+  # Runs no code from the PR (no checkout). GITHUB_TOKEN gets nothing: it acts as
+  # botominas.
   # ─────────────────────────────────────────────────────────────
   notify-failure:
     name: Notify failure
     runs-on: ubuntu-latest
     needs: [test]
     if: failure()
+    permissions: {}
     steps:
       - name: Comment on PR
         env:
           GH_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::warning::BOTOMINAS_TOKEN no está configurado, no se comenta el fallo en la PR."
@@ -121,8 +139,8 @@ jobs:
           fi
 
           PR_NUMBER=$(gh pr list \
-            --repo ${{ github.repository }} \
-            --head ${{ github.head_ref }} \
+            --repo "$REPO" \
+            --head "$HEAD_REF" \
             --base main \
             --json number \
             --jq '.[0].number')
@@ -132,13 +150,13 @@ jobs:
             exit 0
           fi
 
-          JOBS=$(gh run view ${{ github.run_id }} \
-            --repo ${{ github.repository }} \
+          JOBS=$(gh run view "$RUN_ID" \
+            --repo "$REPO" \
             --json jobs \
             --jq '[.jobs[] | select(.conclusion == "failure") | "- **\(.name)**: \(.steps[] | select(.conclusion == "failure") | .name)"] | join("\n")')
 
-          LOGS_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          LOGS_URL="https://github.com/$REPO/actions/runs/$RUN_ID"
 
           gh pr comment "$PR_NUMBER" \
-            --repo ${{ github.repository }} \
-            --body "$(printf '❌ **Release CI failed** (build ${{ github.run_number }})\n\n**Jobs fallidos:**\n%s\n\n[Ver logs completos](%s)' "$JOBS" "$LOGS_URL")"
+            --repo "$REPO" \
+            --body "$(printf '❌ **Release CI failed** (build %s)\n\n**Jobs fallidos:**\n%s\n\n[Ver logs completos](%s)' "$RUN_NUMBER" "$JOBS" "$LOGS_URL")"

@@ -68,3 +68,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 - El motor ya no lanza una excepción con un estado cargado en una posición imposible (fase o bando que
   no están en la secuencia, turno fuera de la campaña): rechaza cualquier acción con un motivo tipado.
+- `CI Gate` ya no pasa en verde si falla la detección del ámbito de la PR o un job se salta sin
+  motivo, y la compilación de Android, escritorio y web en Linux es obligatoria en las PR a `develop`.
+
+### Seguridad
+
+- CI: acciones fijadas por SHA, el token del bot solo llega a jobs que no ejecutan código de la PR, checksum de la distribución de Gradle y validación del wrapper, permisos
+  mínimos por workflow y `Tests & Lint` sin forma de saltarse en `main`.
