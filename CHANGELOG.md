@@ -82,6 +82,14 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   cierra mientras una ficha detenida por una zona de control no haya atacado. Para la interfaz y la
   IA, las probabilidades exactas de cada combate antes de declararlo. La retirada del perdedor llegará
   con #12 (formato del estado en la versión 5).
+- Transporte en `core` (paquete `transport`): las fichas terrestres suben a barcos y aviones (andando
+  por tierra hasta ellos en el mismo gesto), viajan con ellos y bajan junto a ellos, con la capacidad y
+  el coste de subir y bajar del reglamento. Los aviones solo cargan y descargan en aeropuertos que
+  controla su bando. Bajar en un neutral es una agresión, y bajar en zona de control enemiga obliga a
+  combatir. Un transporte no sigue moviendo tras soltar carga, y si cae el transporte cae la carga. En el
+  Avanzado, un barco en un estrecho deja cruzar a dos fichas terrestres por turno. Para la interfaz y la
+  IA, los transportes a los que puede subir una ficha y dónde puede bajar (formato del estado en la
+  versión 6).
 
 ### Cambiado
 

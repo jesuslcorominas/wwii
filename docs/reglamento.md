@@ -137,7 +137,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Secuencia de turno (#9) | `turnOrder.ruleFor(turno)`, `ScheduledTurnSequence` y `InitiativeOrder` (hecho) |
 | Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` (hecho, ver [Movimiento y zona de control](#movimiento-y-zona-de-control)) |
 | Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` (hecho, ver [Combate](#combate)) |
-| Transporte | `transport` |
+| Transporte (#13) | `transport.navalCapacity`, `transport.airCapacity`, `transport.embarkCost`, `transport.straitBridge` (hecho, ver [Transporte](#transporte)) |
 | Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
 | Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)`; la tabla de neutrales sale del catálogo |
@@ -203,8 +203,9 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   montaña, el de llegada incluido y el de salida no, el factor baja `points` una sola vez.
   `cost_per_hex` (Avanzado): cada hex de montaña cuesta `cost`.
 - **Estrechos.** Una terrestre no cruza de una orilla a otra por su cuenta: necesita transporte o el
-  puente naval del Avanzado (#13).
-- **Una ficha por hex.** El hex de llegada tiene que estar vacío (el transporte llega en #13).
+  puente naval (ver [Transporte](#transporte)).
+- **Una ficha por hex.** El hex de llegada tiene que estar vacío. Un transporte con carga ocupa un solo
+  hex: la carga no está en el tablero.
 - **Paso sobre fichas.** Nunca se atraviesa un hex con fichas de otro bando: enemigas, neutrales o de
   un bando aliado (las de la URSS para los Occidentales y al revés). Esta última es una regla del motor,
   igual en los dos presets. Un hex con solo aviones propios se atraviesa sin coste extra. Por un hex
@@ -290,6 +291,47 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
   calcula antes de la agresión.
 - **Probabilidades.** `Combat.preview` da, sin tirar, las probabilidades exactas de ganar, perder o
   quedarse sin efecto y el reparto de bajas de cada bando, con el sistema de la configuración.
+
+## Transporte
+
+Lo implementa el paquete `core/.../transport` (ver [Estado de partida y motor](motor-estado.md#transporte-coretransport)
+y la [ADR 0020](decisiones/0020-transporte-con-las-reglas-de-paso-del-movimiento.md)). Los valores salen
+de `transport`; ninguna regla pregunta qué preset se juega.
+
+- **Quién.** Solo las fichas terrestres viajan como carga. Las navales llevan hasta `navalCapacity` y
+  las aéreas hasta `airCapacity`. Carga y transporte son del mismo bando, aunque puedan ser de naciones
+  distintas.
+- **Subir** (`Embark`). En la fase de movimiento, una terrestre que no ha movido puede andar por tierra
+  hasta un hex vecino del transporte (la ruta va en la acción, con las reglas del movimiento) y subir.
+  Una naval está siempre en el mar, así que se sube desde la costa. Un avión solo carga en un aeropuerto
+  que controla su bando. Si la ruta entra en zona de control enemiga, la ficha se detiene y combate: no
+  sube. Empezar en zona de control no impide subir. Quien sube cuenta como movida.
+- **Coste** (`embarkCost`):
+  - `points` (Clásico, 1 y 1): ruta + `boarding` ≤ factor. Puede bajar el mismo turno si lo gastado +
+    `landing` ≤ factor; si no, baja otro turno pagando `landing`.
+  - `whole_movement` (Avanzado): el viaje es el turno entero de la ficha. Sube desde parada (ya junto
+    al transporte), viaja y puede bajar el mismo turno. Si baja otro turno, también le gasta ese turno.
+  - En los dos casos, tras bajar la ficha ya no mueve.
+- **Viajar.** El transporte mueve con `MoveCounter` y las reglas del movimiento; la carga va con él. Un
+  avión con carga tiene que acabar en un aeropuerto que controla su bando. Mientras viaja, la carga no
+  mueve, no combate, no tiene zona de control ni entra en territorios.
+- **Bajar** (`Disembark`). A un hex de tierra vecino del transporte, vacío y de un territorio en el que
+  la ficha puede entrar; desde un avión, solo si está en un aeropuerto controlado. La entrada pasa por
+  la diplomacia como en el movimiento: un neutral entra en la guerra y una nación que no se puede
+  agredir cierra el hex. Si el hex está en zona de control enemiga, la ficha tiene que combatir
+  (`movement.mustAttack`).
+- **Sin movimiento fraccionado.** Tras soltar carga, el transporte cuenta como movido: no puede soltar
+  carga a mitad de recorrido y seguir. Puede cargar después de mover, pero entonces la carga espera a
+  bordo hasta otro turno o baja donde está.
+- **Aeropuerto controlado.** El de una ciudad que controla el bando, o uno sin ciudad en un territorio
+  de una nación del bando. Los del bando aliado (la URSS para los Occidentales y al revés) no valen.
+- **Puente en estrechos** (`straitBridge`, Avanzado). Una terrestre pasa de una orilla de un estrecho a
+  la otra si en el estrecho hay una naval de su bando. Paga el paso a la otra orilla (montaña incluida)
+  más `cost`, y en la ruta la otra orilla va justo tras la primera: no se detiene en el estrecho. Cada
+  naval deja pasar `countersPerTurn` fichas por turno sin gastar su propio movimiento. La zona de
+  control se mira en la orilla de llegada. Sin `straitBridge` (Clásico) no hay cruce.
+- **Si cae el transporte, cae la carga.** `Transport.eliminateWithCargo` elimina el transporte y lo que
+  lleve; el combate (#11) la usa en cada eliminación.
 
 ## Entrada en guerra (#16)
 

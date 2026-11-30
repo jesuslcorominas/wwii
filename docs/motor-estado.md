@@ -108,7 +108,8 @@ Cada acción lleva el bando que la emite (`side`).
 | `PlaceCounter(side, counter, hex)` | Colocar una ficha del despliegue o un refuerzo |
 | `MoveCounter(side, counter, path)` | Mover una ficha por una ruta de hexes (sin el de salida) |
 | `DeclareCombat(side, targets, attackers)` | Atacar las fichas de unos hexes con unas fichas, declaradas antes de tirar |
-| `Embark(side, counter, carrier)` | Subir una ficha a un transporte |
+| `Embark(side, counter, carrier, path)` | Llevar una ficha terrestre por tierra por `path` (vacía si ya está junto al transporte) y subirla a un transporte |
+| `Disembark(side, counter, hex)` | Bajar una ficha transportada a un hex vecino de su transporte |
 
 ## Aplicar una acción
 
@@ -153,11 +154,12 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
-`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement` y
-`DeclareCombat` con `Combat.resolve` en la fase `combat`. No cierra la fase `combat` mientras quede una
-obligación de zona de control (`Combat.closePhase`). Al cerrar la fase `end` aplica la
-[conquista](#conquista-coreconquest) y después vacía `GameState.movement` y `GameState.combat`. Las demás
-acciones siguen en `NotSupported` hasta su issue.
+`StandardRuleset` resuelve hoy `MoveCounter`, `Embark` y `Disembark` en la fase `movement` con
+`Transport` (que delega el movimiento en `Movement.resolve`) y `DeclareCombat` con `Combat.resolve` en la
+fase `combat`. No cierra la fase `combat` mientras quede una obligación de zona de control
+(`Combat.closePhase`). Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después
+vacía `GameState.movement`, `GameState.combat` y `GameState.transport`. Las demás acciones siguen en
+`NotSupported` hasta su issue.
 
 ## Movimiento (`core/.../movement`)
 
@@ -201,6 +203,14 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 | `DestinationOccupied` | El último hex no está vacío |
 | `TooFar` | El coste supera el factor de movimiento |
 
+**Puente en estrechos.** Si el reglamento tiene `transport.straitBridge`, una terrestre pasa de una
+orilla de un estrecho a la otra cuando en el estrecho hay una naval de su bando con cruces libres este
+turno. En la ruta, la otra orilla va justo después de la primera. Es un paso más de `MovementBoard`
+(`bridgeCost`), así que el alcance y la validación lo tratan igual. `MapGraph` guarda las orillas de
+cada estrecho (`bridgesFrom`, `straitBetween`). Sin puente abierto, las dos orillas no son vecinas
+(`NotAdjacent`, como antes). Al aplicar, cada cruce suma uno en `transport.bridgeCrossings` de esa naval
+y emite `TransportEvent.StraitCrossed` tras `CounterMoved`.
+
 ## Combate (`core/.../combat`)
 
 Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#combate). Decisiones en la
@@ -230,7 +240,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 |---|---|
 | `DiplomacyEvent.NationEnteredWar` | Primero, si el ataque mete a una nación en la guerra |
 | `CombatEvent.CombatResolved(tipo, atacantes, defensores, rondas, ganador, tiradasDeBajas)` | Siempre. Cada ronda lleva el resultado de cada bando; hay más de una si el empate se repite. Sin ganador, el combate no tuvo efecto |
-| `CombatEvent.CounterEliminated(ficha, hex)` | Uno por ficha eliminada, en el orden en que caen. Lo usará el transporte (#13) para la carga |
+| `CombatEvent.CounterEliminated(ficha, hex)` | Uno por ficha eliminada, en el orden en que caen. Si llevaba carga, le sigue `TransportEvent.CargoLost` |
 
 | Rechazo (`CombatRejection`) | Cuándo |
 |---|---|
@@ -247,6 +257,55 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | `UnfulfilledObligation` | Al cerrar la fase de combate, una ficha obligada no ha atacado |
 
 Los rechazos de la diplomacia (`AggressorNotAtWar`, `NotAnEnemy`, `CannotBeAttacked`) llegan tal cual.
+
+## Transporte (`core/.../transport`)
+
+Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#transporte). Ver la
+[ADR 0020](decisiones/0020-transporte-con-las-reglas-de-paso-del-movimiento.md).
+
+| Función | Qué hace |
+|---|---|
+| `Transport.embark(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica un `Embark` |
+| `Transport.disembark(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica un `Disembark` |
+| `Transport.resolveMove(contexto, estado, acción, faseDeMovimiento)` | `MoveCounter`: un avión con carga tiene que acabar en un aeropuerto controlado; lo demás es `Movement.resolve` |
+| `Transport.eliminateWithCargo(estado, ficha)` | Elimina la ficha y todo lo que lleva a bordo. El combate la llama en cada eliminación |
+| `Transport.boardingOptions(contexto, estado, ficha)` | Transportes a los que puede subir ahora, cada uno con la ruta más barata por tierra hasta él |
+| `Transport.landingOptions(contexto, estado, ficha)` | Hexes donde puede bajar ahora |
+| `Transport.capacityOf(reglas, tipo)` | Fichas terrestres que lleva una ficha de ese tipo |
+| `Airfields.isControlledBy(contexto, estado, hex, bando)` | Si el hex es un aeropuerto que controla el bando |
+
+- **Carga.** Una ficha a bordo está en `Aboard(carrier)`: no está en el tablero, así que no mueve, no
+  combate, no ocupa hex, no tiene zona de control ni entra en territorios hasta que baja. Viaja con su
+  transporte.
+- **Subir.** La ruta de `Embark` se valida con las mismas funciones que `MoveCounter` (`Movement.walk`)
+  y se aplica igual, entradas en territorios incluidas (`Movement.travel`). La carga queda movida y lo
+  gastado (ruta y subida) queda en `transport.spent`.
+- **Bajar.** El hex tiene que admitir el final de un movimiento terrestre (`endIssue`: vacío, tierra, un
+  territorio en el que puede entrar). La entrada pasa por `Belligerence.enter` y, si el hex está en
+  zona de control enemiga, la carga entra en `movement.mustAttack`. Carga y transporte quedan movidos.
+- **Las opciones** de `boardingOptions` y `landingOptions` se aceptan siempre como acción, y ninguna
+  otra.
+
+| Evento (`TransportEvent`) | Cuándo |
+|---|---|
+| `Embarked(ficha, transporte, desde, ruta, coste)` | La ficha subió; `coste` es lo que gastó (ruta y subida, o todo el factor) |
+| `Disembarked(ficha, transporte, hex)` | La ficha bajó; le sigue `ZoneOfControlEntered` si toca, y los eventos de la diplomacia |
+| `StraitCrossed(ficha, naval, estrecho, desde, hasta)` | Una terrestre cruzó un estrecho por el puente |
+| `CargoLost(transporte, carga)` | `eliminateWithCargo` eliminó un transporte con carga |
+
+| Rechazo (`TransportRejection`) | Cuándo |
+|---|---|
+| `NotMovementPhase` | Fuera de la fase de movimiento |
+| `NotCargo`, `NotCarrier` | La carga no es terrestre, o el transporte no es naval ni aéreo |
+| `NotOnMap`, `AlreadyMoved` | La carga o el transporte no están en el tablero, o la carga ya movió |
+| `CarrierFull` | El transporte ya lleva su capacidad |
+| `NotNextToCarrier` | La carga no acaba junto al transporte, o el hex de bajada no es vecino suyo |
+| `NotAtControlledAirport` | Un avión carga o descarga fuera de un aeropuerto de su bando, o acaba con carga fuera de uno |
+| `StoppedByZoneOfControl` | La ruta hasta el transporte acaba en zona de control enemiga |
+| `MustStartNextToCarrier` | Con `whole_movement`, la carga no puede mover por tierra antes de subir |
+| `NotEnoughMovement` | Subir o bajar cuesta más de lo que le queda |
+| `NotAboard` | La ficha que baja no está a bordo |
+| `CannotLand` | El hex no es tierra, está ocupado o es de un territorio en el que no puede entrar |
 
 ## Secuencia de turno (`TurnSequence`)
 
@@ -375,7 +434,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -402,7 +461,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 5, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 6, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -412,12 +471,14 @@ Un estado suelto es `{ "formatVersion": 5, "state": { … } }`, con los mismos c
 | `turn`, `turnOrder` | `turn` no puede ser negativo; `turnOrder` no puede estar vacío, repetir bandos ni tener `neutral`. Que encajen con el reglamento lo comprueba el motor (`InvalidPosition`) |
 | `moved`, `mustAttack` | Registro de movimiento del turno (`GameState.movement`); se omiten si están vacíos. `moved` es una lista de ids sin repetir; `mustAttack` es `[{ "counter": id, "targets": [hex, …] }]`, con objetivos no vacíos y solo de fichas que están en `moved` |
 | `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
+| `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
-| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`) |
+| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`) |
 
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
-4, `moved` y `mustAttack`, y la 5, `fought` y la lista `targets` de `declare_combat`; los documentos de las
-versiones 1 a 4 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, y la 6,
+`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`; los documentos de las versiones 1 a 5 se
+rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
