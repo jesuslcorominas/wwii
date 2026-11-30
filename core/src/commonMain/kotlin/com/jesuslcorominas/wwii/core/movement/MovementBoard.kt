@@ -142,16 +142,20 @@ internal class MovementBoard(
     }
 
     /**
-     * The strait that joins the shores [from] and [to] if its bridge is open to [mover] now, or
-     * [MapGraph.NONE]: two shores of a strait are joined only while a bridge is open.
+     * A strait that joins the shores [from] and [to] with its bridge open to [mover] now, or
+     * [MapGraph.NONE]: two shores of a strait are joined only while a bridge is open. If several straits
+     * join the same shores, the first open one in the map's order, the one the reach search also follows.
      */
     fun openStrait(
         mover: Mover,
         from: Int,
         to: Int,
     ): Int {
-        val strait = graph.straitBetween(from, to)
-        return if (strait != MapGraph.NONE && bridgeShip(mover.side, strait) != null) strait else MapGraph.NONE
+        val links = graph.bridgesFrom(from)
+        for (link in links.indices step 2) {
+            if (links[link + 1] == to && bridgeShip(mover.side, links[link]) != null) return links[link]
+        }
+        return MapGraph.NONE
     }
 
     /** Whether some strait could carry land counters for anybody: the reach search skips bridges otherwise. */

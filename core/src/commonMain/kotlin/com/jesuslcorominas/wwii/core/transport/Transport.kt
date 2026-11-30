@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEvent
@@ -55,6 +56,8 @@ object Transport {
         belligerence: Belligerence = DiplomaticBelligerence,
     ): ActionResult {
         if (state.phase != movementPhase) return reject(TransportRejection.NotMovementPhase(state.phase.value))
+        // The engine checks it before calling; repeated here because this function is public.
+        action.path.firstOrNull { it !in context.map }?.let { return reject(EngineRejection.HexNotOnMap(it)) }
         val board = MovementBoard(context, state, belligerence)
         val boarding =
             when (val checked = boarding(board, action.counter, action.carrier, action.path)) {
@@ -108,6 +111,8 @@ object Transport {
         belligerence: Belligerence = DiplomaticBelligerence,
     ): ActionResult {
         if (state.phase != movementPhase) return reject(TransportRejection.NotMovementPhase(state.phase.value))
+        // The engine checks it before calling; repeated here because this function is public.
+        if (action.hex !in context.map) return reject(EngineRejection.HexNotOnMap(action.hex))
         val board = MovementBoard(context, state, belligerence)
         val mover =
             when (val checked = landing(board, action.counter, action.hex)) {
@@ -163,7 +168,9 @@ object Transport {
         val loadedAircraft =
             context.counter(action.counter)?.type == CounterType.AIR &&
                 state.countersAboard(action.counter).isNotEmpty()
+        // A hex off the board is rejected by the movement rules.
         if (end != null &&
+            end in context.map &&
             loadedAircraft &&
             state.phase == movementPhase &&
             !Airfields.isControlledBy(context, state, end, action.side)
@@ -216,7 +223,7 @@ object Transport {
             }
             if (carrierIssue(board, carrier, mover.side) != null) continue
             if (adjacent(start, location.hex)) {
-                result[carrier] = emptyList()
+                if (boardingCost == null || boardingCost <= mover.allowance) result[carrier] = emptyList()
                 continue
             }
             if (reach == null || boardingCost == null) continue

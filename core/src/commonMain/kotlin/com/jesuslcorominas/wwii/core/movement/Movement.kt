@@ -226,7 +226,7 @@ object Movement {
         var from = graph.coords[mover.start]
         for (to in path) {
             if (HexDirections.between(from, to) == null) {
-                val strait = graph.straitBetween(graph.indexOf(from), graph.indexOf(to))
+                val strait = board.openStrait(mover, graph.indexOf(from), graph.indexOf(to))
                 val ship = checkNotNull(board.bridgeShip(mover.side, strait)) { "Walked over a closed bridge" }
                 result += TransportEvent.StraitCrossed(mover.id, ship, graph.coords[strait], from, to)
             }

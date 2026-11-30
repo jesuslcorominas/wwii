@@ -93,16 +93,6 @@ class MapGraph(
      */
     fun bridgesFrom(index: Int): IntArray = bridges[index] ?: NO_BRIDGES
 
-    /** The strait that joins the shores [from] and [to], or [NONE] if no strait joins them. */
-    fun straitBetween(
-        from: Int,
-        to: Int,
-    ): Int {
-        val links = bridgesFrom(from)
-        for (i in links.indices step 2) if (links[i + 1] == to) return links[i]
-        return NONE
-    }
-
     /** Index in [nations] of the owner of the territory of [index], or [NONE] for water. */
     fun nationIndexOf(index: Int): Int = nationIndex[index]
 
