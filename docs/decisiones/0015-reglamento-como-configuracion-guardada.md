@@ -21,19 +21,17 @@ que consultarán esos valores.
 - **Una sola implementación.** `StandardRuleset(config)` implementa `Ruleset` para todos los presets.
   La interfaz `Ruleset` gana `val config: RulesConfig`.
 - **Presets como datos de cada teatro.** Un preset (`RulesPreset`: id, nombre y configuración) es un
-  fichero de `data/rulesets/`, como el mapa, el catálogo y el setup (D7, D9), y se lee con `RulesJson`,
+  fichero de `data/rulesets/`, como el mapa, el catálogo y el setup, y se lee con `RulesJson`,
   que tiene su propio `formatVersion`. Europa 1939 trae `classic.json` y `advanced.json` (renombrados en #9 a
   `europe-1939-classic.json` y `europe-1939-advanced.json`, con el id igual al nombre del fichero).
 - **Validados contra el contexto.** Al crear un `GameContext`, `RulesContextValidator` comprueba que
   las naciones, ciudades y especiales que nombra la configuración existen en el catálogo, el mapa y el
   setup. Si no, es un error de configuración.
 - **Opciones por bloques.** Las opciones sueltas toman un bloque entero (`RuleBlock`) de otro preset,
-  nunca un valor suelto (decisión del usuario). Tras el último turno sin ganador, la
-  partida acaba en empate por defecto; seguir jugando es una opción al crear la partida (decisión del
-  usuario).
+  nunca un valor suelto. Tras el último turno sin ganador, la partida acaba en empate por defecto;
+  seguir jugando es una opción al crear la partida.
 - **Valores de mecánica.** Los presets usan los números de mecánica de las reglas en que se inspiran
-  (factores, dados, costes, capacidades, turnos), con nombres, ids y textos propios (decisión del
-  usuario).
+  (factores, dados, costes, capacidades, turnos), con nombres, ids y textos propios.
 - **Guardada entera con la partida.** `GameState.rules` lleva la configuración completa y `GameJson` la
   escribe valor a valor en `formatVersion` 2, nunca como id de preset. El motor rechaza un estado cuya
   configuración no coincide con la del reglamento con `RulesMismatch`, que nombra las partes que
@@ -51,14 +49,14 @@ Valores, formato y puntos de consulta en [Reglamento configurable](../reglamento
 - **Guardar la configuración y además la etiqueta del preset:** dos fuentes que pueden contradecirse.
   La etiqueta se calcula a partir de los valores.
 - **Presets como un enum de `core`:** mete datos de un teatro (la
-  URSS, las 36 ciudades, el orden de bandos) en el código del motor, en contra de D7 y D9, y hace que el
+  URSS, las 36 ciudades, el orden de bandos) en el código del motor, en contra de que los datos de cada teatro vivan en `data/`, y hace que el
   motor dependa de Europa para algo tan básico como el texto de un rechazo.
 - **Una clase de `Ruleset` por preset:** duplica la lógica común y facilita que un reglamento herede por
   error una regla del otro.
 - **Booleanos y números sueltos en vez de variantes selladas:** permiten combinaciones sin sentido (un
   coste por hex junto a una penalización única) y obligan a cada regla a interpretar banderas.
 - **Opciones parámetro a parámetro:** más flexibles, pero producen combinaciones sin equilibrar, como
-  factores de 1 con un dado de 0 a 9. El usuario eligió bloques.
+  factores de 1 con un dado de 0 a 9. Por eso se opta por bloques.
 - **Migrar v1 asignándole un preset:** inventaría reglas que la partida no tenía.
 
 ## Consecuencias

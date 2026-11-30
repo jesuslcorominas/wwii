@@ -16,6 +16,7 @@ import com.jesuslcorominas.wwii.core.map.MapIssue
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.map.Territory
 import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.mapeditor.model.AtomicFiles
 import com.jesuslcorominas.wwii.mapeditor.model.Calibration
 import com.jesuslcorominas.wwii.mapeditor.model.History
 import com.jesuslcorominas.wwii.mapeditor.model.IssueLocator
@@ -35,6 +36,7 @@ import com.jesuslcorominas.wwii.mapeditor.model.toggleMountain
 import com.jesuslcorominas.wwii.mapeditor.model.toggleRiver
 import com.jesuslcorominas.wwii.mapeditor.model.updateTerritory
 import com.jesuslcorominas.wwii.mapeditor.model.withMetadata
+import kotlinx.serialization.SerializationException
 import org.jetbrains.skia.Image
 import java.io.File
 import java.io.IOException
@@ -153,17 +155,35 @@ class EditorState {
         fitView()
     }
 
-    /** Saves to [target] (or the current file). Invalid maps are saved too, with a warning. */
+    /**
+     * Saves to [target] (or the current file). Invalid maps are saved too, with a warning. Both texts
+     * are encoded before anything is written, and each file is replaced atomically, so a failure never
+     * destroys what was on disk. If the map is saved but its calibration is not, the map file becomes
+     * the current one and the changes stay unsaved, so saving again retries both.
+     */
     fun save(target: File? = file): Boolean {
         val destination = target ?: return false
+        val texts =
+            try {
+                MapFiles.text(draft) to (calibration.encode() + "\n")
+            } catch (e: SerializationException) {
+                status = "No se pudo guardar ${destination.path}: ${e.message}"
+                return false
+            }
         try {
-            MapFiles.write(destination, draft)
-            Calibration.sidecarOf(destination).writeText(calibration.encode() + "\n")
+            AtomicFiles.writeText(destination, texts.first)
         } catch (e: IOException) {
             status = "No se pudo guardar ${destination.path}: ${e.message}"
             return false
         }
         file = destination
+        val sidecar = Calibration.sidecarOf(destination)
+        try {
+            AtomicFiles.writeText(sidecar, texts.second)
+        } catch (e: IOException) {
+            status = "Mapa guardado en ${destination.name}, pero no la calibración (${sidecar.name}): ${e.message}"
+            return false
+        }
         dirty = false
         status = "Guardado ${destination.name}" + issuesSuffix()
         return true
@@ -200,6 +220,10 @@ class EditorState {
         selectedTerritory = newDraft.territories.firstOrNull()?.id
         selectedIssue = null
         straitPick = null
+        // A stroke in progress belonged to the previous map: its end must not touch the new one.
+        strokeStart = null
+        lastStrokeHex = null
+        strokeVisited.clear()
         fitView()
     }
 
@@ -325,6 +349,8 @@ class EditorState {
     fun strokeAt(screen: Offset) {
         val coord = hexAt(screen)
         hover = coord
+        // No stroke in progress (a new map was opened with the button down): keep the pointer, paint nothing.
+        if (strokeStart == null) return
         if (tool == Tool.RIVER) {
             paintAt(coord, screen)
         } else {
@@ -361,7 +387,14 @@ class EditorState {
                 }
                 Tool.INSPECT, Tool.CITY, Tool.STRAIT, Tool.MOVE_GRID -> null
             }
-        change?.let { draft = draft.it() }
+        change?.let {
+            val after = draft.it()
+            if (after !== draft) {
+                draft = after
+                // Unsaved as soon as it is painted, so closing or opening mid-stroke still asks.
+                dirty = true
+            }
+        }
     }
 
     fun endStroke() {
@@ -409,11 +442,9 @@ class EditorState {
     }
 
     fun moveGrid(deltaScreen: Offset) {
-        calibration =
-            calibration.copy(
-                originX = calibration.originX + deltaScreen.x / scale,
-                originY = calibration.originY + deltaScreen.y / scale,
-            )
+        calibration
+            .withOrigin(calibration.originX + deltaScreen.x / scale, calibration.originY + deltaScreen.y / scale)
+            ?.let { calibration = it }
     }
 
     fun pan(deltaScreen: Offset) {

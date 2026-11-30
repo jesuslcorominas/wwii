@@ -21,7 +21,7 @@ data class Point(
 
 /**
  * Pointy-top hex grid laid over the reference image, in image pixels. Orientation and scale belong
- * to the editor, not to `core` (decisions D1 and D5).
+ * to the editor, not to `core` (ADR 0010).
  *
  * [originX], [originY]: centre of hex (0, 0). [hexWidth]: distance between the centres of two hexes
  * side by side (flat side to flat side). [hexHeight]: point to point. A regular hex has

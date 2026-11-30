@@ -17,8 +17,9 @@ escenarios cortos de 4 a 6 turnos centrados en una región concreta.
 En desarrollo temprano. Hoy el repo contiene el esqueleto del proyecto: el motor (`core`) y la
 interfaz (`ui`) arrancan en las cuatro plataformas con una pantalla de prueba, y la CI está en marcha.
 El motor ya tiene el modelo del mapa hexagonal, el mapa de Europa y el norte de África de 1939, el
-catálogo de naciones y fichas, y el despliegue inicial con la tabla de refuerzos. Todavía no se
-puede jugar.
+catálogo de naciones y fichas, el despliegue inicial con la tabla de refuerzos, el estado de partida,
+el reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate y la
+conquista. Todavía no se puede jugar: faltan el transporte, la victoria, la IA y la interfaz.
 
 La hoja de ruta está en los [hitos de GitHub](https://github.com/jesuslcorominas/wwii/milestones):
 
@@ -102,7 +103,7 @@ Para instalarla en un simulador concreto, compila con
 
 ### Editor del mapa
 
-Herramienta interna de escritorio para digitalizar el mapa (no se distribuye):
+Herramienta interna de escritorio para revisar y probar mapas (no se distribuye):
 
 ```bash
 ./gradlew :mapeditor:run
@@ -110,6 +111,9 @@ Herramienta interna de escritorio para digitalizar el mapa (no se distribuye):
 
 Con un mapa ya existente: `./gradlew :mapeditor:run --args="<ruta al mapa>.json"`. Uso en
 [docs/editor-mapa.md](docs/editor-mapa.md).
+
+El mapa de `data/maps/` no se edita aquí: lo genera `tools/mapgen` (ADR 0012). Un retoque hecho solo
+en el editor se pierde al regenerar, salvo que se pase a los datos del generador (#59).
 
 ### Regenerar el mapa
 
@@ -171,7 +175,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 - [Arquitectura](docs/arquitectura.md): módulos, motor determinista, reglamentos y capa de datos.
 - [Mapa: modelo y formato JSON](docs/formato-mapa.md): coordenadas, territorios, formato del fichero
   del mapa y validación.
-- [Editor del mapa](docs/editor-mapa.md): cómo calibrar la rejilla sobre una imagen y pintar el mapa.
+- [Editor del mapa](docs/editor-mapa.md): cómo revisar y probar un mapa sobre una imagen de referencia.
 - [Mapa de Europa y norte de África, 1939](docs/mapa-europa-1939.md): contenido del mapa real, cómo
   regenerarlo, decisiones de diseño, fuentes y licencias.
 - [Catálogo de naciones: modelo y formato JSON](docs/formato-catalogo.md): naciones, bandos

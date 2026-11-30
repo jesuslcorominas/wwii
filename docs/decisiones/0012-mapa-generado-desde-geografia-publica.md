@@ -8,7 +8,7 @@
 El juego necesita un tablero propio de Europa y el norte de África en 1939: unos 2000 hexes con
 terreno, territorios, ríos, estrechos y ciudades. No puede calcar el tablero de ningún juego
 publicado ([0008](0008-repo-publico-todos-los-derechos-reservados.md)), tiene que salir de geografía
-real (D2) y hay que poder rehacerlo cuando cambie una regla de diseño. Además, otros datos (el
+real y hay que poder rehacerlo cuando cambie una regla de diseño. Además, otros datos (el
 despliegue inicial, el reglamento) necesitan referirse a ciudades concretas, y el modelo del mapa
 ([0009](0009-modelo-del-mapa-hexagonal.md)) solo les daba nombre.
 
