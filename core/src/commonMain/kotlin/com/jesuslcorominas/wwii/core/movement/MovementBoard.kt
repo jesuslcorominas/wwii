@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
@@ -44,6 +45,10 @@ internal class MovementBoard(
     private val surfaceIndexes = ArrayList<Int>()
     private val surfaceNations = ArrayList<NationId>()
     private val zones = HashMap<NationId, BooleanArray>()
+
+    /** The naval counter in each strait, by strait index, with its side. */
+    private val straitShips = HashMap<Int, Pair<CounterId, Side>>()
+    private val bridge = rules.transport.straitBridge
     private val entries = HashMap<NationId, BooleanArray>()
 
     val mountainPenalty: Int = (rules.mountain.movement as? MountainMovement.PenaltyWhenCrossed)?.points ?: 0
@@ -62,6 +67,8 @@ internal class MovementBoard(
             val side = state.sideOfOrNull(counter.nation) ?: continue
             if (index == MapGraph.NONE) continue
             occupancy[index] = occupancy[index] or (1 shl side.ordinal)
+            // One counter per hex: a strait holds at most one naval counter, the one that can bridge it.
+            if (counter.type == CounterType.NAVAL && graph.isStrait(index)) straitShips[index] = id to side
             if (counter.type != CounterType.AIR) {
                 occupancy[index] = occupancy[index] or (1 shl (side.ordinal + SURFACE_SHIFT))
                 surfaceIndexes += index
@@ -73,9 +80,20 @@ internal class MovementBoard(
     /** The counter [id] ready to move, or null if it is unknown or not on the board. */
     fun mover(id: CounterId): Mover? {
         val location = state.locationOf(id) as? CounterLocation.OnMap ?: return null
+        return moverAt(id, location.hex)
+    }
+
+    /**
+     * The counter [id] ready to move as if it stood on [hex], or null if it is unknown or [hex] is off
+     * the board. For a counter aboard a carrier, [hex] is the carrier's.
+     */
+    fun moverAt(
+        id: CounterId,
+        hex: HexCoord,
+    ): Mover? {
         val counter = context.counter(id) ?: return null
         val side = state.sideOfOrNull(counter.nation) ?: return null
-        val start = graph.indexOf(location.hex)
+        val start = graph.indexOf(hex)
         if (start == MapGraph.NONE) return null
         return Mover(
             id = id,
@@ -100,6 +118,61 @@ internal class MovementBoard(
         direction: Int,
         to: Int,
     ): Int {
+        val cost = enterCost(mover, to)
+        if (cost < 0) return cost
+        val river = mover.type == CounterType.LAND && graph.hasRiver(from, direction)
+        return if (river) cost + rules.movement.riverCrossingCost else cost
+    }
+
+    /**
+     * Cost for the land counter [mover] to cross from one shore of [strait] to the opposite shore [to]
+     * over the strait bridge: the step onto [to] plus the bridge cost. A negative code if it cannot: no
+     * bridge in the rules, no naval counter of its side in the strait, or that one has let across all the
+     * counters it can this turn.
+     */
+    fun bridgeCost(
+        mover: Mover,
+        strait: Int,
+        to: Int,
+    ): Int {
+        val rule = bridge ?: return BLOCKED
+        if (mover.type != CounterType.LAND || bridgeShip(mover.side, strait) == null) return BLOCKED
+        val cost = enterCost(mover, to)
+        return if (cost < 0) cost else cost + rule.cost
+    }
+
+    /**
+     * The strait that joins the shores [from] and [to] if its bridge is open to [mover] now, or
+     * [MapGraph.NONE]: two shores of a strait are joined only while a bridge is open.
+     */
+    fun openStrait(
+        mover: Mover,
+        from: Int,
+        to: Int,
+    ): Int {
+        val strait = graph.straitBetween(from, to)
+        return if (strait != MapGraph.NONE && bridgeShip(mover.side, strait) != null) strait else MapGraph.NONE
+    }
+
+    /** Whether some strait could carry land counters for anybody: the reach search skips bridges otherwise. */
+    val hasBridges: Boolean get() = bridge != null && straitShips.isNotEmpty()
+
+    /** The naval counter of [side] in [strait] that can still let a land counter across this turn, or null. */
+    fun bridgeShip(
+        side: Side,
+        strait: Int,
+    ): CounterId? {
+        val limit = bridge?.countersPerTurn ?: return null
+        val (ship, shipSide) = straitShips[strait] ?: return null
+        if (shipSide != side || state.transport.crossingsOf(ship) >= limit) return null
+        return ship
+    }
+
+    /** What entering [to] costs [mover] before rivers, or a negative code if it cannot enter it. */
+    private fun enterCost(
+        mover: Mover,
+        to: Int,
+    ): Int {
         val terrain = graph.terrainOf(to)
         val fits =
             when (mover.type) {
@@ -112,10 +185,7 @@ internal class MovementBoard(
             return FORBIDDEN
         }
         var cost = 1
-        if (mover.type == CounterType.LAND) {
-            if (graph.isMountain(to)) cost = mountainCost
-            if (graph.hasRiver(from, direction)) cost += rules.movement.riverCrossingCost
-        }
+        if (mover.type == CounterType.LAND && graph.isMountain(to)) cost = mountainCost
         val occupied = occupancy[to]
         if (occupied != 0 && mover.type != CounterType.AIR) {
             val others = occupied and SIDE_MASK and (1 shl mover.side.ordinal).inv()
