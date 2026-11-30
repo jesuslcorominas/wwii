@@ -38,6 +38,8 @@ sealed interface CombatSystem {
         init {
             requireFaces(faces)
             require(faces.all { it > 0 }) { "Faces of a scaled die must be positive" }
+            // With a single value every combat would tie forever, since a tie is rolled again.
+            require(faces.distinct().size >= 2) { "A scaled die needs at least two different faces" }
             require(maxCountersPerSide == null || maxCountersPerSide >= 1) { "Max counters per side must be positive" }
         }
     }
