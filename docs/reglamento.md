@@ -329,7 +329,9 @@ de `transport`; ninguna regla pregunta qué preset se juega.
   la otra si en el estrecho hay una naval de su bando. Paga el paso a la otra orilla (montaña incluida)
   más `cost`, y en la ruta la otra orilla va justo tras la primera: no se detiene en el estrecho. Cada
   naval deja pasar `countersPerTurn` fichas por turno sin gastar su propio movimiento. La zona de
-  control se mira en la orilla de llegada. Sin `straitBridge` (Clásico) no hay cruce.
+  control se mira en la orilla de llegada. Sin `straitBridge` (Clásico) no hay cruce. Si dos estrechos
+  unen las mismas orillas, basta con que uno tenga puente abierto; el cruce cuenta para el primero en el
+  orden del mapa.
 - **Si cae el transporte, cae la carga.** `Transport.eliminateWithCargo` elimina el transporte y lo que
   lleve; el combate (#11) la usa en cada eliminación.
 
@@ -468,9 +470,11 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 ### Migración desde la versión 1
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
-el registro de movimiento del turno y la 5, el de combate con los objetivos en lista (ver
-[Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
-`UnsupportedFormatVersion`, sin migración automática: no hay partidas v1 fuera de los tests, y
+el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, y la 6, el de
+transporte con la ruta de `embark` y la acción `disembark` (ver
+[Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
+Los documentos de cualquier versión anterior a la 6 se rechazan con `UnsupportedFormatVersion`, sin
+migración automática. En concreto, los de la versión 1: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
 `formatVersion` traerá su migración desde la anterior.

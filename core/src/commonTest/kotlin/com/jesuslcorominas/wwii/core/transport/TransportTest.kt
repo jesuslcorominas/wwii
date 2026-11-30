@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.transport
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.PhaseId
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
@@ -11,6 +12,7 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.movement.MovementEvent
 import com.jesuslcorominas.wwii.core.movement.MovementRejection
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.EmbarkCost
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import com.jesuslcorominas.wwii.core.transport.TransportWorld.AA
 import com.jesuslcorominas.wwii.core.transport.TransportWorld.BB
@@ -260,12 +262,40 @@ class TransportTest {
 
     @Test
     fun landingInANeutralIsAnAggression() {
-        val game = game(mapOf(aaShip1 to hex(6, 3)), aboard = mapOf(aaLand1 to aaShip1))
+        for (rules in listOf(TransportWorld.classic, TransportWorld.advanced)) {
+            val game = game(mapOf(aaShip1 to hex(6, 3)), rules = rules, aboard = mapOf(aaLand1 to aaShip1))
 
-        game.play(disembark(aaLand1, hex(6, 4)))
+            game.play(disembark(aaLand1, hex(6, 4)))
 
-        assertTrue(game.state.isAtWar(NN))
-        assertEquals(Side.WESTERN_ALLIES, game.state.sideOf(NN))
+            assertTrue(game.state.isAtWar(NN))
+            assertEquals(Side.WESTERN_ALLIES, game.state.sideOf(NN))
+        }
+    }
+
+    @Test
+    fun theTransportFunctionsRejectHexesOffTheBoard() {
+        val game =
+            game(
+                mapOf(aaLand1 to hex(4, 1), aaShip1 to hex(5, 1), aaPlane1 to hex(0, 0)),
+                aboard = mapOf(aaLand2 to aaShip1, aaLand3 to aaPlane1),
+            )
+        val off = hex(40, 40)
+        val movement = StandardRuleset.MOVEMENT
+        val context = game.context
+        val state = game.state
+
+        assertEquals(
+            ActionResult.Rejected(EngineRejection.HexNotOnMap(off)),
+            Transport.embark(context, state, embark(aaLand1, aaShip1, off), movement),
+        )
+        assertEquals(
+            ActionResult.Rejected(EngineRejection.HexNotOnMap(off)),
+            Transport.disembark(context, state, disembark(aaLand2, off), movement),
+        )
+        assertEquals(
+            ActionResult.Rejected(EngineRejection.HexNotOnMap(off)),
+            Transport.resolveMove(context, state, move(aaPlane1, off), movement),
+        )
     }
 
     @Test
@@ -337,6 +367,54 @@ class TransportTest {
             TransportRejection.NotAtControlledAirport(aaPlane1, hex(1, 1)),
             game.rejection(embark(aaLand1, aaPlane1)),
         )
+    }
+
+    @Test
+    fun anAdvancedPlaneCarriesOneCounterFromAirportToAirportAsItsWholeMove() {
+        val game =
+            game(mapOf(aaLand1 to hex(1, 0), aaLand2 to hex(0, 1), aaPlane1 to hex(0, 0)), TransportWorld.advanced)
+
+        game.play(embark(aaLand1, aaPlane1))
+        assertEquals(5, game.state.transport.spentBy(aaLand1))
+        assertEquals(TransportRejection.CarrierFull(aaPlane1, 1), game.rejection(embark(aaLand2, aaPlane1)))
+        assertEquals(
+            TransportRejection.NotAtControlledAirport(aaPlane1, hex(1, 0)),
+            game.rejection(move(aaPlane1, hex(1, 0))),
+        )
+
+        game.play(move(aaPlane1, hex(1, 0), hex(2, 0)))
+        game.play(disembark(aaLand1, hex(3, 0)))
+
+        assertEquals(CounterLocation.OnMap(hex(3, 0)), game.state.locationOf(aaLand1))
+        assertEquals(MovementRejection.AlreadyMoved(aaLand1), game.rejection(move(aaLand1, hex(4, 0))))
+    }
+
+    @Test
+    fun anAdvancedCounterCannotWalkToThePlaneNorBoardOneOutsideAnAirport() {
+        val walking = game(mapOf(aaLand1 to hex(2, 1), aaPlane1 to hex(0, 0)), TransportWorld.advanced)
+        val outside = game(mapOf(aaLand1 to hex(1, 0), aaPlane1 to hex(1, 1)), TransportWorld.advanced)
+
+        assertEquals(
+            TransportRejection.MustStartNextToCarrier,
+            walking.rejection(embark(aaLand1, aaPlane1, hex(2, 0), hex(1, 0))),
+        )
+        assertEquals(
+            TransportRejection.NotAtControlledAirport(aaPlane1, hex(1, 1)),
+            outside.rejection(embark(aaLand1, aaPlane1)),
+        )
+        assertEquals(emptyMap(), Transport.boardingOptions(outside.context, outside.state, aaLand1))
+    }
+
+    @Test
+    fun noBoardingOptionCostsMoreThanTheFactorEvenNextToTheCarrier() {
+        val expensive =
+            TransportWorld.classic.copy(
+                transport = TransportWorld.classic.transport.copy(embarkCost = EmbarkCost.Points(6, 1)),
+            )
+        val game = game(mapOf(aaLand1 to hex(4, 1), aaShip1 to hex(5, 1)), expensive)
+
+        assertEquals(emptyMap(), Transport.boardingOptions(game.context, game.state, aaLand1))
+        assertEquals(TransportRejection.NotEnoughMovement(6, 5), game.rejection(embark(aaLand1, aaShip1)))
     }
 
     @Test

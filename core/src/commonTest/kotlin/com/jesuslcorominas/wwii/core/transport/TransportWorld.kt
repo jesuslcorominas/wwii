@@ -85,7 +85,11 @@ object TransportWorld {
             HexCoord(6, 5) to "neutria",
         )
 
-    fun map(): HexMap {
+    /** Two straits, (3,3) and (4,3), that both join (4,2) with (3,4), for [map] with `twinStraits`. */
+    val TWIN_SHORES = HexCoord(4, 2) to HexCoord(3, 4)
+
+    /** The board; with [twinStraits], (3,3) and (4,3) are two straits joining the same shores [TWIN_SHORES]. */
+    fun map(twinStraits: Boolean = false): HexMap {
         val territories =
             listOf(
                 Territory(TerritoryId("AA"), AA, TerritoryKind.HOMELAND, "Alfa"),
@@ -97,9 +101,11 @@ object TransportWorld {
             ROWS.flatMapIndexed { r, row ->
                 row.mapIndexed { q, code ->
                     val coord = HexCoord(q, r)
-                    when (code) {
-                        '~' -> Hex(coord, Terrain.SEA)
-                        'S' -> Hex(coord, Terrain.SEA, strait = Strait(NORTH_SHORE, SOUTH_SHORE))
+                    val twin = twinStraits && (code == 'S' || coord == HexCoord(3, 3))
+                    when {
+                        twin -> Hex(coord, Terrain.SEA, strait = Strait(TWIN_SHORES.first, TWIN_SHORES.second))
+                        code == 'S' -> Hex(coord, Terrain.SEA, strait = Strait(NORTH_SHORE, SOUTH_SHORE))
+                        code == '~' -> Hex(coord, Terrain.SEA)
                         else ->
                             Hex(
                                 coord,
@@ -180,9 +186,12 @@ object TransportWorld {
     fun closedUssr(rules: RulesConfig): RulesConfig =
         rules.copy(warEntry = WarEntryRules(listOf(DelayedEntry(RR, earliestTurn = 3, unlessAttacked = false))))
 
-    fun context(rules: RulesConfig = classic): GameContext {
+    fun context(
+        rules: RulesConfig = classic,
+        twinStraits: Boolean = false,
+    ): GameContext {
         val catalog = CatalogJson.decode(CATALOG)
-        return GameContext(map(), catalog, SetupJson.decode(SETUP, catalog), StandardRuleset(rules))
+        return GameContext(map(twinStraits), catalog, SetupJson.decode(SETUP, catalog), StandardRuleset(rules))
     }
 
     fun counter(

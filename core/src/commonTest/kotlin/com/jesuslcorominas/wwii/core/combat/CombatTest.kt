@@ -125,19 +125,22 @@ class CombatTest {
     fun aSunkCarrierTakesItsCargoWithIt() {
         val placed = mapOf(aaNaval to hex(5, 3), bbNaval to hex(6, 3))
         val action = attack(listOf(hex(6, 3)), aaNaval)
-        val result =
-            (1L..500L)
-                .asSequence()
-                .map { seed ->
-                    val plain = world(placed, seed = seed)
-                    val loaded = plain.state.withCounter(bbLand1, CounterLocation.Aboard(bbNaval))
-                    applied(World(plain.context, loaded).apply(action))
-                }.firstOrNull { it.state.locationOf(bbNaval) == CounterLocation.Eliminated }
-                ?: fail("No seed up to 500 sinks the carrier")
+        // Both combat systems: the scaled die (classic) and one roll per counter (advanced).
+        for (rules in listOf(classic, unit)) {
+            val result =
+                (1L..500L)
+                    .asSequence()
+                    .map { seed ->
+                        val plain = world(placed, rules, seed = seed)
+                        val loaded = plain.state.withCounter(bbLand1, CounterLocation.Aboard(bbNaval))
+                        applied(World(plain.context, loaded).apply(action))
+                    }.firstOrNull { it.state.locationOf(bbNaval) == CounterLocation.Eliminated }
+                    ?: fail("No seed up to 500 sinks the carrier")
 
-        assertEquals(CounterLocation.Eliminated, result.state.locationOf(bbLand1))
-        val eliminated = result.events.indexOf(CombatEvent.CounterEliminated(bbNaval, hex(6, 3)))
-        assertEquals(TransportEvent.CargoLost(bbNaval, listOf(bbLand1)), result.events[eliminated + 1])
+            assertEquals(CounterLocation.Eliminated, result.state.locationOf(bbLand1))
+            val eliminated = result.events.indexOf(CombatEvent.CounterEliminated(bbNaval, hex(6, 3)))
+            assertEquals(TransportEvent.CargoLost(bbNaval, listOf(bbLand1)), result.events[eliminated + 1])
+        }
     }
 
     // Phase, participants and once per turn

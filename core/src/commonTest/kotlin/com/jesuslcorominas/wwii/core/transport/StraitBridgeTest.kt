@@ -34,8 +34,9 @@ class StraitBridgeTest {
     private fun game(
         placed: Map<CounterId, HexCoord>,
         rules: RulesConfig = TransportWorld.advanced,
+        twinStraits: Boolean = false,
     ): TransportGame {
-        val context = TransportWorld.context(rules)
+        val context = TransportWorld.context(rules, twinStraits)
         return TransportGame(context, TransportWorld.state(context, placed))
     }
 
@@ -151,5 +152,33 @@ class StraitBridgeTest {
                 "$placed",
             )
         }
+    }
+
+    @Test
+    fun anyOpenBridgeBetweenTheSameShoresWillDoAndTheFirstOpenOneCounts() {
+        val (north, south) = TransportWorld.TWIN_SHORES
+        val aaShip2 = counter(AA, 'N', 2)
+        // (3,3) comes before (4,3) in the map; each one alone is enough.
+        for (strait in listOf(hex(3, 3), hex(4, 3))) {
+            val game = game(mapOf(aaLand1 to north, aaShip1 to strait), twinStraits = true)
+
+            assertTrue(south in Movement.reachable(game.context, game.state, aaLand1)!!)
+            val crossed = game.play(move(aaLand1, south))
+            assertTrue(
+                TransportEvent.StraitCrossed(aaLand1, aaShip1, strait, north, south) in crossed.events,
+                "$strait",
+            )
+        }
+
+        val both = game(mapOf(aaLand1 to north, aaShip1 to hex(3, 3), aaShip2 to hex(4, 3)), twinStraits = true)
+        both.play(move(aaLand1, south))
+        assertEquals(1, both.state.transport.crossingsOf(aaShip1))
+        assertEquals(0, both.state.transport.crossingsOf(aaShip2))
+
+        val firstUsedUp = game(mapOf(aaLand1 to north, aaShip1 to hex(3, 3), aaShip2 to hex(4, 3)), twinStraits = true)
+        firstUsedUp.state = firstUsedUp.state.copy(transport = TransportLog(bridgeCrossings = mapOf(aaShip1 to 2)))
+        assertTrue(south in Movement.reachable(firstUsedUp.context, firstUsedUp.state, aaLand1)!!)
+        firstUsedUp.play(move(aaLand1, south))
+        assertEquals(1, firstUsedUp.state.transport.crossingsOf(aaShip2))
     }
 }

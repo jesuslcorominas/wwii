@@ -207,8 +207,9 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 orilla de un estrecho a la otra cuando en el estrecho hay una naval de su bando con cruces libres este
 turno. En la ruta, la otra orilla va justo después de la primera. Es un paso más de `MovementBoard`
 (`bridgeCost`), así que el alcance y la validación lo tratan igual. `MapGraph` guarda las orillas de
-cada estrecho (`bridgesFrom`, `straitBetween`). Sin puente abierto, las dos orillas no son vecinas
-(`NotAdjacent`, como antes). Al aplicar, cada cruce suma uno en `transport.bridgeCrossings` de esa naval
+cada estrecho (`bridgesFrom`). Si varios estrechos unen las mismas orillas, vale cualquiera con puente
+abierto y cuenta el cruce el primero en el orden del mapa (`openStrait`). Sin puente abierto, las dos
+orillas no son vecinas (`NotAdjacent`, como antes). Al aplicar, cada cruce suma uno en `transport.bridgeCrossings` de esa naval
 y emite `TransportEvent.StraitCrossed` tras `CounterMoved`.
 
 ## Combate (`core/.../combat`)
