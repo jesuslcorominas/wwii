@@ -501,6 +501,40 @@ class CombatTest {
     }
 
     @Test
+    fun previewRejectsMalformedActionsWithoutThrowing() {
+        val world = world(mapOf(aaLand1 to hex(4, 0), aaLand2 to hex(4, 1), bbLand1 to hex(5, 0)))
+
+        fun preview(
+            targets: List<HexCoord>,
+            attackers: List<CounterId>,
+        ) = Combat.preview(world.context, world.state, GameAction.DeclareCombat(Side.AXIS, targets, attackers))
+        val target = listOf(hex(5, 0))
+
+        assertEquals(CombatPreview.Illegal(EngineRejection.NoTargets), preview(emptyList(), listOf(aaLand1)))
+        assertEquals(CombatPreview.Illegal(EngineRejection.NoAttackers), preview(target, emptyList()))
+        assertEquals(
+            CombatPreview.Illegal(EngineRejection.HexNotOnMap(hex(40, 40))),
+            preview(listOf(hex(40, 40)), listOf(aaLand1)),
+        )
+        assertEquals(
+            CombatPreview.Illegal(EngineRejection.RepeatedHex(hex(5, 0))),
+            preview(listOf(hex(5, 0), hex(5, 0)), listOf(aaLand1)),
+        )
+        assertEquals(
+            CombatPreview.Illegal(EngineRejection.RepeatedCounter(aaLand1)),
+            preview(target, listOf(aaLand1, aaLand2, aaLand1)),
+        )
+        assertEquals(
+            CombatPreview.Illegal(EngineRejection.NotOwnCounter(bbLand2, Side.AXIS)),
+            preview(target, listOf(aaLand1, bbLand2)),
+        )
+        assertEquals(
+            CombatPreview.Illegal(EngineRejection.UnknownCounter(CounterId("ZZ-L01"))),
+            preview(target, listOf(CounterId("ZZ-L01"))),
+        )
+    }
+
+    @Test
     fun combatsReplayFromJson() {
         val world = world(mapOf(aaLand1 to hex(4, 1), aaLand2 to hex(6, 0), bbLand1 to hex(5, 0), bbLand2 to hex(5, 1)))
         val actions = listOf(attack(listOf(hex(5, 0)), aaLand1), attack(listOf(hex(5, 1)), aaLand2))

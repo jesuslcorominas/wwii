@@ -53,6 +53,7 @@ internal object BattleSetup {
         state: GameState,
         action: GameAction.DeclareCombat,
     ): Result {
+        actionIssue(context, state, action)?.let { return Result.Illegal(it) }
         val resolver = CombatResolvers.of(context.ruleset.config.combat)
         val attackers = mutableListOf<Placed>()
         for (id in action.attackers) {
@@ -74,6 +75,35 @@ internal object BattleSetup {
         }
         obligationIssue(context, state, action, battle, resolver)?.let { return Result.Illegal(it) }
         return aggression(context, state, attackers, defenders, battle, resolver)
+    }
+
+    /**
+     * The shape of the action, the same checks the engine makes before calling the ruleset: targets and
+     * attackers not empty, targets on the map and not repeated, attackers not repeated and of the acting
+     * side. Repeated here so that [Combat.preview], which the engine does not guard, never builds a combat
+     * from a malformed action.
+     */
+    private fun actionIssue(
+        context: GameContext,
+        state: GameState,
+        action: GameAction.DeclareCombat,
+    ): Rejection? {
+        if (action.targets.isEmpty()) return EngineRejection.NoTargets
+        action.targets.firstOrNull { it !in context.map }?.let { return EngineRejection.HexNotOnMap(it) }
+        firstRepeated(action.targets)?.let { return EngineRejection.RepeatedHex(it) }
+        if (action.attackers.isEmpty()) return EngineRejection.NoAttackers
+        firstRepeated(action.attackers)?.let { return EngineRejection.RepeatedCounter(it) }
+        for (id in action.attackers) {
+            val counter = context.counter(id)
+            if (counter == null || id !in state.counters) return EngineRejection.UnknownCounter(id)
+            if (state.sideOfOrNull(counter.nation) != action.side) return EngineRejection.NotOwnCounter(id, action.side)
+        }
+        return null
+    }
+
+    private fun <T> firstRepeated(items: List<T>): T? {
+        val seen = HashSet<T>()
+        return items.firstOrNull { !seen.add(it) }
     }
 
     /** The open targets of [counter]: hexes of [targets] that still hold an enemy that has not fought this turn. */
@@ -123,16 +153,11 @@ internal object BattleSetup {
     ): Battle {
         val combat = context.ruleset.config.combat
         val combined = combat.combinedAttack
+        // The pair of a combined attack fights with its fixed factor instead of its own.
+        val pairFactor = if (kind == BattleKind.COMBINED) combined.attackerFactor else null
         val attacking =
             attackers.map {
-                val factor =
-                    if (kind ==
-                        BattleKind.COMBINED
-                    ) {
-                        combined.attackerFactor
-                    } else {
-                        combat.factorOf(it.counter.type)
-                    }
+                val factor = pairFactor ?: combat.factorOf(it.counter.type)
                 Fighter(it.id, it.counter.type, it.hex, factor)
             }
         val defending =

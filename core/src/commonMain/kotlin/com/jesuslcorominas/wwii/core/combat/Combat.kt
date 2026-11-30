@@ -63,8 +63,9 @@ object Combat {
     }
 
     /**
-     * What [action] would give, without throwing any die: the rejection it would get, or the combat and its
-     * exact odds. It does not look at the phase, so the interface and the AI can plan at any time.
+     * What [action] would give, without throwing any die: the rejection it would get (the engine's checks
+     * of the action's shape included), or the combat and its exact odds. It never throws. It does not look
+     * at the phase, so the interface and the AI can plan at any time.
      */
     fun preview(
         context: GameContext,
