@@ -168,7 +168,8 @@ private fun NumberField(
     label,
     value,
     ::format,
-    { it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v >= min } },
+    // "Infinity" and "NaN" parse as doubles, but a calibration cannot hold them.
+    { it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v.isFinite() && v >= min } },
     modifier,
     onChange,
 )
@@ -191,19 +192,12 @@ private fun GridSection(state: EditorState) {
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A size whose linked side overflows is ignored, and the field goes back to the current value.
         NumberField("Ancho", c.hexWidth, Modifier.weight(1f), min = MIN_HEX_SIZE) { w ->
-            if (w > 0) {
-                val cur = state.calibration
-                val h = if (linked) w * cur.hexHeight / cur.hexWidth else cur.hexHeight
-                state.calibration = cur.copy(hexWidth = w, hexHeight = h)
-            }
+            state.calibration.withHexWidth(w, keepRatio = linked)?.let { state.calibration = it }
         }
         NumberField("Alto", c.hexHeight, Modifier.weight(1f), min = MIN_HEX_SIZE) { h ->
-            if (h > 0) {
-                val cur = state.calibration
-                val w = if (linked) h * cur.hexWidth / cur.hexHeight else cur.hexWidth
-                state.calibration = cur.copy(hexWidth = w, hexHeight = h)
-            }
+            state.calibration.withHexHeight(h, keepRatio = linked)?.let { state.calibration = it }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -34,6 +34,12 @@ class EditorStateTest {
         return Offset((p.x * scale).toFloat(), (p.y * scale).toFloat()) + offset
     }
 
+    /** The middle of the side between two neighbouring hexes. */
+    private fun EditorState.screenBetween(
+        a: HexCoord,
+        b: HexCoord,
+    ): Offset = (screenOf(a) + screenOf(b)) / 2f
+
     private fun EditorState.click(coord: HexCoord) {
         startStroke(screenOf(coord))
         endStroke()
@@ -113,5 +119,129 @@ class EditorStateTest {
         assertEquals(testMapText, file.readText())
         assertEquals(123.0, Calibration.decode(Calibration.sidecarOf(file).readText()).originX)
         assertEquals(MapFiles.read(file), state.draft)
+    }
+
+    @Test
+    fun undoAndRedoLeaveTheMapUnsaved() {
+        val (state, _) = openTestMap()
+        val original = state.draft
+        state.undo()
+        assertFalse(state.dirty, "nothing to undo changes nothing")
+        state.selectTool(Tool.SEA)
+        state.click(HexCoord(0, 5))
+        val painted = state.draft
+        assertTrue(state.save())
+        state.undo()
+        assertEquals(original, state.draft)
+        assertTrue(state.dirty)
+        assertTrue(state.canRedo)
+        assertTrue(state.save())
+        state.redo()
+        assertEquals(painted, state.draft)
+        assertTrue(state.dirty)
+        assertFalse(state.canRedo)
+    }
+
+    @Test
+    fun togglesActOncePerHexInAStrokeAndTheStrokeIsOneUndoStep() {
+        val (state, _) = openTestMap()
+        val before = state.draft
+        state.selectTool(Tool.MOUNTAIN)
+        state.startStroke(state.screenOf(HexCoord(2, 0)))
+        state.strokeAt(state.screenOf(HexCoord(2, 0)))
+        state.strokeAt(state.screenOf(HexCoord(3, 0)))
+        state.strokeAt(state.screenOf(HexCoord(2, 0)))
+        state.endStroke()
+        assertTrue(state.draft.hexAt(HexCoord(2, 0))!!.mountain)
+        assertTrue(state.draft.hexAt(HexCoord(3, 0))!!.mountain)
+        state.undo()
+        assertEquals(before, state.draft)
+        assertFalse(state.canUndo)
+
+        state.selectTool(Tool.AIRPORT)
+        state.startStroke(state.screenOf(HexCoord(3, 1)))
+        state.strokeAt(state.screenOf(HexCoord(3, 1)))
+        state.endStroke()
+        assertFalse(state.draft.hexAt(HexCoord(3, 1))!!.airport)
+    }
+
+    @Test
+    fun aRiverSideTogglesOnceInAStroke() {
+        val (state, _) = openTestMap()
+        val before = state.draft
+        val side = state.screenBetween(HexCoord(0, 0), HexCoord(1, 0))
+        state.selectTool(Tool.RIVER)
+        state.startStroke(side)
+        state.strokeAt(side + Offset(1f, 0f))
+        state.strokeAt(side)
+        state.endStroke()
+        assertEquals(before.rivers.size + 1, state.draft.rivers.size)
+        state.undo()
+        assertEquals(before, state.draft)
+    }
+
+    @Test
+    fun theMapIsUnsavedAsSoonAsAStrokePaints() {
+        val (state, _) = openTestMap()
+        state.selectTool(Tool.SEA)
+        state.startStroke(state.screenOf(HexCoord(0, 5)))
+        assertTrue(state.dirty, "closing with the button still down must ask")
+        state.endStroke()
+        assertTrue(state.dirty)
+    }
+
+    @Test
+    fun aStrokeThatChangesNothingLeavesTheMapSaved() {
+        val (state, _) = openTestMap()
+        state.selectTool(Tool.SEA)
+        state.click(HexCoord(5, 0))
+        assertFalse(state.dirty)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun aNewMapInTheMiddleOfAStrokeKeepsNothingOfTheOldOne() {
+        val (state, _) = openTestMap()
+        state.selectTool(Tool.SEA)
+        state.startStroke(state.screenOf(HexCoord(0, 5)))
+        state.newMap()
+        val fresh = state.draft
+        state.strokeAt(state.screenOf(HexCoord(1, 5)))
+        state.endStroke()
+        assertFalse(state.canUndo)
+        state.undo()
+        assertEquals(fresh.id, state.draft.id)
+        assertTrue(state.draft.hexes.none { it.territory != null }, "the old map came back")
+    }
+
+    @Test
+    fun aMapSavedWithoutItsCalibrationStaysUnsavedAndSavesBothNextTime() {
+        val (state, _) = openTestMap()
+        state.calibration = state.calibration.copy(originX = 77.0)
+        val destination = File(createTempDirectory("mapeditor").toFile(), "copy.json")
+        val blocker = Calibration.sidecarOf(destination).apply { mkdir() }
+        File(blocker, "x").writeText("x")
+
+        assertFalse(state.save(destination))
+        assertTrue("pero no la calibración" in state.status, state.status)
+        assertTrue(state.dirty)
+        assertEquals(destination, state.file)
+        assertEquals(MapFiles.text(state.draft), destination.readText())
+
+        blocker.deleteRecursively()
+        assertTrue(state.save())
+        assertFalse(state.dirty)
+        assertEquals(77.0, Calibration.decode(Calibration.sidecarOf(destination).readText()).originX)
+    }
+
+    @Test
+    fun aSidecarWithAnOverflowingNumberIsIgnoredWithAWarning() {
+        val file = File(createTempDirectory("mapeditor").toFile(), "map.json").apply { writeText(testMapText) }
+        Calibration.sidecarOf(file).writeText("""{"hexWidth": 1e999}""")
+        val state = EditorState()
+        state.open(file)
+        assertEquals(Calibration(), state.calibration)
+        assertTrue("calibración ignorada" in state.status)
+        assertTrue(state.save())
     }
 }

@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * Editor settings for one map: the local reference image and how the grid sits on it. They are not
- * map data (D1): they live in a sidecar file next to the map, `<map>.editor.json`, which git ignores
+ * map data: they live in a sidecar file next to the map, `<map>.editor.json`, which git ignores
  * because it holds local paths.
  */
 @Serializable
@@ -20,10 +20,36 @@ data class Calibration(
     val dataOpacity: Float = DEFAULT_DATA_OPACITY,
 ) {
     init {
+        // JSON cannot hold Infinity or NaN: a non-finite value could never be saved.
+        require(originX.isFinite() && originY.isFinite()) { "grid origin must be finite" }
+        require(hexWidth.isFinite() && hexHeight.isFinite()) { "hex size must be finite" }
         require(hexWidth > 0 && hexHeight > 0) { "hex size must be positive" }
+        require(imageOpacity.isFinite() && dataOpacity.isFinite()) { "opacities must be finite" }
     }
 
     val layout: HexLayout get() = HexLayout(originX, originY, hexWidth, hexHeight)
+
+    /** A new hex width (and height, if [keepRatio]); null if the result is not a finite, positive size. */
+    fun withHexWidth(
+        width: Double,
+        keepRatio: Boolean,
+    ): Calibration? = resized(width, if (keepRatio) width * hexHeight / hexWidth else hexHeight)
+
+    /** A new hex height (and width, if [keepRatio]); null if the result is not a finite, positive size. */
+    fun withHexHeight(
+        height: Double,
+        keepRatio: Boolean,
+    ): Calibration? = resized(if (keepRatio) height * hexWidth / hexHeight else hexWidth, height)
+
+    private fun resized(
+        width: Double,
+        height: Double,
+    ): Calibration? =
+        if (width.isFinite() && height.isFinite() && width > 0 && height > 0) {
+            copy(hexWidth = width, hexHeight = height)
+        } else {
+            null
+        }
 
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -39,7 +65,7 @@ data class Calibration(
                 ignoreUnknownKeys = true
             }
 
-        /** Throws if the text is not a calibration or holds impossible values (a hex size of zero). */
+        /** Throws if the text is not a calibration or holds impossible values (a hex size of zero, a huge number). */
         fun decode(text: String): Calibration = json.decodeFromString(serializer(), text)
 
         /** The sidecar file of [mapFile]: `europe.json` → `europe.editor.json`. */

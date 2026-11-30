@@ -34,6 +34,7 @@ import com.jesuslcorominas.wwii.mapeditor.ui.MapCanvas
 import com.jesuslcorominas.wwii.mapeditor.ui.SidePanel
 import com.jesuslcorominas.wwii.mapeditor.ui.TerritoryDialog
 import com.jesuslcorominas.wwii.mapeditor.ui.UnsavedChangesDialog
+import com.jesuslcorominas.wwii.mapeditor.ui.UnsavedChangesGuard
 import java.awt.FileDialog
 import java.io.File
 
@@ -48,11 +49,9 @@ private fun shortcut(
 fun main(args: Array<String>) =
     application {
         val state = remember { EditorState().also { s -> args.firstOrNull()?.let { s.open(File(it)) } } }
-        var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+        val guard = remember { UnsavedChangesGuard { state.dirty } }
 
-        fun guarded(action: () -> Unit) {
-            if (state.dirty) pendingAction = action else action()
-        }
+        fun guarded(action: () -> Unit) = guard.request(action)
 
         Window(
             onCloseRequest = { guarded(::exitApplication) },
@@ -62,17 +61,11 @@ fun main(args: Array<String>) =
             EditorTheme {
                 EditorMenu(state, ::guarded)
                 EditorWindowContent(state)
-                pendingAction?.let { action ->
+                if (guard.pending != null) {
                     UnsavedChangesDialog(
-                        onSave = {
-                            pendingAction = null
-                            if (saveOrAsk(state)) action()
-                        },
-                        onDiscard = {
-                            pendingAction = null
-                            action()
-                        },
-                        onCancel = { pendingAction = null },
+                        onSave = { guard.saveAndContinue { saveOrAsk(state) } },
+                        onDiscard = guard::discardAndContinue,
+                        onCancel = guard::cancel,
                     )
                 }
             }

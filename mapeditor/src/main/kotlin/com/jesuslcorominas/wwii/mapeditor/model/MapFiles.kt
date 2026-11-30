@@ -6,7 +6,8 @@ import java.io.File
 
 /**
  * Map files on disk. The text always goes through `MapJson`; the editor never writes the format by
- * itself. Maps are saved pretty-printed (they are reviewed in diffs) with a final newline.
+ * itself. Maps are saved pretty-printed (they are reviewed in diffs) with a final newline, and written
+ * through [AtomicFiles], so a failed save never destroys the file that was there.
  */
 object MapFiles {
     /** Throws `InvalidMapException` only if the file is not a map; rule violations load fine. */
@@ -18,6 +19,6 @@ object MapFiles {
         file: File,
         draft: MapDraft,
     ) {
-        file.writeText(text(draft))
+        AtomicFiles.writeText(file, text(draft))
     }
 }
