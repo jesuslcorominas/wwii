@@ -110,6 +110,8 @@ class UnitRollsResolver(
     /** Probability that exactly n losers fall, for n from 0 to all of them, given that the winner is known. */
     private fun fallDistribution(casualties: Casualties): DoubleArray {
         val size = casualties.queue.size
+        // Every loser falls anyway, as in resolve: no roll is thrown.
+        if (loser == LoserOutcome.Eliminated) return DoubleArray(size + 1).also { it[size] = 1.0 }
         var current = DoubleArray(size + 1).also { it[0] = 1.0 }
         repeat(casualties.rolls) {
             val next = DoubleArray(size + 1)
@@ -124,7 +126,6 @@ class UnitRollsResolver(
             }
             current = next
         }
-        if (loser == LoserOutcome.Eliminated) return DoubleArray(size + 1).also { it[size] = 1.0 }
         return current
     }
 
