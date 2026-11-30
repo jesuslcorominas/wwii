@@ -233,7 +233,7 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
 
 Lo implementa el paquete `core/.../combat` (ver [Estado de partida y motor](motor-estado.md#combate-corecombat)
 y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los valores salen de `combat` y de
-`mountain.defense`; lo demás es igual en los dos presets (decisión D29).
+`mountain.defense`; lo demás es igual en los dos presets.
 
 - **Cuándo.** En la fase `combat` del bando activo. Cada `DeclareCombat` nombra sus atacantes y los
   hexes que ataca antes de tirar, y se resuelve en el acto: el siguiente ataque se puede decidir viendo

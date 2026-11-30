@@ -49,14 +49,14 @@ Por eso una acción rechazada no puede haber tirado ningún dado.
 
 ## Alternativas consideradas
 
-- **Declarar todos los combates y tirar al cerrar la fase:** el usuario prefirió resolverlos uno a uno
-  (decisión D29).
+- **Declarar todos los combates y tirar al cerrar la fase:** el combate se resuelve uno a uno, y el
+  bando decide el siguiente ataque viendo el resultado del anterior.
 - **Probabilidades por Monte Carlo:** lentas en móvil y con ruido, de modo que la IA podría preferir
   una jugada por azar. Se usan solo en los tests, para comprobar el cálculo exacto.
 - **Un `when` sobre el sistema dentro de cada regla:** repartiría la diferencia entre presets por el
   código, que es lo que prohíbe el proyecto.
 - **Guardar qué hex atacó cada ficha:** redundante, porque la obligación se comprueba al declarar.
-- **Retirada y avance en #11:** van a #12 (decisión D29). Hasta entonces, con `loser = retreat`, los
+- **Retirada y avance en #11:** van a #12. Hasta entonces, con `loser = retreat`, los
   perdedores que no caen se quedan en su hex.
 
 ## Consecuencias
