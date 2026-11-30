@@ -29,6 +29,12 @@ data class Calibration(
 
     val layout: HexLayout get() = HexLayout(originX, originY, hexWidth, hexHeight)
 
+    /** The grid origin moved to ([x], [y]); null if it is not finite (a huge value dragged further). */
+    fun withOrigin(
+        x: Double,
+        y: Double,
+    ): Calibration? = if (x.isFinite() && y.isFinite()) copy(originX = x, originY = y) else null
+
     /** A new hex width (and height, if [keepRatio]); null if the result is not a finite, positive size. */
     fun withHexWidth(
         width: Double,

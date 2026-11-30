@@ -349,6 +349,8 @@ class EditorState {
     fun strokeAt(screen: Offset) {
         val coord = hexAt(screen)
         hover = coord
+        // No stroke in progress (a new map was opened with the button down): keep the pointer, paint nothing.
+        if (strokeStart == null) return
         if (tool == Tool.RIVER) {
             paintAt(coord, screen)
         } else {
@@ -440,11 +442,9 @@ class EditorState {
     }
 
     fun moveGrid(deltaScreen: Offset) {
-        calibration =
-            calibration.copy(
-                originX = calibration.originX + deltaScreen.x / scale,
-                originY = calibration.originY + deltaScreen.y / scale,
-            )
+        calibration
+            .withOrigin(calibration.originX + deltaScreen.x / scale, calibration.originY + deltaScreen.y / scale)
+            ?.let { calibration = it }
     }
 
     fun pan(deltaScreen: Offset) {

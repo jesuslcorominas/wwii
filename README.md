@@ -175,7 +175,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 - [Arquitectura](docs/arquitectura.md): módulos, motor determinista, reglamentos y capa de datos.
 - [Mapa: modelo y formato JSON](docs/formato-mapa.md): coordenadas, territorios, formato del fichero
   del mapa y validación.
-- [Editor del mapa](docs/editor-mapa.md): cómo calibrar la rejilla sobre una imagen y pintar el mapa.
+- [Editor del mapa](docs/editor-mapa.md): cómo revisar y probar un mapa sobre una imagen de referencia.
 - [Mapa de Europa y norte de África, 1939](docs/mapa-europa-1939.md): contenido del mapa real, cómo
   regenerarlo, decisiones de diseño, fuentes y licencias.
 - [Catálogo de naciones: modelo y formato JSON](docs/formato-catalogo.md): naciones, bandos

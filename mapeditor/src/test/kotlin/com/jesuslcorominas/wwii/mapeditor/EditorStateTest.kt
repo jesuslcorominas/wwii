@@ -206,12 +206,57 @@ class EditorStateTest {
         state.startStroke(state.screenOf(HexCoord(0, 5)))
         state.newMap()
         val fresh = state.draft
-        state.strokeAt(state.screenOf(HexCoord(1, 5)))
         state.endStroke()
         assertFalse(state.canUndo)
         state.undo()
-        assertEquals(fresh.id, state.draft.id)
-        assertTrue(state.draft.hexes.none { it.territory != null }, "the old map came back")
+        assertEquals(fresh, state.draft, "the old map came back")
+    }
+
+    @Test
+    fun draggingOnAfterOpeningAnotherMapPaintsNothing() {
+        val (state, file) = openTestMap()
+        state.selectTool(Tool.LAND)
+        state.startStroke(state.screenOf(HexCoord(0, 2)))
+        state.open(file)
+        val opened = state.draft
+        state.strokeAt(state.screenOf(HexCoord(1, 2)))
+        state.strokeAt(state.screenOf(HexCoord(3, 2)))
+        state.endStroke()
+        assertEquals(opened, state.draft)
+        assertEquals(Terrain.SEA, state.draft.hexAt(HexCoord(2, 2))?.terrain)
+        assertFalse(state.dirty)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun aFailedSaveLeavesTheFileOnDiskAsItWas() {
+        val (state, file) = openTestMap()
+        state.selectTool(Tool.SEA)
+        state.click(HexCoord(0, 5))
+        val dir = file.parentFile
+        assertTrue(dir.setWritable(false))
+        try {
+            // Without write permission on the directory no temporary file can be created. A save that
+            // truncated the map in place would still manage to overwrite it.
+            if (dir.canWrite()) return // running as root: permissions are not enforced
+            assertFalse(state.save())
+            assertEquals(testMapText, file.readText())
+            assertTrue(state.dirty)
+        } finally {
+            dir.setWritable(true)
+        }
+    }
+
+    @Test
+    fun movingTheGridPastTheLargestNumberIsIgnored() {
+        val (state, _) = openTestMap()
+        state.calibration = state.calibration.copy(originX = Double.MAX_VALUE)
+        val before = state.calibration
+        state.selectTool(Tool.MOVE_GRID)
+        state.moveGrid(Offset(Float.MAX_VALUE, 0f))
+        assertEquals(before, state.calibration)
+        state.moveGrid(Offset(0f, 10f))
+        assertEquals(before.originY + 10.0 / state.scale, state.calibration.originY, 1e-3)
     }
 
     @Test

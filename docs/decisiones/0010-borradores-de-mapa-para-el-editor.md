@@ -28,7 +28,7 @@ local y no se versiona.
   nada de `core` fuera del paquete `map` depende de él.
 - La calibración del editor (ruta de la imagen, origen y tamaño del hex en píxeles, opacidades) no
   forma parte del mapa. Va en un fichero aparte, `<mapa>.editor.json`, que git ignora porque contiene
-  rutas locales. Es coherente con D1 y D5: la orientación y la escala son del editor, no de `core`.
+  rutas locales. La orientación y la escala son del editor, no de `core`.
 
 ## Alternativas consideradas
 

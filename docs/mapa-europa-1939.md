@@ -167,7 +167,7 @@ a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
 
 ## Decisiones de diseño
 
-- **42 × 49 hexes**, una fila más que los 42 × 48 de D5. Con 48, el golfo de Sirte se salía del
+- **42 × 49 hexes**, una fila más que los 42 × 48 previstos al principio. Con 48, el golfo de Sirte se salía del
   tablero y Libia quedaba partida en dos.
 - **Un territorio de país por nación**, con las colonias y posesiones aparte. Ni la URSS ni Francia se
   trocean: las reglas conquistan por país.

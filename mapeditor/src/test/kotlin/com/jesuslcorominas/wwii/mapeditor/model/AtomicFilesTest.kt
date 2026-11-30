@@ -2,6 +2,8 @@ package com.jesuslcorominas.wwii.mapeditor.model
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,5 +46,25 @@ class AtomicFilesTest {
     fun aMissingDirectoryFailsWithAnIoException() {
         assertFailsWith<IOException> { AtomicFiles.writeText(File(dir, "missing/map.json"), "new") }
         assertEquals(emptySet(), names())
+    }
+
+    @Test
+    fun theNewFileKeepsThePermissionsOfTheOldOne() {
+        val target = File(dir, "map.json").apply { writeText("old") }
+        val perms = PosixFilePermissions.fromString("rw-r--r--")
+        Files.setPosixFilePermissions(target.toPath(), perms)
+        AtomicFiles.writeText(target, "new")
+        assertEquals(perms, Files.getPosixFilePermissions(target.toPath()))
+    }
+
+    @Test
+    fun aSymbolicLinkIsFollowed() {
+        val real = File(dir, "real.json").apply { writeText("old") }
+        val link = File(dir, "link.json")
+        Files.createSymbolicLink(link.toPath(), real.toPath())
+        AtomicFiles.writeText(link, "new")
+        assertTrue(Files.isSymbolicLink(link.toPath()))
+        assertEquals("new", real.readText())
+        assertEquals(setOf("real.json", "link.json"), names())
     }
 }

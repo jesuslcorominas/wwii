@@ -126,6 +126,9 @@ private fun <T> ApplyOnDoneField(
             text = show(value)
         } else if (parsed != value) {
             onApply(parsed)
+            // If the value was refused, nothing recomposes the field: show the current value again.
+            // If it was applied, the new value replaces this text when it arrives.
+            text = show(value)
         }
     }
     OutlinedTextField(
