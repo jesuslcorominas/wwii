@@ -18,8 +18,8 @@ En desarrollo temprano. Hoy el repo contiene el esqueleto del proyecto: el motor
 interfaz (`ui`) arrancan en las cuatro plataformas con una pantalla de prueba, y la CI está en marcha.
 El motor ya tiene el modelo del mapa hexagonal, el mapa de Europa y el norte de África de 1939, el
 catálogo de naciones y fichas, el despliegue inicial con la tabla de refuerzos, el estado de partida,
-el reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento y la conquista.
-Todavía no se puede jugar: faltan el combate, el transporte, la victoria, la IA y la interfaz.
+el reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate y la
+conquista. Todavía no se puede jugar: faltan el transporte, la victoria, la IA y la interfaz.
 
 La hoja de ruta está en los [hitos de GitHub](https://github.com/jesuslcorominas/wwii/milestones):
 

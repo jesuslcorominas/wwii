@@ -6,10 +6,10 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 
 > Estado: los módulos y sus dependencias existen tal como se describen aquí. En `core` ya están el
 > mapa, el catálogo de naciones, el despliegue y los refuerzos, el estado de partida y el motor, el
-> reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento y la conquista, con
-> los datos de Europa en `data/` y el formato de guardado de partidas (`GameJson`). Faltan el
-> combate, el transporte, la victoria, la IA, el almacenamiento de partidas en el dispositivo y
-> online, y la interfaz del juego: este documento se completa a medida que entran.
+> reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate y la
+> conquista, con los datos de Europa en `data/` y el formato de guardado de partidas (`GameJson`).
+> Faltan el transporte, la victoria, la IA, el almacenamiento de partidas en el dispositivo y online,
+> y la interfaz del juego: este documento se completa a medida que entran.
 
 ## Módulos
 
