@@ -7,13 +7,15 @@ una partida para rehacerla. El código está en
 y, para la secuencia de turno, en
 [0017. Orden de turno en el estado](decisiones/0017-orden-de-turno-en-el-estado.md). El movimiento
 vive en `core/.../movement` (ver [Movimiento](#movimiento-coremovement) y la
-[ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)).
+[ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)) y el combate en
+`core/.../combat` (ver [Combate](#combate-corecombat) y la
+[ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)).
 
 ## Qué hace `core/.../game` y qué no
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de combate, refuerzos, transporte y victoria (#11-#17); el movimiento vive en `core/.../movement`, la diplomacia en `core/.../diplomacy` y la conquista en `core/.../conquest` |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de refuerzos, transporte y victoria (#12-#17); el movimiento vive en `core/.../movement`, el combate en `core/.../combat`, la diplomacia en `core/.../diplomacy` y la conquista en `core/.../conquest` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -52,6 +54,7 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 | `cityOwners` | Nación que controla cada ciudad, por `CityId` |
 | `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
 | `movement` | `MovementLog`: fichas que ya movieron este turno y, de las que acabaron en zona de control enemiga, los hexes enemigos con los que tienen que combatir. Se vacía al cerrar la fase `end` del bando |
+| `combat` | `CombatLog`: fichas que ya combatieron (atacando o defendiendo) en el turno del bando activo. Se vacía al cerrar la fase `end` del bando |
 
 Las fases (`PhaseId`) las define el reglamento. El bando de una nación sale del estado (`sideOf`), no
 del catálogo, porque cambia durante la partida.
@@ -104,7 +107,7 @@ Cada acción lleva el bando que la emite (`side`).
 | `EndPhase(side)` | Cerrar la fase actual |
 | `PlaceCounter(side, counter, hex)` | Colocar una ficha del despliegue o un refuerzo |
 | `MoveCounter(side, counter, path)` | Mover una ficha por una ruta de hexes (sin el de salida) |
-| `DeclareCombat(side, target, attackers)` | Atacar un hex con unas fichas |
+| `DeclareCombat(side, targets, attackers)` | Atacar las fichas de unos hexes con unas fichas, declaradas antes de tirar |
 | `Embark(side, counter, carrier)` | Subir una ficha a un transporte |
 
 ## Aplicar una acción
@@ -119,8 +122,9 @@ Pasos:
 1. **Chequeos comunes** (`EngineRejection`): contexto correcto (mapa, catálogo, setup, reglamento y
    configuración de las reglas), posición posible en la secuencia del reglamento (`InvalidPosition`,
    ver abajo), `side` es el bando activo, las fichas
-   existen y son del bando que actúa, los hexes están en el mapa, la ruta y la lista de atacantes no
-   están vacías y no repiten fichas.
+   existen y son del bando que actúa, los hexes están en el mapa, la ruta, los objetivos y la lista de
+   atacantes no están vacíos, los objetivos no repiten hexes (`NoTargets`, `RepeatedHex`) y nada repite
+   fichas.
 2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si no queda nada, rechaza con
    `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite `PhaseEnded`. Si
    sigue otra fase o bando del mismo turno, pasa a esa posición. Si empieza un turno, llama a
@@ -149,9 +153,11 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
-`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement`. Al cerrar
-la fase `end` aplica la [conquista](#conquista-coreconquest) y después vacía `GameState.movement`. Las
-demás acciones siguen en `NotSupported` hasta su issue.
+`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement` y
+`DeclareCombat` con `Combat.resolve` en la fase `combat`. No cierra la fase `combat` mientras quede una
+obligación de zona de control (`Combat.closePhase`). Al cerrar la fase `end` aplica la
+[conquista](#conquista-coreconquest) y después vacía `GameState.movement` y `GameState.combat`. Las demás
+acciones siguen en `NotSupported` hasta su issue.
 
 ## Movimiento (`core/.../movement`)
 
@@ -194,6 +200,53 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 | `StoppedByZoneOfControl` | La ruta sigue después de un hex con zona de control enemiga |
 | `DestinationOccupied` | El último hex no está vacío |
 | `TooFar` | El coste supera el factor de movimiento |
+
+## Combate (`core/.../combat`)
+
+Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#combate). Decisiones en la
+[ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md).
+
+| Función | Qué hace |
+|---|---|
+| `Combat.resolve(contexto, estado, acción, faseDeCombate, dados)` | Valida y aplica una `DeclareCombat` |
+| `Combat.preview(contexto, estado, acción)` | `CombatPreview.Illegal(motivo)` o `CombatPreview.Legal(combate, probabilidades)`, sin tirar ni mirar la fase |
+| `Combat.closePhase(contexto, estado)` | Por qué no se puede cerrar la fase de combate (`UnfulfilledObligation`), o `null` |
+| `CombatResolvers.of(combat).odds(combate)` | Las probabilidades de un `Battle` ya montado |
+
+- **Antes de tirar.** `BattleSetup` comprueba la acción entera y monta un `Battle`: tipo
+  (`SURFACE`, `AIR`, `COMBINED`), atacantes y defensores como `Fighter` con su factor, su suma a la
+  tirada y su factor ante una tirada de eliminación. La agresión se aplica también antes de tirar. Un
+  rechazo no toca el generador.
+- **Sistema como estrategia.** `CombatResolvers.of(config.combat)` elige `ScaledDieResolver` o
+  `UnitRollsResolver`. Cada uno dice quién puede combatir junto, resuelve con un `FaceSource` (en
+  partida, los `Dice` del estado) y calcula las probabilidades exactas.
+- **Al aplicar**, los atacantes y defensores entran en `combat.fought` y las perdedoras que caen pasan a
+  `CounterLocation.Eliminated`.
+- **Probabilidades** (`CombatOdds`): `attackerWins`, `defenderWins`, `noEffect`, y `attackerLosses[n]` y
+  `defenderLosses[n]`, la probabilidad de que caigan exactamente n fichas de cada bando, con sus
+  medias (`expectedAttackerLosses`, `expectedDefenderLosses`).
+
+| Evento | Cuándo |
+|---|---|
+| `DiplomacyEvent.NationEnteredWar` | Primero, si el ataque mete a una nación en la guerra |
+| `CombatEvent.CombatResolved(tipo, atacantes, defensores, rondas, ganador, tiradasDeBajas)` | Siempre. Cada ronda lleva el resultado de cada bando; hay más de una si el empate se repite. Sin ganador, el combate no tuvo efecto |
+| `CombatEvent.CounterEliminated(ficha, hex)` | Uno por ficha eliminada, en el orden en que caen. Lo usará el transporte (#13) para la carga |
+
+| Rechazo (`CombatRejection`) | Cuándo |
+|---|---|
+| `NotCombatPhase` | Fuera de la fase de combate |
+| `NotOnMap` | Un atacante no está en el tablero |
+| `AlreadyFought` | Un atacante o un defensor ya combatió este turno |
+| `EmptyTarget` | Un hex objetivo sin fichas |
+| `MixedTypes` | Aire y superficie mezclados fuera de un ataque combinado |
+| `CombinedAgainstMountain` | Ataque combinado contra un defensor en montaña, si las reglas no lo dejan |
+| `TooManyCounters` | Más fichas por bando que el máximo del sistema |
+| `NotAdjacent`, `NoAttackerNextTo` | Fichas que no están al lado según el sistema |
+| `MixedDefenderSides` | Defensores de bandos distintos tras la agresión |
+| `ObligationIgnored` | El combate deja fuera objetivos que una ficha detenida por zona de control tiene que atacar |
+| `UnfulfilledObligation` | Al cerrar la fase de combate, una ficha obligada no ha atacado |
+
+Los rechazos de la diplomacia (`AggressorNotAtWar`, `NotAnEnemy`, `CannotBeAttacked`) llegan tal cual.
 
 ## Secuencia de turno (`TurnSequence`)
 
@@ -322,7 +375,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -349,7 +402,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 4, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 5, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -358,11 +411,13 @@ Un estado suelto es `{ "formatVersion": 4, "state": { … } }`, con los mismos c
 | `side` | `axis`, `western_allies`, `ussr`, `neutral` |
 | `turn`, `turnOrder` | `turn` no puede ser negativo; `turnOrder` no puede estar vacío, repetir bandos ni tener `neutral`. Que encajen con el reglamento lo comprueba el motor (`InvalidPosition`) |
 | `moved`, `mustAttack` | Registro de movimiento del turno (`GameState.movement`); se omiten si están vacíos. `moved` es una lista de ids sin repetir; `mustAttack` es `[{ "counter": id, "targets": [hex, …] }]`, con objetivos no vacíos y solo de fichas que están en `moved` |
+| `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
-| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`target`, `attackers`), `embark` (`counter`, `carrier`) |
+| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder` y la
-4, `moved` y `mustAttack`; los documentos de las versiones 1 a 3 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
+4, `moved` y `mustAttack`, y la 5, `fought` y la lista `targets` de `declare_combat`; los documentos de las
+versiones 1 a 4 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
@@ -414,5 +469,18 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   libera, y Libia y Albania se conquistan aparte de Italia. Además, Tirana como territorio de una
   ciudad, el cerco de Le Havre solo con el Clásico, el empate al cercar Cagliari, que Ajaccio no se
   puede cercar y que todo territorio real tiene ciudades.
+- `commonTest/.../combat/CombatResolverTest`: los dos sistemas con caras fijadas (gana, pierde, empate
+  repetido o sin efecto, mejor resultado, bajas en orden declarado, perdedor eliminado o que se queda,
+  combinado con caída doble, sumas y límites de fichas y adyacencia).
+- `commonTest/.../combat/CombatOddsTest`: probabilidades calculadas a mano y comparadas con una
+  simulación con semilla de 40 000 combates por caso, con los dos sistemas, varios contra varios, el
+  combinado y sumas.
+- `commonTest/.../combat/CombatTest`: a través del motor, sobre el tablero de `MovementWorld`, con los
+  dos sistemas: fase, objetivos, una vez por turno, dos contra dos y sin límite, barcos contra costa,
+  aire, combinado (y contra montaña), montaña y río, agresión a un neutral y a la URSS, aliados y
+  bandos mezclados, rechazo sin tirar, bajas en orden, perdedor que se queda, obligaciones
+  `choose_one` y `all_engaged`, vista previa, JSON y replay.
+- `jvmTest/.../combat/Europe1939CombatTest`: un combate de cada tipo con el mapa y los presets reales,
+  una montaña real y Suiza entrando en la guerra.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).

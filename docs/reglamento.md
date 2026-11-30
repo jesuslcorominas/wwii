@@ -136,7 +136,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 |---|---|
 | Secuencia de turno (#9) | `turnOrder.ruleFor(turno)`, `ScheduledTurnSequence` y `InitiativeOrder` (hecho) |
 | Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` (hecho, ver [Movimiento y zona de control](#movimiento-y-zona-de-control)) |
-| Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` |
+| Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` (hecho, ver [Combate](#combate)) |
 | Transporte | `transport` |
 | Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
@@ -228,6 +228,68 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
   meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
   acabar en él (decisión D25). Lo decide una sola función del motor, `countsAsEntry`.
+
+## Combate
+
+Lo implementa el paquete `core/.../combat` (ver [Estado de partida y motor](motor-estado.md#combate-corecombat)
+y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los valores salen de `combat` y de
+`mountain.defense`; lo demás es igual en los dos presets (decisión D29).
+
+- **Cuándo.** En la fase `combat` del bando activo. Cada `DeclareCombat` nombra sus atacantes y los
+  hexes que ataca antes de tirar, y se resuelve en el acto: el siguiente ataque se puede decidir viendo
+  el resultado del anterior.
+- **Una vez por turno.** Una ficha que ya ha combatido en el turno del bando activo, atacando o
+  defendiendo, no vuelve a combatir hasta el turno del siguiente bando. Un defensor que sobrevive a un
+  empate de la tirada por ficha no puede recibir otro ataque ese turno.
+- **Quién combate.** Atacan fichas propias del tablero. Defienden todas las fichas del tablero de los
+  hexes objetivo; un hex vacío no se puede atacar. Las fichas transportadas ni atacan ni defienden.
+- **Qué contra qué.** Superficie contra superficie y aire contra aire. Un barco solo alcanza a una
+  terrestre en la costa (la tierra vecina de su mar) y una terrestre solo alcanza a un barco del mar
+  vecino. El **ataque combinado** es la única mezcla: una ficha de superficie y una aérea contra un solo
+  defensor (de superficie o aéreo), las dos a su lado. La pareja tira una vez con el factor fijo de
+  `combinedAttack.attackerFactor`, y el defensor usa `defenderFactor`, o `navalDefenderFactor` si es
+  naval. Con `allowedAgainstMountain` falso (los dos presets), no se puede usar contra un defensor de
+  superficie en montaña.
+- **Bandos.** Antes de tirar, cada nación atacante agrede a cada nación defensora con la diplomacia
+  (#16), en orden de id. Una nación que no está en guerra no ataca, un aliado no se ataca, y un neutral
+  o la URSS antes de su turno entran en la guerra. Después todos los defensores tienen que ser del
+  mismo bando: los Occidentales y la URSS nunca combaten juntos. Entre los atacantes se cumple siempre,
+  porque la acción es de un solo bando.
+- **Dado por suma de factores** (`scaled_die`, Clásico). Cada bando tira el dado (`faces`) una vez y lo
+  multiplica por la suma de sus factores; gana el total mayor y todas las fichas del perdedor quedan
+  eliminadas, sea cual sea `combat.loser`. El empate se tira otra vez, por eso el dado necesita al
+  menos dos caras distintas. Como mucho `maxCountersPerSide` fichas por bando (dos contra dos), y cada
+  atacante tiene que estar al lado de cada defensor.
+- **Tirada por ficha** (`unit_rolls`, Avanzado). Cada ficha tira el dado y suma su factor; gana el
+  bando con el mejor resultado de una ficha y el empate no tiene efecto (las fichas cuentan como que
+  han combatido). Después el ganador tira una vez por cada ficha suya que combatió. Cada cara por
+  encima del factor de la siguiente ficha perdedora que quede la elimina, y una cara que falla sigue
+  contra la misma ficha. Las perdedoras caen en el orden declarado: los atacantes en el orden de la
+  acción y los defensores en el de sus hexes. Si la pareja de un ataque combinado pierde y una cara
+  llega a `bothAttackersLostFrom`, caen las dos. Sin límite de fichas: cada atacante al lado de algún
+  defensor y cada defensor al lado de algún atacante.
+- **Perdedor** (`combat.loser`). Con `eliminated` caen todas las perdedoras y no se tiran dados de
+  eliminación. Con `retreat` (Avanzado), las que no caen en las tiradas **se quedan de momento en su
+  hex**: la retirada, el chequeo de las fichas que atraviesa y el avance del vencedor llegan con #12.
+- **Montaña** (`mountain.defense`, solo defensores de superficie en un hex de montaña):
+  `multiply_factor` multiplica su factor (Clásico, ×2) y `add_to_roll` suma a su tirada (Avanzado, +1).
+  Una tirada de eliminación se compara con el factor sin multiplicar.
+- **Río** (`combat.riverDefenseBonus`, Avanzado +1): suma a la tirada de un defensor de superficie
+  cuando hay un río entre él y cada atacante de superficie que tiene al lado.
+- **Sumas con el dado por suma.** Si se mezclan bloques y una suma a la tirada llega al dado por suma,
+  se aplica al valor del dado del defensor solo si se aplica a todos los defensores, porque hay un solo
+  dado por bando.
+- **Zonas de control** (`combat.multipleZones`). Una ficha que acabó en zona de control enemiga
+  (`movement.mustAttack`) tiene objetivos abiertos: los hexes de su lista que aún tienen una ficha
+  enemiga que no ha combatido. Si ataca con objetivos abiertos, `choose_one` (Clásico) exige que su
+  combate incluya al menos uno y `all_engaged` (Avanzado) que incluya todos los del bando que ataca,
+  hasta el máximo de defensores del sistema (uno en el combinado). Los que ya atacaron otras fichas
+  propias dejan de estar abiertos. La fase de combate no se cierra (`EndPhase`) mientras una ficha
+  obligada siga en el tablero, no haya combatido y tenga objetivos abiertos. Las fichas de un neutral
+  que entra en guerra por la propia ruta del movimiento no generan obligación: la zona de control se
+  calcula antes de la agresión.
+- **Probabilidades.** `Combat.preview` da, sin tirar, las probabilidades exactas de ganar, perder o
+  quedarse sin efecto y el reparto de bajas de cada bando, con el sistema de la configuración.
 
 ## Entrada en guerra (#16)
 
@@ -363,8 +425,8 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 
 ### Migración desde la versión 1
 
-Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder` y la 4,
-el registro de movimiento del turno (ver
+Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
+el registro de movimiento del turno y la 5, el de combate con los objetivos en lista (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2. Los documentos de la versión 1 se rechazan con
 `UnsupportedFormatVersion`, sin migración automática: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
