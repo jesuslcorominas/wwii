@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.Nation
+import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.movement.MovementLog
@@ -31,21 +32,37 @@ class StandardRuleset(
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
 
     /**
-     * Closing the [END] phase closes the turn of the side: its movement log starts empty for the next one.
-     * When the next phase belongs to a new turn, the delayed entries due by then enter the war.
+     * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and its
+     * movement log starts empty for the next one. When the next phase belongs to a new turn, the delayed
+     * entries due by then enter the war.
      */
     override fun onPhaseEnd(
         context: GameContext,
         state: GameState,
         dice: Dice,
     ): ActionResult {
-        val closed = if (state.phase == END && !state.movement.isEmpty) state.copy(movement = MovementLog()) else state
+        val conquest = if (state.phase == END) Conquest.endOfTurn(context, state) else ActionResult.Applied(state)
+        val conquered = conquest.state
+        val closed =
+            if (state.phase == END &&
+                !conquered.movement.isEmpty
+            ) {
+                conquered.copy(movement = MovementLog())
+            } else {
+                conquered
+            }
         val step = turnSequence.next(state.position, state.turnOrder, context.setup.turns)
-        return if (step is TurnStep.NewTurn) {
-            Diplomacy.startOfTurn(context, closed, step.turn)
-        } else {
-            ActionResult.Applied(closed)
-        }
+        val entered =
+            if (step is TurnStep.NewTurn) {
+                Diplomacy.startOfTurn(
+                    context,
+                    closed,
+                    step.turn,
+                )
+            } else {
+                ActionResult.Applied(closed)
+            }
+        return if (entered is ActionResult.Applied) entered.copy(events = conquest.events + entered.events) else entered
     }
 
     override fun resolve(
