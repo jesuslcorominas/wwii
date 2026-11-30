@@ -191,7 +191,7 @@ class GameEngine(
                         )
                     }
             is GameAction.DeclareCombat ->
-                onMap(action.target)
+                targetIssue(action.targets)
                     ?: if (action.attackers.isEmpty()) {
                         EngineRejection.NoAttackers
                     } else {
@@ -216,6 +216,18 @@ class GameEngine(
         } else {
             null
         }
+    }
+
+    private fun targetIssue(targets: List<HexCoord>): Rejection? {
+        if (targets.isEmpty()) return EngineRejection.NoTargets
+        targets.firstNotNullOfOrNull(::onMap)?.let { return it }
+        val repeated =
+            targets
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .firstOrNull { it.value > 1 }
+        return repeated?.let { EngineRejection.RepeatedHex(it.key) }
     }
 
     private fun onMap(hex: HexCoord): Rejection? = if (hex in context.map) null else EngineRejection.HexNotOnMap(hex)

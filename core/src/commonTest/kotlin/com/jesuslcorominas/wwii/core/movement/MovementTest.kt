@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.movement
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
@@ -415,7 +416,7 @@ class MovementTest {
     }
 
     @Test
-    fun closingTheEndPhaseEmptiesTheMovementLog() {
+    fun closingTheEndPhaseEmptiesTheMovementAndCombatLogs() {
         val (context, state) = world(mapOf(aaLand1 to hex(3, 0), bbLand to hex(5, 1)))
         val engine = GameEngine(context)
         var current =
@@ -423,14 +424,17 @@ class MovementTest {
                 engine.apply(state, move(Side.AXIS, aaLand1, hex(4, 0), hex(4, 1))),
             ).state
 
-        repeat(2) {
-            current =
-                assertIs<ActionResult.Applied>(engine.apply(current, GameAction.EndPhase(Side.AXIS))).state
-        }
+        current = assertIs<ActionResult.Applied>(engine.apply(current, GameAction.EndPhase(Side.AXIS))).state
+        // The zone of control forces the combat before the combat phase can close.
+        val combat = GameAction.DeclareCombat(Side.AXIS, listOf(hex(5, 1)), listOf(aaLand1))
+        current = assertIs<ActionResult.Applied>(engine.apply(current, combat)).state
+        current = assertIs<ActionResult.Applied>(engine.apply(current, GameAction.EndPhase(Side.AXIS))).state
         assertFalse(current.movement.isEmpty)
+        assertFalse(current.combat.isEmpty)
         current = assertIs<ActionResult.Applied>(engine.apply(current, GameAction.EndPhase(Side.AXIS))).state
 
         assertEquals(MovementLog(), current.movement)
+        assertEquals(CombatLog(), current.combat)
         assertEquals(Side.WESTERN_ALLIES, current.activeSide)
     }
 

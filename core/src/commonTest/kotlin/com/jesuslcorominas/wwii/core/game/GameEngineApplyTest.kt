@@ -84,7 +84,7 @@ class GameEngineApplyTest {
         )
         assertEquals(
             EngineRejection.HexNotOnMap(far),
-            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, far, listOf(AA_L1))),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, listOf(far), listOf(AA_L1))),
         )
     }
 
@@ -96,7 +96,7 @@ class GameEngineApplyTest {
         )
         assertEquals(
             EngineRejection.NoAttackers,
-            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, emptyList())),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), emptyList())),
         )
     }
 
@@ -104,7 +104,7 @@ class GameEngineApplyTest {
     fun repeatedCountersAreRejected() {
         assertEquals(
             EngineRejection.RepeatedCounter(AA_L1),
-            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1, AA_L2, AA_L1))),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), listOf(AA_L1, AA_L2, AA_L1))),
         )
         assertEquals(
             EngineRejection.RepeatedCounter(AA_L1),
@@ -116,7 +116,7 @@ class GameEngineApplyTest {
     fun attackersOfAnotherSideAreRejected() {
         assertEquals(
             EngineRejection.NotOwnCounter(BB_L1, Side.AXIS),
-            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1, BB_L1))),
+            rejection(turnOne, GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), listOf(AA_L1, BB_L1))),
         )
     }
 
@@ -216,7 +216,7 @@ class GameEngineApplyTest {
     fun diceAreThrownFromTheStateAndTheGeneratorAdvances() {
         val combat = applied(turnOne, GameAction.EndPhase(Side.AXIS)).state
 
-        val result = applied(combat, GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1)))
+        val result = applied(combat, GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), listOf(AA_L1)))
 
         val expected = Dice(combat.rng).also { it.roll() }
         assertEquals(expected.state, result.state.rng)

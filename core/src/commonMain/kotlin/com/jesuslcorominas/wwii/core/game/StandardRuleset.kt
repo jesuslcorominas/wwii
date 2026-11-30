@@ -1,6 +1,8 @@
 package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.Nation
+import com.jesuslcorominas.wwii.core.combat.Combat
+import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.movement.Movement
@@ -17,8 +19,8 @@ import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
  * Today it covers the turn sequence (phases, order and initiative), who starts at war, the delayed
- * entries and movement ([Movement]). Every other action is still [EngineRejection.NotSupported] until its
- * issue (combat, transport…) arrives.
+ * entries, movement ([Movement]) and combat ([Combat]). Every other action is still
+ * [EngineRejection.NotSupported] until its issue (transport…) arrives.
  */
 class StandardRuleset(
     override val config: RulesConfig,
@@ -32,22 +34,22 @@ class StandardRuleset(
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
 
     /**
+     * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack.
      * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and its
-     * movement log starts empty for the next one. When the next phase belongs to a new turn, the delayed
-     * entries due by then enter the war.
+     * movement and combat logs start empty for the next one. When the next phase belongs to a new turn, the
+     * delayed entries due by then enter the war.
      */
     override fun onPhaseEnd(
         context: GameContext,
         state: GameState,
         dice: Dice,
     ): ActionResult {
+        if (state.phase == COMBAT) Combat.closePhase(context, state)?.let { return ActionResult.Rejected(it) }
         val conquest = if (state.phase == END) Conquest.endOfTurn(context, state) else ActionResult.Applied(state)
         val conquered = conquest.state
         val closed =
-            if (state.phase == END &&
-                !conquered.movement.isEmpty
-            ) {
-                conquered.copy(movement = MovementLog())
+            if (state.phase == END && !(conquered.movement.isEmpty && conquered.combat.isEmpty)) {
+                conquered.copy(movement = MovementLog(), combat = CombatLog())
             } else {
                 conquered
             }
@@ -73,6 +75,7 @@ class StandardRuleset(
     ): ActionResult =
         when (action) {
             is GameAction.MoveCounter -> Movement.resolve(context, state, action, MOVEMENT)
+            is GameAction.DeclareCombat -> Combat.resolve(context, state, action, COMBAT, dice)
             else -> super.resolve(context, state, action, dice)
         }
 

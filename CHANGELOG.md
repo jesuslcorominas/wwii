@@ -73,9 +73,19 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   se rinden las fichas terrestres de su nación que están en él. Se libera al recuperar una ciudad, que
   vuelve a su nación aunque la retome un aliado. Eventos para el resumen de turno y consultas de estado
   por territorio y nación y de ciudades por bando. El formato de la partida no cambia.
+- Combate en `core` (paquete `combat`): superficie contra superficie (barcos contra terrestres en la
+  costa), aire contra aire y ataque combinado de una ficha de superficie y una aérea. Los dos sistemas
+  del reglamento son estrategias de la configuración: dado por suma de factores con el empate repetido
+  y como mucho dos contra dos, o una tirada por ficha con el empate sin efecto y tiradas de eliminación
+  en el orden declarado. Montaña y río según el reglamento, cada ficha combate una vez por turno,
+  atacar a un neutral o a la URSS antes de su turno los mete en la guerra y la fase de combate no se
+  cierra mientras una ficha detenida por una zona de control no haya atacado. Para la interfaz y la
+  IA, las probabilidades exactas de cada combate antes de declararlo. La retirada del perdedor llegará
+  con #12 (formato del estado en la versión 5).
 
 ### Cambiado
 
+- `DeclareCombat` declara una lista de hexes objetivo (`targets`) en vez de uno.
 - Los presets del reglamento llevan el teatro en el nombre y en el id:
   `data/rulesets/europe-1939-classic.json` y `europe-1939-advanced.json`.
 - El formato de los presets del reglamento pasa a la versión 2: la iniciativa lleva su dado.

@@ -121,6 +121,16 @@ sealed interface EngineRejection : Rejection {
         override val message get() = "A combat needs at least one attacker"
     }
 
+    data object NoTargets : EngineRejection {
+        override val message get() = "A combat needs at least one target hex"
+    }
+
+    data class RepeatedHex(
+        val hex: HexCoord,
+    ) : EngineRejection {
+        override val message get() = "Hex $hex appears more than once in the action"
+    }
+
     data class RepeatedCounter(
         val counter: CounterId,
     ) : EngineRejection {

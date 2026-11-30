@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.game.json
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
@@ -35,7 +36,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 4
+    const val FORMAT_VERSION = 5
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -144,6 +145,7 @@ object GameJson {
                 movement.mustAttack.entries
                     .sortedBy { it.key.value }
                     .map { (counter, targets) -> MustAttackDto(counter.value, targets.sorted().map { it.toDto() }) },
+            fought = combat.fought.map { it.value }.sorted(),
         )
 
     private fun StateDto.toDomain(): GameState {
@@ -162,6 +164,7 @@ object GameJson {
         require(mustAttack.all { it.targets.isNotEmpty() && it.counter in moved }) {
             "every counter in mustAttack has targets and has moved"
         }
+        require(fought.distinct().size == fought.size) { "a counter appears more than once in fought" }
         return GameState(
             mapId = map,
             catalogId = catalog,
@@ -184,6 +187,7 @@ object GameJson {
                                 it.targets.map { hex -> hex.toDomain() }
                         },
                 ),
+            combat = CombatLog(fought = fought.map(::CounterId).toSet()),
         )
     }
 
@@ -211,7 +215,7 @@ object GameJson {
             is GameAction.PlaceCounter -> PlaceCounterDto(side.toDto(), counter.value, hex.toDto())
             is GameAction.MoveCounter -> MoveCounterDto(side.toDto(), counter.value, path.map { it.toDto() })
             is GameAction.DeclareCombat ->
-                DeclareCombatDto(side.toDto(), target.toDto(), attackers.map { it.value })
+                DeclareCombatDto(side.toDto(), targets.map { it.toDto() }, attackers.map { it.value })
             is GameAction.Embark -> EmbarkDto(side.toDto(), counter.value, carrier.value)
         }
 
@@ -221,7 +225,7 @@ object GameJson {
             is PlaceCounterDto -> GameAction.PlaceCounter(side.toDomain(), CounterId(counter), hex.toDomain())
             is MoveCounterDto -> GameAction.MoveCounter(side.toDomain(), CounterId(counter), path.map { it.toDomain() })
             is DeclareCombatDto ->
-                GameAction.DeclareCombat(side.toDomain(), target.toDomain(), attackers.map(::CounterId))
+                GameAction.DeclareCombat(side.toDomain(), targets.map { it.toDomain() }, attackers.map(::CounterId))
             is EmbarkDto -> GameAction.Embark(side.toDomain(), CounterId(counter), CounterId(carrier))
         }
 
