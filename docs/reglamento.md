@@ -90,7 +90,7 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | Turnos 8-12 | Eje, URSS, Occidentales | Iniciativa con un dado de 1 a 6 (empate: orden inverso al del turno anterior) |
 | Turnos 13-18 | Eje, URSS, Occidentales | URSS, Occidentales, Eje |
 | **Conquista** (`CITY_CAPTURE`) | | |
-| Ciudad enemiga tomada | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro al final del turno |
+| Ciudad enemiga tomada (al cerrar su turno el bando que la toma) | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro |
 | **Victoria por ciudades** (`CITY_VICTORY`) | | |
 | Controlar todas al final de cualquier turno | — | london, paris, moscow, berlin, rome, stalingrad, leningrad, suez, tripoli, helsinki |
 | Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo de D14 |
@@ -138,7 +138,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` (hecho, ver [Movimiento y zona de control](#movimiento-y-zona-de-control)) |
 | Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` |
 | Transporte | `transport` |
-| Conquista | `cityCapture` |
+| Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
 | Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)`; la tabla de neutrales sale del catálogo |
 | Victoria (#17) | `victory`, `cityVictory.conditions` |
@@ -255,6 +255,41 @@ Hecho en `core/.../diplomacy` (ver [Estado de partida y motor](motor-estado.md#d
   inspiran los presets: es dato del teatro, como el bando inicial. Si un teatro necesitara que cambiara
   entre presets, tendría que pasar a un bloque del reglamento. Ver la
   [ADR 0016](decisiones/0016-entrada-de-neutrales-y-agresion.md).
+
+## Conquista (#14)
+
+Hecho en `core/.../conquest` (ver [Estado de partida y motor](motor-estado.md#conquista-coreconquest) y la
+[ADR 0021](decisiones/0021-conquista-derivada-de-las-ciudades.md)). Solo `cityCapture` cambia entre
+presets; lo demás es igual en los dos.
+
+- **Cuándo.** Al cerrar la fase `end` del bando activo. Solo cuentan sus fichas terrestres: las navales y
+  las aéreas no toman ciudades, y un bando no toma nada en el turno de otro.
+- **Ocupación** (los dos presets). Una ciudad se toma si hay en ella una ficha terrestre del bando activo
+  cuya nación es enemiga del dueño: las dos en guerra, en bandos no aliados. Una ficha de un bando aliado
+  no toma la ciudad. La ciudad de un neutral solo se toma después de agredirlo, y entrar en su territorio
+  ya lo es (#16).
+- **Cerco** (`occupied_or_encircled`, Clásico). Una ciudad también se toma si cada uno de sus vecinos de
+  tierra del tablero tiene una ficha terrestre del bando activo, enemiga del dueño, y en la ciudad no hay
+  fichas del dueño ni de un bando aliado. El mar y los lagos no cuentan, así que una ciudad de la costa
+  se cerca solo por tierra. Una ciudad sin vecinos de tierra (Ajaccio, en Córcega) no se puede cercar.
+- **Quién se la queda.** Si la toma un bando enemigo de la nación de su territorio, la nación de la ficha
+  que ocupa o la que más fichas tiene alrededor (si empatan, la de id menor). Si la recupera la propia
+  nación, su bando o un bando aliado, vuelve a la nación de su territorio: París vuelve a Francia aunque
+  la retome una ficha británica o soviética.
+- **Territorios.** Cada territorio se conquista por separado: la metrópoli y cada colonia o posesión. Uno
+  está conquistado cuando tiene ciudades y ninguna está en manos de su nación, de su bando o de un bando
+  aliado; invadido si ha perdido algunas, y libre si no ha perdido ninguna. No se guarda: se deduce del
+  dueño de las ciudades, así que una vez conquistado lo sigue estando aunque las tropas se vayan. Un
+  territorio sin ciudades no se conquista nunca. En Europa 1939 no hay ninguno, y un test lo comprueba.
+- **Rendición.** Cuando un territorio pasa a conquistado, se rinden las fichas terrestres de su nación
+  que están en sus hexes: quedan eliminadas para siempre. No se rinden las navales ni las aéreas, ni las
+  de otras naciones, ni las que están en otros territorios de la misma nación. Caer la metrópoli no
+  afecta a las colonias.
+- **Liberación.** Un territorio conquistado que recupera al menos una ciudad vuelve a estar invadido.
+  Las fichas rendidas no vuelven. Si se conquista otra vez, se rinden las que haya entonces.
+- **Nación conquistada.** Una nación está conquistada cuando lo están todos sus territorios con
+  ciudades. Francia no lo está mientras le quede una colonia. Una nación sin territorios en el mapa
+  (EEUU) no lo está nunca. Los refuerzos (#15) leerán aquí si la nación los recibe.
 
 ## Formato JSON
 

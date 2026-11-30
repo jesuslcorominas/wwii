@@ -13,7 +13,7 @@ vive en `core/.../movement` (ver [Movimiento](#movimiento-coremovement) y la
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de combate, refuerzos, transporte y victoria (#11-#17); el movimiento vive en `core/.../movement` y la diplomacia en `core/.../diplomacy` |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de combate, refuerzos, transporte y victoria (#11-#17); el movimiento vive en `core/.../movement`, la diplomacia en `core/.../diplomacy` y la conquista en `core/.../conquest` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -149,8 +149,9 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
-`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement` y, al cerrar
-la fase `end`, vacía `GameState.movement`. Las demás acciones siguen en `NotSupported` hasta su issue.
+`StandardRuleset` resuelve hoy `MoveCounter` con `Movement.resolve` en la fase `movement`. Al cerrar
+la fase `end` aplica la [conquista](#conquista-coreconquest) y después vacía `GameState.movement`. Las
+demás acciones siguen en `NotSupported` hasta su issue.
 
 ## Movimiento (`core/.../movement`)
 
@@ -265,6 +266,40 @@ turno de la interfaz. Los bandos aliados los define `Side.isAlliedWith` (paquete
 La diplomacia no añade campos al estado: cambia el `NationStatus` de cada nación, que ya guardaba bando
 y guerra, así que el formato de la partida no cambia.
 
+## Conquista (`core/.../conquest`)
+
+Reglas y diferencias entre presets en [Reglamento configurable](reglamento.md#conquista-14); decisiones
+de fondo en la [ADR 0021](decisiones/0021-conquista-derivada-de-las-ciudades.md).
+
+| Función | Qué hace |
+|---|---|
+| `Conquest.endOfTurn(context, state)` | Cierra el turno del bando activo: toma de ciudades (ocupación y, si la regla lo pide, cerco), conquista, rendición y liberación, con sus eventos. Lo llama `StandardRuleset.onPhaseEnd` en la fase `end` |
+| `Conquest.statusOf(context, state, territorio)` | `TerritoryStatus`: `FREE`, `INVADED` o `CONQUERED` |
+| `Conquest.isConquered(context, state, nación)` | Si todos sus territorios con ciudades están conquistados. Lo leerán los refuerzos (#15) |
+| `Conquest.citiesBySide(state)` | Ciudades que controla cada bando ahora, en una pasada por `cityOwners` |
+| `Conquest.cityCount(state, bando, ciudades)` | Cuántas de `ciudades` (todas, si se omite) controla el bando. La victoria (#17) le pasará las ciudades objetivo |
+
+- **Sin estado nuevo.** El estado de cada territorio y nación se deduce de `cityOwners`, que ya se
+  guarda. `GameState` y el formato JSON no cambian.
+- **Un solo sitio.** Las ciudades solo cambian de manos en `endOfTurn`. Las transiciones (conquistado,
+  liberado) salen de comparar el estado antes y después de esa llamada.
+- **Rendición.** Las fichas que se rinden pasan a `CounterLocation.Eliminated`: no vuelven aunque el
+  territorio se libere. Solo se rinden las terrestres de la nación del territorio que están en sus
+  hexes (`OnMap`). Las embarcadas no.
+- **Enemigo** es `DiplomaticBelligerence.areEnemies`, la misma definición que la zona de control. No hay
+  camino para tomar una ciudad neutral sin agresión: el neutral tiene que estar ya en guerra, y solo
+  entra por `Diplomacy`.
+
+| Evento (`ConquestEvent`), en este orden | Cuándo |
+|---|---|
+| `CityCaptured(ciudad, de, a)` | Por cada ciudad que cambia de manos, por id |
+| `TerritoryConquered(territorio, nación)` | El territorio pasa a conquistado, por id de territorio |
+| `CountersSurrendered(territorio, fichas)` | Justo después del anterior, si había fichas que rendir |
+| `TerritoryLiberated(territorio, nación)` | Un territorio conquistado recupera una ciudad |
+| `NationConquered(nación)`, `NationLiberated(nación)` | La nación queda conquistada del todo o deja de estarlo, por id de nación |
+
+Van antes de `NationEnteredWar` del turno nuevo, de `PhaseEnded` y de `TurnStarted`.
+
 ## Dados (`GameRng`, `Dice`)
 
 - `GameRng` es SplitMix64: un `Long` de estado (`RngState`), solo aritmética entera de 64 bits, así que
@@ -366,5 +401,18 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
 - `jvmTest/.../movement/Europe1939MovementTest`: río, montaña, los 8 estrechos y la costa del mapa real
   con los dos presets, y la medición del alcance de cada bando con todas las fichas en el tablero
   (mediana < 20 ms en JVM, ver la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)).
+- `commonTest/.../conquest/ConquestTest`: sobre un tablero inventado (`ConquestWorld`, con metrópoli,
+  colonia, isla de una ciudad y posesión sin ciudades), la toma por ocupación con las dos reglas y el
+  cerco solo con `occupied_or_encircled` (costa, defensor propio o aliado, vecino libre, ciudad sin
+  vecinos de tierra). También que solo cuenta el bando activo y que una ficha aliada no toma, el neutral
+  que solo se toma tras la agresión, la liberación hacia la nación del territorio y el enemigo que se
+  queda la ciudad. Por último, la rendición selectiva, la nación conquistada y liberada, la reconquista
+  con nueva rendición y las consultas. `ConquestEngineTest`: a través del motor, el orden de los eventos
+  frente a `PhaseEnded` y `TurnStarted`, otras fases sin efecto, el JSON y el replay.
+- `jvmTest/.../conquest/Europe1939ConquestTest`: con los datos reales y los dos presets, Francia cae sola
+  y sus colonias siguen, Francia queda conquistada con su última colonia y una ficha británica la
+  libera, y Libia y Albania se conquistan aparte de Italia. Además, Tirana como territorio de una
+  ciudad, el cerco de Le Havre solo con el Clásico, el empate al cercar Cagliari, que Ajaccio no se
+  puede cercar y que todo territorio real tiene ciudades.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).
