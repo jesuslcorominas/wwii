@@ -89,14 +89,15 @@ class GameJsonTest {
 
     @Test
     fun unsupportedVersionIsRejected() {
-        // Version 1 had no rules config, version 2 no turn order, version 3 no movement log and version 4 no
-        // combat log; there are no such games outside the tests, so they are not migrated.
-        for (version in listOf(1, 2, 3, 4, 6)) {
-            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":5", "\"formatVersion\":$version")
+        // Version 1 had no rules config, version 2 no turn order, version 3 no movement log, version 4 no
+        // combat log and version 5 no transport log; there are no such games outside the tests, so they are not
+        // migrated.
+        for (version in listOf(1, 2, 3, 4, 5, 7)) {
+            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":6", "\"formatVersion\":$version")
 
             val error = assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(text) }
 
-            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 5)), error.issues)
+            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 6)), error.issues)
         }
     }
 
@@ -108,10 +109,10 @@ class GameJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":5}""",
+                """{"formatVersion":6}""",
                 valid.replace("\"seed\":\"", "\"seed\":\"x"),
                 valid.replace("\"phase\":\"movement\"", "\"phase\":\" \""),
-                valid.replace("\"formatVersion\":5", "\"formatVersion\":5,\"extra\":true"),
+                valid.replace("\"formatVersion\":6", "\"formatVersion\":6,\"extra\":true"),
                 valid.replace("\"type\":\"reserve\"", "\"type\":\"limbo\""),
                 valid.replace("\"turn\":1", "\"turn\":-3"),
                 valid.replace(ORDER, "\"turnOrder\":[]"),

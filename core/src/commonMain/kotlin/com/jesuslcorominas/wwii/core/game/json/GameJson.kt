@@ -19,6 +19,7 @@ import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.json.toRulesConfig
 import com.jesuslcorominas.wwii.core.ruleset.json.toRulesDto
+import com.jesuslcorominas.wwii.core.transport.TransportLog
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
@@ -36,7 +37,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 5
+    const val FORMAT_VERSION = 6
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -146,7 +147,18 @@ object GameJson {
                     .sortedBy { it.key.value }
                     .map { (counter, targets) -> MustAttackDto(counter.value, targets.sorted().map { it.toDto() }) },
             fought = combat.fought.map { it.value }.sorted(),
+            transportSpent = transport.spent.toAmounts(),
+            bridgeCrossings = transport.bridgeCrossings.toAmounts(),
         )
+
+    private fun Map<CounterId, Int>.toAmounts(): List<CounterAmountDto> =
+        entries.sortedBy { it.key.value }.map { CounterAmountDto(it.key.value, it.value) }
+
+    private fun List<CounterAmountDto>.toCounterMap(what: String): Map<CounterId, Int> {
+        require(map { it.counter }.distinct().size == size) { "a counter appears more than once in $what" }
+        require(all { it.amount >= 0 }) { "$what amounts must not be negative" }
+        return associate { CounterId(it.counter) to it.amount }
+    }
 
     private fun StateDto.toDomain(): GameState {
         val counterIds = counters.map { it.id }
@@ -188,6 +200,11 @@ object GameJson {
                         },
                 ),
             combat = CombatLog(fought = fought.map(::CounterId).toSet()),
+            transport =
+                TransportLog(
+                    spent = transportSpent.toCounterMap("transportSpent"),
+                    bridgeCrossings = bridgeCrossings.toCounterMap("bridgeCrossings"),
+                ),
         )
     }
 
@@ -216,7 +233,8 @@ object GameJson {
             is GameAction.MoveCounter -> MoveCounterDto(side.toDto(), counter.value, path.map { it.toDto() })
             is GameAction.DeclareCombat ->
                 DeclareCombatDto(side.toDto(), targets.map { it.toDto() }, attackers.map { it.value })
-            is GameAction.Embark -> EmbarkDto(side.toDto(), counter.value, carrier.value)
+            is GameAction.Embark -> EmbarkDto(side.toDto(), counter.value, carrier.value, path.map { it.toDto() })
+            is GameAction.Disembark -> DisembarkDto(side.toDto(), counter.value, hex.toDto())
         }
 
     private fun ActionDto.toDomain(): GameAction =
@@ -226,7 +244,9 @@ object GameJson {
             is MoveCounterDto -> GameAction.MoveCounter(side.toDomain(), CounterId(counter), path.map { it.toDomain() })
             is DeclareCombatDto ->
                 GameAction.DeclareCombat(side.toDomain(), targets.map { it.toDomain() }, attackers.map(::CounterId))
-            is EmbarkDto -> GameAction.Embark(side.toDomain(), CounterId(counter), CounterId(carrier))
+            is EmbarkDto ->
+                GameAction.Embark(side.toDomain(), CounterId(counter), CounterId(carrier), path.map { it.toDomain() })
+            is DisembarkDto -> GameAction.Disembark(side.toDomain(), CounterId(counter), hex.toDomain())
         }
 
     private fun HexCoord.toDto() = HexDto(q, r)

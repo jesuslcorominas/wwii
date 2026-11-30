@@ -202,6 +202,8 @@ class GameEngine(
                 distinct(listOf(action.counter, action.carrier))
                     ?: ownCounter(state, action, action.counter)
                     ?: ownCounter(state, action, action.carrier)
+                    ?: action.path.firstNotNullOfOrNull(::onMap)
+            is GameAction.Disembark -> ownCounter(state, action, action.counter) ?: onMap(action.hex)
         }
 
     private fun ownCounter(
