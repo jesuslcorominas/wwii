@@ -12,6 +12,7 @@ under the grid, plus its calibration for the map editor; that part needs Pillow.
 See docs/mapa-europa-1939.md.
 """
 
+import hashlib
 import json
 import math
 import re
@@ -25,7 +26,7 @@ sys.path.insert(0, HERE)
 
 import europe1939 as theatre  # noqa: E402
 
-# ------------------------------------------------------------------ projection (decision D5)
+# ------------------------------------------------------------------ projection
 EARTH_R = 6371.0
 LAT1, LAT2 = math.radians(38), math.radians(62)
 LAT0, LON0 = math.radians(50), math.radians(18)
@@ -51,7 +52,7 @@ def unproject(x, y):
     return math.degrees(LON0 + theta / N_CONE), math.degrees(lat)
 
 
-# ------------------------------------------------------------------ grid (decision D5)
+# ------------------------------------------------------------------ grid
 HEX_W = 110.0  # km, flat side to flat side
 HEX_R = HEX_W / math.sqrt(3)  # centre to corner
 ROW_H = 1.5 * HEX_R
@@ -196,10 +197,48 @@ def lines_of(geom):
     return []
 
 
+# SHA-256 of the Natural Earth files, from tag v5.1.2 of nvkelso/natural-earth-vector (geojson/).
+# The same table is in docs/mapa-europa-1939.md; change both if the version changes.
+NATURAL_EARTH_SHA256 = {
+    "ne_50m_land": "e874b27a51d146452be360cafb3cc50c86001074a67d534113e6534682f9826b",
+    "ne_50m_admin_0_countries": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb",
+    "ne_50m_lakes": "d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52",
+    "ne_10m_geography_regions_polys": "b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77",
+    "ne_10m_rivers_lake_centerlines": "bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a",
+}
+
+REGENERATE_DOC = "docs/mapa-europa-1939.md#regenerar"
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def check_natural_earth(path, name, expected=None):
+    """Exits with a clear error if the file is missing or is not the expected Natural Earth file."""
+    version = theatre.NATURAL_EARTH_VERSION
+    if not os.path.exists(path):
+        sys.exit(f"Missing {path}. See {REGENERATE_DOC} (Natural Earth {version}).")
+    expected = expected or NATURAL_EARTH_SHA256.get(name)
+    if expected is None:
+        sys.exit(f"No SHA-256 known for {name}.geojson; add it to NATURAL_EARTH_SHA256 and to {REGENERATE_DOC}.")
+    actual = sha256_of(path)
+    if actual != expected:
+        sys.exit(
+            f"{path} is not the Natural Earth {version} file the map is built from.\n"
+            f"  expected SHA-256: {expected}\n"
+            f"  actual SHA-256:   {actual}\n"
+            f"Download it again from tag v{version} as {REGENERATE_DOC} explains."
+        )
+
+
 def load_features(ne_dir, name):
     path = os.path.join(ne_dir, name + ".geojson")
-    if not os.path.exists(path):
-        sys.exit(f"Missing {path}. See docs/mapa-europa-1939.md (Natural Earth {theatre.NATURAL_EARTH_VERSION}).")
+    check_natural_earth(path, name)
     with open(path, encoding="utf-8") as f:
         return json.load(f)["features"]
 

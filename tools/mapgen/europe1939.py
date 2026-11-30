@@ -187,7 +187,7 @@ HEX_OVERRIDES = {
     (33, 0): None,
 }
 
-# ------------------------------------------------------------------ straits (decision D4)
+# ------------------------------------------------------------------ straits
 # (name, sea hex, shore A, shore B) in axial (q, r), chosen by looking at the generated grid: the
 # sea hex is forced to sea and both shores must be land next to it.
 STRAITS = [
