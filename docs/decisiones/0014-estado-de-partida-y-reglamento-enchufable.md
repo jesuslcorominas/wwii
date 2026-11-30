@@ -31,7 +31,7 @@ pueden obligar a rehacer esta base.
 - **RNG propio: SplitMix64 sobre un `Long`.** Solo aritmética entera de 64 bits, igual en JVM, Native y
   Wasm. Su estado es un número que se guarda con la partida. Durante una acción el reglamento tira con
   un `Dice` local; el motor guarda el estado final del generador y anota las tiradas como evento.
-- **Despliegue inicial en una fase propia** (decisión del usuario). El estado inicial deja cada ficha
+- **Despliegue inicial en una fase propia.** El estado inicial deja cada ficha
   del despliegue pendiente en su territorio y cada bando la coloca con `PlaceCounter`. El formato del
   setup no cambia.
 - **Formato propio y versionado.** `GameJson` guarda el estado o la partida (estado inicial + acciones)
@@ -63,8 +63,8 @@ El modelo y el formato están en [Estado de partida y motor](../motor-estado.md)
   al cargar una partida en lugar de al compilar.
 - **Guardar el mapa o el catálogo dentro del estado:** el estado pesaría mucho más y cada partida
   llevaría una copia de datos que ya están en `data/`.
-- **Colocar el despliegue de forma automática o con hexes fijos en el JSON:** el usuario prefirió que
-  cada bando coloque sus fichas, como en el tablero.
+- **Colocar el despliegue de forma automática o con hexes fijos en el JSON:** se prefiere que cada
+  bando coloque sus fichas, como en el tablero.
 
 ## Consecuencias
 

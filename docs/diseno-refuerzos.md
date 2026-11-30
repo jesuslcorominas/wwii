@@ -61,9 +61,8 @@ Totales por nación. Casi todas despliegan en su país; las excepciones son:
 - Francia: 1 terrestre en Argelia (`FRA-DZA`), el ejército del norte de África.
 
 Los ids de territorio siguen la convención del mapa de Europa (código de la nación para el país,
-`<NACIÓN>-<código>` para colonias y posesiones). Hoy el mapa real todavía no está en `data/`: en
-cuanto exista `data/maps/europe-1939.json`, el test JVM comprobará el despliegue contra él y
-cualquier id que no cuadre romperá la CI.
+`<NACIÓN>-<código>` para colonias y posesiones). El test JVM comprueba el despliegue contra el mapa
+real, `data/maps/europe-1939.json`, y cualquier id que no cuadre rompe la CI.
 
 | Nación | Catálogo (T/N/A) | Despliega (T/N/A) | Por qué |
 |---|---|---|---|
@@ -209,5 +208,5 @@ neutrales, no de estos datos. Ver [0013](decisiones/0013-despliegue-y-refuerzos-
   o a cambiar el catálogo.
 - **Añadir una bonificación** obliga a sacar una ficha de la tabla base o a ampliar el catálogo. La
   validación rechaza el fichero si una nación pide más fichas de las que tiene en el peor caso.
-- **Comprobar**: `./gradlew :core:jvmTest` valida el fichero real contra el catálogo (y contra el mapa
-  cuando exista) y comprueba los totales de este documento.
+- **Comprobar**: `./gradlew :core:jvmTest` valida el fichero real contra el catálogo y contra el mapa,
+  y comprueba los totales de este documento.

@@ -112,6 +112,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   no están en la secuencia, turno fuera de la campaña): rechaza cualquier acción con un motivo tipado.
 - `CI Gate` ya no pasa en verde si falla la detección del ámbito de la PR o un job se salta sin
   motivo, y la compilación de Android, escritorio y web en Linux es obligatoria en las PR a `develop`.
+- Editor del mapa: guardar ya no puede dejar a medias el fichero que había (se escribe en un temporal y
+  se sustituye con un movimiento atómico), una calibración con valores no finitos ya no rompe el
+  guardado, y un trazo a medias cuenta como cambio sin guardar y no pasa al mapa siguiente.
+- El generador del mapa comprueba el SHA-256 de los ficheros de Natural Earth, como prometía la
+  ADR 0012.
 
 ### Seguridad
 

@@ -108,7 +108,8 @@ Reglas del generador:
    for f in ne_50m_land ne_50m_admin_0_countries ne_50m_lakes ne_10m_geography_regions_polys ne_10m_rivers_lake_centerlines; do curl -sfL -o /tmp/natural-earth/$f.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/$f.geojson; done
    ```
 
-2. Comprueba que son los ficheros de esta versión:
+2. El generador comprueba el SHA-256 de cada fichero antes de usarlo y se para si alguno no es el de
+   esta versión (los mismos hashes están en `NATURAL_EARTH_SHA256`, en `mapgen.py`):
 
    | Fichero | SHA-256 |
    |---|---|
@@ -117,6 +118,8 @@ Reglas del generador:
    | `ne_50m_lakes.geojson` | `d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52` |
    | `ne_10m_geography_regions_polys.geojson` | `b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77` |
    | `ne_10m_rivers_lake_centerlines.geojson` | `bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a` |
+
+   Para comprobarlo a mano antes de generar:
 
    ```bash
    shasum -a 256 /tmp/natural-earth/*.geojson
@@ -164,7 +167,7 @@ a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
 
 ## Decisiones de diseño
 
-- **42 × 49 hexes**, una fila más que los 42 × 48 de D5. Con 48, el golfo de Sirte se salía del
+- **42 × 49 hexes**, una fila más que los 42 × 48 previstos al principio. Con 48, el golfo de Sirte se salía del
   tablero y Libia quedaba partida en dos.
 - **Un territorio de país por nación**, con las colonias y posesiones aparte. Ni la URSS ni Francia se
   trocean: las reglas conquistan por país.
@@ -198,7 +201,7 @@ a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
 - **Fronteras de 1939, ciudades, estrechos y retoques**: datos propios en `europe1939.py`, a partir de
   conocimiento histórico general. Las coordenadas de las ciudades son hechos geográficos.
 - **Ningún tablero de terceros.** La rejilla, el trazado de los territorios y la posición de las
-  ciudades son propios. Las 36 ciudades objetivo las fija el diseño del juego (decisión D14).
+  ciudades son propios. Las 36 ciudades objetivo las fija el diseño del juego.
 
 ## Límites conocidos
 

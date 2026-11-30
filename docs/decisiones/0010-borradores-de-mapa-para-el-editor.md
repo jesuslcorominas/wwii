@@ -1,6 +1,8 @@
 # 0010. Borradores de mapa para el editor
 
-- **Estado:** Aceptada
+- **Estado:** Sustituida en parte por [0012](0012-mapa-generado-desde-geografia-publica.md): el mapa
+  no se digitaliza con el editor, lo genera `tools/mapgen` y el editor sirve para revisarlo. `MapDraft`
+  y la calibración en un fichero aparte siguen vigentes.
 - **Fecha:** 2026-11-26
 
 ## Contexto
@@ -26,7 +28,7 @@ local y no se versiona.
   nada de `core` fuera del paquete `map` depende de él.
 - La calibración del editor (ruta de la imagen, origen y tamaño del hex en píxeles, opacidades) no
   forma parte del mapa. Va en un fichero aparte, `<mapa>.editor.json`, que git ignora porque contiene
-  rutas locales. Es coherente con D1 y D5: la orientación y la escala son del editor, no de `core`.
+  rutas locales. La orientación y la escala son del editor, no de `core`.
 
 ## Alternativas consideradas
 
