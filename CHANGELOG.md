@@ -67,6 +67,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   invadida, EEUU entra en el turno 8 y refuerza en los territorios de su bando, y cada neutral entra al
   ser agredido y pasa al bando contrario del agresor según el catálogo. Cada entrada se emite como
   evento para el resumen de turno. La agresión es una operación que llamarán el movimiento y el combate.
+- Conquista en `core` (paquete `conquest`): al cerrar su turno, un bando toma las ciudades enemigas que
+  ocupa con fichas terrestres y, con el cerco del reglamento Clásico, las que rodea por tierra. Cada
+  territorio (metrópoli y colonias por separado) se conquista al perder todas sus ciudades, y entonces
+  se rinden las fichas terrestres de su nación que están en él. Se libera al recuperar una ciudad, que
+  vuelve a su nación aunque la retome un aliado. Eventos para el resumen de turno y consultas de estado
+  por territorio y nación y de ciudades por bando. El formato de la partida no cambia.
 
 ### Cambiado
 
