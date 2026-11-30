@@ -13,6 +13,7 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.HexDirections
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.transport.TransportEvent
 
 /**
  * The movement rules: where a counter can go this turn and whether a move is legal. Pure functions over
@@ -87,10 +88,18 @@ object Movement {
         val walk = walk(board, mover, action.path)
         if (walk is Walk.Illegal) return reject(walk.reason)
         walk as Walk.Legal
-        return applyMove(context, board, mover, action.path, walk, belligerence)
+        return travel(
+            context,
+            board,
+            mover,
+            action.path,
+            walk.cost,
+            CounterLocation.OnMap(action.path.last()),
+            belligerence,
+        )
     }
 
-    private sealed interface Walk {
+    internal sealed interface Walk {
         data class Legal(
             val cost: Int,
         ) : Walk
@@ -100,8 +109,11 @@ object Movement {
         ) : Walk
     }
 
-    /** Follows [path] with the same step rules as the reach search. */
-    private fun walk(
+    /**
+     * Follows [path] with the same step rules as the reach search: each hex is a neighbour of the one
+     * before, or the opposite shore of a strait with a bridge open to the counter.
+     */
+    internal fun walk(
         board: MovementBoard,
         mover: Mover,
         path: List<HexCoord>,
@@ -113,9 +125,11 @@ object Movement {
         var penalty = false
         for ((step, hex) in path.withIndex()) {
             val next = graph.indexOf(hex)
-            val direction =
-                HexDirections.between(graph.coords[at], hex)
-                    ?: return Walk.Illegal(MovementRejection.NotAdjacent(graph.coords[at], hex))
+            val direction = HexDirections.between(graph.coords[at], hex)
+            val strait = if (direction == null) board.openStrait(mover, at, next) else MapGraph.NONE
+            if (direction == null && strait == MapGraph.NONE) {
+                return Walk.Illegal(MovementRejection.NotAdjacent(graph.coords[at], hex))
+            }
             if (!visited.add(next)) return Walk.Illegal(MovementRejection.RepeatedHex(hex))
             if (at != mover.start && board.stopsIn(mover, at)) {
                 return Walk.Illegal(MovementRejection.StoppedByZoneOfControl(graph.coords[at]))
@@ -123,7 +137,7 @@ object Movement {
             // The last hex is checked as a destination first: an occupied one is reported as such.
             val isLast = step == path.lastIndex
             if (isLast) board.endIssue(mover, next)?.let { return Walk.Illegal(stepIssue(it, mover, hex)) }
-            val cost = board.stepCost(mover, at, direction, next)
+            val cost = direction?.let { board.stepCost(mover, at, it, next) } ?: board.bridgeCost(mover, strait, next)
             if (cost < 0) return Walk.Illegal(stepIssue(cost, mover, hex))
             spent += cost
             penalty = penalty || board.entersPenaltyMountain(mover, next)
@@ -134,30 +148,35 @@ object Movement {
         return Walk.Legal(total)
     }
 
-    private fun applyMove(
+    /**
+     * Takes [mover] along the legal [path] (costing [cost]) to [arrival]: logs it as moved, counts the
+     * strait bridges it crossed, and, if it stays on the board in an enemy zone of control, logs the
+     * combat it must fight. Then each foreign land hex of the path is entered in order through
+     * [belligerence]. Shared by `MoveCounter` and by a land counter that walks to its carrier.
+     */
+    internal fun travel(
         context: GameContext,
         board: MovementBoard,
         mover: Mover,
         path: List<HexCoord>,
-        walk: Walk.Legal,
+        cost: Int,
+        arrival: CounterLocation,
         belligerence: Belligerence,
     ): ActionResult {
         val graph = board.graph
         val end = graph.indexOf(path.last())
         val engaged =
-            if (board.stopsIn(mover, end)) {
-                board
-                    .enemySurfaceAround(mover.nation, end)
-                    .map {
-                        graph.coords[it]
-                    }.sorted()
+            if (arrival is CounterLocation.OnMap && board.stopsIn(mover, end)) {
+                board.enemySurfaceAround(mover.nation, end).map { graph.coords[it] }.sorted()
             } else {
                 emptyList()
             }
+        val crossings = crossings(board, mover, path)
         val log = board.state.movement
+        val transport = board.state.transport
         var state =
             board.state
-                .withCounter(mover.id, CounterLocation.OnMap(path.last()))
+                .withCounter(mover.id, arrival)
                 .copy(
                     movement =
                         log.copy(
@@ -170,9 +189,17 @@ object Movement {
                                         (mover.id to engaged)
                                 },
                         ),
+                    transport =
+                        transport.copy(
+                            bridgeCrossings =
+                                crossings.fold(transport.bridgeCrossings) { counts, crossed ->
+                                    counts + (crossed.ship to (counts[crossed.ship] ?: 0) + 1)
+                                },
+                        ),
                 )
         val events =
-            mutableListOf<GameEvent>(MovementEvent.CounterMoved(mover.id, graph.coords[mover.start], path, walk.cost))
+            mutableListOf<GameEvent>(MovementEvent.CounterMoved(mover.id, graph.coords[mover.start], path, cost))
+        events += crossings
         if (engaged.isNotEmpty()) events += MovementEvent.ZoneOfControlEntered(mover.id, path.last(), engaged)
         path.forEachIndexed { index, hex ->
             if (context.map.hex(hex)?.terrain != Terrain.LAND) return@forEachIndexed
@@ -186,6 +213,26 @@ object Movement {
             }
         }
         return ActionResult.Applied(state, events)
+    }
+
+    /** The strait bridges [path] crosses (consecutive hexes that are not neighbours), in order. */
+    private fun crossings(
+        board: MovementBoard,
+        mover: Mover,
+        path: List<HexCoord>,
+    ): List<TransportEvent.StraitCrossed> {
+        val graph = board.graph
+        val result = ArrayList<TransportEvent.StraitCrossed>()
+        var from = graph.coords[mover.start]
+        for (to in path) {
+            if (HexDirections.between(from, to) == null) {
+                val strait = board.openStrait(mover, graph.indexOf(from), graph.indexOf(to))
+                val ship = checkNotNull(board.bridgeShip(mover.side, strait)) { "Walked over a closed bridge" }
+                result += TransportEvent.StraitCrossed(mover.id, ship, graph.coords[strait], from, to)
+            }
+            from = to
+        }
+        return result
     }
 
     private fun stepIssue(

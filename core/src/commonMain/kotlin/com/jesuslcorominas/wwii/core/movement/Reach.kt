@@ -42,6 +42,7 @@ class Reach internal constructor(
 /**
  * Cheapest-path search over (hex, mountain penalty used) with a bucket queue: costs are small integers,
  * so states come out in cost order without a heap. Buffers are reused between counters of one query.
+ * Besides the six neighbours, a land counter follows the strait bridges of the board (shore to shore).
  */
 internal class ReachSearch(
     private val board: MovementBoard,
@@ -49,6 +50,7 @@ internal class ReachSearch(
     private val graph = board.graph
     private val cost = IntArray(graph.size * 2)
     private val before = IntArray(graph.size * 2)
+    private val bridges = board.hasBridges
 
     fun run(mover: Mover): Reach {
         cost.fill(UNREACHED)
@@ -70,21 +72,40 @@ internal class ReachSearch(
                 for (direction in 0 until MapGraph.DIRECTIONS) {
                     val next = graph.neighbor(at, direction)
                     if (next == MapGraph.NONE) continue
-                    val step = board.stepCost(mover, at, direction, next)
-                    if (step < 0) continue
-                    val penalty = if (state % 2 == 1 || board.entersPenaltyMountain(mover, next)) 1 else 0
-                    val total = spent + step
-                    if (total > mover.allowance - penalty * board.mountainPenalty) continue
-                    val nextState = next * 2 + penalty
-                    if (total >= cost[nextState]) continue
-                    if (cost[nextState] == UNREACHED) touched.add(nextState)
-                    cost[nextState] = total
-                    before[nextState] = state
-                    buckets[total].add(nextState)
+                    relax(mover, state, spent, next, board.stepCost(mover, at, direction, next), buckets, touched)
+                }
+                if (bridges) {
+                    val links = graph.bridgesFrom(at)
+                    for (link in links.indices step 2) {
+                        val next = links[link + 1]
+                        relax(mover, state, spent, next, board.bridgeCost(mover, links[link], next), buckets, touched)
+                    }
                 }
             }
         }
         return collect(mover, touched)
+    }
+
+    /** Reaches [next] from [state] if [step] is a legal cost and the result is cheaper than what is known. */
+    private fun relax(
+        mover: Mover,
+        state: Int,
+        spent: Int,
+        next: Int,
+        step: Int,
+        buckets: List<IntList>,
+        touched: IntList,
+    ) {
+        if (step < 0) return
+        val penalty = if (state % 2 == 1 || board.entersPenaltyMountain(mover, next)) 1 else 0
+        val total = spent + step
+        if (total > mover.allowance - penalty * board.mountainPenalty) return
+        val nextState = next * 2 + penalty
+        if (total >= cost[nextState]) return
+        if (cost[nextState] == UNREACHED) touched.add(nextState)
+        cost[nextState] = total
+        before[nextState] = state
+        buckets[total].add(nextState)
     }
 
     private fun collect(

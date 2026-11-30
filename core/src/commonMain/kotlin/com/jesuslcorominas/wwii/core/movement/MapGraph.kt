@@ -28,13 +28,18 @@ class MapGraph(
     private val river = BooleanArray(size * DIRECTIONS)
     private val terrain = arrayOfNulls<Terrain>(size)
     private val mountain = BooleanArray(size)
+    private val strait = BooleanArray(size)
     private val nationIndex = IntArray(size) { NONE }
+
+    /** For each strait shore, pairs (strait, opposite shore) of the straits it is on. */
+    private val bridges: Map<Int, IntArray>
 
     init {
         val nationIndexById = nations.withIndex().associate { (index, nation) -> nation to index }
         map.hexes.forEachIndexed { index, hex ->
             terrain[index] = hex.terrain
             mountain[index] = hex.mountain
+            strait[index] = hex.strait != null
             map.territoryAt(hex.coord)?.let { nationIndex[index] = nationIndexById.getValue(it.nation) }
             for (direction in 0 until DIRECTIONS) {
                 val neighbor = hex.coord.neighbor(direction)
@@ -43,6 +48,22 @@ class MapGraph(
                 river[index * DIRECTIONS + direction] = map.hasRiver(hex.coord, neighbor)
             }
         }
+        val links = HashMap<Int, MutableList<Int>>()
+        map.hexes.forEach { hex ->
+            val joined = hex.strait ?: return@forEach
+            val at = indexByCoord.getValue(hex.coord)
+            val a = indexByCoord.getValue(joined.shoreA)
+            val b = indexByCoord.getValue(joined.shoreB)
+            links.getOrPut(a) { ArrayList() }.apply {
+                add(at)
+                add(b)
+            }
+            links.getOrPut(b) { ArrayList() }.apply {
+                add(at)
+                add(a)
+            }
+        }
+        bridges = links.mapValues { it.value.toIntArray() }
     }
 
     /** Index of [coord], or [NONE] if it is off the board. */
@@ -64,11 +85,20 @@ class MapGraph(
 
     fun isMountain(index: Int): Boolean = mountain[index]
 
+    fun isStrait(index: Int): Boolean = strait[index]
+
+    /**
+     * The straits [index] is a shore of, as pairs `[strait, opposite shore, strait, opposite shore…]`;
+     * empty if it is no strait shore.
+     */
+    fun bridgesFrom(index: Int): IntArray = bridges[index] ?: NO_BRIDGES
+
     /** Index in [nations] of the owner of the territory of [index], or [NONE] for water. */
     fun nationIndexOf(index: Int): Int = nationIndex[index]
 
     companion object {
         const val NONE = -1
         const val DIRECTIONS = HexDirections.COUNT
+        private val NO_BRIDGES = IntArray(0)
     }
 }

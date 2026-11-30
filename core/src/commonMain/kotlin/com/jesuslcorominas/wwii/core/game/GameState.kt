@@ -9,6 +9,7 @@ import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
+import com.jesuslcorominas.wwii.core.transport.TransportLog
 import kotlin.jvm.JvmInline
 
 /** Identifier of a phase of the turn (`deployment`, `movement`…). Phases are defined by the ruleset. */
@@ -105,6 +106,8 @@ data class GameState(
     val movement: MovementLog = MovementLog(),
     /** The counters that have fought this turn of the active side (see `Combat`). */
     val combat: CombatLog = CombatLog(),
+    /** What the active side has spent on transport this turn (see `Transport`). */
+    val transport: TransportLog = TransportLog(),
 ) {
     val turn: Int get() = position.turn
     val activeSide: Side get() = position.side

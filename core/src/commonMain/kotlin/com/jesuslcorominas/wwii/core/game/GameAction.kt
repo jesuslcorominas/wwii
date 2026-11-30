@@ -43,10 +43,21 @@ sealed interface GameAction {
         val attackers: List<CounterId>,
     ) : GameAction
 
-    /** Loads [counter] onto the transport [carrier]. */
+    /**
+     * Moves the land [counter] along [path] by land (empty if it starts next to [carrier]) and puts it
+     * aboard the naval or air counter [carrier].
+     */
     data class Embark(
         override val side: Side,
         val counter: CounterId,
         val carrier: CounterId,
+        val path: List<HexCoord> = emptyList(),
+    ) : GameAction
+
+    /** Takes [counter] off its carrier onto [hex], next to the carrier. */
+    data class Disembark(
+        override val side: Side,
+        val counter: CounterId,
+        val hex: HexCoord,
     ) : GameAction
 }

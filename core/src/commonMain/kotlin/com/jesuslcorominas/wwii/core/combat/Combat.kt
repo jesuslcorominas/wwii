@@ -11,6 +11,7 @@ import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.PhaseId
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.transport.Transport
 
 /**
  * The combat rules: whether a declared combat is legal, how it is resolved and how likely each result
@@ -95,16 +96,21 @@ object Combat {
         return null
     }
 
-    /** The single place where combat removes a counter from the game. */
+    /**
+     * The single place where combat removes a counter from the game. A carrier takes its cargo with it
+     * ([Transport.eliminateWithCargo]): its `CargoLost` comes right after the counter's own event.
+     */
     private fun eliminate(
         state: GameState,
         counter: CounterId,
         hex: HexCoord,
-    ): ActionResult.Applied =
-        ActionResult.Applied(
-            state.withCounter(counter, CounterLocation.Eliminated),
-            listOf(CombatEvent.CounterEliminated(counter, hex)),
+    ): ActionResult.Applied {
+        val eliminated = Transport.eliminateWithCargo(state, counter)
+        return ActionResult.Applied(
+            eliminated.state,
+            listOf(CombatEvent.CounterEliminated(counter, hex)) + eliminated.events,
         )
+    }
 
     /** The faces of a combat thrown with the game's dice, so they are recorded and replayed. */
     private class DiceFaces(

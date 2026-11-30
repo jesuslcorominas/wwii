@@ -5,7 +5,6 @@ import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
-import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
@@ -13,14 +12,17 @@ import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
 import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
+import com.jesuslcorominas.wwii.core.transport.Transport
+import com.jesuslcorominas.wwii.core.transport.TransportLog
 
 /**
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
  * Today it covers the turn sequence (phases, order and initiative), who starts at war, the delayed
- * entries, movement ([Movement]) and combat ([Combat]). Every other action is still
- * [EngineRejection.NotSupported] until its issue (transport…) arrives.
+ * entries, movement and transport (`Movement`, [Transport]), combat ([Combat]) and conquest at the end
+ * of each side's turn ([Conquest]). Every other action is still [EngineRejection.NotSupported] until its
+ * issue arrives.
  */
 class StandardRuleset(
     override val config: RulesConfig,
@@ -36,8 +38,8 @@ class StandardRuleset(
     /**
      * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack.
      * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and its
-     * movement and combat logs start empty for the next one. When the next phase belongs to a new turn, the
-     * delayed entries due by then enter the war.
+     * movement, combat and transport logs start empty for the next one. When the next phase belongs to a new
+     * turn, the delayed entries due by then enter the war.
      */
     override fun onPhaseEnd(
         context: GameContext,
@@ -48,8 +50,10 @@ class StandardRuleset(
         val conquest = if (state.phase == END) Conquest.endOfTurn(context, state) else ActionResult.Applied(state)
         val conquered = conquest.state
         val closed =
-            if (state.phase == END && !(conquered.movement.isEmpty && conquered.combat.isEmpty)) {
-                conquered.copy(movement = MovementLog(), combat = CombatLog())
+            if (state.phase == END &&
+                !(conquered.movement.isEmpty && conquered.combat.isEmpty && conquered.transport.isEmpty)
+            ) {
+                conquered.copy(movement = MovementLog(), combat = CombatLog(), transport = TransportLog())
             } else {
                 conquered
             }
@@ -74,8 +78,10 @@ class StandardRuleset(
         dice: Dice,
     ): ActionResult =
         when (action) {
-            is GameAction.MoveCounter -> Movement.resolve(context, state, action, MOVEMENT)
+            is GameAction.MoveCounter -> Transport.resolveMove(context, state, action, MOVEMENT)
             is GameAction.DeclareCombat -> Combat.resolve(context, state, action, COMBAT, dice)
+            is GameAction.Embark -> Transport.embark(context, state, action, MOVEMENT)
+            is GameAction.Disembark -> Transport.disembark(context, state, action, MOVEMENT)
             else -> super.resolve(context, state, action, dice)
         }
 

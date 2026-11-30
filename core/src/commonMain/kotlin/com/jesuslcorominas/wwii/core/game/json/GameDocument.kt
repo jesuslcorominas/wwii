@@ -40,6 +40,14 @@ internal data class StateDto(
     val moved: List<String> = emptyList(),
     val mustAttack: List<MustAttackDto> = emptyList(),
     val fought: List<String> = emptyList(),
+    val transportSpent: List<CounterAmountDto> = emptyList(),
+    val bridgeCrossings: List<CounterAmountDto> = emptyList(),
+)
+
+@Serializable
+internal data class CounterAmountDto(
+    val counter: String,
+    val amount: Int,
 )
 
 @Serializable
@@ -143,6 +151,15 @@ internal data class EmbarkDto(
     override val side: GameSideDto,
     val counter: String,
     val carrier: String,
+    val path: List<HexDto> = emptyList(),
+) : ActionDto()
+
+@Serializable
+@SerialName("disembark")
+internal data class DisembarkDto(
+    override val side: GameSideDto,
+    val counter: String,
+    val hex: HexDto,
 ) : ActionDto()
 
 @Serializable

@@ -27,6 +27,7 @@ se descartaron y sus consecuencias.
 | [0017](0017-orden-de-turno-en-el-estado.md) | Orden de turno en el estado, iniciativa tirada al empezar el turno y posición validada | Aceptada |
 | [0018](0018-alcance-de-movimiento-con-grafo-precalculado.md) | Alcance de movimiento con un grafo precalculado y una sola regla de paso | Aceptada |
 | [0019](0019-sistema-de-combate-como-estrategia.md) | Sistema de combate como estrategia y probabilidades exactas | Aceptada |
+| [0020](0020-transporte-con-las-reglas-de-paso-del-movimiento.md) | Transporte con las reglas de paso del movimiento | Aceptada |
 | [0021](0021-conquista-derivada-de-las-ciudades.md) | Conquista derivada del dueño de las ciudades, al cerrar el turno de cada bando | Aceptada |
 
 ## Cómo añadir un ADR
