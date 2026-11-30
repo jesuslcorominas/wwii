@@ -8,6 +8,10 @@ import java.io.File
  * Editor settings for one map: the local reference image and how the grid sits on it. They are not
  * map data: they live in a sidecar file next to the map, `<map>.editor.json`, which git ignores
  * because it holds local paths.
+ *
+ * Every value is finite, and the grid stays within a sane range of image pixels: hex sizes between
+ * [MIN_HEX_SIZE] and [MAX_HEX_SIZE], and the origin within ±[MAX_ORIGIN]. Values outside it are typos,
+ * and they would break the view and the pixel ↔ hex conversion (hex coordinates past `Int.MAX_VALUE`).
  */
 @Serializable
 data class Calibration(
@@ -20,28 +24,27 @@ data class Calibration(
     val dataOpacity: Float = DEFAULT_DATA_OPACITY,
 ) {
     init {
-        // JSON cannot hold Infinity or NaN: a non-finite value could never be saved.
-        require(originX.isFinite() && originY.isFinite()) { "grid origin must be finite" }
-        require(hexWidth.isFinite() && hexHeight.isFinite()) { "hex size must be finite" }
-        require(hexWidth > 0 && hexHeight > 0) { "hex size must be positive" }
+        // JSON cannot hold Infinity or NaN; huge values break the view. NaN fails every range check.
+        require(isOrigin(originX) && isOrigin(originY)) { "grid origin must be within ±$MAX_ORIGIN" }
+        require(isHexSize(hexWidth) && isHexSize(hexHeight)) { "hex size must be in [$MIN_HEX_SIZE, $MAX_HEX_SIZE]" }
         require(imageOpacity.isFinite() && dataOpacity.isFinite()) { "opacities must be finite" }
     }
 
     val layout: HexLayout get() = HexLayout(originX, originY, hexWidth, hexHeight)
 
-    /** The grid origin moved to ([x], [y]); null if it is not finite (a huge value dragged further). */
+    /** The grid origin moved to ([x], [y]); null if it falls outside ±[MAX_ORIGIN]. */
     fun withOrigin(
         x: Double,
         y: Double,
-    ): Calibration? = if (x.isFinite() && y.isFinite()) copy(originX = x, originY = y) else null
+    ): Calibration? = if (isOrigin(x) && isOrigin(y)) copy(originX = x, originY = y) else null
 
-    /** A new hex width (and height, if [keepRatio]); null if the result is not a finite, positive size. */
+    /** A new hex width (and height, if [keepRatio]); null if either side is out of range. */
     fun withHexWidth(
         width: Double,
         keepRatio: Boolean,
     ): Calibration? = resized(width, if (keepRatio) width * hexHeight / hexWidth else hexHeight)
 
-    /** A new hex height (and width, if [keepRatio]); null if the result is not a finite, positive size. */
+    /** A new hex height (and width, if [keepRatio]); null if either side is out of range. */
     fun withHexHeight(
         height: Double,
         keepRatio: Boolean,
@@ -51,7 +54,7 @@ data class Calibration(
         width: Double,
         height: Double,
     ): Calibration? =
-        if (width.isFinite() && height.isFinite() && width > 0 && height > 0) {
+        if (isHexSize(width) && isHexSize(height)) {
             copy(hexWidth = width, hexHeight = height)
         } else {
             null
@@ -60,6 +63,19 @@ data class Calibration(
     fun encode(): String = json.encodeToString(serializer(), this)
 
     companion object {
+        /** Smallest hex width or height, in image pixels. */
+        const val MIN_HEX_SIZE = 1.0
+
+        /** Largest hex width or height, in image pixels. */
+        const val MAX_HEX_SIZE = 10_000.0
+
+        /** Largest distance of the grid origin from the image corner on each axis, in image pixels. */
+        const val MAX_ORIGIN = 1_000_000.0
+
+        fun isHexSize(value: Double): Boolean = value >= MIN_HEX_SIZE && value <= MAX_HEX_SIZE
+
+        fun isOrigin(value: Double): Boolean = value >= -MAX_ORIGIN && value <= MAX_ORIGIN
+
         private const val DEFAULT_ORIGIN = 40.0
         private const val DEFAULT_WIDTH = 40.0
         private const val DEFAULT_DATA_OPACITY = 0.6f
@@ -71,7 +87,7 @@ data class Calibration(
                 ignoreUnknownKeys = true
             }
 
-        /** Throws if the text is not a calibration or holds impossible values (a hex size of zero, a huge number). */
+        /** Throws if the text is not a calibration or holds impossible values (a hex size of zero, a value out of range). */
         fun decode(text: String): Calibration = json.decodeFromString(serializer(), text)
 
         /** The sidecar file of [mapFile]: `europe.json` → `europe.editor.json`. */

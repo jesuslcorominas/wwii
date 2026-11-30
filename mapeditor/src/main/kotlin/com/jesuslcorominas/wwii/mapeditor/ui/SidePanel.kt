@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.map.Territory
+import com.jesuslcorominas.wwii.mapeditor.model.Calibration
 import com.jesuslcorominas.wwii.mapeditor.model.NationColors
 import com.jesuslcorominas.wwii.mapeditor.model.hexAt
 
@@ -157,22 +158,23 @@ private fun CommittedTextField(
     onCommit: (String) -> Unit,
 ) = ApplyOnDoneField(label, value, { it }, { it.trim().ifBlank { null } }, Modifier.fillMaxWidth(), onCommit)
 
-/** Hex sizes under this many image pixels are rejected (they are typos, not a calibration). */
-private const val MIN_HEX_SIZE = 4.0
+/** Hex sizes under this many image pixels are rejected here (they are typos, not a calibration). */
+private const val MIN_TYPED_HEX_SIZE = 4.0
 
 @Composable
 private fun NumberField(
     label: String,
     value: Double,
     modifier: Modifier = Modifier,
-    min: Double = Double.NEGATIVE_INFINITY,
+    min: Double,
+    max: Double,
     onChange: (Double) -> Unit,
 ) = ApplyOnDoneField(
     label,
     value,
     ::format,
-    // "Infinity" and "NaN" parse as doubles, but a calibration cannot hold them.
-    { it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v.isFinite() && v >= min } },
+    // "Infinity" and "NaN" parse as doubles; they fail the range check like any value out of range.
+    { it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v >= min && v <= max } },
     modifier,
     onChange,
 )
@@ -185,21 +187,19 @@ private fun GridSection(state: EditorState) {
     val c = state.calibration
     var linked by remember { mutableStateOf(true) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField("Origen X", c.originX, Modifier.weight(1f)) {
-            state.calibration =
-                state.calibration.copy(originX = it)
+        NumberField("Origen X", c.originX, Modifier.weight(1f), -Calibration.MAX_ORIGIN, Calibration.MAX_ORIGIN) {
+            state.calibration.withOrigin(it, state.calibration.originY)?.let { new -> state.calibration = new }
         }
-        NumberField("Origen Y", c.originY, Modifier.weight(1f)) {
-            state.calibration =
-                state.calibration.copy(originY = it)
+        NumberField("Origen Y", c.originY, Modifier.weight(1f), -Calibration.MAX_ORIGIN, Calibration.MAX_ORIGIN) {
+            state.calibration.withOrigin(state.calibration.originX, it)?.let { new -> state.calibration = new }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // A size whose linked side overflows is ignored, and the field goes back to the current value.
-        NumberField("Ancho", c.hexWidth, Modifier.weight(1f), min = MIN_HEX_SIZE) { w ->
+        // A size whose linked side goes out of range is ignored, and the field goes back to the current value.
+        NumberField("Ancho", c.hexWidth, Modifier.weight(1f), MIN_TYPED_HEX_SIZE, Calibration.MAX_HEX_SIZE) { w ->
             state.calibration.withHexWidth(w, keepRatio = linked)?.let { state.calibration = it }
         }
-        NumberField("Alto", c.hexHeight, Modifier.weight(1f), min = MIN_HEX_SIZE) { h ->
+        NumberField("Alto", c.hexHeight, Modifier.weight(1f), MIN_TYPED_HEX_SIZE, Calibration.MAX_HEX_SIZE) { h ->
             state.calibration.withHexHeight(h, keepRatio = linked)?.let { state.calibration = it }
         }
     }

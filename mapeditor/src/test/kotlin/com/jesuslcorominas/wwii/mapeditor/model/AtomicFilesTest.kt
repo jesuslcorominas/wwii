@@ -67,4 +67,15 @@ class AtomicFilesTest {
         assertEquals("new", real.readText())
         assertEquals(setOf("real.json", "link.json"), names())
     }
+
+    @Test
+    fun aNewFileGetsTheUsualPermissionsNotOwnerOnly() {
+        val usual = File(dir, "usual.txt").apply { createNewFile() }
+        val target = File(dir, "map.json")
+        AtomicFiles.writeText(target, "new")
+        assertEquals(
+            Files.getPosixFilePermissions(usual.toPath()),
+            Files.getPosixFilePermissions(target.toPath()),
+        )
+    }
 }

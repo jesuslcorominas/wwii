@@ -248,12 +248,12 @@ class EditorStateTest {
     }
 
     @Test
-    fun movingTheGridPastTheLargestNumberIsIgnored() {
+    fun movingTheGridOutOfRangeIsIgnored() {
         val (state, _) = openTestMap()
-        state.calibration = state.calibration.copy(originX = Double.MAX_VALUE)
+        state.calibration = state.calibration.copy(originX = Calibration.MAX_ORIGIN)
         val before = state.calibration
         state.selectTool(Tool.MOVE_GRID)
-        state.moveGrid(Offset(Float.MAX_VALUE, 0f))
+        state.moveGrid(Offset(100f, 0f))
         assertEquals(before, state.calibration)
         state.moveGrid(Offset(0f, 10f))
         assertEquals(before.originY + 10.0 / state.scale, state.calibration.originY, 1e-3)
@@ -288,5 +288,55 @@ class EditorStateTest {
         assertEquals(Calibration(), state.calibration)
         assertTrue("calibración ignorada" in state.status)
         assertTrue(state.save())
+    }
+
+    @Test
+    fun aHugeLinkedWidthIsRefusedAndTheViewKeepsWorking() {
+        // No image, «Mantener proporción», width 1e306, then «Encajar» and the pointer over the map.
+        val state = EditorState()
+        state.canvasSize = Size(1000f, 800f)
+        assertNull(state.calibration.withHexWidth(1e306, keepRatio = true))
+        state.calibration = state.calibration.withHexWidth(Calibration.MAX_HEX_SIZE / 2, keepRatio = true)!!
+        state.fitView()
+        assertTrue(state.offset.x.isFinite() && state.offset.y.isFinite() && state.scale.isFinite())
+        state.hover = state.hexAt(Offset(500f, 400f))
+        state.selectTool(Tool.LAND)
+        state.startStroke(Offset(10f, 10f))
+        state.strokeAt(Offset(990f, 790f))
+        state.endStroke()
+        assertTrue(state.dirty)
+    }
+
+    @Test
+    fun theLargestCalibrationStillFitsAndHovers() {
+        val state = EditorState()
+        state.canvasSize = Size(1000f, 800f)
+        listOf(
+            Calibration(hexWidth = Calibration.MAX_HEX_SIZE, hexHeight = Calibration.MAX_HEX_SIZE),
+            Calibration(hexWidth = Calibration.MIN_HEX_SIZE, hexHeight = Calibration.MIN_HEX_SIZE),
+            Calibration(originX = Calibration.MAX_ORIGIN, originY = -Calibration.MAX_ORIGIN),
+        ).forEach { calibration ->
+            state.calibration = calibration
+            state.fitView()
+            val hex = state.hexAt(Offset(500f, 400f))
+            assertTrue(hex.q != Int.MAX_VALUE && hex.q != Int.MIN_VALUE, "$calibration: $hex")
+            assertTrue(hex.r != Int.MAX_VALUE && hex.r != Int.MIN_VALUE, "$calibration: $hex")
+        }
+    }
+
+    @Test
+    fun aSidecarOutOfRangeIsIgnoredWithAWarningWhenReopening() {
+        listOf("""{"hexWidth": 1e306, "hexHeight": 1e306}""", """{"originX": 1e308}""", """{"hexWidth": 1e-300}""")
+            .forEach { sidecar ->
+                val file =
+                    File(createTempDirectory("mapeditor").toFile(), "map.json").apply { writeText(testMapText) }
+                Calibration.sidecarOf(file).writeText(sidecar)
+                val state = EditorState()
+                state.canvasSize = Size(1000f, 800f)
+                state.open(file)
+                assertEquals(Calibration(), state.calibration, sidecar)
+                assertTrue("calibración ignorada" in state.status, sidecar)
+                state.hover = state.hexAt(Offset(500f, 400f))
+            }
     }
 }

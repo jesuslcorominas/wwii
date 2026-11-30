@@ -128,8 +128,12 @@ hexes y los resalta.
 - Si el mapa no se puede leer o guardar, el motivo sale en la barra de estado y los cambios siguen en
   el editor. Si se guarda el mapa pero no la calibración, el aviso lo dice y el mapa sigue con cambios
   sin guardar: guardar otra vez reintenta los dos.
-- La calibración solo admite números finitos: un valor como `Infinity`, o un ancho que con «Mantener
-  proporción» desborda el alto, se ignora y el campo vuelve al valor que tenía.
+- La calibración tiene que estar en un rango razonable de píxeles de la imagen: el ancho y el alto del
+  hex, entre 4 y 10 000 (el fichero de calibración admite desde 1), y el origen, entre −1 000 000 y
+  1 000 000. Un valor fuera de rango (`Infinity`, `1e306` o un ancho que con «Mantener proporción»
+  saca el alto del rango) se ignora y el campo vuelve al valor que tenía. Un fichero de calibración
+  con valores fuera de rango se ignora al abrir, con un aviso, y el mapa se abre con la calibración
+  por defecto.
 - Si hay cambios sin guardar, el editor pregunta antes de cerrar, abrir otro mapa o empezar uno nuevo,
   también a mitad de un trazo.
 
