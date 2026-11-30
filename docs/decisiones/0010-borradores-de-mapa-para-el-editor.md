@@ -1,6 +1,8 @@
 # 0010. Borradores de mapa para el editor
 
-- **Estado:** Aceptada
+- **Estado:** Sustituida en parte por [0012](0012-mapa-generado-desde-geografia-publica.md): el mapa
+  no se digitaliza con el editor, lo genera `tools/mapgen` y el editor sirve para revisarlo. `MapDraft`
+  y la calibración en un fichero aparte siguen vigentes.
 - **Fecha:** 2026-11-26
 
 ## Contexto

@@ -32,13 +32,14 @@ desarrollan a la vez y pueden necesitar subir el formato de la partida.
 - **Cerco por configuración.** `CityCapture` elige con un `when` exhaustivo sobre `CityCaptureRule` si
   también cuenta el cerco. No hay ningún `if (classic)`.
 
-Las decisiones de juego (momento, colonias, liberación y cerco) son del usuario (D28 del roadmap).
+Las reglas de juego (momento, colonias, liberación y cerco) son decisiones de diseño del juego; esta ADR
+solo fija cómo se modelan.
 
 ## Alternativas consideradas
 
 - Guardar los territorios conquistados en `GameState`: duplica lo que dicen las ciudades, puede
   contradecirlas y obliga a subir `formatVersion` justo cuando otras reglas también lo suben.
-- Tomar la ciudad al entrar en ella durante el movimiento: el usuario eligió el fin del turno, y así no
+- Tomar la ciudad al entrar en ella durante el movimiento: el diseño fija el fin del turno, y así no
   se puede cercar.
 - Revisar todas las ciudades con las fichas de todos los bandos en cada fin de fase: un bando tomaría
   ciudades en el turno de otro.

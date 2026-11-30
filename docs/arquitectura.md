@@ -4,9 +4,11 @@ Visión técnica del proyecto: cómo se reparte el código, qué principios sigu
 los servicios externos. Las decisiones que justifican cada punto están en el
 [registro de decisiones](decisiones/README.md).
 
-> Estado: hoy el repo es un esqueleto. Los módulos y sus dependencias ya existen tal como se
-> describen aquí. El modelo del juego, los reglamentos y la capa de datos todavía no: este documento
-> recoge cómo se van a construir y se irá completando a medida que entren.
+> Estado: los módulos y sus dependencias existen tal como se describen aquí. En `core` ya están el
+> mapa, el catálogo de naciones, el despliegue y los refuerzos, el estado de partida y el motor, el
+> reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento y la conquista, con
+> los datos de Europa en `data/`. Faltan el combate, el transporte, la victoria, la IA, la
+> persistencia de partidas y la interfaz del juego: este documento se completa a medida que entran.
 
 ## Módulos
 
@@ -101,8 +103,8 @@ Ver [0011. Catálogo de naciones como dato](decisiones/0011-catalogo-de-naciones
   refuerzos especiales opcionales con id estable. Depende de `catalog` y `map`; ellos no dependen de él.
 - Se carga desde JSON con `SetupJson.decode(texto, catálogo)`, que valida contra el catálogo: ninguna
   nación usa más fichas de las que tiene, ni con todos los especiales activos.
-- `SetupMapValidator` comprueba que el despliegue encaja con un mapa (territorios, costa, aeropuertos).
-  Las ciudades de los especiales se comprobarán cuando el mapa tenga ids de ciudad.
+- `SetupMapValidator` comprueba que el despliegue encaja con un mapa (territorios, costa, aeropuertos)
+  y que las ciudades que citan los especiales existen en él (`UnknownCity`).
 - Qué especiales activa cada reglamento y cómo se evalúan sus condiciones es cosa del motor de reglas.
 
 Modelo y formato en [Despliegue y refuerzos](formato-despliegue.md), cifras en

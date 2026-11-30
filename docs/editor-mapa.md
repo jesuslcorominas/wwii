@@ -12,6 +12,12 @@ depende de `core`.
 
 La ruta puede ser relativa a la raíz del repo, por ejemplo `data/maps/europe-1939.json`.
 
+> **El generador es la fuente del mapa.** `data/maps/europe-1939.json` lo escribe `tools/mapgen`
+> ([0012](decisiones/0012-mapa-generado-desde-geografia-publica.md), que sustituye en parte a
+> [0010](decisiones/0010-borradores-de-mapa-para-el-editor.md)). El editor sirve para revisar el
+> mapa, ver los problemas del validador y probar cambios; un retoque hecho solo aquí se pierde al
+> regenerar, salvo que se pase a los datos del generador (#59).
+
 ## Imagen de referencia
 
 **Archivo › Cargar imagen de referencia** abre una imagen PNG o JPG desde cualquier ruta local. La
@@ -20,7 +26,7 @@ metas en el repo imágenes ni material de terceros.
 
 ## Calibrar la rejilla
 
-La rejilla es pointy-top (D5) y se mide en píxeles de la imagen:
+La rejilla es pointy-top, igual que la del generador, y se mide en píxeles de la imagen:
 
 | Campo | Qué es |
 |---|---|
@@ -114,9 +120,18 @@ hexes y los resalta.
   sangría y sin valores por defecto explícitos). Un JSON escrito a mano o compacto se reescribe con ese
   formato, con los mismos datos. El editor conserva el orden de hexes, territorios y ríos, y añade al
   final lo nuevo, así que los diffs solo muestran lo que se ha cambiado.
-- Si el mapa no se puede leer o guardar (fichero inexistente, sin permisos, disco lleno), el motivo
-  sale en la barra de estado y los cambios siguen en el editor.
-- Si hay cambios sin guardar, el editor pregunta antes de cerrar, abrir otro mapa o empezar uno nuevo.
+- Cada fichero se escribe primero en un temporal del mismo directorio, que luego sustituye al
+  original con un movimiento atómico. Si el guardado falla a medias (sin permisos, disco lleno), el
+  fichero que había sigue intacto. Si el sistema de ficheros no admite el movimiento atómico, el
+  editor hace un movimiento normal: el original tampoco se trunca antes de tener el nuevo completo,
+  pero sin la garantía de que nadie lea un estado intermedio.
+- Si el mapa no se puede leer o guardar, el motivo sale en la barra de estado y los cambios siguen en
+  el editor. Si se guarda el mapa pero no la calibración, el aviso lo dice y el mapa sigue con cambios
+  sin guardar: guardar otra vez reintenta los dos.
+- La calibración solo admite números finitos: un valor como `Infinity`, o un ancho que con «Mantener
+  proporción» desborda el alto, se ignora y el campo vuelve al valor que tenía.
+- Si hay cambios sin guardar, el editor pregunta antes de cerrar, abrir otro mapa o empezar uno nuevo,
+  también a mitad de un trazo.
 
 ## Código
 
