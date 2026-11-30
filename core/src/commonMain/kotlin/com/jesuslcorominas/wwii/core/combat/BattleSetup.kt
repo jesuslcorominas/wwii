@@ -1,0 +1,259 @@
+package com.jesuslcorominas.wwii.core.combat
+
+import com.jesuslcorominas.wwii.core.catalog.Counter
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.EngineRejection
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEvent
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.Rejection
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.wwii.core.ruleset.MountainDefense
+import com.jesuslcorominas.wwii.core.ruleset.MultipleZonesRule
+
+/**
+ * Turns a `DeclareCombat` into a [Battle]: every check of the rules happens here, before any die is
+ * thrown, so a rejected combat never touches the generator. Reads `combat`, `mountain.defense` and the
+ * zone of control obligations of `GameState.movement`, and goes through [Diplomacy.aggression] for each
+ * pair of attacking and defending nations.
+ */
+internal object BattleSetup {
+    sealed interface Result {
+        data class Illegal(
+            val reason: Rejection,
+        ) : Result
+
+        /** A legal combat: [state] and [events] already carry the aggression, if any. */
+        data class Ready(
+            val state: GameState,
+            val events: List<GameEvent>,
+            val battle: Battle,
+            val resolver: CombatResolver,
+        ) : Result
+    }
+
+    private class Placed(
+        val counter: Counter,
+        val hex: HexCoord,
+    ) {
+        val id: CounterId get() = counter.id
+        val isAir: Boolean get() = counter.type == CounterType.AIR
+    }
+
+    fun declare(
+        context: GameContext,
+        state: GameState,
+        action: GameAction.DeclareCombat,
+    ): Result {
+        val resolver = CombatResolvers.of(context.ruleset.config.combat)
+        val attackers = mutableListOf<Placed>()
+        for (id in action.attackers) {
+            attackers += placed(context, state, id) { return it }
+        }
+        val defenders = mutableListOf<Placed>()
+        for (hex in action.targets) {
+            val here = state.countersAt(hex)
+            if (here.isEmpty()) return Result.Illegal(CombatRejection.EmptyTarget(hex))
+            for (id in here) defenders += placed(context, state, id) { return it }
+        }
+        val kind = kindOf(attackers, defenders) ?: return Result.Illegal(CombatRejection.MixedTypes)
+        val battle = battle(context, kind, attackers, defenders)
+        resolver.participationIssue(battle)?.let { return Result.Illegal(it) }
+        if (kind == BattleKind.COMBINED && !context.ruleset.config.combat.combinedAttack.allowedAgainstMountain) {
+            defenders
+                .firstOrNull { !it.isAir && inMountain(context, it.hex) }
+                ?.let { return Result.Illegal(CombatRejection.CombinedAgainstMountain(it.hex)) }
+        }
+        obligationIssue(context, state, action, battle, resolver)?.let { return Result.Illegal(it) }
+        return aggression(context, state, attackers, defenders, battle, resolver)
+    }
+
+    /** The open targets of [counter]: hexes of [targets] that still hold an enemy that has not fought this turn. */
+    fun openTargets(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        targets: List<HexCoord>,
+    ): List<HexCoord> {
+        val nation = context.counter(counter)?.nation ?: return emptyList()
+        return targets.filter { enemySideIn(context, state, nation, it) != null }
+    }
+
+    private inline fun placed(
+        context: GameContext,
+        state: GameState,
+        id: CounterId,
+        illegal: (Result.Illegal) -> Nothing,
+    ): Placed {
+        val counter = context.counter(id) ?: illegal(Result.Illegal(EngineRejection.UnknownCounter(id)))
+        val location =
+            state.locationOf(id) as? CounterLocation.OnMap ?: illegal(Result.Illegal(CombatRejection.NotOnMap(id)))
+        if (state.combat.hasFought(id)) illegal(Result.Illegal(CombatRejection.AlreadyFought(id)))
+        return Placed(counter, location.hex)
+    }
+
+    /** Surface against surface, air against air, or one of each against a single counter. */
+    private fun kindOf(
+        attackers: List<Placed>,
+        defenders: List<Placed>,
+    ): BattleKind? {
+        val airAttackers = attackers.count { it.isAir }
+        val airDefenders = defenders.count { it.isAir }
+        return when {
+            airAttackers == 0 && airDefenders == 0 -> BattleKind.SURFACE
+            airAttackers == attackers.size && airDefenders == defenders.size -> BattleKind.AIR
+            airAttackers == 1 && attackers.size == 2 && defenders.size == 1 -> BattleKind.COMBINED
+            else -> null
+        }
+    }
+
+    private fun battle(
+        context: GameContext,
+        kind: BattleKind,
+        attackers: List<Placed>,
+        defenders: List<Placed>,
+    ): Battle {
+        val combat = context.ruleset.config.combat
+        val combined = combat.combinedAttack
+        val attacking =
+            attackers.map {
+                val factor =
+                    if (kind ==
+                        BattleKind.COMBINED
+                    ) {
+                        combined.attackerFactor
+                    } else {
+                        combat.factorOf(it.counter.type)
+                    }
+                Fighter(it.id, it.counter.type, it.hex, factor)
+            }
+        val defending =
+            defenders.map {
+                val type = it.counter.type
+                val base =
+                    when {
+                        kind != BattleKind.COMBINED -> combat.factorOf(type)
+                        type == CounterType.NAVAL -> combined.navalDefenderFactor
+                        else -> combined.defenderFactor
+                    }
+                defender(context, it, base, attackers)
+            }
+        return Battle(kind, attacking, defending)
+    }
+
+    /** A defender with the mountain and river of its hex. Neither affects aircraft. */
+    private fun defender(
+        context: GameContext,
+        placed: Placed,
+        base: Int,
+        attackers: List<Placed>,
+    ): Fighter {
+        if (placed.isAir) return Fighter(placed.id, placed.counter.type, placed.hex, base)
+        val config = context.ruleset.config
+        var factor = base
+        var bonus = 0
+        if (inMountain(context, placed.hex)) {
+            when (val defense = config.mountain.defense) {
+                is MountainDefense.MultiplyFactor -> factor *= defense.factor
+                is MountainDefense.AddToRoll -> bonus += defense.bonus
+            }
+        }
+        val nextTo = attackers.filter { !it.isAir && it.hex.isAdjacentTo(placed.hex) }
+        if (nextTo.isNotEmpty() && nextTo.all { context.map.hasRiver(it.hex, placed.hex) }) {
+            bonus += config.combat.riverDefenseBonus
+        }
+        return Fighter(placed.id, placed.counter.type, placed.hex, factor, lossFactor = base, rollBonus = bonus)
+    }
+
+    private fun inMountain(
+        context: GameContext,
+        hex: HexCoord,
+    ): Boolean = context.map.hex(hex)?.mountain == true
+
+    /** Whether the combat leaves out a target that an attacker stopped by a zone of control has to attack. */
+    private fun obligationIssue(
+        context: GameContext,
+        state: GameState,
+        action: GameAction.DeclareCombat,
+        battle: Battle,
+        resolver: CombatResolver,
+    ): Rejection? {
+        val declared = action.targets.toSet()
+        for (attacker in battle.attackers) {
+            val targets = state.movement.mustAttack[attacker.id] ?: continue
+            val open = openTargets(context, state, attacker.id, targets)
+            if (open.isEmpty()) continue
+            val included = open.filter { it in declared }
+            if (included.isEmpty()) return CombatRejection.ObligationIgnored(attacker.id, open)
+            when (context.ruleset.config.combat.multipleZones) {
+                MultipleZonesRule.CHOOSE_ONE -> Unit
+                MultipleZonesRule.ALL_ENGAGED -> {
+                    val nation = context.counter(attacker.id)?.nation ?: continue
+                    val sides = included.mapNotNull { enemySideIn(context, state, nation, it) }.toSet()
+                    val missing = open.filter { it !in declared && enemySideIn(context, state, nation, it) in sides }
+                    val limit = if (battle.kind == BattleKind.COMBINED) 1 else resolver.maxCountersPerSide
+                    val room = limit == null || battle.defenders.size < limit
+                    if (missing.isNotEmpty() && room) return CombatRejection.ObligationIgnored(attacker.id, missing)
+                }
+            }
+        }
+        return null
+    }
+
+    /** Side of the first counter in [hex] that is an enemy of [nation] and has not fought, or null. */
+    private fun enemySideIn(
+        context: GameContext,
+        state: GameState,
+        nation: NationId,
+        hex: HexCoord,
+    ): Side? {
+        if (!state.isAtWar(nation)) return null
+        val side = state.sideOfOrNull(nation) ?: return null
+        return state
+            .countersAt(hex)
+            .asSequence()
+            .filterNot { state.combat.hasFought(it) }
+            .mapNotNull { context.counter(it)?.nation }
+            .filter { state.isAtWar(it) }
+            .mapNotNull { state.sideOfOrNull(it) }
+            .firstOrNull { !side.isAlliedWith(it) }
+    }
+
+    /** Each attacking nation attacks each defending nation, in id order; then the defenders must share a side. */
+    private fun aggression(
+        context: GameContext,
+        state: GameState,
+        attackers: List<Placed>,
+        defenders: List<Placed>,
+        battle: Battle,
+        resolver: CombatResolver,
+    ): Result {
+        var current = state
+        val events = mutableListOf<GameEvent>()
+        for (aggressor in nationsOf(attackers)) {
+            for (target in nationsOf(defenders)) {
+                when (val result = Diplomacy.aggression(context, current, aggressor, target)) {
+                    is ActionResult.Rejected -> return Result.Illegal(result.reason)
+                    is ActionResult.Applied -> {
+                        current = result.state
+                        events += result.events
+                    }
+                }
+            }
+        }
+        val defendingSides = nationsOf(defenders).mapNotNull { current.sideOfOrNull(it) }.toSet()
+        if (defendingSides.size > 1) return Result.Illegal(CombatRejection.MixedDefenderSides)
+        return Result.Ready(current, events, battle, resolver)
+    }
+
+    private fun nationsOf(placed: List<Placed>): List<NationId> =
+        placed.map { it.counter.nation }.distinct().sortedBy { it.value }
+}

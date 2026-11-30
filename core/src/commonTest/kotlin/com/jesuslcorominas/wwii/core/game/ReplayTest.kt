@@ -43,7 +43,8 @@ class ReplayTest {
     @Test
     fun replayStopsAtTheFirstRejectedAction() {
         val start = engine.start(1)
-        val actions = ACTIONS.take(3) + GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L1)) + ACTIONS.drop(3)
+        val actions =
+            ACTIONS.take(3) + GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), listOf(AA_L1)) + ACTIONS.drop(3)
 
         val failed = assertIs<ReplayResult.Failed>(engine.replay(start, actions))
 

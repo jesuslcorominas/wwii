@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
@@ -102,6 +103,8 @@ data class GameState(
     val nations: Map<NationId, NationStatus>,
     /** What the active side has moved this turn and the combats its moves force (see `Movement`). */
     val movement: MovementLog = MovementLog(),
+    /** The counters that have fought this turn of the active side (see `Combat`). */
+    val combat: CombatLog = CombatLog(),
 ) {
     val turn: Int get() = position.turn
     val activeSide: Side get() = position.side

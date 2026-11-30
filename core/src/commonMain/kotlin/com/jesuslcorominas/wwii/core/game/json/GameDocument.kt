@@ -39,6 +39,7 @@ internal data class StateDto(
     val nations: List<NationStatusDto> = emptyList(),
     val moved: List<String> = emptyList(),
     val mustAttack: List<MustAttackDto> = emptyList(),
+    val fought: List<String> = emptyList(),
 )
 
 @Serializable
@@ -132,7 +133,7 @@ internal data class MoveCounterDto(
 @SerialName("declare_combat")
 internal data class DeclareCombatDto(
     override val side: GameSideDto,
-    val target: HexDto,
+    val targets: List<HexDto>,
     val attackers: List<String>,
 ) : ActionDto()
 

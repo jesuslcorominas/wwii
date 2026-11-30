@@ -79,7 +79,7 @@ class GameJsonTest {
                 GameAction.EndPhase(Side.USSR),
                 GameAction.PlaceCounter(Side.AXIS, AA_L1, HexCoord(1, 2)),
                 GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 2), HexCoord(2, 2))),
-                GameAction.DeclareCombat(Side.WESTERN_ALLIES, HexCoord(0, 0), listOf(AA_L1, AA_L2)),
+                GameAction.DeclareCombat(Side.WESTERN_ALLIES, listOf(HexCoord(0, 0)), listOf(AA_L1, AA_L2)),
                 GameAction.Embark(Side.NEUTRAL, AA_L1, AA_A1),
             )
         val game = SavedGame(engine.start(1), actions)
@@ -89,14 +89,14 @@ class GameJsonTest {
 
     @Test
     fun unsupportedVersionIsRejected() {
-        // Version 1 had no rules config, version 2 no turn order and version 3 no movement log; there are no
-        // such games outside the tests, so they are not migrated.
-        for (version in listOf(1, 2, 3, 5)) {
-            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":4", "\"formatVersion\":$version")
+        // Version 1 had no rules config, version 2 no turn order, version 3 no movement log and version 4 no
+        // combat log; there are no such games outside the tests, so they are not migrated.
+        for (version in listOf(1, 2, 3, 4, 6)) {
+            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":5", "\"formatVersion\":$version")
 
             val error = assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(text) }
 
-            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 4)), error.issues)
+            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 5)), error.issues)
         }
     }
 
@@ -108,10 +108,10 @@ class GameJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":4}""",
+                """{"formatVersion":5}""",
                 valid.replace("\"seed\":\"", "\"seed\":\"x"),
                 valid.replace("\"phase\":\"movement\"", "\"phase\":\" \""),
-                valid.replace("\"formatVersion\":4", "\"formatVersion\":4,\"extra\":true"),
+                valid.replace("\"formatVersion\":5", "\"formatVersion\":5,\"extra\":true"),
                 valid.replace("\"type\":\"reserve\"", "\"type\":\"limbo\""),
                 valid.replace("\"turn\":1", "\"turn\":-3"),
                 valid.replace(ORDER, "\"turnOrder\":[]"),

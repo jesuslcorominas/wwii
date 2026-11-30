@@ -92,10 +92,10 @@ object TestRuleset : Ruleset {
     ): ActionResult {
         if (state.phase != COMBAT) return reject("not in combat")
         val defenders =
-            state.countersAt(action.target).filter {
+            action.targets.flatMap(state::countersAt).filter {
                 state.sideOf(context.counter(it)!!.nation) != action.side
             }
-        if (defenders.isEmpty()) return reject("nobody to attack in ${action.target}")
+        if (defenders.isEmpty()) return reject("nobody to attack in ${action.targets}")
         val losers = if (dice.roll() >= 4) defenders else listOf(action.attackers.first())
         return ActionResult.Applied(losers.fold(state) { s, id -> s.withCounter(id, CounterLocation.Eliminated) })
     }
@@ -135,7 +135,7 @@ object TestGames {
             GameAction.EndPhase(Side.WESTERN_ALLIES),
             GameAction.MoveCounter(Side.AXIS, AA_L2, listOf(AA_SOUTH, AA_EAST)),
             GameAction.EndPhase(Side.AXIS),
-            GameAction.DeclareCombat(Side.AXIS, BB_WEST, listOf(AA_L2)),
+            GameAction.DeclareCombat(Side.AXIS, listOf(BB_WEST), listOf(AA_L2)),
             GameAction.EndPhase(Side.AXIS),
         )
 }

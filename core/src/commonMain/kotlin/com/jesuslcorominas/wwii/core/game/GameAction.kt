@@ -33,10 +33,13 @@ sealed interface GameAction {
         val path: List<HexCoord>,
     ) : GameAction
 
-    /** Attacks [target] with [attackers]. */
+    /**
+     * Attacks the counters in [targets] with [attackers], declared before any die is thrown. The order
+     * matters: casualties fall in the order of [attackers] and of [targets].
+     */
     data class DeclareCombat(
         override val side: Side,
-        val target: HexCoord,
+        val targets: List<HexCoord>,
         val attackers: List<CounterId>,
     ) : GameAction
 
