@@ -137,6 +137,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Secuencia de turno (#9) | `turnOrder.ruleFor(turno)`, `ScheduledTurnSequence` y `InitiativeOrder` (hecho) |
 | Movimiento (#10) | `movement.factorOf(tipo)`, `movement.riverCrossingCost`, `mountain.movement`, `passOver` (hecho, ver [Movimiento y zona de control](#movimiento-y-zona-de-control)) |
 | Combate (#11) | `combat.factorOf(tipo)`, `combat.system`, `combat.combinedAttack`, `combat.riverDefenseBonus`, `combat.multipleZones`, `combat.loser`, `mountain.defense` (hecho, ver [Combate](#combate)) |
+| Retirada y avance (#12) | `combat.loser` (`winnerMayAdvance`, `friendlyStandCheck`), `combat.system.faces`, `combat.factorOf(tipo)` (hecho, ver [Retirada y avance](#retirada-y-avance-12)) |
 | Transporte (#13) | `transport.navalCapacity`, `transport.airCapacity`, `transport.embarkCost`, `transport.straitBridge` (hecho, ver [Transporte](#transporte)) |
 | Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
@@ -271,8 +272,8 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
   llega a `bothAttackersLostFrom`, caen las dos. Sin límite de fichas: cada atacante al lado de algún
   defensor y cada defensor al lado de algún atacante.
 - **Perdedor** (`combat.loser`). Con `eliminated` caen todas las perdedoras y no se tiran dados de
-  eliminación. Con `retreat` (Avanzado), las que no caen en las tiradas **se quedan de momento en su
-  hex**: la retirada, el chequeo de las fichas que atraviesa y el avance del vencedor llegan con #12.
+  eliminación. Con `retreat` (Avanzado), las que no caen en las tiradas se retiran y el atacante
+  vencedor puede avanzar: ver [Retirada y avance](#retirada-y-avance-12).
 - **Montaña** (`mountain.defense`, solo defensores de superficie en un hex de montaña):
   `multiply_factor` multiplica su factor (Clásico, ×2) y `add_to_roll` suma a su tirada (Avanzado, +1).
   Una tirada de eliminación se compara con el factor sin multiplicar.
@@ -292,6 +293,56 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
   calcula antes de la agresión.
 - **Probabilidades.** `Combat.preview` da, sin tirar, las probabilidades exactas de ganar, perder o
   quedarse sin efecto y el reparto de bajas de cada bando, con el sistema de la configuración.
+
+## Retirada y avance (#12)
+
+Lo implementan `Retreat` y `Advance` en `core/.../combat` (ver
+[Estado de partida y motor](motor-estado.md#combate-corecombat) y la
+[ADR 0022](decisiones/0022-retirada-por-distancia-euclidea-y-avance-como-accion.md)). Solo hay retirada y
+avance con `combat.loser = retreat`; con `eliminated` (Clásico) el combate no cambia. Ninguna regla
+pregunta qué preset se juega.
+
+- **Quién se retira.** Toda ficha perdedora que no cae en las tiradas de eliminación, ataque o
+  defienda: terrestres, navales y aéreas. Un combate sin efecto no retira a nadie. Se retiran una a una
+  en el orden declarado (atacantes en el orden de la acción, defensores en el de sus hexes), y cada una
+  ve el tablero como lo dejaron las anteriores.
+- **Hacia dónde.** Lejos de las fichas del otro bando en ese combate. Cada vecino suma la distancia
+  euclídea al cuadrado a cada una de ellas, con aritmética entera en coordenadas cúbicas: gana el que
+  más suma. Frente a un solo atacante, el vecino diametralmente opuesto gana a los dos traseros
+  laterales, con los que empataría por distancia en hexes.
+- **Dónde puede pisar.** Un hex de su terreno (terrestre por tierra, naval por mar o estrecho, aérea por
+  cualquier hex que no sea lago), sin fichas de otro bando (enemigas, neutrales o del bando aliado) y de
+  un territorio en el que entra sin agresión nueva: el suyo, uno aliado o el de una nación con la que ya
+  está en guerra. Una retirada nunca mete a nadie en la guerra. La zona de control enemiga no impide
+  retirarse ni obliga a combatir.
+- **Desempate.** Con varios vecinos igual de lejos, primero uno fuera de zona de control enemiga (las
+  aéreas no la miran) y después el de menor índice de dirección. Lo decide el motor: ningún jugador
+  elige, así que la partida nunca espera a un bando que no está jugando su turno.
+- **A través de fichas propias.** Si no hay ningún vecino vacío, la ficha va en línea recta por la mejor
+  dirección cuyo primer hex tiene fichas de su bando, atravesándolas hasta el primer hex vacío. Si por
+  esa dirección no llega (borde del mapa, otro terreno, otro bando), prueba la siguiente.
+- **Sin salida.** Queda eliminada: rodeada, en una esquina del mapa, contra la costa o con la única
+  salida en un neutral. Un transporte cae con su carga; uno que se retira se la lleva.
+- **Chequeo de las atravesadas** (`friendlyStandCheck`). Tras la retirada, cada ficha propia
+  atravesada, en el orden del camino, tira el dado del sistema de combate (`combat.system.faces`). Con
+  un resultado menor o igual que su factor de combate (`combat.factorOf`, sin montaña) aguanta; si no,
+  se retira también en la misma dirección hasta el primer hex vacío, atravesando fichas propias sin
+  provocar chequeos nuevos, o queda eliminada si no llega. Sin `friendlyStandCheck`, las atravesadas no
+  se mueven y no se tira nada.
+- **Orden de los dados.** Primero los del combate; después, por cada perdedora en el orden declarado,
+  los chequeos de sus atravesadas en el orden del camino. Así la partida se rehace igual en cualquier
+  plataforma.
+- **Una vez por turno.** Las fichas que se retiran ya combatieron, así que no se las puede volver a
+  atacar ese turno. Las atravesadas no cuentan como que han combatido.
+- **Avance** (`winnerMayAdvance`). Si gana el atacante, queda abierta la opción de avanzar a los hexes
+  objetivo que han quedado vacíos con los atacantes supervivientes de ese combate. Es una acción aparte
+  y opcional, `AdvanceAfterCombat`: una ficha a un hex vaciado vecino, que pueda pisar por terreno, y
+  la entrada pasa por la diplomacia como en el movimiento. Una ficha por hex y cada ficha avanza una
+  vez; varias fichas pueden avanzar a varios hexes. La ficha que avanza ya combatió: no vuelve a atacar
+  ese turno ni queda obligada por la zona de control. La opción caduca con el siguiente
+  `DeclareCombat`, al cerrar la fase de combate o cuando no queda nada que avanzar. Si gana el
+  defensor no hay avance. Una ciudad enemiga a la que se avanza cambia de manos al cerrar el turno del
+  bando, como cualquier otra ([Conquista](#conquista-14)).
 
 ## Transporte
 
@@ -514,9 +565,10 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
 el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, la 6, el de
-transporte con la ruta de `embark` y la acción `disembark`, y la 7, el resultado de la partida (ver
+transporte con la ruta de `embark` y la acción `disembark`, la 7, el resultado de la partida, y la 8, el
+avance tras combate (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
-Los documentos de cualquier versión anterior a la 7 se rechazan con `UnsupportedFormatVersion`, sin
+Los documentos de cualquier versión anterior a la 8 se rechazan con `UnsupportedFormatVersion`, sin
 migración automática. En concreto, los de la versión 1: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de

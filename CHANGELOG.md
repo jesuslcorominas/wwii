@@ -80,8 +80,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   en el orden declarado. Montaña y río según el reglamento, cada ficha combate una vez por turno,
   atacar a un neutral o a la URSS antes de su turno los mete en la guerra y la fase de combate no se
   cierra mientras una ficha detenida por una zona de control no haya atacado. Para la interfaz y la
-  IA, las probabilidades exactas de cada combate antes de declararlo. La retirada del perdedor llegará
-  con #12 (formato del estado en la versión 5).
+  IA, las probabilidades exactas de cada combate antes de declararlo (formato del estado en la
+  versión 5).
 - Transporte en `core` (paquete `transport`): las fichas terrestres suben a barcos y aviones (andando
   por tierra hasta ellos en el mismo gesto), viajan con ellos y bajan junto a ellos, con la capacidad y
   el coste de subir y bajar del reglamento. Los aviones solo cargan y descargan en aeropuertos que
@@ -98,6 +98,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   último turno sin ganador, empate o, si se eligió al crear la partida, se sigue jugando sin tope. El
   resultado se guarda en el estado y la partida terminada no acepta más acciones (formato del estado en
   la versión 7).
+- Retirada y avance tras combate en `core` (reglamento Avanzado): las perdedoras que sobreviven, ataquen
+  o defiendan, se alejan de las fichas del otro bando por su terreno, sin meter a nadie en la guerra; a
+  través de fichas propias si no hay hueco, que hacen un chequeo y se retiran también si lo fallan, y
+  eliminadas si no tienen salida. El atacante vencedor puede avanzar a los hexes vaciados con una acción
+  aparte y opcional (formato del estado en la versión 8).
 
 ### Cambiado
 
