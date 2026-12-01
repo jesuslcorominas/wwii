@@ -18,6 +18,7 @@ import com.jesuslcorominas.wwii.core.setup.TestSetups
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -218,18 +219,26 @@ class StandardRulesetTest {
     }
 
     @Test
-    fun theEngineSavesTheConfigAndStillRejectsUnsupportedActions() {
+    fun theEngineSavesTheConfigAndPlacesTheDeployment() {
         for (preset in TestRulesets.all()) {
             val engine = TestGames.engine(StandardRuleset(preset.config))
             val start = engine.start(seed = 3)
             assertEquals(preset.config, start.rules, preset.id)
 
             val place = GameAction.PlaceCounter(Side.AXIS, TestGames.AA_L1, TestGames.ALFA_CITY)
+            val placed = engine.apply(start, place) as ActionResult.Applied
             assertEquals(
-                ActionResult.Rejected(EngineRejection.NotSupported(place, StandardRuleset.ID)),
-                engine.apply(start, place),
+                CounterLocation.OnMap(TestGames.ALFA_CITY),
+                placed.state.locationOf(TestGames.AA_L1),
+                preset.id,
             )
-            val ended = engine.apply(start, GameAction.EndPhase(Side.AXIS)) as ActionResult.Applied
+            assertIs<ActionResult.Rejected>(engine.apply(start, GameAction.EndPhase(Side.AXIS)), preset.id)
+
+            val ended =
+                engine.apply(
+                    engine.withDeploymentPlaced(start),
+                    GameAction.EndPhase(Side.AXIS),
+                ) as ActionResult.Applied
             assertEquals(
                 TurnPosition(0, Side.WESTERN_ALLIES, StandardRuleset.DEPLOYMENT),
                 ended.state.position,

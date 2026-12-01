@@ -6,13 +6,17 @@ import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.movement.MovementLog
+import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.reinforcement.ReinforcementSchedule
+import com.jesuslcorominas.wwii.core.reinforcement.Reinforcements
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
 import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.transport.Transport
 import com.jesuslcorominas.wwii.core.transport.TransportLog
 import com.jesuslcorominas.wwii.core.victory.Victory
@@ -21,10 +25,10 @@ import com.jesuslcorominas.wwii.core.victory.Victory
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
- * Today it covers the turn sequence (phases, order and initiative), who starts at war, the delayed
- * entries, movement and transport (`Movement`, [Transport]), combat ([Combat]), conquest at the end
- * of each side's turn ([Conquest]) and victory at the end of each turn ([Victory]). Every other action is still [EngineRejection.NotSupported] until its
- * issue arrives.
+ * It covers the turn sequence (phases, order and initiative), who starts at war, the delayed entries,
+ * the deployment and the reinforcements ([Reinforcements]), movement and transport (`Movement`,
+ * [Transport]), combat ([Combat]), conquest at the end of each side's turn ([Conquest]) and victory at
+ * the end of each turn ([Victory]).
  */
 class StandardRuleset(
     override val config: RulesConfig,
@@ -43,6 +47,33 @@ class StandardRuleset(
     override fun atWarAtStart(nation: Nation): Boolean =
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
 
+    /** Nations whose deployment an active special defers do not deploy at the start (see [ReinforcementSchedule]). */
+    override fun deploysAtStart(
+        setup: GameSetup,
+        nation: NationId,
+    ): Boolean = ReinforcementSchedule.deferredTurnOf(config.specials, setup, nation) == null
+
+    /**
+     * Closing [DEPLOYMENT] or [REINFORCEMENTS] runs the placement rules first ([Reinforcements]): the
+     * deployment does not close while a counter can still be placed, and reinforcements not placed are lost.
+     * Then the rest of the turn, in [closePhase].
+     */
+    override fun onPhaseEnd(
+        context: GameContext,
+        state: GameState,
+        dice: Dice,
+    ): ActionResult {
+        val placed =
+            when (state.phase) {
+                DEPLOYMENT -> Reinforcements.closeDeployment(context, state)
+                REINFORCEMENTS -> Reinforcements.closeReinforcements(context, state)
+                else -> ActionResult.Applied(state)
+            }
+        if (placed !is ActionResult.Applied) return placed
+        val closed = closePhase(context, placed.state)
+        return if (closed is ActionResult.Applied) closed.copy(events = placed.events + closed.events) else closed
+    }
+
     /**
      * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack,
      * and closing it closes the advance after combat left open, if any.
@@ -52,10 +83,9 @@ class StandardRuleset(
      * the turn, the victory conditions are checked after its conquest ([Victory]); if nobody won and the
      * next phase belongs to a new turn, the delayed entries due by then enter the war.
      */
-    override fun onPhaseEnd(
+    private fun closePhase(
         context: GameContext,
         state: GameState,
-        dice: Dice,
     ): ActionResult {
         if (state.phase == COMBAT) Combat.closePhase(context, state)?.let { return ActionResult.Rejected(it) }
         val conquest =
@@ -93,6 +123,7 @@ class StandardRuleset(
         dice: Dice,
     ): ActionResult =
         when (action) {
+            is GameAction.PlaceCounter -> Reinforcements.place(context, state, action, DEPLOYMENT, REINFORCEMENTS)
             is GameAction.MoveCounter -> Transport.resolveMove(context, state, action, MOVEMENT)
             is GameAction.DeclareCombat -> Combat.resolve(context, state, action, COMBAT, dice)
             is GameAction.Embark -> Transport.embark(context, state, action, MOVEMENT)

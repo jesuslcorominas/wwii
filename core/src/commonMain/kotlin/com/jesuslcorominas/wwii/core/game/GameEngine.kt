@@ -19,7 +19,8 @@ class GameEngine(
     /**
      * The initial state of a game started with [seed]. Every counter of the catalog gets a location:
      * the ones of the initial deployment wait in their territory ([CounterLocation.PendingDeployment]),
-     * the rest are in [CounterLocation.Reserve]. Counter ids are given in catalog order, following
+     * the rest are in [CounterLocation.Reserve], as the whole deployment of a nation the ruleset defers
+     * ([Ruleset.deploysAtStart]). Counter ids are given in catalog order, following
      * the order of the deployment, so the same data always give the same state. Each city belongs to
      * the nation of the territory of its hex.
      */
@@ -99,9 +100,19 @@ class GameEngine(
         val locations = LinkedHashMap<CounterId, CounterLocation>()
         for (nation in catalog.nations) {
             val counters = catalog.countersOf(nation.id)
+            val deployments =
+                if (ruleset.deploysAtStart(
+                        context.setup,
+                        nation.id,
+                    )
+                ) {
+                    context.setup.deploymentOf(nation.id)
+                } else {
+                    emptyList()
+                }
             for (type in CounterType.entries) {
                 val pool = counters.filter { it.type == type }.iterator()
-                for (deployment in context.setup.deploymentOf(nation.id)) {
+                for (deployment in deployments) {
                     repeat(deployment.counts[type]) {
                         locations[pool.next().id] = CounterLocation.PendingDeployment(deployment.territory)
                     }

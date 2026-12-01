@@ -40,7 +40,7 @@ class TurnSequenceEngineTest {
 
     @Test
     fun everyTurnStartsWithItsOrderAndTheInitiativeIsRolledWithTheStateDice() {
-        val (_, events) = playAll(engine.start(seed = 11))
+        val (_, events) = playAll(engine.startPlaced(seed = 11))
         val starts = events.filterIsInstance<EngineEvent.TurnStarted>()
 
         assertEquals(listOf(1, 2, 3, 4), starts.map { it.turn })
@@ -60,7 +60,7 @@ class TurnSequenceEngineTest {
 
     @Test
     fun aWholeCampaignReplaysIdenticallyFromJson() {
-        val start = engine.start(seed = 1939)
+        val start = engine.startPlaced(seed = 1939)
         val (actions, _) = playAll(start)
         // Every phase is closed, the last one included: it ends the game.
         assertEquals(2 + 4 * 2 * StandardRuleset.PHASES.size, actions.size)
@@ -85,7 +85,7 @@ class TurnSequenceEngineTest {
 
     @Test
     fun aStateWithAnImpossiblePositionIsRejectedForEveryAction() {
-        val start = engine.start(seed = 1)
+        val start = engine.startPlaced(seed = 1)
         val deployments = listOf(GameAction.EndPhase(Side.AXIS), GameAction.EndPhase(Side.WESTERN_ALLIES))
         val turnOne = assertIs<ReplayResult.Completed>(engine.replay(start, deployments)).state
         assertEquals(TurnPosition(1, Side.AXIS, StandardRuleset.REINFORCEMENTS), turnOne.position)
@@ -127,7 +127,7 @@ class TurnSequenceEngineTest {
     }
 
     private fun initiativeOrderOfTurnTwo(seed: Long): List<Side> {
-        val (_, events) = playAll(engine.start(seed))
+        val (_, events) = playAll(engine.startPlaced(seed))
         return events.filterIsInstance<EngineEvent.TurnStarted>().single { it.turn == 2 }.order
     }
 }

@@ -9,6 +9,7 @@ import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameEvent
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.ReplayResult
+import com.jesuslcorominas.wwii.core.game.startPlaced
 import com.jesuslcorominas.wwii.core.nation.Side
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +44,7 @@ class WarEntryEngineTest {
 
     @Test
     fun theUssrEntersWhenItsTurnStarts() {
-        val (turn2, before, _) = playUntil(engine, engine.start(seed = 1), 2)
+        val (turn2, before, _) = playUntil(engine, engine.startPlaced(seed = 1), 2)
         val (turn3, events, _) = playUntil(engine, turn2, 3)
 
         assertFalse(turn2.isAtWar(SU))
@@ -57,7 +58,7 @@ class WarEntryEngineTest {
 
     @Test
     fun theEntryComesBeforeThePhaseChangeThatStartsTheTurn() {
-        val (turn2, _, _) = playUntil(engine, engine.start(seed = 1), 2)
+        val (turn2, _, _) = playUntil(engine, engine.startPlaced(seed = 1), 2)
         val (_, events, _) = playUntil(engine, turn2, 3)
 
         val entry = events.indexOfFirst { it is DiplomacyEvent.NationEnteredWar }
@@ -68,7 +69,7 @@ class WarEntryEngineTest {
 
     @Test
     fun theUnitedStatesEntersWhenItsTurnStarts() {
-        val (turn3, _, _) = playUntil(engine, engine.start(seed = 1), 3)
+        val (turn3, _, _) = playUntil(engine, engine.startPlaced(seed = 1), 3)
         val (turn4, events, _) = playUntil(engine, turn3, 4)
 
         assertFalse(turn3.isAtWar(US))
@@ -81,7 +82,7 @@ class WarEntryEngineTest {
 
     @Test
     fun phasesInsideATurnBringNobodyIn() {
-        val (turn3, _, _) = playUntil(engine, engine.start(seed = 1), 3)
+        val (turn3, _, _) = playUntil(engine, engine.startPlaced(seed = 1), 3)
 
         val result = assertIs<ActionResult.Applied>(engine.apply(turn3, GameAction.EndPhase(turn3.activeSide)))
 
@@ -91,7 +92,7 @@ class WarEntryEngineTest {
 
     @Test
     fun theLastPhaseOfTheCampaignBringsNobodyIn() {
-        val (lastTurn, _, _) = playUntil(engine, engine.start(seed = 1), 6)
+        val (lastTurn, _, _) = playUntil(engine, engine.startPlaced(seed = 1), 6)
         var state = lastTurn
         while (true) {
             val result = engine.apply(state, GameAction.EndPhase(state.activeSide))
@@ -106,7 +107,7 @@ class WarEntryEngineTest {
 
     @Test
     fun aReplayGivesTheSameEntries() {
-        val start = engine.start(seed = 1)
+        val start = engine.startPlaced(seed = 1)
         val (end, _, actions) = playUntil(engine, start, 5)
 
         val replayed = assertIs<ReplayResult.Completed>(engine.replay(start, actions))

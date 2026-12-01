@@ -17,7 +17,7 @@ vive en `core/.../movement` (ver [Movimiento](#movimiento-coremovement) y la
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de cada aspecto del juego: el movimiento vive en `core/.../movement`, el combate en `core/.../combat`, la diplomacia en `core/.../diplomacy`, la conquista en `core/.../conquest` y las condiciones de victoria en `core/.../victory` |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de cada aspecto del juego: el movimiento vive en `core/.../movement`, el combate en `core/.../combat`, el transporte en `core/.../transport`, la diplomacia en `core/.../diplomacy`, la conquista en `core/.../conquest`, el despliegue y los refuerzos en `core/.../reinforcement` y las condiciones de victoria en `core/.../victory` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -98,8 +98,9 @@ partidas guardadas en producción, cambiar el formato solo exige subir `formatVe
   (`Ruleset.atWarAtStart`); por defecto, las que no son neutrales ni de entrada tardía.
 - La posición y el orden son los de `ruleset.turnSequence.first()` (el despliegue, sin dados) y el
   generador empieza en la semilla.
-- Los refuerzos especiales del Avanzado no se aplican aquí: son cosa del reglamento y de la colocación
-  de refuerzos.
+- Una nación cuyo despliegue aplaza el reglamento (`Ruleset.deploysAtStart`, por defecto ninguna) no
+  despliega: todas sus fichas empiezan en `Reserve`. Los demás especiales del Avanzado se aplican al jugar
+  (ver [Despliegue y refuerzos](#despliegue-y-refuerzos-corereinforcement)).
 
 ## Acciones (`GameAction`)
 
@@ -157,19 +158,21 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `config` | Valores de las reglas. `GameContext` comprueba que encajan con los datos, `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros (`RulesMismatch`, con las partes que difieren) |
 | `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`, ver abajo) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
+| `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
 | `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
-`StandardRuleset` resuelve hoy `MoveCounter`, `Embark` y `Disembark` en la fase `movement` con
-`Transport` (que delega el movimiento en `Movement.resolve`), y `DeclareCombat` y `AdvanceAfterCombat`
-con `Combat.resolve` y `Combat.advance` en la fase `combat`. No cierra la fase `combat` mientras quede una
-obligación de zona de control (`Combat.closePhase`) y, al cerrarla, cierra el avance que quedara abierto.
-Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después vacía `GameState.movement`,
-`GameState.combat` y `GameState.transport`. Si el bando es el último del turno, comprueba después las
-condiciones de [victoria](#victoria-corevictory). Las demás acciones siguen en
-`NotSupported` hasta su issue.
+`StandardRuleset` resuelve `PlaceCounter` en las fases `deployment` y `reinforcements` con
+[`Reinforcements`](#despliegue-y-refuerzos-corereinforcement), `MoveCounter`, `Embark` y `Disembark` en la
+fase `movement` con `Transport` (que delega el movimiento en `Movement.resolve`), y `DeclareCombat` y
+`AdvanceAfterCombat` con `Combat.resolve` y `Combat.advance` en la fase `combat`. Al cerrar `deployment` o
+`reinforcements`, antes que nada, aplica el cierre de los refuerzos. No cierra la fase `combat` mientras
+quede una obligación de zona de control (`Combat.closePhase`) y, al cerrarla, cierra el avance que quedara
+abierto. Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después vacía
+`GameState.movement`, `GameState.combat` y `GameState.transport`. Si el bando es el último del turno,
+comprueba después las condiciones de [victoria](#victoria-corevictory).
 
 ## Movimiento (`core/.../movement`)
 
@@ -410,7 +413,7 @@ de fondo en la [ADR 0021](decisiones/0021-conquista-derivada-de-las-ciudades.md)
 |---|---|
 | `Conquest.endOfTurn(context, state)` | Cierra el turno del bando activo: toma de ciudades (ocupación y, si la regla lo pide, cerco), conquista, rendición y liberación, con sus eventos. Lo llama `StandardRuleset.onPhaseEnd` en la fase `end` |
 | `Conquest.statusOf(context, state, territorio)` | `TerritoryStatus`: `FREE`, `INVADED` o `CONQUERED` |
-| `Conquest.isConquered(context, state, nación)` | Si todos sus territorios con ciudades están conquistados. Lo leerán los refuerzos (#15) |
+| `Conquest.isConquered(context, state, nación)` | Si todos sus territorios con ciudades están conquistados. Lo leen los refuerzos |
 | `Conquest.citiesBySide(state)` | Ciudades que controla cada bando ahora, en una pasada por `cityOwners` |
 | `Conquest.cityCount(state, bando, ciudades)` | Cuántas de `ciudades` (todas, si se omite) controla el bando. La victoria (#17) le pasará las ciudades objetivo |
 
@@ -460,6 +463,44 @@ decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-t
 - **Eventos.** `EngineEvent.GameEnded(resultado)` después de `PhaseEnded`, en lugar de `TurnStarted`.
 - **Rechazo.** `EngineRejection.GameOver(resultado)` para cualquier acción posterior, antes de los demás
   chequeos salvo el contexto.
+
+## Despliegue y refuerzos (`core/.../reinforcement`)
+
+Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); decisiones de fondo en la
+[ADR 0023](decisiones/0023-refuerzos-con-calendario-derivado.md).
+
+| Función | Qué hace |
+|---|---|
+| `Reinforcements.place(context, state, acción, fase de despliegue, fase de refuerzos)` | Aplica `PlaceCounter`. Lo llama `StandardRuleset.resolve` |
+| `Reinforcements.available(context, state)` | Refuerzos que el bando activo puede colocar ahora, por id. Para la interfaz y la IA |
+| `Reinforcements.closeDeployment(context, state)` | Cierre del despliegue del bando activo y, tras el último bando, colocación de los neutrales |
+| `Reinforcements.closeReinforcements(context, state)` | Cierre de la fase de refuerzos: pérdidas y cambios de bando de los especiales |
+| `Placement.deploymentHexes(context, state, territorio, tipo, bando)` | Hexes legales de una ficha del despliegue, ordenados |
+| `Placement.reinforcementHexes(context, state, tipo, bando)` | Hexes legales de un refuerzo del bando, ordenados |
+| `ReinforcementSchedule.of(catálogo, setup, especiales)` | Llegada de cada ficha de la reserva (`Arrival.OnTurn(turno)` u `OnCondition(condición)`) |
+
+- **Sin estado nuevo.** La llegada de cada ficha se deriva del setup y de los especiales activos, en el
+  orden de ids del catálogo: primero el despliegue aplazado, luego la tabla base y por último las
+  bonificaciones. Una bonificación está cobrada cuando sus fichas han salido de `Reserve`. `GameState` y
+  el formato JSON no cambian.
+- **Pérdidas.** Un refuerzo que no se coloca, o una ficha del despliegue sin ningún hex legal, pasa a
+  `CounterLocation.Eliminated`. Las fichas que no llegan nunca (bonificaciones de especiales apagados) se
+  quedan en `Reserve`.
+- **Enganche.** `StandardRuleset.onPhaseEnd` cierra primero el despliegue o los refuerzos y después hace
+  el cierre de fase de siempre (combate, conquista, registros, victoria, entrada en guerra).
+
+| Evento (`ReinforcementEvent`) | Cuándo |
+|---|---|
+| `CounterPlaced(ficha, hex)` | Al colocar una ficha, también las de los neutrales que coloca el motor |
+| `ReinforcementsLost(fichas)` | Al cerrar la fase, por las fichas que pasan a eliminadas |
+| `NationJoinedSide(nación, bando, especial)` | Un especial de cambio de bando mete a un neutral en la guerra |
+
+| Rechazo (`ReinforcementRejection`) | Cuándo |
+|---|---|
+| `NotPlacementPhase` | `PlaceCounter` fuera de las fases de despliegue y de refuerzos |
+| `NotPlaceable` | La ficha no espera ahora: no está pendiente de despliegue o no le toca como refuerzo |
+| `IllegalHex` | El hex no es legal para la ficha |
+| `DeploymentNotFinished` | Se cierra el despliegue con fichas pendientes que todavía tienen hex legal |
 
 ## Dados (`GameRng`, `Dice`)
 
@@ -533,6 +574,14 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
 
 ## Tests
 
+- `jvmTest/.../reinforcement/Europe1939ReinforcementTest`: con los datos reales y los dos presets, colocación
+  legal e ilegal en el despliegue (tierra, aire y mar) y en los refuerzos (territorio libre, invadido,
+  aliado, conquistado por el bando, enemigo y neutral; hex con fichas de otro bando), cierre del despliegue
+  con fichas pendientes o sin hex, neutrales colocados por el motor e inmóviles, refuerzos perdidos, nación
+  conquistada y liberada, EEUU, la URSS fuera de la guerra, bonificación por ciudad, aplazamiento, cambio
+  de bando, turnos después del último y replay byte a byte del despliegue.
+- Los tests que recorren la partida desde el turno 0 sin probar el despliegue colocan antes las fichas con
+  `withDeploymentPlaced` / `startPlaced` (`commonTest/.../game/Deployments.kt`).
 - `commonTest/.../game`: RNG (valores de referencia de SplitMix64, rango, reparto), estado, secuencia
   fija, estado inicial, cada rechazo del motor, replay y JSON. Usan `TestRuleset`, un reglamento
   inventado solo para los tests, sobre el mapa, catálogo y setup pequeños de los tests.

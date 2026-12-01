@@ -9,6 +9,7 @@ import com.jesuslcorominas.wwii.core.game.GameEvent
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.game.startPlaced
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
@@ -42,7 +43,7 @@ class Europe1939DiplomacyTest {
         turn: Int,
     ): Pair<GameState, List<DiplomacyEvent.NationEnteredWar>> {
         val engine = GameEngine(context(preset))
-        var state = engine.start(seed = 1939)
+        var state = engine.startPlaced(seed = 1939)
         val events = mutableListOf<GameEvent>()
         while (state.turn < turn) {
             val result = assertIs<ActionResult.Applied>(engine.apply(state, GameAction.EndPhase(state.activeSide)))
