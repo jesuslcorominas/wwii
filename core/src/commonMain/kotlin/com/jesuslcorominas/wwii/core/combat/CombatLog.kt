@@ -7,14 +7,42 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 
 /**
  * The counters that have fought in the turn of the active side, attacking or defending: each counter
- * fights once per turn. The ruleset empties it when the side closes its turn.
+ * fights once per turn. [pendingAdvance] is the advance the last combat left open, if any. The ruleset
+ * empties the log when the side closes its turn.
  */
 data class CombatLog(
     val fought: Set<CounterId> = emptySet(),
+    val pendingAdvance: PendingAdvance? = null,
 ) {
     fun hasFought(counter: CounterId): Boolean = counter in fought
 
-    val isEmpty: Boolean get() = fought.isEmpty()
+    val isEmpty: Boolean get() = fought.isEmpty() && pendingAdvance == null
+}
+
+/**
+ * The advance a combat won by the attacker leaves open (`loser.winnerMayAdvance`): the target [hexes]
+ * that were left empty and the attacking [counters] that survived, each in the order of the combat. It
+ * closes with the next combat, with the end of the combat phase or when nothing is left to advance.
+ */
+data class PendingAdvance(
+    val hexes: List<HexCoord>,
+    val counters: List<CounterId>,
+) {
+    init {
+        require(hexes.isNotEmpty() && counters.isNotEmpty()) { "An open advance needs hexes and counters" }
+        require(hexes.distinct().size == hexes.size) { "A hex appears more than once in an advance" }
+        require(counters.distinct().size == counters.size) { "A counter appears more than once in an advance" }
+    }
+
+    /** What is left after [counter] advances into [hex], or null when nothing is. */
+    fun after(
+        counter: CounterId,
+        hex: HexCoord,
+    ): PendingAdvance? {
+        val restHexes = hexes - hex
+        val restCounters = counters - counter
+        return if (restHexes.isEmpty() || restCounters.isEmpty()) null else PendingAdvance(restHexes, restCounters)
+    }
 }
 
 /** Events of the combat rules. */
@@ -40,6 +68,30 @@ sealed interface CombatEvent : GameEvent {
     data class CounterEliminated(
         val counter: CounterId,
         val hex: HexCoord,
+    ) : CombatEvent
+
+    /** [counter] retreated from [from] to [to], straight along one direction (`loser = retreat`). */
+    data class CounterRetreated(
+        val counter: CounterId,
+        val from: HexCoord,
+        val to: HexCoord,
+    ) : CombatEvent
+
+    /**
+     * [counter], a friendly counter a retreat went through, threw [face] against its combat factor: it
+     * [held] its hex, or it retreats too (`friendlyStandCheck`).
+     */
+    data class StandCheck(
+        val counter: CounterId,
+        val face: Int,
+        val held: Boolean,
+    ) : CombatEvent
+
+    /** The winning attacker [counter] advanced from [from] into the emptied hex [to]. */
+    data class CounterAdvanced(
+        val counter: CounterId,
+        val from: HexCoord,
+        val to: HexCoord,
     ) : CombatEvent
 }
 
@@ -121,6 +173,33 @@ sealed interface CombatRejection : Rejection {
         val targets: List<HexCoord>,
     ) : CombatRejection {
         override val message get() = "Counter $counter has to attack $targets"
+    }
+
+    /** No advance is open: no combat left one, or it closed with another combat or the end of the phase. */
+    data object NoAdvanceOpen : CombatRejection {
+        override val message get() = "No advance after combat is open"
+    }
+
+    /** [counter] did not attack and survive in the combat that left the advance open, or already advanced. */
+    data class NotAnAdvancer(
+        val counter: CounterId,
+    ) : CombatRejection {
+        override val message get() = "Counter $counter cannot advance after this combat"
+    }
+
+    /** [hex] is not a target of the last combat that was left empty, or somebody already advanced into it. */
+    data class NotAnAdvanceHex(
+        val hex: HexCoord,
+    ) : CombatRejection {
+        override val message get() = "Nobody can advance into $hex"
+    }
+
+    /** [counter] cannot stand on the terrain of [hex]. */
+    data class WrongTerrain(
+        val counter: CounterId,
+        val hex: HexCoord,
+    ) : CombatRejection {
+        override val message get() = "Counter $counter cannot stand on $hex"
     }
 
     /** The combat phase cannot close: [counter] still has to attack one of [targets]. */

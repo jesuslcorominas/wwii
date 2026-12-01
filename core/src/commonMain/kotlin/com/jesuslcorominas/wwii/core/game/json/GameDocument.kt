@@ -40,6 +40,7 @@ internal data class StateDto(
     val moved: List<String> = emptyList(),
     val mustAttack: List<MustAttackDto> = emptyList(),
     val fought: List<String> = emptyList(),
+    val pendingAdvance: PendingAdvanceDto? = null,
     val transportSpent: List<CounterAmountDto> = emptyList(),
     val bridgeCrossings: List<CounterAmountDto> = emptyList(),
     val result: ResultDto? = null,
@@ -91,6 +92,12 @@ internal enum class DrawReasonDto {
     @SerialName("simultaneous_victory")
     SIMULTANEOUS_VICTORY,
 }
+
+@Serializable
+internal data class PendingAdvanceDto(
+    val hexes: List<HexDto>,
+    val counters: List<String>,
+)
 
 @Serializable
 internal data class CounterAmountDto(
@@ -200,6 +207,14 @@ internal data class EmbarkDto(
     val counter: String,
     val carrier: String,
     val path: List<HexDto> = emptyList(),
+) : ActionDto()
+
+@Serializable
+@SerialName("advance_after_combat")
+internal data class AdvanceAfterCombatDto(
+    override val side: GameSideDto,
+    val counter: String,
+    val hex: HexDto,
 ) : ActionDto()
 
 @Serializable

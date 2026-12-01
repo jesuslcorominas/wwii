@@ -60,4 +60,11 @@ sealed interface GameAction {
         val counter: CounterId,
         val hex: HexCoord,
     ) : GameAction
+
+    /** Moves the winning attacker [counter] into [hex], emptied by the combat it has just won. */
+    data class AdvanceAfterCombat(
+        override val side: Side,
+        val counter: CounterId,
+        val hex: HexCoord,
+    ) : GameAction
 }

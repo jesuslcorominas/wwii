@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.core.game.json
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.combat.CombatLog
+import com.jesuslcorominas.wwii.core.combat.PendingAdvance
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.DrawReason
 import com.jesuslcorominas.wwii.core.game.GameAction
@@ -150,6 +151,11 @@ object GameJson {
                     .sortedBy { it.key.value }
                     .map { (counter, targets) -> MustAttackDto(counter.value, targets.sorted().map { it.toDto() }) },
             fought = combat.fought.map { it.value }.sorted(),
+            // Kept in the order of the combat, like the casualties.
+            pendingAdvance =
+                combat.pendingAdvance?.let { advance ->
+                    PendingAdvanceDto(advance.hexes.map { it.toDto() }, advance.counters.map { it.value })
+                },
             transportSpent = transport.spent.toAmounts(),
             bridgeCrossings = transport.bridgeCrossings.toAmounts(),
             result = result?.toDto(),
@@ -237,6 +243,9 @@ object GameJson {
             "every counter in mustAttack has targets and has moved"
         }
         require(fought.distinct().size == fought.size) { "a counter appears more than once in fought" }
+        require(pendingAdvance == null || pendingAdvance.counters.all { it in fought }) {
+            "every counter of pendingAdvance has fought"
+        }
         return GameState(
             mapId = map,
             catalogId = catalog,
@@ -259,7 +268,14 @@ object GameJson {
                                 it.targets.map { hex -> hex.toDomain() }
                         },
                 ),
-            combat = CombatLog(fought = fought.map(::CounterId).toSet()),
+            combat =
+                CombatLog(
+                    fought = fought.map(::CounterId).toSet(),
+                    pendingAdvance =
+                        pendingAdvance?.let { advance ->
+                            PendingAdvance(advance.hexes.map { it.toDomain() }, advance.counters.map(::CounterId))
+                        },
+                ),
             transport =
                 TransportLog(
                     spent = transportSpent.toCounterMap("transportSpent"),
@@ -296,6 +312,7 @@ object GameJson {
                 DeclareCombatDto(side.toDto(), targets.map { it.toDto() }, attackers.map { it.value })
             is GameAction.Embark -> EmbarkDto(side.toDto(), counter.value, carrier.value, path.map { it.toDto() })
             is GameAction.Disembark -> DisembarkDto(side.toDto(), counter.value, hex.toDto())
+            is GameAction.AdvanceAfterCombat -> AdvanceAfterCombatDto(side.toDto(), counter.value, hex.toDto())
         }
 
     private fun ActionDto.toDomain(): GameAction =
@@ -308,6 +325,8 @@ object GameJson {
             is EmbarkDto ->
                 GameAction.Embark(side.toDomain(), CounterId(counter), CounterId(carrier), path.map { it.toDomain() })
             is DisembarkDto -> GameAction.Disembark(side.toDomain(), CounterId(counter), hex.toDomain())
+            is AdvanceAfterCombatDto ->
+                GameAction.AdvanceAfterCombat(side.toDomain(), CounterId(counter), hex.toDomain())
         }
 
     private fun HexCoord.toDto() = HexDto(q, r)

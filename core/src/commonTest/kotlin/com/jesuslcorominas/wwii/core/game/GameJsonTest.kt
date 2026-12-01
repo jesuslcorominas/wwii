@@ -90,8 +90,8 @@ class GameJsonTest {
     @Test
     fun unsupportedVersionIsRejected() {
         // Version 1 had no rules config, version 2 no turn order, version 3 no movement log, version 4 no
-        // combat log, version 5 no transport log and version 6 no game result; there are no such games outside
-        // the tests, so they are not migrated.
+        // combat log, version 5 no transport log, version 6 no game result and version 7 no advance after
+        // combat; there are no such games outside the tests, so they are not migrated.
         for (version in listOf(1, 2, 3, 4, 5, 6, 8)) {
             val text = GameJson.encodeState(midGame).replace("\"formatVersion\":7", "\"formatVersion\":$version")
 

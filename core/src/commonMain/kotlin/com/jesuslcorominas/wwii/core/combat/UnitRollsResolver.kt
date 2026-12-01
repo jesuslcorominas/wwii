@@ -11,8 +11,8 @@ import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
  * a face reaches [bothAttackersLostFrom], both attackers fall.
  *
  * With [LoserOutcome.Eliminated] every loser falls and no elimination roll is thrown. With
- * [LoserOutcome.Retreat] the losers the rolls do not remove stay in place for now (retreat and advance
- * come with their own issue).
+ * [LoserOutcome.Retreat] the losers the rolls do not remove stay standing, and `Combat` makes them
+ * retreat ([Retreat]).
  *
  * No limit on counters: every attacker must be next to some defender and every defender next to some
  * attacker.

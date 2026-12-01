@@ -11,6 +11,7 @@ import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.PhaseId
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
 import com.jesuslcorominas.wwii.core.transport.Transport
 
 /**
@@ -25,7 +26,10 @@ object Combat {
     /**
      * Applies [action] if it is a legal combat in [combatPhase]: the aggression it implies, if any, then
      * the dice of [dice]. Every participant is logged as having fought and the losers that fall are
-     * eliminated in order. Every check happens before the first die, so a rejection consumes nothing.
+     * eliminated in order. With `loser = retreat` the losers left standing retreat ([Retreat]) and, if the
+     * attacker won and `winnerMayAdvance`, the advance into the emptied targets stays open until the next
+     * combat or the end of the phase ([advance]). A legal combat closes the advance the previous one left.
+     * Every check happens before the first die, so a rejection consumes nothing.
      */
     fun resolve(
         context: GameContext,
@@ -41,7 +45,8 @@ object Combat {
                 is BattleSetup.Result.Ready -> declared
             }
         val battle = ready.battle
-        val outcome = ready.resolver.resolve(battle, DiceFaces(dice))
+        val faces = DiceFaces(dice)
+        val outcome = ready.resolver.resolve(battle, faces)
         val fighters = battle.attackers + battle.defenders
         var current = ready.state.copy(combat = CombatLog(ready.state.combat.fought + fighters.map { it.id }))
         val events = ready.events.toMutableList<GameEvent>()
@@ -60,8 +65,67 @@ object Combat {
             current = eliminated.state
             events += eliminated.events
         }
+        val winner = outcome.winner ?: return ActionResult.Applied(current, events)
+        when (val loser = context.ruleset.config.combat.loser) {
+            LoserOutcome.Eliminated -> Unit
+            is LoserOutcome.Retreat -> {
+                val (losers, threats) =
+                    when (winner) {
+                        CombatWinner.ATTACKER -> battle.defenders to battle.attackers
+                        CombatWinner.DEFENDER -> battle.attackers to battle.defenders
+                    }
+                val retreated =
+                    Retreat.apply(
+                        context = context,
+                        state = current,
+                        losers = losers.map { it.id },
+                        threats = threats.map { it.hex },
+                        rule = loser,
+                        source = faces,
+                        eliminate = ::eliminate,
+                    )
+                current = retreated.state
+                events += retreated.events
+                if (winner == CombatWinner.ATTACKER && loser.winnerMayAdvance) {
+                    val open = openAdvance(current, action, battle)
+                    current = current.copy(combat = current.combat.copy(pendingAdvance = open))
+                }
+            }
+        }
         return ActionResult.Applied(current, events)
     }
+
+    /** The targets left empty and the attackers still on the board, or null if either is missing. */
+    private fun openAdvance(
+        state: GameState,
+        action: GameAction.DeclareCombat,
+        battle: Battle,
+    ): PendingAdvance? {
+        val hexes = action.targets.filter { state.countersAt(it).isEmpty() }
+        val counters = battle.attackers.map { it.id }.filter { state.locationOf(it) is CounterLocation.OnMap }
+        return if (hexes.isEmpty() || counters.isEmpty()) null else PendingAdvance(hexes, counters)
+    }
+
+    /**
+     * Applies [action] if the last combat left its advance open and the phase is [combatPhase]: see
+     * [Advance]. No die is thrown, and a rejection changes nothing.
+     */
+    fun advance(
+        context: GameContext,
+        state: GameState,
+        action: GameAction.AdvanceAfterCombat,
+        combatPhase: PhaseId,
+    ): ActionResult = Advance.resolve(context, state, action, combatPhase)
+
+    /** The end of the combat phase closes the advance left open, if any. */
+    fun closeAdvance(state: GameState): GameState =
+        if (state.combat.pendingAdvance ==
+            null
+        ) {
+            state
+        } else {
+            state.copy(combat = state.combat.copy(pendingAdvance = null))
+        }
 
     /**
      * What [action] would give, without throwing any die: the rejection it would get (the engine's checks
@@ -100,7 +164,7 @@ object Combat {
      * The single place where combat removes a counter from the game. A carrier takes its cargo with it
      * ([Transport.eliminateWithCargo]): its `CargoLost` comes right after the counter's own event.
      */
-    private fun eliminate(
+    internal fun eliminate(
         state: GameState,
         counter: CounterId,
         hex: HexCoord,

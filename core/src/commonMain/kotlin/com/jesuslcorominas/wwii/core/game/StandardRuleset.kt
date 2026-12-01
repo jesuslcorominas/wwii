@@ -44,11 +44,13 @@ class StandardRuleset(
         super.atWarAtStart(nation) && config.warEntry.entryOf(nation.id) == null
 
     /**
-     * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack.
-     * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and its
-     * movement, combat and transport logs start empty for the next one. When the side is the last of the
-     * turn, the victory conditions are checked after its conquest ([Victory]); if nobody won and the next
-     * phase belongs to a new turn, the delayed entries due by then enter the war.
+     * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack,
+     * and closing it closes the advance after combat left open, if any.
+     *
+     * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and
+     * its movement, combat and transport logs start empty for the next one. When the side is the last of
+     * the turn, the victory conditions are checked after its conquest ([Victory]); if nobody won and the
+     * next phase belongs to a new turn, the delayed entries due by then enter the war.
      */
     override fun onPhaseEnd(
         context: GameContext,
@@ -56,7 +58,12 @@ class StandardRuleset(
         dice: Dice,
     ): ActionResult {
         if (state.phase == COMBAT) Combat.closePhase(context, state)?.let { return ActionResult.Rejected(it) }
-        val conquest = if (state.phase == END) Conquest.endOfTurn(context, state) else ActionResult.Applied(state)
+        val conquest =
+            when (state.phase) {
+                END -> Conquest.endOfTurn(context, state)
+                COMBAT -> ActionResult.Applied(Combat.closeAdvance(state))
+                else -> ActionResult.Applied(state)
+            }
         val conquered = conquest.state
         val closed =
             if (state.phase == END &&
@@ -90,6 +97,7 @@ class StandardRuleset(
             is GameAction.DeclareCombat -> Combat.resolve(context, state, action, COMBAT, dice)
             is GameAction.Embark -> Transport.embark(context, state, action, MOVEMENT)
             is GameAction.Disembark -> Transport.disembark(context, state, action, MOVEMENT)
+            is GameAction.AdvanceAfterCombat -> Combat.advance(context, state, action, COMBAT)
             else -> super.resolve(context, state, action, dice)
         }
 
