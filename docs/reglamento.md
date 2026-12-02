@@ -120,8 +120,9 @@ val ruleset = StandardRuleset(config)
   que apunta y fija qué pasa tras el último turno (empate por defecto).
 - `RulesConfig.withBlock(bloque, from)` y `withBlocks(mapa)` cambian bloques de una configuración.
 - `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le
-  pasen: el preset base (el que coincide en más bloques), los bloques que cambian y de qué preset salen
-  (`null` si no salen de ninguno) y la opción de fin de campaña. Se deriva de los valores; no se guarda
+  pasen: el preset base (el que coincide en más bloques; el primero si empatan), los bloques que difieren
+  del base y de qué preset salen (el primero que tenga ese valor, o `null` si no sale de ninguno) y la
+  opción de fin de campaña. Un bloque que el base comparte con otro preset no cuenta como cambiado. Se deriva de los valores; no se guarda
   ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
   `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
 - `RulesConfig.differencesFrom(otra)` nombra las partes que difieren (`movement`, `victory` y los

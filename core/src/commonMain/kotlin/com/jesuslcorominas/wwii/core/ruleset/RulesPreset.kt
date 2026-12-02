@@ -58,20 +58,28 @@ data class RulesDescription(
             }
 
     companion object {
-        /** Describes [config] in terms of [presets]; the base is the one that matches more blocks (the first on a tie). */
+        /**
+         * Describes [config] in terms of [presets]. The base is the preset with more blocks equal to [config]
+         * (the first on a tie); a block is changed only if it differs from the base, and it comes from the
+         * first preset that has its value.
+         */
         fun of(
             config: RulesConfig,
             presets: List<RulesPreset>,
         ): RulesDescription {
             require(presets.isNotEmpty()) { "At least one preset is needed to describe a config" }
-            val matches =
-                RuleBlock.entries.associateWith { block ->
-                    presets.firstOrNull { block.valueIn(it.config) == block.valueIn(config) }
-                }
-            val base = presets.maxBy { preset -> matches.count { it.value == preset } }
+
+            fun matches(
+                block: RuleBlock,
+                preset: RulesPreset,
+            ) = block.valueIn(preset.config) == block.valueIn(config)
+            val base = presets.maxBy { preset -> RuleBlock.entries.count { matches(it, preset) } }
             return RulesDescription(
                 base = base,
-                changedBlocks = matches.filterValues { it != base },
+                changedBlocks =
+                    RuleBlock.entries
+                        .filterNot { matches(it, base) }
+                        .associateWith { block -> presets.firstOrNull { matches(block, it) } },
                 afterLastTurn = config.victory.afterLastTurn,
                 sharedRulesMatch =
                     config.movement == base.config.movement &&
