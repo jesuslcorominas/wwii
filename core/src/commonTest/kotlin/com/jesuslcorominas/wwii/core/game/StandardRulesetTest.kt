@@ -80,7 +80,7 @@ class StandardRulesetTest {
 
             assertEquals(2 + 4 * 2 * phases.size, walked.size, preset.id)
             assertEquals(TurnPosition(4, lastSide.getValue(preset.id), StandardRuleset.END), last.position, preset.id)
-            assertNull(sequence.next(last.position, last.order, 4), preset.id)
+            assertEquals(TurnStep.CampaignOver, sequence.next(last.position, last.order, 4), preset.id)
         }
     }
 

@@ -59,8 +59,8 @@ interface TurnSequence {
 
     /**
      * What follows [current], played in [order], in a campaign of [lastTurn] turns: the next phase or side
-     * of the same turn, the start of a new turn, or null when the campaign is over or the position is one
-     * [check] does not accept.
+     * of the same turn, the start of a new turn, [TurnStep.CampaignOver] after the last phase of the last
+     * turn, or null when the position is one [check] does not accept.
      */
     fun next(
         current: TurnPosition,
@@ -104,6 +104,9 @@ sealed interface TurnStep {
     data class NewTurn(
         val turn: Int,
     ) : TurnStep
+
+    /** The last turn of the campaign has ended and the rules do not go on: the game ends. */
+    data object CampaignOver : TurnStep
 }
 
 /** Why a position of a state cannot happen in the turn sequence of the ruleset. */
@@ -142,11 +145,14 @@ sealed interface PositionIssue {
 /**
  * The walk shared by the turn sequences of this package: in turn 0 each side of the order places its
  * deployment in [deploymentPhase]; from turn 1 to the last, each side of the order plays every phase of
- * [phases]. Subclasses say which orders each turn admits and how a turn starts.
+ * [phases]. With [keepPlaying], turns go on after the last one, without limit, until the game ends; without
+ * it, the campaign is over after the last turn. Subclasses say which orders each turn admits and how a turn
+ * starts.
  */
 abstract class PhasedTurnSequence(
     val phases: List<PhaseId>,
     val deploymentPhase: PhaseId,
+    val keepPlaying: Boolean = false,
 ) : TurnSequence {
     init {
         require(phases.isNotEmpty()) { "A turn sequence needs at least one phase" }
@@ -189,8 +195,8 @@ abstract class PhasedTurnSequence(
             phaseIndex < 0 -> null
             phaseIndex + 1 < phases.size -> TurnStep.Within(current.copy(phase = phases[phaseIndex + 1]))
             nextSide != null -> TurnStep.Within(TurnPosition(current.turn, nextSide, phases.first()))
-            current.turn < lastTurn -> TurnStep.NewTurn(current.turn + 1)
-            else -> null
+            current.turn < lastTurn || keepPlaying -> TurnStep.NewTurn(current.turn + 1)
+            else -> TurnStep.CampaignOver
         }
     }
 
@@ -202,7 +208,7 @@ abstract class PhasedTurnSequence(
         val turn = position.turn
         val turnPhases = if (turn == DEPLOYMENT_TURN) listOf(deploymentPhase) else phases
         return when {
-            turn !in DEPLOYMENT_TURN..lastTurn -> PositionIssue.TurnOutOfRange(turn, lastTurn)
+            turn < DEPLOYMENT_TURN || (turn > lastTurn && !keepPlaying) -> PositionIssue.TurnOutOfRange(turn, lastTurn)
             order.distinct().size != order.size || !fits(turn, order) -> PositionIssue.OrderDoesNotFitTurn(order, turn)
             position.side !in order -> PositionIssue.SideNotInOrder(position.side, order)
             position.phase !in turnPhases -> PositionIssue.PhaseNotInTurn(position.phase, turn)

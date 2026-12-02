@@ -108,10 +108,13 @@ data class GameState(
     val combat: CombatLog = CombatLog(),
     /** What the active side has spent on transport this turn (see `Transport`). */
     val transport: TransportLog = TransportLog(),
+    /** How the game ended, or null while it is being played. A finished game accepts no more actions. */
+    val result: GameResult? = null,
 ) {
     val turn: Int get() = position.turn
     val activeSide: Side get() = position.side
     val phase: PhaseId get() = position.phase
+    val isOver: Boolean get() = result != null
 
     fun locationOf(counter: CounterId): CounterLocation? = counters[counter]
 

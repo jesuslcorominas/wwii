@@ -3,7 +3,9 @@ package com.jesuslcorominas.wwii.core.game.json
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.DrawReason
 import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameResult
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.PhaseId
@@ -11,6 +13,7 @@ import com.jesuslcorominas.wwii.core.game.RngState
 import com.jesuslcorominas.wwii.core.game.RulesetId
 import com.jesuslcorominas.wwii.core.game.SavedGame
 import com.jesuslcorominas.wwii.core.game.TurnPosition
+import com.jesuslcorominas.wwii.core.game.VictoryReason
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TerritoryId
@@ -37,7 +40,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 6
+    const val FORMAT_VERSION = 7
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -149,7 +152,64 @@ object GameJson {
             fought = combat.fought.map { it.value }.sorted(),
             transportSpent = transport.spent.toAmounts(),
             bridgeCrossings = transport.bridgeCrossings.toAmounts(),
+            result = result?.toDto(),
         )
+
+    private fun GameResult.toDto(): ResultDto =
+        when (this) {
+            is GameResult.Won ->
+                WonDto(
+                    sides = sides.map { it.toDto() },
+                    reason =
+                        when (reason) {
+                            VictoryReason.SURRENDER -> VictoryReasonDto.SURRENDER
+                            VictoryReason.ANNIHILATION -> VictoryReasonDto.ANNIHILATION
+                            VictoryReason.FORCE_RATIO -> VictoryReasonDto.FORCE_RATIO
+                            VictoryReason.HOLD_ALL_CITIES -> VictoryReasonDto.HOLD_ALL_CITIES
+                            VictoryReason.HOLD_CITIES_AT_END -> VictoryReasonDto.HOLD_CITIES_AT_END
+                        },
+                    turn = turn,
+                )
+            is GameResult.Drawn ->
+                DrawnDto(
+                    reason =
+                        when (reason) {
+                            DrawReason.CAMPAIGN_OVER -> DrawReasonDto.CAMPAIGN_OVER
+                            DrawReason.SIMULTANEOUS_VICTORY -> DrawReasonDto.SIMULTANEOUS_VICTORY
+                        },
+                    turn = turn,
+                )
+        }
+
+    private fun ResultDto.toDomain(): GameResult {
+        require(turn >= 1) { "a game ends at the end of a campaign turn, was turn $turn" }
+        return when (this) {
+            is WonDto -> {
+                require(sides.distinct().size == sides.size) { "a side appears more than once in the winners" }
+                GameResult.Won(
+                    sides = sides.map { it.toDomain() },
+                    reason =
+                        when (reason) {
+                            VictoryReasonDto.SURRENDER -> VictoryReason.SURRENDER
+                            VictoryReasonDto.ANNIHILATION -> VictoryReason.ANNIHILATION
+                            VictoryReasonDto.FORCE_RATIO -> VictoryReason.FORCE_RATIO
+                            VictoryReasonDto.HOLD_ALL_CITIES -> VictoryReason.HOLD_ALL_CITIES
+                            VictoryReasonDto.HOLD_CITIES_AT_END -> VictoryReason.HOLD_CITIES_AT_END
+                        },
+                    turn = turn,
+                )
+            }
+            is DrawnDto ->
+                GameResult.Drawn(
+                    turn = turn,
+                    reason =
+                        when (reason) {
+                            DrawReasonDto.CAMPAIGN_OVER -> DrawReason.CAMPAIGN_OVER
+                            DrawReasonDto.SIMULTANEOUS_VICTORY -> DrawReason.SIMULTANEOUS_VICTORY
+                        },
+                )
+        }
+    }
 
     private fun Map<CounterId, Int>.toAmounts(): List<CounterAmountDto> =
         entries.sortedBy { it.key.value }.map { CounterAmountDto(it.key.value, it.value) }
@@ -205,6 +265,7 @@ object GameJson {
                     spent = transportSpent.toCounterMap("transportSpent"),
                     bridgeCrossings = bridgeCrossings.toCounterMap("bridgeCrossings"),
                 ),
+            result = result?.toDomain(),
         )
     }
 

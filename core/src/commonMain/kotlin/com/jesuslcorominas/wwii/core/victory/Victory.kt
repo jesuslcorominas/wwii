@@ -1,0 +1,187 @@
+package com.jesuslcorominas.wwii.core.victory
+
+import com.jesuslcorominas.wwii.core.catalog.NationRole
+import com.jesuslcorominas.wwii.core.conquest.Conquest
+import com.jesuslcorominas.wwii.core.conquest.TerritoryCities
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.DrawReason
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameResult
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.VictoryReason
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
+
+/**
+ * Victory and end of the game. The conditions are checked at the end of every campaign turn, once the last
+ * side of the turn has closed its end phase and taken its cities; never in the middle of a turn.
+ *
+ * Sides that are allied win and lose together: they form a coalition (the axis; the western allies with the
+ * USSR). The conditions, in order of priority:
+ *
+ * 1. [VictoryReason.SURRENDER]: every other coalition has surrendered ([hasSurrendered]).
+ * 2. [VictoryReason.ANNIHILATION]: the other coalitions have no counter in play and this one has some.
+ * 3. [VictoryReason.FORCE_RATIO]: at least `victory.forceRatio` times the counters in play of the others.
+ * 4. [VictoryReason.HOLD_ALL_CITIES]: it holds every city of some [CityVictoryCondition.HoldAll].
+ * 5. [VictoryReason.HOLD_CITIES_AT_END]: from the last turn of the campaign on, it holds the minimum of some
+ *    [CityVictoryCondition.HoldAtLeastAtEnd].
+ *
+ * The condition of highest priority that some coalition meets decides, whatever the others meet. Only if more
+ * than one coalition meets that same condition is the game a draw ([DrawReason.SIMULTANEOUS_VICTORY]). The draw at the end of the campaign is the
+ * engine's, when nobody won.
+ */
+object Victory {
+    /** Checks the conditions at the end of the turn of [state] and saves the result, if any. */
+    fun endOfTurn(
+        context: GameContext,
+        state: GameState,
+    ): ActionResult.Applied {
+        val result = judge(context, state) ?: return ActionResult.Applied(state)
+        return ActionResult.Applied(state.copy(result = result))
+    }
+
+    /** The result the conditions give for [state] at the end of its turn, or null if nobody has won. */
+    fun judge(
+        context: GameContext,
+        state: GameState,
+    ): GameResult? {
+        val coalitions = coalitions()
+        for ((reason, metBy) in conditions(context, state, coalitions)) {
+            val winners = coalitions.filter(metBy)
+            when {
+                winners.size == 1 -> return GameResult.Won(winners.single(), reason, state.turn)
+                winners.size > 1 -> return GameResult.Drawn(state.turn, DrawReason.SIMULTANEOUS_VICTORY)
+            }
+        }
+        return null
+    }
+
+    /** The coalitions of the game: groups of belligerent sides allied with each other, in side order. */
+    fun coalitions(): List<List<Side>> {
+        val groups = mutableListOf<MutableList<Side>>()
+        for (side in BELLIGERENT_SIDES) {
+            val group = groups.firstOrNull { it.first().isAlliedWith(side) }
+            if (group != null) group += side else groups += mutableListOf(side)
+        }
+        return groups
+    }
+
+    /**
+     * Counters of [sides] in play: on the board or carried, of every nation fighting for them now, at war or
+     * not. Counters in reserve, waiting for the deployment or eliminated are not in play.
+     */
+    fun countersInPlay(
+        context: GameContext,
+        state: GameState,
+        sides: Collection<Side>,
+    ): Int =
+        state.counters.count { (id, location) ->
+            (location is CounterLocation.OnMap || location is CounterLocation.Aboard) &&
+                context.counter(id)?.let { state.sideOfOrNull(it.nation) in sides } == true
+        }
+
+    /**
+     * Whether [sides] have surrendered: every major nation (catalog role) fighting for them now that has a
+     * territory with cities on the map is conquered. Majors without such a territory (a nation off the map)
+     * do not count; sides without any major that counts never surrender.
+     */
+    fun hasSurrendered(
+        context: GameContext,
+        state: GameState,
+        sides: Collection<Side>,
+    ): Boolean {
+        val withCities = TerritoryCities.of(context).filterValues { it.isNotEmpty() }.keys
+        val majors =
+            context.catalog.nations.filter { nation ->
+                nation.role == NationRole.MAJOR &&
+                    state.sideOfOrNull(nation.id) in sides &&
+                    context.map.territoriesOf(nation.id).any { it.id in withCities }
+            }
+        return majors.isNotEmpty() && majors.all { Conquest.isConquered(context, state, it.id) }
+    }
+
+    /**
+     * The cities that measure how much each side weighed: those of the first
+     * [CityVictoryCondition.HoldAtLeastAtEnd] of the rules or, if they have none, every city of the map.
+     */
+    fun objectiveCities(
+        context: GameContext,
+        state: GameState,
+    ): Collection<CityId> =
+        context.ruleset.config.cityVictory.conditions
+            .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+            .firstOrNull()
+            ?.cities ?: state.cityOwners.keys
+
+    /**
+     * What each of [sides] (the winners of the game, by default) holds now: its objective cities
+     * ([objectiveCities]) and its counters in play. Allied sides win together; this says who weighed more,
+     * and does not pick one.
+     */
+    fun breakdown(
+        context: GameContext,
+        state: GameState,
+        sides: List<Side> = (state.result as? GameResult.Won)?.sides.orEmpty(),
+    ): List<SideShare> {
+        val objectives = objectiveCities(context, state)
+        return sides.map { side ->
+            SideShare(
+                side = side,
+                objectiveCities = Conquest.cityCount(state, side, objectives),
+                countersInPlay = countersInPlay(context, state, listOf(side)),
+            )
+        }
+    }
+
+    /**
+     * Conditions in order of priority, each with the test a coalition has to pass. Every condition of the same
+     * kind counts as one: a coalition holds the cities if it holds those of any of them.
+     */
+    private fun conditions(
+        context: GameContext,
+        state: GameState,
+        coalitions: List<List<Side>>,
+    ): List<Pair<VictoryReason, (List<Side>) -> Boolean>> {
+        val counters = coalitions.associateWith { countersInPlay(context, state, it) }
+        val surrendered = coalitions.filter { hasSurrendered(context, state, it) }
+        val ratio = context.ruleset.config.victory.forceRatio
+
+        fun others(coalition: List<Side>) = coalitions.filter { it != coalition }
+
+        fun enemyCounters(coalition: List<Side>) = others(coalition).sumOf { counters.getValue(it) }
+
+        fun holds(
+            coalition: List<Side>,
+            cities: List<CityId>,
+        ) = cities.count { state.controllerOf(it) in coalition }
+
+        val cityConditions = context.ruleset.config.cityVictory.conditions
+        val holdAll = cityConditions.filterIsInstance<CityVictoryCondition.HoldAll>()
+        // The majority only counts from the last turn of the campaign on.
+        val holdAtEnd =
+            if (state.turn >= context.setup.turns) {
+                cityConditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+            } else {
+                emptyList()
+            }
+        return listOf(
+            VictoryReason.SURRENDER to { c -> others(c).let { it.isNotEmpty() && it.all(surrendered::contains) } },
+            VictoryReason.ANNIHILATION to { c -> counters.getValue(c) > 0 && enemyCounters(c) == 0 },
+            VictoryReason.FORCE_RATIO to
+                { c -> counters.getValue(c) > 0 && counters.getValue(c) >= ratio * enemyCounters(c) },
+            VictoryReason.HOLD_ALL_CITIES to { c -> holdAll.any { holds(c, it.cities) == it.cities.size } },
+            VictoryReason.HOLD_CITIES_AT_END to { c -> holdAtEnd.any { holds(c, it.cities) >= it.minimum } },
+        )
+    }
+}
+
+/** What [side] holds when the game is judged: its [objectiveCities] and its [countersInPlay]. */
+data class SideShare(
+    val side: Side,
+    val objectiveCities: Int,
+    val countersInPlay: Int,
+)

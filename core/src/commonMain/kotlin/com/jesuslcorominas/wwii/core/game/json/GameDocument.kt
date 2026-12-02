@@ -42,7 +42,55 @@ internal data class StateDto(
     val fought: List<String> = emptyList(),
     val transportSpent: List<CounterAmountDto> = emptyList(),
     val bridgeCrossings: List<CounterAmountDto> = emptyList(),
+    val result: ResultDto? = null,
 )
+
+@Serializable
+internal sealed class ResultDto {
+    abstract val turn: Int
+}
+
+@Serializable
+@SerialName("won")
+internal data class WonDto(
+    val sides: List<GameSideDto>,
+    val reason: VictoryReasonDto,
+    override val turn: Int,
+) : ResultDto()
+
+@Serializable
+@SerialName("drawn")
+internal data class DrawnDto(
+    val reason: DrawReasonDto,
+    override val turn: Int,
+) : ResultDto()
+
+@Serializable
+internal enum class VictoryReasonDto {
+    @SerialName("surrender")
+    SURRENDER,
+
+    @SerialName("annihilation")
+    ANNIHILATION,
+
+    @SerialName("force_ratio")
+    FORCE_RATIO,
+
+    @SerialName("hold_all_cities")
+    HOLD_ALL_CITIES,
+
+    @SerialName("hold_cities_at_end")
+    HOLD_CITIES_AT_END,
+}
+
+@Serializable
+internal enum class DrawReasonDto {
+    @SerialName("campaign_over")
+    CAMPAIGN_OVER,
+
+    @SerialName("simultaneous_victory")
+    SIMULTANEOUS_VICTORY,
+}
 
 @Serializable
 internal data class CounterAmountDto(

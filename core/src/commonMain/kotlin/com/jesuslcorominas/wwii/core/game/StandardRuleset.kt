@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
 import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeOrder
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
@@ -14,14 +15,15 @@ import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
 import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
 import com.jesuslcorominas.wwii.core.transport.Transport
 import com.jesuslcorominas.wwii.core.transport.TransportLog
+import com.jesuslcorominas.wwii.core.victory.Victory
 
 /**
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
  * are the same code with different values; each rule reads the part of [config] it needs.
  *
  * Today it covers the turn sequence (phases, order and initiative), who starts at war, the delayed
- * entries, movement and transport (`Movement`, [Transport]), combat ([Combat]) and conquest at the end
- * of each side's turn ([Conquest]). Every other action is still [EngineRejection.NotSupported] until its
+ * entries, movement and transport (`Movement`, [Transport]), combat ([Combat]), conquest at the end
+ * of each side's turn ([Conquest]) and victory at the end of each turn ([Victory]). Every other action is still [EngineRejection.NotSupported] until its
  * issue arrives.
  */
 class StandardRuleset(
@@ -29,7 +31,13 @@ class StandardRuleset(
 ) : Ruleset {
     override val id: RulesetId = ID
 
-    override val turnSequence: TurnSequence = ScheduledTurnSequence(config.turnOrder, PHASES, DEPLOYMENT)
+    override val turnSequence: TurnSequence =
+        ScheduledTurnSequence(
+            config.turnOrder,
+            PHASES,
+            DEPLOYMENT,
+            keepPlaying = config.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING,
+        )
 
     /** Nations with a delayed entry start out of the war; the rest, as by default. */
     override fun atWarAtStart(nation: Nation): Boolean =
@@ -38,8 +46,9 @@ class StandardRuleset(
     /**
      * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack.
      * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and its
-     * movement, combat and transport logs start empty for the next one. When the next phase belongs to a new
-     * turn, the delayed entries due by then enter the war.
+     * movement, combat and transport logs start empty for the next one. When the side is the last of the
+     * turn, the victory conditions are checked after its conquest ([Victory]); if nobody won and the next
+     * phase belongs to a new turn, the delayed entries due by then enter the war.
      */
     override fun onPhaseEnd(
         context: GameContext,
@@ -58,17 +67,16 @@ class StandardRuleset(
                 conquered
             }
         val step = turnSequence.next(state.position, state.turnOrder, context.setup.turns)
+        val closesTurn = state.phase == END && (step is TurnStep.NewTurn || step == TurnStep.CampaignOver)
+        val judged = if (closesTurn) Victory.endOfTurn(context, closed) else ActionResult.Applied(closed)
         val entered =
-            if (step is TurnStep.NewTurn) {
-                Diplomacy.startOfTurn(
-                    context,
-                    closed,
-                    step.turn,
-                )
+            if (step is TurnStep.NewTurn && !judged.state.isOver) {
+                Diplomacy.startOfTurn(context, judged.state, step.turn)
             } else {
-                ActionResult.Applied(closed)
+                ActionResult.Applied(judged.state)
             }
-        return if (entered is ActionResult.Applied) entered.copy(events = conquest.events + entered.events) else entered
+        // Victory adds no events of its own: the engine emits GameEnded.
+        return entered.copy(events = conquest.events + entered.events)
     }
 
     override fun resolve(
@@ -107,12 +115,14 @@ class StandardRuleset(
  * order of turn 1; from turn 1 to the last, the sides play every phase of [phases] in the order of their
  * turn. A [TurnOrderRule.Fixed] turn always has the same order; in a [TurnOrderRule.Initiative] turn each
  * side rolls the die of the rule when the turn starts, and [InitiativeOrder] turns the rolls into the order.
+ * With [keepPlaying], the turns after the last one follow the rule of the last segment.
  */
 class ScheduledTurnSequence(
     val order: TurnOrder,
     phases: List<PhaseId>,
     deploymentPhase: PhaseId,
-) : PhasedTurnSequence(phases, deploymentPhase) {
+    keepPlaying: Boolean = false,
+) : PhasedTurnSequence(phases, deploymentPhase, keepPlaying) {
     override fun deploymentOrder(): List<Side> = order.ruleFor(1).sides
 
     override fun fits(
