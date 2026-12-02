@@ -87,7 +87,7 @@ object Placement {
                 CounterType.AIR ->
                     placeable.filter { coord ->
                         val hex = map.hex(coord) ?: return@filter false
-                        hex.hasAirport && (hex.city == null && !invaded || coord in held)
+                        hex.hasAirport && ((hex.city == null && !invaded) || coord in held)
                     }
                 CounterType.NAVAL ->
                     anchors.flatMap { it.neighbors() }.filter { map.hex(it)?.terrain == Terrain.SEA }
