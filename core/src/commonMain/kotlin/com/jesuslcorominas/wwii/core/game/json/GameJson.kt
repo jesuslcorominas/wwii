@@ -41,7 +41,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 7
+    const val FORMAT_VERSION = 8
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =

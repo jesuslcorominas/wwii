@@ -58,7 +58,7 @@ class VictoryJsonTest {
                 playing.copy(result = GameResult.Won(listOf(Side.AXIS), VictoryReason.FORCE_RATIO, 2)),
             )
 
-        assertTrue("\"formatVersion\":7" in text)
+        assertTrue("\"formatVersion\":8" in text)
         assertTrue(
             "\"result\":{\"type\":\"won\",\"sides\":[\"axis\"],\"reason\":\"force_ratio\",\"turn\":2}" in text,
             text,
