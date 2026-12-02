@@ -1,8 +1,8 @@
 # Generadores de arte
 
 Scripts en Python 3. Regeneran el arte de `../map/` y `../counters/`, los tokens, los artboards y la
-copia estática del lienzo. Solo `tokens.py` (PyYAML) y `export.py` (Pillow y Google Chrome) tienen
-dependencias externas.
+copia estática del lienzo, y validan los tokens. Solo `tokens.py` (PyYAML) y `export.py` (Pillow y
+Google Chrome) tienen dependencias externas; `validate_tokens.py` las necesita solo con `--design`.
 
 | Script | Qué hace |
 |---|---|
@@ -10,7 +10,8 @@ dependencias externas.
 | `map.py` | Mapa de referencia y recortes de escenario: rejilla pointy-top de 110 km, tintes de control, fronteras por lado de hex, ríos, montañas, estrechos y ciudades. También escribe `map-stats.json`. |
 | `counters.py` | Las 84 fichas SVG (nación × tipo, y variantes de bando de los neutrales), la hoja `_hoja.svg` y `_estados.svg`. |
 | `cvd.py` | Simula deuteranopía, protanopía y tritanopía (Machado 2009) y da L*, ΔE y contraste entre colores. |
-| `tokens.py` | Genera `../tokens/tokens.json` (DTCG) desde la cabecera de `../DESIGN.md`. Medidas en px con la unidad de Compose en `$extensions` (ver `../tokens/README.md`). Necesita PyYAML. |
+| `tokens.py` | Genera `../tokens/tokens.json` (DTCG 2025.10) desde la cabecera de `../DESIGN.md`. Medidas en px con la unidad de Compose en `$extensions` (ver `../tokens/README.md`). Necesita PyYAML. |
+| `validate_tokens.py` | Valida `../tokens/tokens.json` contra DTCG 2025.10 (solo biblioteca estándar). Con `--design ../DESIGN.md` exige además que sea lo que genera `tokens.py` (necesita PyYAML). Sus pruebas están en `test_validate_tokens.py`; `requirements-ci.txt` fija PyYAML para la CI. |
 | `handoff/` | Genera los artboards del paquete de desarrollo en `../mocks/`: pantallas de menú (`menus.py`), estados del tablero (`board.py`), componentes (`library.py`), navegación y su Mermaid (`nav.py`), y esqueletos e icono (`system.py`). Piezas comunes en `lib.py`. |
 | `export.py` | Exporta el lienzo a `../export/`: un PNG por artboard (paleta de 256 colores), `index.html` y `README.md`. Renderiza con Chrome sin interfaz y `export/shim.js` en lugar del runtime del lienzo. Solo regenera los PNG de los artboards que cambian. |
 
@@ -46,6 +47,16 @@ python3 cvd.py eje=#2c3137 occ=#3a6fb0 urss=#ea7550 neutral=#ead9a6
 
 ```bash
 python3 tokens.py ../DESIGN.md ../tokens/tokens.json
+```
+
+Después de regenerar los tokens, se validan (la CI hace lo mismo en cada PR):
+
+```bash
+python3 validate_tokens.py ../tokens/tokens.json --design ../DESIGN.md
+```
+
+```bash
+python3 -m unittest test_validate_tokens
 ```
 
 Los artboards del paquete de desarrollo se escriben en el directorio de la variable `DC_OUT`

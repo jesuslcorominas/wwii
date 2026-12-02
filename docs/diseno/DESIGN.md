@@ -141,6 +141,7 @@ typography:
     fontFamily: "Barlow Condensed"
     fontSize: 15sp
     fontWeight: 500
+    lineHeight: 1.0
     fontStyle: italic
     letterSpacing: 0.2em
     textTransform: uppercase
@@ -148,6 +149,7 @@ typography:
     fontFamily: "Barlow Condensed"
     fontSize: 11.5   # unidades de la rejilla de 64 de la ficha
     fontWeight: 700
+    lineHeight: 1.0
 rounded:
   xs: 2dp
   sm: 6dp

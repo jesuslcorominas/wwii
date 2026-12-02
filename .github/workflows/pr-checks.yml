@@ -99,6 +99,25 @@ jobs:
       - name: Run ktlint
         run: ./gradlew ktlintCheck --no-daemon --stacktrace
 
+      # Design tokens (docs/diseno): DTCG 2025.10 shape, standard library only.
+      - name: Validate design tokens
+        run: |
+          python3 -m unittest discover -s docs/diseno/tools -p 'test_*.py'
+          python3 docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json
+
+      # tokens.json must be exactly what tools/tokens.py generates from DESIGN.md. Needs PyYAML:
+      # the runner's own if it has one, otherwise a pinned, hash-checked wheel in a throwaway venv.
+      - name: Check design tokens are generated from DESIGN.md
+        run: |
+          PY=python3
+          if ! python3 -c 'import yaml' 2>/dev/null; then
+            python3 -m venv "$RUNNER_TEMP/tokens-venv"
+            "$RUNNER_TEMP/tokens-venv/bin/pip" install --quiet --require-hashes --only-binary :all: \
+              -r docs/diseno/tools/requirements-ci.txt
+            PY="$RUNNER_TEMP/tokens-venv/bin/python"
+          fi
+          "$PY" docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json --design docs/diseno/DESIGN.md
+
   test-and-coverage:
     name: Tests & Coverage
     runs-on: ubuntu-latest

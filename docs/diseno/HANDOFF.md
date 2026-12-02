@@ -11,7 +11,8 @@ cosa y para qué issue sirve.
   (con Play para recorrer las pantallas) se publica desde estas fuentes.
 - **Tokens**: `tokens/tokens.json` (DTCG), generado desde la cabecera de `DESIGN.md`. El tema de Compose
   debe salir de ahí, no de copiar hexadecimales. Las medidas van en `px` con su unidad de Compose
-  (`dp`, `sp`, `em`) al lado: ver `tokens/README.md`.
+  (`dp`, `sp`, `em`) al lado: ver `tokens/README.md`. Sigue DTCG 2025.10 y la CI lo valida con
+  `tools/validate_tokens.py`.
 - **Navegación**: `navegacion.md` (Mermaid) y el artboard `Navegacion`.
 - **Arte**: `counters/` (fichas SVG), `map/` (mapa de referencia y escenarios).
 
