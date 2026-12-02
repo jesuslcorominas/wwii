@@ -9,13 +9,15 @@ y, para la secuencia de turno, en
 vive en `core/.../movement` (ver [Movimiento](#movimiento-coremovement) y la
 [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)) y el combate en
 `core/.../combat` (ver [Combate](#combate-corecombat) y la
-[ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)).
+[ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). El fin de partida vive en
+`core/.../victory` (ver [Victoria](#victoria-corevictory) y la
+[ADR 0024](decisiones/0024-victoria-al-final-de-cada-turno.md)).
 
 ## Qué hace `core/.../game` y qué no
 
 | `core/.../game` | Fuera de este paquete |
 |---|---|
-| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de refuerzos, transporte y victoria (#12-#17); el movimiento vive en `core/.../movement`, el combate en `core/.../combat`, la diplomacia en `core/.../diplomacy` y la conquista en `core/.../conquest` |
+| Estado inmutable, acciones, `GameEngine.apply` y `replay` | Las reglas de cada aspecto del juego: el movimiento vive en `core/.../movement`, el combate en `core/.../combat`, la diplomacia en `core/.../diplomacy`, la conquista en `core/.../conquest` y las condiciones de victoria en `core/.../victory` |
 | Chequeos comunes a cualquier reglamento y avance de fase | Qué es legal en cada reglamento: lo decide la implementación de `Ruleset` |
 | RNG con semilla y tiradas registradas | Mostrar las tiradas (`ui`) |
 | Formato JSON del estado y de la partida guardada | Leer y escribir ficheros o Firestore |
@@ -55,6 +57,7 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 | `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
 | `movement` | `MovementLog`: fichas que ya movieron este turno y, de las que acabaron en zona de control enemiga, los hexes enemigos con los que tienen que combatir. Se vacía al cerrar la fase `end` del bando |
 | `combat` | `CombatLog`: fichas que ya combatieron (atacando o defendiendo) en el turno del bando activo. Se vacía al cerrar la fase `end` del bando |
+| `result` | `GameResult` con el que acabó la partida, o `null` mientras se juega (ver [Victoria](#victoria-corevictory)). `isOver` dice si ya tiene resultado |
 
 Las fases (`PhaseId`) las define el reglamento. El bando de una nación sale del estado (`sideOf`), no
 del catálogo, porque cambia durante la partida.
@@ -121,16 +124,20 @@ Cada acción lleva el bando que la emite (`side`).
 Pasos:
 
 1. **Chequeos comunes** (`EngineRejection`): contexto correcto (mapa, catálogo, setup, reglamento y
-   configuración de las reglas), posición posible en la secuencia del reglamento (`InvalidPosition`,
+   configuración de las reglas), partida sin terminar (`GameOver`, con el resultado: una partida
+   terminada no acepta ninguna acción, no gasta dados y no cambia), posición posible en la secuencia del reglamento (`InvalidPosition`,
    ver abajo), `side` es el bando activo, las fichas
    existen y son del bando que actúa, los hexes están en el mapa, la ruta, los objetivos y la lista de
    atacantes no están vacíos, los objetivos no repiten hexes (`NoTargets`, `RepeatedHex`) y nada repite
    fichas.
-2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si no queda nada, rechaza con
-   `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite `PhaseEnded`. Si
-   sigue otra fase o bando del mismo turno, pasa a esa posición. Si empieza un turno, llama a
-   `turnSequence.startTurn` con los mismos dados (la iniciativa se tira después de los efectos de fin),
-   guarda el orden nuevo en `turnOrder` y emite `TurnStarted`. Termina con `PhaseStarted`.
+2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si la posición no tiene nada detrás,
+   rechaza con `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite
+   `PhaseEnded`. Si el gancho dejó un resultado en el estado, la partida acaba: la posición se queda en la
+   fase cerrada y se emite `GameEnded`. Si no, y sigue otra fase o bando del mismo turno, pasa a esa
+   posición. Si empieza un turno, llama a `turnSequence.startTurn` con los mismos dados (la iniciativa se
+   tira después de los efectos de fin), guarda el orden nuevo en `turnOrder` y emite `TurnStarted`.
+   Termina con `PhaseStarted`. Si lo que sigue es el fin de la campaña (`TurnStep.CampaignOver`) y nadie
+   ha ganado, la partida acaba en empate (`GameResult.Drawn` con `CAMPAIGN_OVER`) y se emite `GameEnded`.
 3. **El resto de acciones**: `Ruleset.resolve`. Por defecto, `NotSupported`.
 4. El motor guarda en el estado nuevo el generador tal como quedó y, si hubo tiradas, añade el evento
    `DiceRolled`.
@@ -158,7 +165,8 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 `Transport` (que delega el movimiento en `Movement.resolve`) y `DeclareCombat` con `Combat.resolve` en la
 fase `combat`. No cierra la fase `combat` mientras quede una obligación de zona de control
 (`Combat.closePhase`). Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después
-vacía `GameState.movement`, `GameState.combat` y `GameState.transport`. Las demás acciones siguen en
+vacía `GameState.movement`, `GameState.combat` y `GameState.transport`. Si el bando es el último del
+turno, comprueba después las condiciones de [victoria](#victoria-corevictory). Las demás acciones siguen en
 `NotSupported` hasta su issue.
 
 ## Movimiento (`core/.../movement`)
@@ -313,7 +321,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#trans
 | Función | Qué hace |
 |---|---|
 | `first()` | Posición y orden del despliegue (`TurnStart`). Sin dados |
-| `next(posición, orden, últimoTurno)` | Pura: `TurnStep.Within(posición)` para otra fase u otro bando del mismo turno, `TurnStep.NewTurn(turno)` al acabar el turno, o `null` al acabar la campaña. Nunca lanza: con una posición imposible devuelve `null` |
+| `next(posición, orden, últimoTurno)` | Pura: `TurnStep.Within(posición)` para otra fase u otro bando del mismo turno, `TurnStep.NewTurn(turno)` al acabar el turno y `TurnStep.CampaignOver` al acabar la última fase del último turno. Nunca lanza: con una posición imposible devuelve `null` |
 | `startTurn(turno, ordenAnterior, dados)` | Decide el orden del turno y su primera posición. En un turno de iniciativa tira con `Dice` y devuelve las tiradas |
 | `check(posición, orden, últimoTurno)` | Por qué la posición no puede darse (`PositionIssue`), o `null` |
 
@@ -321,7 +329,9 @@ En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del turno 1 
 (`setup.turns`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese
 recorrido; `FixedTurnSequence(sides, phases, deploymentPhase)` lo usa con un orden fijo y
 `ScheduledTurnSequence` (la de `StandardRuleset`) con el orden por tramos de la configuración, tirando
-la iniciativa en los tramos que la piden. Fases y orden de cada preset en
+la iniciativa en los tramos que la piden. Con `keepPlaying` (`StandardRuleset` lo activa con
+`victory.afterLastTurn = KEEP_PLAYING`), tras el último turno no llega `CampaignOver` sino el turno
+siguiente, sin tope: los turnos de más siguen la regla del último tramo y `check` los admite. Fases y orden de cada preset en
 [Reglamento configurable](reglamento.md#orden-de-turno-y-fases).
 
 **Posiciones imposibles.** Un estado puede llegar corrupto o manipulado (partida guardada, Firestore).
@@ -329,7 +339,7 @@ Antes de cualquier acción, el motor pasa `check` y rechaza con `EngineRejection
 
 | `PositionIssue` | Cuándo |
 |---|---|
-| `TurnOutOfRange` | Turno fuera de `0..setup.turns` |
+| `TurnOutOfRange` | Turno negativo, o mayor que `setup.turns` si la partida no sigue tras el último turno |
 | `OrderDoesNotFitTurn` | Orden con bandos repetidos, o que no es el del tramo (fijo: exactamente sus bandos; iniciativa: cualquier orden de sus bandos; despliegue: el orden de referencia del turno 1) |
 | `SideNotInOrder` | El bando activo no juega en ese orden |
 | `PhaseNotInTurn` | Fase que no es la del despliegue en el turno 0, o que no es del turno en los demás |
@@ -413,6 +423,32 @@ de fondo en la [ADR 0021](decisiones/0021-conquista-derivada-de-las-ciudades.md)
 
 Van antes de `NationEnteredWar` del turno nuevo, de `PhaseEnded` y de `TurnStarted`.
 
+## Victoria (`core/.../victory`)
+
+Condiciones y presets en [Reglamento configurable](reglamento.md#victoria-y-fin-de-partida-17);
+decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-turno.md).
+
+| Función | Qué hace |
+|---|---|
+| `Victory.endOfTurn(context, state)` | Comprueba las condiciones al final del turno y guarda el resultado, si lo hay. Lo llama `StandardRuleset.onPhaseEnd` al cerrar la fase `end` del último bando del turno, después de la conquista |
+| `Victory.judge(context, state)` | El resultado que dan las condiciones ahora, o `null` |
+| `Victory.coalitions()` | Los bandos aliados entre sí agrupados: el Eje; los Occidentales con la URSS |
+| `Victory.countersInPlay(context, state, bandos)` | Fichas en el tablero o transportadas de las naciones de esos bandos |
+| `Victory.hasSurrendered(context, state, bandos)` | Si están conquistadas todas sus naciones mayores con territorio con ciudades |
+| `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría o, sin ella, todas |
+| `Victory.breakdown(context, state, bandos)` | `SideShare(bando, ciudades objetivo, fichas en juego)` de cada bando ganador |
+
+| `GameResult` | Campos |
+|---|---|
+| `Won(sides, reason, turn)` | Bandos ganadores (los dos aliados juntos) y `VictoryReason`: `SURRENDER`, `ANNIHILATION`, `FORCE_RATIO`, `HOLD_ALL_CITIES`, `HOLD_CITIES_AT_END` |
+| `Drawn(turn, reason)` | `DrawReason`: `CAMPAIGN_OVER` (último turno sin ganador) o `SIMULTANEOUS_VICTORY` |
+
+- **Guardado.** El resultado es un campo del estado porque el motor necesita saber que la partida acabó
+  para rechazar las acciones. El desglose no se guarda: se deduce del estado final.
+- **Eventos.** `EngineEvent.GameEnded(resultado)` después de `PhaseEnded`, en lugar de `TurnStarted`.
+- **Rechazo.** `EngineRejection.GameOver(resultado)` para cualquier acción posterior, antes de los demás
+  chequeos salvo el contexto.
+
 ## Dados (`GameRng`, `Dice`)
 
 - `GameRng` es SplitMix64: un `Long` de estado (`RngState`), solo aritmética entera de 64 bits, así que
@@ -435,7 +471,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -462,7 +498,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 6, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 7, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -473,13 +509,14 @@ Un estado suelto es `{ "formatVersion": 6, "state": { … } }`, con los mismos c
 | `moved`, `mustAttack` | Registro de movimiento del turno (`GameState.movement`); se omiten si están vacíos. `moved` es una lista de ids sin repetir; `mustAttack` es `[{ "counter": id, "targets": [hex, …] }]`, con objetivos no vacíos y solo de fichas que están en `moved` |
 | `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
 | `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
+| `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`) |
 
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
-4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, y la 6,
-`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`; los documentos de las versiones 1 a 5 se
-rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6,
+`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, y la 7, `result`; los documentos de las
+versiones 1 a 6 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
@@ -495,6 +532,14 @@ rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-
   iniciativa, y cada `PositionIssue` rechazado para cualquier acción, también desde un JSON con fase
   inventada. `FixedTurnSequenceTest` y `StandardRulesetTest` prueban la secuencia por separado
   (`TurnWalk.kt` la recorre como el motor) y `PlayerSeatsTest`, los asientos.
+- `commonTest/.../victory`: cada condición de victoria al final del turno, la prioridad (condiciones
+  distintas a la vez y la misma a la vez), que no se evalúa a mitad de turno ni en el despliegue, la
+  conquista del último turno antes de la victoria, el empate y «seguir jugando», el desglose aliado
+  (`VictoryTest`) y el resultado en JSON y en replay (`VictoryJsonTest`). `AfterLastTurnSequenceTest`
+  prueba la secuencia tras el último turno con orden fijo e iniciativa.
+- `jvmTest/.../victory/Europe1939VictoryTest`: con los datos reales y los dos presets, las mayores leídas
+  del catálogo, la rendición de cada coalición, la proporción de fichas, las 10 ciudades clave y las 36
+  objetivo, el empate por defecto y los turnos 19 y 20 con «seguir jugando».
 - `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con los dos presets (orden de cada
   bloque del Avanzado, desempate contra el turno anterior, replay por JSON), un jugador con Aliados y
   URSS, y el calendario.
