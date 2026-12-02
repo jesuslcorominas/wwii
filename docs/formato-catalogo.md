@@ -99,6 +99,7 @@ Reglas del formato:
 | JSON válido, con `formatVersion` soportada, claves y valores conocidos | `MalformedDocument`, `UnsupportedFormatVersion` |
 | Al menos una nación, sin repetidas | `NoNations`, `DuplicateNation` |
 | Las fichas son de naciones del catálogo, una entrada por nación y tipo, con cantidad positiva | `UnknownNation`, `DuplicateCounterEntry`, `NonPositiveCount` |
+| Como mucho `NationCatalog.MAX_COUNT` (999) fichas por entrada, para que un fichero no agote la memoria | `CountTooLarge` |
 | Una nación neutral empieza en el bando `neutral`, y solo las neutrales pueden | `RoleSideMismatch` |
 | Una neutral no tiene entrada tardía | `LateEntryNeutral` |
 | Una neutral dice a qué bando pasa para cada bando agresor | `MissingJoinSide` |

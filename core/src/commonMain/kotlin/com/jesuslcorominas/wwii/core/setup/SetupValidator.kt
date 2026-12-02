@@ -189,10 +189,17 @@ internal object SetupValidator {
             .filter { it.nation in catalog && !it.counts.hasNegative }
             .groupBy { it.nation }
             .forEach { (nation, volunteers) ->
-                val withheld = CounterCounts.sum(volunteers.map { it.counts })
                 val deployed = setup.deployedCountOf(nation)
-                if (CounterType.entries.any { withheld[it] > deployed[it] }) {
-                    issues += SetupIssue.WithheldExceedsDeployment(nation, withheld, deployed)
+                // Summed as Long so that huge values in a file cannot overflow into a small total.
+                val withheld =
+                    CounterType.entries.associateWith { type ->
+                        volunteers.sumOf { it.counts[type].toLong() }
+                    }
+                if (CounterType.entries.any { withheld.getValue(it) > deployed[it] }) {
+                    fun capped(type: CounterType) = withheld.getValue(type).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    val counts =
+                        CounterCounts(capped(CounterType.LAND), capped(CounterType.NAVAL), capped(CounterType.AIR))
+                    issues += SetupIssue.WithheldExceedsDeployment(nation, counts, deployed)
                 }
             }
         return issues

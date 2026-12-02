@@ -106,7 +106,7 @@ agosto de 1945.
 | `EmptySpecial` | Aplazamiento sin naciones o bonificación sin ciudades |
 | `DeferredWithoutDeployment` | Se aplaza una nación que no despliega nada |
 | `DuplicateDeferral` | Una nación se aplaza más de una vez, en un mismo especial o en varios |
-| `WithheldExceedsDeployment` | Todos los voluntarios de una nación juntos retiran más fichas de las que despliega |
+| `WithheldExceedsDeployment` | Todos los voluntarios de una nación juntos retiran más fichas de las que despliega (la suma no se desborda con cantidades enormes) |
 | `InvalidSide` | Voluntarios o cambio de bando hacia `neutral` o hacia el bando que ya tiene la nación; cambio de bando con una condición de otro bando; bonificación para una nación neutral o que no es del bando de la condición |
 
 ## Validación contra el mapa

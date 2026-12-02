@@ -77,5 +77,8 @@ class NationCatalog private constructor(
             if (issues.isNotEmpty()) throw InvalidCatalogException(issues)
             return NationCatalog(id, name, nations, counters)
         }
+
+        /** Most counters one entry may have: far more than any theatre needs, so a file cannot exhaust memory. */
+        const val MAX_COUNT: Int = 999
     }
 }

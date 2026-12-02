@@ -100,5 +100,11 @@ class HexMap private constructor(
             if (issues.isNotEmpty()) throw InvalidMapException(issues)
             return HexMap(id, name, territories, hexes, rivers.map { (a, b) -> HexEdge.of(a, b) }.toSet())
         }
+
+        /**
+         * Largest absolute value of `q` and `r` on a map. Far beyond any real board, and small enough that
+         * no coordinate arithmetic can overflow.
+         */
+        const val MAX_COORD: Int = 1 shl 20
     }
 }

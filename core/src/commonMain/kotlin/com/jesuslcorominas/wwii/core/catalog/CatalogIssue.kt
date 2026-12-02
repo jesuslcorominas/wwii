@@ -53,6 +53,16 @@ sealed class CatalogIssue {
         override val message get() = "Counter count for $nation ${type.name.lowercase()} must be positive, was $count"
     }
 
+    /** More counters in one entry than [NationCatalog.MAX_COUNT]. */
+    data class CountTooLarge(
+        val nation: NationId,
+        val type: CounterType,
+        val count: Int,
+    ) : CatalogIssue() {
+        override val message get() =
+            "Counter count for $nation ${type.name.lowercase()} must be at most ${NationCatalog.MAX_COUNT}, was $count"
+    }
+
     /** A neutral nation must start on [Side.NEUTRAL], and only neutral nations can. */
     data class RoleSideMismatch(
         val nation: NationId,
