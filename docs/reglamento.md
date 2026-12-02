@@ -140,7 +140,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Retirada y avance (#12) | `combat.loser` (`winnerMayAdvance`, `friendlyStandCheck`), `combat.system.faces`, `combat.factorOf(tipo)` (hecho, ver [Retirada y avance](#retirada-y-avance-12)) |
 | Transporte (#13) | `transport.navalCapacity`, `transport.airCapacity`, `transport.embarkCost`, `transport.straitBridge` (hecho, ver [Transporte](#transporte)) |
 | Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
-| Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
+| Despliegue y refuerzos (#15) | `specials.isActive(id)`, `specials.activeSpecials(setup)` (hecho, ver [Despliegue y refuerzos](#despliegue-y-refuerzos-15)) |
 | Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)`; la tabla de neutrales sale del catálogo |
 | Victoria (#17) | `victory.forceRatio`, `victory.afterLastTurn`, `cityVictory.conditions` (hecho, ver [Victoria y fin de partida](#victoria-y-fin-de-partida-17)) |
 
@@ -447,7 +447,41 @@ presets; lo demás es igual en los dos.
   Las fichas rendidas no vuelven. Si se conquista otra vez, se rinden las que haya entonces.
 - **Nación conquistada.** Una nación está conquistada cuando lo están todos sus territorios con
   ciudades. Francia no lo está mientras le quede una colonia. Una nación sin territorios en el mapa
-  (EEUU) no lo está nunca. Los refuerzos (#15) leerán aquí si la nación los recibe.
+  (EEUU) no lo está nunca. Los refuerzos leen aquí si la nación los recibe.
+
+## Despliegue y refuerzos (#15)
+
+Hecho en `core/.../reinforcement` (ver [Estado de partida y motor](motor-estado.md#despliegue-y-refuerzos-corereinforcement)
+y la [ADR 0023](decisiones/0023-refuerzos-con-calendario-derivado.md)). Solo cambia entre presets qué
+especiales están en juego (`SPECIAL_REINFORCEMENTS`).
+
+- **Despliegue (turno 0).** Cada bando coloca con `PlaceCounter` las fichas de sus naciones que esperan en
+  su territorio: las terrestres en un hex de tierra del territorio, las aéreas en un aeropuerto (una ciudad o
+  un aeropuerto sin ciudad) y las navales en un hex de mar junto a su costa. Nunca en un hex con fichas de
+  otro bando. La fase no se cierra mientras quede una ficha pendiente con algún hex legal; las que no tienen
+  ninguno se pierden al cerrar.
+- **Neutrales.** No los juega nadie: al cerrar el despliegue del último bando, el motor coloca sus fichas
+  siempre igual, las terrestres repartidas por sus ciudades en orden de id, las aéreas por sus aeropuertos y
+  las navales por su costa. No se mueven hasta entrar en guerra.
+- **Refuerzos (turnos 1 y siguientes).** En su fase `reinforcements`, cada bando coloca las fichas que la
+  tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada; al
+  liberar uno vuelve a recibir los siguientes. Una nación fuera de la guerra (la URSS antes de entrar) recibe
+  y coloca igual.
+- **Dónde.** En cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
+  Bretaña) y en los territorios enemigos que el bando ha conquistado del todo, con los mismos límites por
+  tipo que en el despliegue. En un territorio invadido, solo en sus ciudades no tomadas y en los hexes de
+  tierra del territorio vecinos a ellas; las aéreas, solo en esas ciudades, y las navales, solo en el mar
+  junto a ellas. Nunca en territorio neutral, en territorio enemigo no conquistado del todo ni en un hex con
+  fichas de otro bando. EEUU, sin territorio, entra así por los de su bando.
+- **Lo que no se coloca se pierde.** Al cerrar la fase, las fichas que el bando podía colocar y no colocó
+  pasan a eliminadas para siempre.
+- **Después del último turno.** Si la partida sigue, esos turnos no tienen refuerzos: la fase se cierra sin más.
+- **Especiales del Avanzado.** El aplazamiento deja a las naciones aplazadas sin desplegar (siguen en su
+  bando y en guerra, con el territorio vacío) y sus fichas llegan como refuerzo en su turno. La bonificación
+  por ciudad da sus fichas la primera vez que, en su fase de refuerzos, el bando controla la ciudad; si no
+  las coloca, se pierden y no vuelven. El cambio de bando se aplica al cerrar la fase de refuerzos del bando
+  de la condición si la cumple y la nación sigue neutral. Los voluntarios todavía no se aplican: la nación
+  despliega esas fichas.
 
 ## Victoria y fin de partida (#17)
 

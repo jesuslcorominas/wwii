@@ -2,9 +2,11 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.catalog.NationRole
+import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 
 /**
  * The rules a game is played with: the extension point of the engine. Every rule that differs between
@@ -27,6 +29,15 @@ interface Ruleset {
 
     /** Whether [nation] is at war when the game starts. By default, every nation that is not neutral or late entry. */
     fun atWarAtStart(nation: Nation): Boolean = nation.role != NationRole.NEUTRAL && !nation.lateEntry
+
+    /**
+     * Whether [nation] places its initial deployment at the start. By default, yes; a ruleset may defer it
+     * (its counters then start in [CounterLocation.Reserve] and arrive later as reinforcements).
+     */
+    fun deploysAtStart(
+        setup: GameSetup,
+        nation: NationId,
+    ): Boolean = true
 
     /** Runs when the active side ends a phase, before the next one starts. By default, nothing happens. */
     fun onPhaseEnd(

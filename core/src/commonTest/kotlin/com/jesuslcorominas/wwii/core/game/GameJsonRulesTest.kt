@@ -33,7 +33,7 @@ class GameJsonRulesTest {
 
     private fun startWith(config: RulesConfig): Pair<GameEngine, GameState> {
         val engine = TestGames.engine(StandardRuleset(config))
-        return engine to engine.start(seed = 1939)
+        return engine to engine.startPlaced(seed = 1939)
     }
 
     @Test

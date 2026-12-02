@@ -40,7 +40,7 @@ class Europe1939TurnSequenceTest {
         seed: Long,
     ): Played {
         val engine = engine(preset)
-        val start = engine.start(seed)
+        val start = engine.startPlaced(seed)
         val actions = mutableListOf<GameAction>()
         val positions = mutableListOf(start.position)
         val starts = mutableListOf<EngineEvent.TurnStarted>()

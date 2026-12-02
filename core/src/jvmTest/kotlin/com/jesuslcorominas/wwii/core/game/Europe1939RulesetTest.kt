@@ -38,11 +38,17 @@ class Europe1939RulesetTest {
     }
 
     @Test
-    fun presetsAgreeOnTheInitialStateButTheRules() {
+    fun presetsAgreeOnTheInitialStateButTheRulesAndTheDeferredDeployment() {
         val classic = engine(Europe1939Rulesets.classic).start(seed = 1939)
         val advanced = engine(Europe1939Rulesets.advanced).start(seed = 1939)
 
-        assertEquals(classic, advanced.copy(rules = classic.rules))
+        // The advanced preset defers the deployment of the minor allies of the axis: it starts in the reserve.
+        val deferred = listOf("BGR", "FIN", "HUN", "ROU").map(::NationId).toSet()
+        val inReserve =
+            classic.counters.mapValues { (id, location) ->
+                if (catalog.counters.first { it.id == id }.nation in deferred) CounterLocation.Reserve else location
+            }
+        assertEquals(classic.copy(counters = inReserve), advanced.copy(rules = classic.rules))
         assertEquals(TurnPosition(0, Side.AXIS, StandardRuleset.DEPLOYMENT), classic.position)
     }
 
