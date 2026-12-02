@@ -46,6 +46,11 @@ sealed interface EngineEvent : GameEvent {
         val initiative: List<InitiativeRoll> = emptyList(),
     ) : EngineEvent
 
+    /** The game is over with [result]; no more actions are accepted. */
+    data class GameEnded(
+        val result: GameResult,
+    ) : EngineEvent
+
     /** Dice thrown while applying the action, in order. */
     data class DiceRolled(
         val rolls: List<DieRoll>,
@@ -142,6 +147,13 @@ sealed interface EngineRejection : Rejection {
         val position: TurnPosition,
     ) : EngineRejection {
         override val message get() = "Nothing comes after $position"
+    }
+
+    /** The game is over with [result]: it accepts no more actions. */
+    data class GameOver(
+        val result: GameResult,
+    ) : EngineRejection {
+        override val message get() = "The game is over: $result"
     }
 
     /** The ruleset has no rule for this action. */

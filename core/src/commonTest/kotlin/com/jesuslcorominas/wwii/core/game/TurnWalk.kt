@@ -30,6 +30,7 @@ fun TurnSequence.walk(
                         current.order,
                         dice,
                     ).let { WalkedPosition(it.position, it.order) }
+                TurnStep.CampaignOver -> break
             }
         walked += current
     }

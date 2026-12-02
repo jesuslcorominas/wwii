@@ -90,10 +90,19 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   Avanzado, un barco en un estrecho deja cruzar a dos fichas terrestres por turno. Para la interfaz y la
   IA, los transportes a los que puede subir una ficha y dónde puede bajar (formato del estado en la
   versión 6).
+- Victoria y fin de partida en `core` (paquete `victory`): al final de cada turno gana la coalición
+  (el Eje, o los Occidentales con la URSS) que consigue la rendición del enemigo (todas sus naciones
+  mayores con territorio conquistadas), lo aniquila, le triplica en fichas en juego o, en el reglamento
+  Avanzado, controla las 10 ciudades clave o, desde el último turno, 20 de las 36 ciudades objetivo. La
+  victoria aliada es conjunta, con el desglose de ciudades objetivo y fichas de cada aliado. Tras el
+  último turno sin ganador, empate o, si se eligió al crear la partida, se sigue jugando sin tope. El
+  resultado se guarda en el estado y la partida terminada no acepta más acciones (formato del estado en
+  la versión 7).
 
 ### Cambiado
 
 - `DeclareCombat` declara una lista de hexes objetivo (`targets`) en vez de uno.
+- La última fase del último turno ya no se rechaza: se cierra con su conquista y acaba la partida.
 - Los presets del reglamento llevan el teatro en el nombre y en el id:
   `data/rulesets/europe-1939-classic.json` y `europe-1939-advanced.json`.
 - El formato de los presets del reglamento pasa a la versión 2: la iniciativa lleva su dado.

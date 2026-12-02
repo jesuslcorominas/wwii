@@ -13,22 +13,20 @@ import kotlin.test.assertTrue
 class TurnSequenceEngineTest {
     private val engine = TestGames.engine(StandardRuleset(TestRulesets.unitRolls().config))
 
-    /** Ends every phase of the campaign, from [start] until nothing follows. */
+    /** Ends every phase of the campaign, from [start] until the game is over. */
     private fun playAll(start: GameState): Pair<List<GameAction>, List<GameEvent>> {
         val actions = mutableListOf<GameAction>()
         val events = mutableListOf<GameEvent>()
         var state = start
         while (true) {
             val action = GameAction.EndPhase(state.activeSide)
-            val result = engine.apply(state, action)
-            if (result is ActionResult.Rejected) {
-                assertEquals(EngineRejection.NoNextPhase(state.position), result.reason)
-                return actions to events
-            }
-            result as ActionResult.Applied
+            val result = assertIs<ActionResult.Applied>(engine.apply(state, action), "${state.position}")
             actions += action
             events += result.events
             state = result.state
+            val over = state.result ?: continue
+            assertEquals(ActionResult.Rejected(EngineRejection.GameOver(over)), engine.apply(state, action))
+            return actions to events
         }
     }
 
@@ -64,7 +62,8 @@ class TurnSequenceEngineTest {
     fun aWholeCampaignReplaysIdenticallyFromJson() {
         val start = engine.start(seed = 1939)
         val (actions, _) = playAll(start)
-        assertEquals(2 + 4 * 2 * StandardRuleset.PHASES.size - 1, actions.size)
+        // Every phase is closed, the last one included: it ends the game.
+        assertEquals(2 + 4 * 2 * StandardRuleset.PHASES.size, actions.size)
         val played = assertIs<ReplayResult.Completed>(engine.replay(start, actions)).state
 
         val text = GameJson.encodeSavedGame(SavedGame(start, actions))
@@ -73,6 +72,8 @@ class TurnSequenceEngineTest {
         assertEquals(played, replayed)
         assertEquals(GameJson.encodeState(played), GameJson.encodeState(replayed))
         assertEquals(TurnPosition(4, Side.AXIS, StandardRuleset.END), played.position)
+        assertEquals(played.result, replayed.result)
+        assertTrue(played.isOver)
     }
 
     @Test

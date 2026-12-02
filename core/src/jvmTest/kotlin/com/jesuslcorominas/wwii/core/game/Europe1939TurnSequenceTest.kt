@@ -47,15 +47,17 @@ class Europe1939TurnSequenceTest {
         var state = start
         while (true) {
             val action = GameAction.EndPhase(state.activeSide)
-            val result = engine.apply(state, action)
-            if (result is ActionResult.Rejected) {
-                assertEquals(EngineRejection.NoNextPhase(state.position), result.reason)
-                return Played(start, actions, positions, starts, state)
-            }
-            result as ActionResult.Applied
+            val result = assertIs<ActionResult.Applied>(engine.apply(state, action), "${state.position}")
             actions += action
             starts += result.events.filterIsInstance<EngineEvent.TurnStarted>()
             state = result.state
+            // The last end phase closes the game; nothing is accepted after it.
+            val over = state.result
+            if (over != null) {
+                val after = assertIs<ActionResult.Rejected>(engine.apply(state, GameAction.EndPhase(state.activeSide)))
+                assertEquals(EngineRejection.GameOver(over), after.reason)
+                return Played(start, actions, positions, starts, state)
+            }
             positions += state.position
         }
     }
@@ -68,6 +70,7 @@ class Europe1939TurnSequenceTest {
         assertTrue(played.turnStarts.all { it.order == AXIS_FIRST && it.initiative.isEmpty() })
         assertEquals(3 + 18 * 3 * StandardRuleset.PHASES.size, played.positions.size)
         assertEquals(TurnPosition(18, Side.WESTERN_ALLIES, StandardRuleset.END), played.end.position)
+        assertEquals(GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER), played.end.result)
     }
 
     @Test

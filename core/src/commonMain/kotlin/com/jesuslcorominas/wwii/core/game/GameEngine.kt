@@ -44,13 +44,17 @@ class GameEngine(
         )
     }
 
-    /** Applies [action] to [state]. A rejected action leaves the state as it was. */
+    /**
+     * Applies [action] to [state]. A rejected action leaves the state as it was. A finished game (one with a
+     * [GameState.result]) rejects every action with [EngineRejection.GameOver].
+     */
     fun apply(
         state: GameState,
         action: GameAction,
     ): ActionResult {
         val rejection =
             contextMismatch(state)
+                ?: state.result?.let(EngineRejection::GameOver)
                 ?: invalidPosition(state)
                 ?: wrongSide(state, action)
                 ?: structuralIssue(state, action)
@@ -121,13 +125,15 @@ class GameEngine(
         dice: Dice,
     ): ActionResult {
         val sequence = ruleset.turnSequence
-        // Checked first: when nothing follows, the phase does not close and the ruleset hook does not run.
+        // Checked first: when the position has nothing after it, the phase does not close and the hook does not
+        // run. The end of the campaign is a step: its hook runs, so the last turn is conquered and judged.
         val step =
             sequence.next(state.position, state.turnOrder, context.setup.turns)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
         val closed = ruleset.onPhaseEnd(context, state, dice)
         if (closed !is ActionResult.Applied) return closed
         val ended = closed.events + EngineEvent.PhaseEnded(state.position)
+        closed.state.result?.let { return finish(closed.state, ended, it) }
         return when (step) {
             is TurnStep.Within ->
                 ActionResult.Applied(
@@ -143,8 +149,17 @@ class GameEngine(
                         EngineEvent.PhaseStarted(start.position),
                 )
             }
+            // The ruleset found no winner: the campaign ends in a draw.
+            TurnStep.CampaignOver -> finish(closed.state, ended, GameResult.Drawn(state.turn, DrawReason.CAMPAIGN_OVER))
         }
     }
+
+    /** Ends the game with [result]: the position stays at the phase just closed. */
+    private fun finish(
+        state: GameState,
+        events: List<GameEvent>,
+        result: GameResult,
+    ): ActionResult = ActionResult.Applied(state.copy(result = result), events + EngineEvent.GameEnded(result))
 
     private fun invalidPosition(state: GameState): Rejection? =
         ruleset.turnSequence

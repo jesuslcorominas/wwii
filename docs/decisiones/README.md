@@ -29,6 +29,7 @@ se descartaron y sus consecuencias.
 | [0019](0019-sistema-de-combate-como-estrategia.md) | Sistema de combate como estrategia y probabilidades exactas | Aceptada |
 | [0020](0020-transporte-con-las-reglas-de-paso-del-movimiento.md) | Transporte con las reglas de paso del movimiento | Aceptada |
 | [0021](0021-conquista-derivada-de-las-ciudades.md) | Conquista derivada del dueño de las ciudades, al cerrar el turno de cada bando | Aceptada |
+| [0024](0024-victoria-al-final-de-cada-turno.md) | Victoria al final de cada turno y resultado guardado en el estado | Aceptada |
 
 ## Cómo añadir un ADR
 

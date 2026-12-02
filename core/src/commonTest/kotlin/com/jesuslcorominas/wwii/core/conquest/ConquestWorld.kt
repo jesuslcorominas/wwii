@@ -183,9 +183,13 @@ object ConquestWorld {
             cityCapture = capture,
         )
 
-    fun context(capture: CityCaptureRule = CityCaptureRule.OCCUPIED_AT_END_OF_TURN): GameContext {
+    /** The context of this board; [configure] changes the rules (the victory tests use it). */
+    fun context(
+        capture: CityCaptureRule = CityCaptureRule.OCCUPIED_AT_END_OF_TURN,
+        configure: (RulesConfig) -> RulesConfig = { it },
+    ): GameContext {
         val catalog = CatalogJson.decode(CATALOG)
-        return GameContext(map(), catalog, SetupJson.decode(SETUP, catalog), StandardRuleset(rules(capture)))
+        return GameContext(map(), catalog, SetupJson.decode(SETUP, catalog), StandardRuleset(configure(rules(capture))))
     }
 
     fun land(

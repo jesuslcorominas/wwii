@@ -181,19 +181,39 @@ class GameEngineApplyTest {
     }
 
     @Test
-    fun endPhaseAfterTheLastPhaseIsRejected() {
+    fun theLastPhaseOfTheCampaignEndsTheGameInADraw() {
         val last = start.copy(position = TurnPosition(4, Side.WESTERN_ALLIES, TestRuleset.COMBAT))
 
-        assertEquals(
-            EngineRejection.NoNextPhase(last.position),
-            rejection(last, GameAction.EndPhase(Side.WESTERN_ALLIES)),
-        )
+        val result = applied(last, GameAction.EndPhase(Side.WESTERN_ALLIES))
+
+        val draw = GameResult.Drawn(4, DrawReason.CAMPAIGN_OVER)
+        assertEquals(last.copy(result = draw), result.state)
+        assertEquals(listOf(EngineEvent.PhaseEnded(last.position), EngineEvent.GameEnded(draw)), result.events)
     }
 
     @Test
-    fun theRulesetHookDoesNotRunWhenNothingFollows() {
+    fun aFinishedGameRejectsEveryActionWithoutTouchingTheState() {
+        val draw = GameResult.Drawn(4, DrawReason.CAMPAIGN_OVER)
+        val over = turnOne.copy(result = draw)
+        val actions =
+            listOf(
+                GameAction.EndPhase(Side.AXIS),
+                GameAction.PlaceCounter(Side.AXIS, AA_L1, ALFA_CITY),
+                GameAction.EndPhase(Side.WESTERN_ALLIES),
+            )
+
+        for (action in actions) {
+            val outcome = engine.apply(over, action)
+            assertEquals(ActionResult.Rejected(EngineRejection.GameOver(draw)), outcome, "$action")
+        }
+        // The generator stays where it was: a replay after the end reads the same dice.
+        assertEquals(turnOne.rng, over.rng)
+    }
+
+    @Test
+    fun theRulesetHookRunsAtTheEndOfTheCampaign() {
         var hookCalls = 0
-        val counting =
+        val winning =
             object : Ruleset by TestRuleset {
                 override fun onPhaseEnd(
                     context: GameContext,
@@ -201,15 +221,20 @@ class GameEngineApplyTest {
                     dice: Dice,
                 ): ActionResult {
                     hookCalls++
-                    return ActionResult.Applied(state)
+                    return ActionResult.Applied(
+                        state.copy(result = GameResult.Won(listOf(Side.AXIS), VictoryReason.FORCE_RATIO, 4)),
+                    )
                 }
             }
-        val engine = TestGames.engine(counting)
+        val engine = TestGames.engine(winning)
         val last = engine.start(7).copy(position = TurnPosition(4, Side.WESTERN_ALLIES, TestRuleset.COMBAT))
 
-        assertIs<ActionResult.Rejected>(engine.apply(last, GameAction.EndPhase(Side.WESTERN_ALLIES)))
+        val result = assertIs<ActionResult.Applied>(engine.apply(last, GameAction.EndPhase(Side.WESTERN_ALLIES)))
 
-        assertEquals(0, hookCalls)
+        assertEquals(1, hookCalls)
+        // The ruleset decided the result: the engine does not turn it into a draw.
+        assertEquals(VictoryReason.FORCE_RATIO, assertIs<GameResult.Won>(result.state.result).reason)
+        assertEquals(last.position, result.state.position)
     }
 
     @Test

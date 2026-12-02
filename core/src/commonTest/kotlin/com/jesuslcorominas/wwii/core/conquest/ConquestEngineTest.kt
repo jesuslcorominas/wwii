@@ -51,14 +51,22 @@ class ConquestEngineTest {
 
     @Test
     fun theConquestComesBeforeTheNewTurn() {
-        // The last side of the turn closes it: its conquest events come before the next turn starts.
-        val state = state(context, mapOf(land(ConquestWorld.RR, 1) to hexOf(ConquestWorld.ALFA)), side = Side.USSR)
+        // The last side of the turn closes it: its conquest events come before the next turn starts. Red takes
+        // back a Bravo city; Alfa keeps a counter and its own city, so nobody wins yet.
+        val state =
+            state(
+                context,
+                mapOf(land(ConquestWorld.RR, 1) to hexOf(BRAVO_A), land(AA, 1) to hexOf(ConquestWorld.ALFA)),
+                side = Side.USSR,
+                owners = mapOf(BRAVO_A to AA),
+            )
 
         val result = assertIs<ActionResult.Applied>(engine.apply(state, GameAction.EndPhase(Side.USSR)))
 
         val captured = result.events.indexOfFirst { it is ConquestEvent.CityCaptured }
         val turn = result.events.indexOfFirst { it is EngineEvent.TurnStarted }
         assertTrue(captured in 0 until turn, "${result.events}")
+        assertEquals(ConquestEvent.CityCaptured(BRAVO_A, AA, BB), result.events[captured])
         assertEquals(2, result.state.turn)
     }
 

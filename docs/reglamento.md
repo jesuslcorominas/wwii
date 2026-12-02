@@ -141,7 +141,7 @@ Las reglas que llegan en sus issues leen estos puntos. Nada más del motor depen
 | Conquista (#14) | `cityCapture` (hecho, ver [Conquista](#conquista-14)) |
 | Refuerzos especiales | `specials.isActive(id)`, `specials.activeSpecials(setup)` |
 | Diplomacia y entrada en guerra (#16) | `warEntry.entryOf(nación)`, `warEntry.earliestTurnOf(nación)`; la tabla de neutrales sale del catálogo |
-| Victoria (#17) | `victory`, `cityVictory.conditions` |
+| Victoria (#17) | `victory.forceRatio`, `victory.afterLastTurn`, `cityVictory.conditions` (hecho, ver [Victoria y fin de partida](#victoria-y-fin-de-partida-17)) |
 
 ## Orden de turno y fases
 
@@ -173,17 +173,18 @@ Lo implementa `ScheduledTurnSequence` a partir de `turnOrder` (ver
   turno del setup, cada bando con naciones en el catálogo juega en todos los tramos y ningún tramo nombra
   un bando sin naciones.
 
-### «Seguir jugando» tras el último turno (#17)
+### Tras el último turno (#17)
 
-`victory.afterLastTurn = KEEP_PLAYING` todavía no tiene efecto: tras el último turno, el último `EndPhase`
-se rechaza con `NoNextPhase`, igual que con `DRAW`. Cuando llegue la victoria (#17), se conectará así:
-
-- `next` devolverá `TurnStep.NewTurn(últimoTurno + 1)` en vez de `null` si la configuración pide seguir
-  y no hay ganador. Quién ha ganado lo decide el gancho de victoria al cerrar el turno, así que la
-  secuencia lo leerá del estado.
-- El orden de los turnos de más sigue la regla del último tramo (`ruleFor` ya lo hace) y el calendario
-  sigue sumando periodos (`periodOf` no tiene tope).
-- `check` admitirá turnos por encima de `setup.turns` solo en ese caso.
+- La última fase `end` del último turno se cierra como las demás: corre la conquista del último bando y
+  después se comprueba la victoria (ver [Victoria y fin de partida](#victoria-y-fin-de-partida-17)).
+- Si nadie ha ganado, `victory.afterLastTurn` decide. Con `DRAW` (por defecto en los dos presets) la
+  partida acaba en empate. Con `KEEP_PLAYING`, que se elige al crear la partida, empieza el turno
+  siguiente (`último + 1`) y se sigue turno a turno, sin tope, hasta que alguien gane.
+- Los turnos de más siguen la regla del último tramo del orden de turno (`ruleFor`), sea fija o de
+  iniciativa, y el calendario sigue sumando periodos: en Europa 1939 el turno 19 es septiembre-diciembre
+  de 1945. La entrada en guerra programada no cambia: todas las entradas ya han llegado.
+- La secuencia admite turnos por encima de `setup.turns` solo con `KEEP_PLAYING`; con `DRAW`, un estado en
+  un turno así es una posición imposible.
 
 ## Movimiento y zona de control
 
@@ -397,6 +398,48 @@ presets; lo demás es igual en los dos.
   ciudades. Francia no lo está mientras le quede una colonia. Una nación sin territorios en el mapa
   (EEUU) no lo está nunca. Los refuerzos (#15) leerán aquí si la nación los recibe.
 
+## Victoria y fin de partida (#17)
+
+Hecho en `core/.../victory` (ver [Estado de partida y motor](motor-estado.md#victoria-corevictory) y la
+[ADR 0024](decisiones/0024-victoria-al-final-de-cada-turno.md)). Solo cambian entre presets las
+condiciones de ciudades (`cityVictory`); `forceRatio` y `afterLastTurn` son comunes y se pueden cambiar
+como opción.
+
+- **Coaliciones.** Los bandos aliados ganan y pierden juntos: el Eje contra los Occidentales con la URSS.
+  No hay victoria de uno solo de los aliados. Un neutral que entra en guerra cuenta para el bando al que
+  pasa; un neutral no gana nunca.
+- **Cuándo.** Al final de cada turno de campaña: al cerrar la fase `end` el último bando del orden del
+  turno, después de su conquista. Nunca a mitad de turno ni en el despliegue.
+- **Fichas en juego.** Las del tablero y las transportadas de todas las naciones de la coalición, estén
+  en guerra o no (la URSS cuenta para los Aliados antes de entrar). No cuentan las de la reserva, las que
+  esperan al despliegue ni las eliminadas, tampoco los refuerzos que no se pudieron colocar.
+- **Condiciones**, por orden de prioridad:
+  1. **Rendición.** El reglamento no concreta la rendición; aquí, una coalición se rinde cuando están
+     conquistadas (ver [Conquista](#conquista-14)) todas sus naciones mayores con algún territorio con
+     ciudades en el mapa. Las mayores son las del rol `major` del catálogo: en Europa 1939, Alemania e
+     Italia para el Eje; Reino Unido, Francia y la URSS para los Aliados. EEUU no tiene territorio en el
+     mapa y no cuenta. Gana la otra coalición. Una coalición sin mayores con territorio no se rinde nunca.
+  2. **Aniquilación.** La otra coalición no tiene ninguna ficha en juego y esta sí.
+  3. **Superioridad.** Esta coalición tiene al menos `forceRatio` veces las fichas en juego de la otra.
+  4. **Ciudades clave** (`hold_all`). Controla todas las ciudades de la lista. Las de los Occidentales y
+     la URSS cuentan juntas.
+  5. **Mayoría de ciudades** (`hold_at_least_at_end`). Desde el último turno de la campaña (y en cada
+     turno de más con `KEEP_PLAYING`), controla al menos `minimum` de la lista. En Europa 1939, 20 de las
+     36 ciudades objetivo.
+- **Prioridad.** Gana la condición de mayor prioridad que cumpla alguna de las dos coaliciones, aunque la
+  otra cumpla una de menos prioridad. Solo hay empate (`SIMULTANEOUS_VICTORY`) si las dos cumplen a la vez
+  esa misma condición de mayor prioridad. Varias condiciones del mismo tipo cuentan como una: se cumple
+  la de ciudades clave si se cumple cualquiera de sus listas.
+- **Sin ganador en el último turno.** Empate o seguir jugando, según `afterLastTurn` (ver
+  [Tras el último turno](#tras-el-último-turno-17)).
+- **Resultado.** Se guarda en el estado (`GameState.result`) y la partida no acepta más acciones.
+- **Peso de cada aliado.** La victoria es de los dos, pero `Victory.breakdown` da para cada bando
+  ganador cuántas ciudades objetivo controla (las de la condición de mayoría o, si el reglamento no la
+  tiene, todas las del mapa) y cuántas fichas tiene en juego. No se elige un aliado principal.
+- **Con los datos.** Con el Avanzado, los Aliados empiezan con la mayoría de las 36 ciudades objetivo:
+  si nadie las toma, ganan al acabar el turno 18. El Clásico no tiene condiciones de ciudades, así que
+  una campaña sin rendición, aniquilación ni superioridad acaba en empate.
+
 ## Formato JSON
 
 La configuración tiene el mismo formato en dos sitios:
@@ -470,10 +513,10 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 ### Migración desde la versión 1
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
-el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, y la 6, el de
-transporte con la ruta de `embark` y la acción `disembark` (ver
+el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, la 6, el de
+transporte con la ruta de `embark` y la acción `disembark`, y la 7, el resultado de la partida (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
-Los documentos de cualquier versión anterior a la 6 se rechazan con `UnsupportedFormatVersion`, sin
+Los documentos de cualquier versión anterior a la 7 se rechazan con `UnsupportedFormatVersion`, sin
 migración automática. En concreto, los de la versión 1: no hay partidas v1 fuera de los tests, y
 asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
@@ -505,5 +548,8 @@ los bloques). Los presets reales se comprueban en JVM contra `data/`.
   `RulesDescription`.
 - `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con cada preset (ver
   [Estado de partida y motor](motor-estado.md#tests)).
+- `commonTest/.../victory/VictoryTest` y `jvmTest/.../victory/Europe1939VictoryTest`: cada condición de
+  victoria, la prioridad, el final del último turno con empate y con «seguir jugando», sobre un tablero
+  inventado y sobre los datos reales con los dos presets.
 - `jvmTest/.../game/Europe1939RulesetTest`: los dos presets reales jugados sobre los datos reales (URSS
   fuera de la guerra, especiales activos, JSON del estado).
