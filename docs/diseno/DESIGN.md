@@ -336,7 +336,7 @@ components:
 
 ## Overview
 
-**Estado: vigente.** Aprobada en la decisión D6; la rejilla es la decisión D5. Las decisiones citadas por número se resumen en `HANDOFF.md`. Es la referencia obligatoria para todo el arte y la UI.
+**Estado: vigente.** Es la guía de estilo aprobada y la referencia obligatoria para todo el arte y la UI. Las decisiones de diseño en las que se apoya se resumen en `HANDOFF.md`.
 
 Juego de mesa de guerra llevado al móvil: un **puesto de mando oscuro** (la interfaz) alrededor de un **mapa de papel** (el tablero). La interfaz se retira para que mande el mapa; el mapa se lee como una carta de campaña limpia, no como una ilustración recargada.
 
@@ -355,14 +355,14 @@ Principios, en orden de prioridad:
 | Barlow Condensed | Google Fonts (Jeremy Tribby) | SIL OFL 1.1: uso comercial y embebido |
 | Inter | Google Fonts (Rasmus Andersson) | SIL OFL 1.1: uso comercial y embebido |
 | Geografía del mapa (costas, países, ríos, lagos) | Natural Earth 1:50m | Dominio público |
-| Relieve sombreado con tintes de altitud (fondo del tablero, D15) | Natural Earth | Dominio público |
+| Relieve sombreado con tintes de altitud (fondo del tablero) | Natural Earth | Dominio público |
 | Emblemas, símbolos de tipo, iconos de mapa e iconos de interfaz | Dibujo propio (SVG generado) | Propio |
 
 Toda incorporación nueva de fuente, icono o textura se añade a esta tabla antes de usarse.
 
 ### Entregables y dónde viven
 
-Todo vive en `docs/diseno/` del repo (decisión D21).
+Todo vive en `docs/diseno/` del repo.
 
 - `DESIGN.md`: esta guía (fuente única).
 - `mocks/`: fuentes del lienzo de diseño (artboards `.dc.html` y `canvas.json`).
@@ -449,14 +449,14 @@ Sin sombras. La jerarquía va por capas tonales (`surface` → `surface-containe
 
 ### Mapa (capas de abajo arriba)
 1. **Mar**: `map-sea`, con la rejilla de hex en blanco al 28 % y 0,6 dp.
-2. **Tierra y relieve**: relieve sombreado con tintes de altitud de Natural Earth, reproyectado a la misma Lambert y troceado en baldosas multizoom (D15). Nunca muestra fronteras actuales. Mientras no hay baldosas, `map-land` liso.
+2. **Tierra y relieve**: relieve sombreado con tintes de altitud de Natural Earth, reproyectado a la misma Lambert y troceado en baldosas multizoom. Nunca muestra fronteras actuales. Mientras no hay baldosas, `map-land` liso.
 3. **Control**: tinte del bando en cada hex de tierra, recortado a la costa.
 4. **Fuera de juego**: rayado 45°. Son hexes sin nación (Sahara, Oriente Medio, Islandia).
 5. **Rejilla de tierra**: `map-ink` al 22 % y 0,7 dp.
 6. **Lagos** (relleno de mar, borde de costa), **costa** (1,1 dp) y **ríos** (1,6 dp, `map-river`). Los ríos de las reglas son lados de hex: en zoom de juego se resaltan esos lados con 3 dp `map-river`; el río geográfico es solo contexto.
 7. **Fronteras por lado de hex**: entre naciones, discontinua de 1,3 dp al 55 %; entre bandos (el frente), continua de 2,4 dp al 85 %. Se recalculan con el control.
 8. **Montaña**: glifo de dos picos de 18 × 10 dp en `map-mountain`, centrado en el hex.
-9. **Estrechos jugables**: disco blanco de 14 dp con doble flecha `map-river`. Son 8 (D11 y D13): Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch.
+9. **Estrechos jugables**: disco blanco de 14 dp con doble flecha `map-river`. Son 8: Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch.
 10. **Ciudades**: capital de nación (disco de 12 dp con estrella de papel), capital de territorio (rombo de 8 dp) y ciudad (disco de 7 dp). Toda ciudad es aeropuerto, así que no hay icono aparte. Las objetivo llevan anillo `map-objective` de 2 dp y radio 8,5. El control de la ciudad se ve en el tinte de su hex.
 11. **Resaltados de juego**: alcance (latón al 28 %), ZOC enemiga (tinta al 10 % con borde discontinuo), hex atacado (tinte del defensor al 30 %), destino de desembarco (latón).
 12. **Fichas** y **flechas de orden** (tinta, 2,5–3 dp, discontinua para rutas planeadas).
@@ -471,7 +471,7 @@ Sin sombras. La jerarquía va por capas tonales (`surface` → `surface-containe
 | Juego | 44–56 dp | todo | — |
 | Detalle | > 56 dp | todo, con ríos de lado a 3 dp | — |
 
-**Rejilla (decisión D5, ajustada en D13).** Proyección Lambert cónica conforme (paralelos estándar 38° y 62°, meridiano central 18° E). Hex pointy-top de 110 km entre lados. Resultan 42 × 49 = 2058 hexes, con 1140 de tierra y 278 ciudades, desde Irlanda y Portugal hasta el Volga y desde el Cabo Norte hasta Suez. Movimiento 5 = 550 km por turno: la frontera polaca queda a dos turnos de Moscú. Se elige pointy-top porque así las filas son horizontales y el avance este–oeste, el eje del frente oriental, va en línea recta. Una alternativa más gruesa, de 120 km, daría unos 38 × 44 hexes.
+**Rejilla.** Proyección Lambert cónica conforme (paralelos estándar 38° y 62°, meridiano central 18° E). Hex pointy-top de 110 km entre lados. Resultan 42 × 49 = 2058 hexes, con 1140 de tierra y 278 ciudades, desde Irlanda y Portugal hasta el Volga y desde el Cabo Norte hasta Suez. Movimiento 5 = 550 km por turno: la frontera polaca queda a dos turnos de Moscú. Se elige pointy-top porque así las filas son horizontales y el avance este–oeste, el eje del frente oriental, va en línea recta. Una alternativa más gruesa, de 120 km, daría unos 38 × 44 hexes.
 
 **Escenarios.** Son recortes del mismo mapa. Fuera de la región: velo `map-out-of-scenario` al 72 % (la geografía se intuye), sin selección. El límite jugable se marca con una línea latón de 3 dp. La cámara inicial encuadra la región en la proporción de la ventana; si la región es más ancha (Barbarroja en móvil), se centra en la línea de contacto. No se puede desplazar más de medio hex fuera del encuadre.
 
@@ -504,7 +504,7 @@ Toda pantalla que depende de datos tiene cuatro estados: cargando (esqueleto o i
 ### Navegación
 El mapa completo está en la página «Navegación y esqueletos» del lienzo y en `navegacion.md`. Reglas:
 - «Atrás» del sistema vuelve a la pantalla anterior del árbol; en el tablero abre el menú de partida, nunca sale de la partida sin confirmar.
-- Se entra en la partida desde Continuar, Ficha de escenario, Buscar rival (al emparejar), Sala de espera y la tarjeta de una partida online. Antes del tablero va la carga, y en partida nueva, el despliegue inicial (D16).
+- Se entra en la partida desde Continuar, Ficha de escenario, Buscar rival (al emparejar), Sala de espera y la tarjeta de una partida online. Antes del tablero va la carga, y en partida nueva, el despliegue inicial, que es una fase de juego: cada bando coloca sus fichas en su territorio.
 - Los cinco esqueletos (menú en móvil, menú en tablet, tablero horizontal, tablero vertical y diálogo) están en el artboard «Esqueletos». Toda pantalla nueva encaja en uno de ellos.
 
 ### Movimiento
@@ -529,13 +529,13 @@ Efectos cortos y secos, sin música durante el turno salvo que se active. Hápti
 - Foco visible en todos los controles y orden de foco que sigue la lectura: HUD, mapa, panel.
 
 ### Textos e idiomas
-Español de partida e inglés previsto (#34). Todo texto sale de recursos traducibles; nada se hornea en imágenes, salvo los códigos alfa-3 de las fichas, que son iguales en todos los idiomas. Las etiquetas de ciudad usan el nombre traducido; las referencias internas usan el id estable de ciudad (D12 y D14).
+Español de partida e inglés previsto (#34). Todo texto sale de recursos traducibles; nada se hornea en imágenes, salvo los códigos alfa-3 de las fichas, que son iguales en todos los idiomas. Las etiquetas de ciudad usan el nombre traducido; las referencias internas usan el id estable de ciudad, nunca el nombre visible.
 
 ## Do's and Don'ts
 
 - **Do**: comunicar bando con color, forma y luminosidad a la vez. **Don't**: crear un estado o bando que solo se distinga por el tono.
 - **Do**: usar latón solo para la acción principal, la fase activa y la selección. **Don't**: usar latón como decoración ni para los neutrales del mapa.
-- **Do**: dibujar desde los datos (hexes y lados) todo lo que cambia en partida: control, frente, ciudades, fichas y resaltados. **Don't**: hornear nada de eso en una imagen. El único raster es el relieve de fondo (D15).
+- **Do**: dibujar desde los datos (hexes y lados) todo lo que cambia en partida: control, frente, ciudades, fichas y resaltados. **Don't**: hornear nada de eso en una imagen. El único raster es el relieve de fondo.
 - **Do**: mantener 44 dp de objetivo táctil, también al tocar hexes. **Don't**: permitir jugar (seleccionar fichas) en zoom estratégico.
 - **Do**: dejar al menos un 30 % de holgura en el ancho de los textos. **Don't**: fijar anchos al texto en español.
 - **Do**: añadir cada fuente, icono o textura a la tabla de créditos. **Don't**: usar recursos sin licencia comercial clara.

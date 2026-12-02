@@ -3,9 +3,9 @@
 Fuentes del lienzo de diseño. La copia que se abre sin herramientas está en `../export/`.
 
 Tiene cuatro páginas: **Pantallas**, **Navegación y esqueletos**, **Componentes** y **Arte y estilo**.
-La guía que manda es `../DESIGN.md`; estos ficheros son su ilustración. Aprobados en la
-decisión D6, con las enmiendas D8 y D10 (resumidas en `../HANDOFF.md`). El índice de pantallas, artboards e issues
-está en `../HANDOFF.md`.
+La guía que manda es `../DESIGN.md`; estos ficheros son su ilustración y están aprobados con ella.
+El índice de pantallas, artboards e issues y el resumen de las decisiones de diseño están en
+`../HANDOFF.md`.
 
 Cada `.dc.html` es un artboard: HTML con estilos en línea, así que los colores, las medidas y los
 textos se leen del fichero. Dependen del runtime del editor (`support.js`) y de imágenes subidas al
@@ -27,4 +27,4 @@ lienzo interactivo, se copia aquí el fichero publicado y se vuelve a exportar.
 - Turnos, tiradas, probabilidades, cifras y nombres de jugador son ilustrativos.
 - Las fichas de los mocks de tablero están simplificadas (sin emblema). Las fichas completas están
   en `../counters/`.
-- El fondo del mapa de los mocks es un dibujo esquemático; el tablero real lleva relieve (D15).
+- El fondo del mapa de los mocks es un dibujo esquemático; el tablero real lleva relieve.

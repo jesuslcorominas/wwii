@@ -88,7 +88,7 @@ pd = panel(
     'Detalle del hex')
 write('DetalleHex.dc.html', 'Detalle de hex', 844, 390, b_root(b_header(side='urss', cur=1), 504, md + zoom_ctrl(), pd))
 
-# ---------------- Despliegue inicial (D16) ----------------
+# ---------------- Despliegue inicial ----------------
 valid = [(2, 2), (2.5, 3), (2, 4), (2.5, 5), (3, 6), (1.5, 3), (1.5, 5), (3, 4), (3.5, 5), (3, 2)]
 vh = ''.join(hexpath(*P(c, r), fill=BRASS, stroke='#8a6a24', sw=1.5, dash='4 3', fop=0.22) for c, r in valid)
 placed = counter(*P(1.5, 3), 'eje', 'tierra') + counter(*P(2, 4), 'eje', 'aerea') + counter(*P(3.5, 5), 'eje', 'tierra')

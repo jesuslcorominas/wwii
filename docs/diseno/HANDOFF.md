@@ -35,7 +35,7 @@ apilamiento, condiciones de victoria) las fija el reglamento, no el diseño.
 | Ajustes | `Ajustes` | Móvil vertical | #23, #34 |
 | Perfil y cuenta | `Perfil` | Móvil vertical | #39 |
 | Carga de partida | `CargaPartida` | Horizontal | #24 |
-| Despliegue inicial | `Despliegue` | Horizontal | #15, #21 (D16) |
+| Despliegue inicial | `Despliegue` | Horizontal | #15, #21 |
 | Tablero · movimiento | `Tablero`, `TableroVertical` | Horizontal, vertical | #18, #19, #22 |
 | Detalle de hex | `DetalleHex` | Horizontal | #22 |
 | Refuerzos | `Refuerzos` | Horizontal | #15, #21 |
@@ -64,25 +64,24 @@ La vista estratégica no es una pantalla: son los niveles de zoom del tablero (t
 | `HudMapa` | HUD, estados de hex, flechas y fichas en el mapa |
 | `Esqueletos` | Regiones y medidas de los cinco formatos de pantalla |
 | `Icono` | Icono de la app, capas adaptativas, monocromo, notificación y splash |
-| `Paleta`, `Fichas`, `Mapa`, `Escenarios` | Arte aprobado en D6 y D8 |
+| `Paleta`, `Fichas`, `Mapa`, `Escenarios` | Arte aprobado: paleta, fichas, estilo del mapa y recortes de escenario |
 
-## Decisiones citadas
+## Decisiones de diseño
 
-`DESIGN.md` y los mocks citan decisiones del registro del proyecto por número. En resumen:
+Lo que el diseño da por fijado, en resumen. El detalle está en `DESIGN.md`.
 
-| Decisión | Qué fija |
+| Tema | Qué fija |
 |---|---|
-| D5 | Rejilla: hex pointy-top de 110 km sobre Lambert cónica conforme (paralelos 38° y 62°, meridiano 18° E). |
-| D6 | Estilo visual aprobado: paleta y forma por bando, fichas, estilo de mapa y mocks; `DESIGN.md` pasa a ser la guía. |
-| D8 | Símbolo de tipo de ficha: silueta detallada y maciza, igual para todas las naciones. |
-| D10 | Regla de lados: en dos paneles, el mapa a la izquierda y los controles a la derecha. |
-| D11 | Territorios de 1939: uno por nación, con colonias y posesiones aparte. |
-| D12 | Las ciudades tienen un id estable; nada se refiere a ellas por el nombre visible. |
-| D13 | Ajuste de D5 y D11: rejilla final de 42 × 49 (1140 hexes de tierra, 278 ciudades) y 8 estrechos. |
-| D14 | Formato del id de ciudad y lista de las 36 ciudades objetivo. |
-| D15 | Fondo del tablero: relieve sombreado de Natural Earth en baldosas, con las capas del juego en vectorial encima. |
-| D16 | El despliegue inicial es una fase de juego: cada bando coloca sus fichas en su territorio. |
-| D21 | El paquete de diseño vive en el repo, en `docs/diseno/`. |
+| Estilo visual | Paleta y forma por bando, fichas, estilo del mapa y mocks aprobados; `DESIGN.md` es la guía. |
+| Rejilla | Hex pointy-top de 110 km sobre Lambert cónica conforme (paralelos 38° y 62°, meridiano 18° E): 42 × 49 hexes, con 1140 de tierra y 278 ciudades. |
+| Territorios de 1939 | Uno por nación, con colonias y posesiones aparte. |
+| Estrechos | 8 estrechos jugables: Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch. |
+| Ciudades | Cada ciudad tiene un id estable y nada se refiere a ella por el nombre visible. Hay 36 ciudades objetivo. |
+| Símbolo de tipo de ficha | Silueta detallada y maciza, igual para todas las naciones. |
+| Regla de lados | En dos paneles, el mapa a la izquierda y los controles a la derecha. |
+| Fondo del tablero | Relieve sombreado de Natural Earth en baldosas, con las capas del juego en vectorial encima. |
+| Despliegue inicial | Es una fase de juego: cada bando coloca sus fichas en su territorio. |
+| Paquete de diseño | Vive en el repo, en `docs/diseno/`. |
 
 ## Pendiente fuera del diseño
 
