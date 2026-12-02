@@ -118,14 +118,10 @@ object Combat {
     ): ActionResult = Advance.resolve(context, state, action, combatPhase)
 
     /** The end of the combat phase closes the advance left open, if any. */
-    fun closeAdvance(state: GameState): GameState =
-        if (state.combat.pendingAdvance ==
-            null
-        ) {
-            state
-        } else {
-            state.copy(combat = state.combat.copy(pendingAdvance = null))
-        }
+    fun closeAdvance(state: GameState): GameState {
+        if (state.combat.pendingAdvance == null) return state
+        return state.copy(combat = state.combat.copy(pendingAdvance = null))
+    }
 
     /**
      * What [action] would give, without throwing any die: the rejection it would get (the engine's checks
