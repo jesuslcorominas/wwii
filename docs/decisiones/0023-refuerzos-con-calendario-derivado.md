@@ -23,7 +23,7 @@ las fichas por su ubicación.
   (el mismo que da ids al estado inicial), van primero las del despliegue aplazado, luego la tabla base turno
   a turno y por último las bonificaciones por ciudad en el orden del setup. Las que sobran no llegan nunca.
   Cada bonificación tiene sus propias fichas, así que está cobrada cuando esas fichas han salido de la
-  reserva. `GameState` no cambia y el formato de la partida sigue en la versión 6.
+  reserva. `GameState` no cambia y el formato de la partida no sube de versión.
 - **Sin ubicaciones nuevas.** Un refuerzo está disponible mientras esté en `Reserve` y le toque en esta fase.
   El que no se coloca, o el de despliegue que no tiene ningún hex legal, pasa a `Eliminated`, como cualquier
   ficha fuera de la partida.

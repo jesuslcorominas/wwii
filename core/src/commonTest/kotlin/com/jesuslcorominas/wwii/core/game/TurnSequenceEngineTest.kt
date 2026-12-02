@@ -2,7 +2,9 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.SpecialSelection
 import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+import com.jesuslcorominas.wwii.core.setup.SpecialId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -11,7 +13,14 @@ import kotlin.test.assertTrue
 
 /** The engine walks the turn sequence of [StandardRuleset]: turn starts, initiative and invalid positions. */
 class TurnSequenceEngineTest {
-    private val engine = TestGames.engine(StandardRuleset(TestRulesets.unitRolls().config))
+    // Without the deferred entry of the test setup: with it, the western allies would have no counter in
+    // play in turn 1 and the axis would win by annihilation before the sequence is walked.
+    private val engine =
+        TestGames.engine(
+            StandardRuleset(
+                TestRulesets.unitRolls().config.copy(specials = SpecialSelection.Only(setOf(SpecialId("key-cities")))),
+            ),
+        )
 
     /** Ends every phase of the campaign, from [start] until the game is over. */
     private fun playAll(start: GameState): Pair<List<GameAction>, List<GameEvent>> {
