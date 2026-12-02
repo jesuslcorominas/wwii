@@ -198,8 +198,12 @@ Las ciudades se referencian por un id estable (entre paréntesis en la tabla), n
 visible.
 
 Evaluar las condiciones durante la partida (quién controla una ciudad, si ya se cobró una
-bonificación) y el cambio de bando de España son cosa del motor de reglas y de la diplomacia de
-neutrales, no de estos datos. Ver [0013](decisiones/0013-despliegue-y-refuerzos-como-dato.md).
+bonificación) y el cambio de bando de España son cosa del motor de reglas, no de estos datos. Ver
+[0013](decisiones/0013-despliegue-y-refuerzos-como-dato.md) y
+[0023](decisiones/0023-refuerzos-con-calendario-derivado.md).
+
+Los voluntarios (`spanish-volunteers`) todavía no se aplican en la partida: hace falta que una ficha
+pueda luchar por otro bando que su nación. Mientras tanto, España despliega esa ficha como las demás.
 
 ## Cómo reequilibrar
 

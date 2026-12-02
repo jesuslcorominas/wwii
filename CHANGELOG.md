@@ -103,6 +103,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   través de fichas propias si no hay hueco, que hacen un chequeo y se retiran también si lo fallan, y
   eliminadas si no tienen salida. El atacante vencedor puede avanzar a los hexes vaciados con una acción
   aparte y opcional (formato del estado en la versión 8).
+- Despliegue y refuerzos en `core` (paquete `reinforcement`): cada bando coloca su despliegue en el turno 0
+  y los neutrales los coloca el motor; en cada turno, el bando coloca los refuerzos de la tabla en los
+  territorios de su bando y en los que ha conquistado, con los límites de país invadido, aeropuertos y
+  costa. Los refuerzos que no se colocan se pierden, una nación conquistada no recibe hasta liberarse y
+  los especiales del reglamento Avanzado (aplazamiento, ciudades clave y cambio de bando) se aplican al
+  jugar. El formato de la partida no cambia.
 
 ### Cambiado
 

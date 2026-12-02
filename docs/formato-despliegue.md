@@ -12,8 +12,8 @@ fondo en [0013. Despliegue y refuerzos como dato](decisiones/0013-despliegue-y-r
 | `core/.../setup` | Fuera de este paquete |
 |---|---|
 | Modelo, validación contra el catálogo y `SetupJson.decode(texto, catálogo)` / `SetupJson.encode(setup)` | Leer el fichero (`ui`, tests JVM) |
-| Validación cruzada con un mapa (`SetupMapValidator`) | Colocar los refuerzos en la partida y perder los que no caben |
-| Especiales como datos con id estable | Qué especiales activa cada reglamento, evaluar sus condiciones, cambiar de bando |
+| Validación cruzada con un mapa (`SetupMapValidator`) | Colocar el despliegue y los refuerzos en la partida y perder los que no caben (`core/.../reinforcement`, ver [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15)) |
+| Especiales como datos con id estable | Qué especiales activa cada reglamento (`RulesConfig.specials`), evaluar sus condiciones y cambiar de bando (`core/.../reinforcement`) |
 
 ## Modelo
 
