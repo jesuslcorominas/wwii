@@ -56,7 +56,7 @@ ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatc
 | `cityOwners` | Nación que controla cada ciudad, por `CityId` |
 | `nations` | `NationStatus(side, atWar)` de cada nación: su bando actual y si está en guerra |
 | `movement` | `MovementLog`: fichas que ya movieron este turno y, de las que acabaron en zona de control enemiga, los hexes enemigos con los que tienen que combatir. Se vacía al cerrar la fase `end` del bando |
-| `combat` | `CombatLog`: fichas que ya combatieron (atacando o defendiendo) en el turno del bando activo. Se vacía al cerrar la fase `end` del bando |
+| `combat` | `CombatLog`: fichas que ya combatieron (atacando o defendiendo) en el turno del bando activo y el avance tras combate abierto (`pendingAdvance`), si lo hay. Se vacía al cerrar la fase `end` del bando; el avance, ya al cerrar la fase `combat` |
 | `result` | `GameResult` con el que acabó la partida, o `null` mientras se juega (ver [Victoria](#victoria-corevictory)). `isOver` dice si ya tiene resultado |
 
 Las fases (`PhaseId`) las define el reglamento. El bando de una nación sale del estado (`sideOf`), no
@@ -113,6 +113,7 @@ Cada acción lleva el bando que la emite (`side`).
 | `DeclareCombat(side, targets, attackers)` | Atacar las fichas de unos hexes con unas fichas, declaradas antes de tirar |
 | `Embark(side, counter, carrier, path)` | Llevar una ficha terrestre por tierra por `path` (vacía si ya está junto al transporte) y subirla a un transporte |
 | `Disembark(side, counter, hex)` | Bajar una ficha transportada a un hex vecino de su transporte |
+| `AdvanceAfterCombat(side, counter, hex)` | Avanzar con un atacante vencedor al hex que el combate dejó vacío |
 
 ## Aplicar una acción
 
@@ -162,11 +163,12 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
 `StandardRuleset` resuelve hoy `MoveCounter`, `Embark` y `Disembark` en la fase `movement` con
-`Transport` (que delega el movimiento en `Movement.resolve`) y `DeclareCombat` con `Combat.resolve` en la
-fase `combat`. No cierra la fase `combat` mientras quede una obligación de zona de control
-(`Combat.closePhase`). Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después
-vacía `GameState.movement`, `GameState.combat` y `GameState.transport`. Si el bando es el último del
-turno, comprueba después las condiciones de [victoria](#victoria-corevictory). Las demás acciones siguen en
+`Transport` (que delega el movimiento en `Movement.resolve`), y `DeclareCombat` y `AdvanceAfterCombat`
+con `Combat.resolve` y `Combat.advance` en la fase `combat`. No cierra la fase `combat` mientras quede una
+obligación de zona de control (`Combat.closePhase`) y, al cerrarla, cierra el avance que quedara abierto.
+Al cerrar la fase `end` aplica la [conquista](#conquista-coreconquest) y después vacía `GameState.movement`,
+`GameState.combat` y `GameState.transport`. Si el bando es el último del turno, comprueba después las
+condiciones de [victoria](#victoria-corevictory). Las demás acciones siguen en
 `NotSupported` hasta su issue.
 
 ## Movimiento (`core/.../movement`)
@@ -230,6 +232,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | `Combat.resolve(contexto, estado, acción, faseDeCombate, dados)` | Valida y aplica una `DeclareCombat` |
 | `Combat.preview(contexto, estado, acción)` | `CombatPreview.Illegal(motivo)` o `CombatPreview.Legal(combate, probabilidades)`, sin tirar ni mirar la fase |
 | `Combat.closePhase(contexto, estado)` | Por qué no se puede cerrar la fase de combate (`UnfulfilledObligation`), o `null` |
+| `Combat.advance(contexto, estado, acción, faseDeCombate)` | Valida y aplica un `AdvanceAfterCombat`, sin tirar dados |
 | `CombatResolvers.of(combat).odds(combate)` | Las probabilidades de un `Battle` ya montado |
 
 - **Antes de tirar.** `BattleSetup` comprueba la acción entera y monta un `Battle`: tipo
@@ -240,7 +243,10 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
   `UnitRollsResolver`. Cada uno dice quién puede combatir junto, resuelve con un `FaceSource` (en
   partida, los `Dice` del estado) y calcula las probabilidades exactas.
 - **Al aplicar**, los atacantes y defensores entran en `combat.fought` y las perdedoras que caen pasan a
-  `CounterLocation.Eliminated`.
+  `CounterLocation.Eliminated`. Con `loser = retreat`, `Retreat` mueve a las perdedoras que quedan
+  (y a las propias que fallan el chequeo) con los dados del estado, y si gana el atacante el combate deja
+  abierto el avance (`PendingAdvance`: hexes vaciados y atacantes supervivientes). Reglas en
+  [Retirada y avance](reglamento.md#retirada-y-avance-12).
 - **Probabilidades** (`CombatOdds`): `attackerWins`, `defenderWins`, `noEffect`, y `attackerLosses[n]` y
   `defenderLosses[n]`, la probabilidad de que caigan exactamente n fichas de cada bando, con sus
   medias (`expectedAttackerLosses`, `expectedDefenderLosses`).
@@ -250,6 +256,9 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | `DiplomacyEvent.NationEnteredWar` | Primero, si el ataque mete a una nación en la guerra |
 | `CombatEvent.CombatResolved(tipo, atacantes, defensores, rondas, ganador, tiradasDeBajas)` | Siempre. Cada ronda lleva el resultado de cada bando; hay más de una si el empate se repite. Sin ganador, el combate no tuvo efecto |
 | `CombatEvent.CounterEliminated(ficha, hex)` | Uno por ficha eliminada, en el orden en que caen. Si llevaba carga, le sigue `TransportEvent.CargoLost` |
+| `CombatEvent.CounterRetreated(ficha, desde, hasta)` | Una perdedora (o una propia que falla el chequeo) se retira. Las que no tienen salida dan `CounterEliminated` |
+| `CombatEvent.StandCheck(ficha, cara, aguanta)` | Chequeo de una ficha propia que atravesó una retirada, justo después de esa retirada y en el orden del camino |
+| `CombatEvent.CounterAdvanced(ficha, desde, hasta)` | Un atacante vencedor avanza; si entra en un neutral, le preceden los eventos de la diplomacia |
 
 | Rechazo (`CombatRejection`) | Cuándo |
 |---|---|
@@ -264,6 +273,9 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | `MixedDefenderSides` | Defensores de bandos distintos tras la agresión |
 | `ObligationIgnored` | El combate deja fuera objetivos que una ficha detenida por zona de control tiene que atacar |
 | `UnfulfilledObligation` | Al cerrar la fase de combate, una ficha obligada no ha atacado |
+| `NoAdvanceOpen` | Un avance sin opción abierta: ningún combate la dejó o ya caducó |
+| `NotAnAdvancer`, `NotAnAdvanceHex` | La ficha no es un atacante superviviente del combate, o el hex no es un objetivo vaciado, o ya se usó |
+| `NotAdjacent`, `WrongTerrain` | En un avance, el hex no es vecino de la ficha o no es de su terreno |
 
 Los rechazos de la diplomacia (`AggressorNotAtWar`, `NotAnEnemy`, `CannotBeAttacked`) llegan tal cual.
 
@@ -471,7 +483,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -498,7 +510,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 7, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -508,15 +520,16 @@ Un estado suelto es `{ "formatVersion": 7, "state": { … } }`, con los mismos c
 | `turn`, `turnOrder` | `turn` no puede ser negativo; `turnOrder` no puede estar vacío, repetir bandos ni tener `neutral`. Que encajen con el reglamento lo comprueba el motor (`InvalidPosition`) |
 | `moved`, `mustAttack` | Registro de movimiento del turno (`GameState.movement`); se omiten si están vacíos. `moved` es una lista de ids sin repetir; `mustAttack` es `[{ "counter": id, "targets": [hex, …] }]`, con objetivos no vacíos y solo de fichas que están en `moved` |
 | `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
+| `pendingAdvance` | Avance tras combate abierto: `{ "hexes": [hex, …], "counters": [id, …] }` en el orden del combate, sin repetir, no vacías y con fichas que están en `fought`; se omite si no hay |
 | `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
 | `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
-| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`) |
+| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
 4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6,
-`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, y la 7, `result`; los documentos de las
-versiones 1 a 6 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
+`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
 
 ## Tests
 
@@ -585,9 +598,21 @@ versiones 1 a 6 se rechazan sin migración (ver [Reglamento configurable](reglam
 - `commonTest/.../combat/CombatTest`: a través del motor, sobre el tablero de `MovementWorld`, con los
   dos sistemas: fase, objetivos, una vez por turno, dos contra dos y sin límite, barcos contra costa,
   aire, combinado (y contra montaña), montaña y río, agresión a un neutral y a la URSS, aliados y
-  bandos mezclados, rechazo sin tirar, bajas en orden, perdedor que se queda, obligaciones
-  `choose_one` y `all_engaged`, vista previa, JSON y replay.
+  bandos mezclados, rechazo sin tirar, bajas en orden, perdedor que se retira (atacante o defensor),
+  Clásico sin retiradas, obligaciones `choose_one` y `all_engaged`, vista previa, JSON y replay.
+- `commonTest/.../combat/RetreatTest`: la retirada sola con chequeos fijados: al hex opuesto, desempate
+  por zona de control y por dirección, esquina y cerco que eliminan, transporte que cae con su carga o
+  se la lleva, barcos por mar y aviones fuera de los lagos, neutral que no se pisa, a través de propias
+  con chequeo que aguanta, que falla o que elimina, sin chequeos, y orden declarado.
+- `commonTest/.../combat/AdvanceTest`: a través del motor, avance al hex vaciado sin tirar, opción que
+  caduca con otro combate o al cerrar la fase, rechazos que no cambian nada, una vez por turno tras
+  avanzar o retirarse, varios avances, barco que no avanza a tierra, sin avance si gana el defensor o
+  la regla no lo deja, JSON y replay.
 - `jvmTest/.../combat/Europe1939CombatTest`: un combate de cada tipo con el mapa y los presets reales,
   una montaña real y Suiza entrando en la guerra.
+- `jvmTest/.../combat/Europe1939RetreatTest`: con el mapa y el Avanzado reales, una esquina de Marruecos,
+  la costa de Bretaña (terrestre y flota con carga), un cerco, chequeos encadenados que eliminan contra
+  la costa, la frontera suiza como única salida y un avance a París que la toma al cerrar el turno; con
+  el Clásico real, el perdedor sigue cayendo siempre.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
   rechazarla (`GameEngineApplyTest`).

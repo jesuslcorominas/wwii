@@ -30,6 +30,7 @@ se descartaron y sus consecuencias.
 | [0020](0020-transporte-con-las-reglas-de-paso-del-movimiento.md) | Transporte con las reglas de paso del movimiento | Aceptada |
 | [0021](0021-conquista-derivada-de-las-ciudades.md) | Conquista derivada del dueño de las ciudades, al cerrar el turno de cada bando | Aceptada |
 | [0024](0024-victoria-al-final-de-cada-turno.md) | Victoria al final de cada turno y resultado guardado en el estado | Aceptada |
+| [0022](0022-retirada-por-distancia-euclidea-y-avance-como-accion.md) | Retirada por distancia euclídea con desempate fijo y avance como acción aparte | Aceptada |
 
 ## Cómo añadir un ADR
 

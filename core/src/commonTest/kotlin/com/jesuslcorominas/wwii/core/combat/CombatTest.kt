@@ -429,18 +429,38 @@ class CombatTest {
         assertEquals(applied(world.apply(legal)).state, applied(world.engine.apply(world.state, legal)).state)
     }
 
-    // Unit rolls: casualties and the provisional retreat
+    // Unit rolls: casualties and retreat
 
     @Test
-    fun unitRollsLosersThatSurviveTheRollsStayForNow() {
+    fun unitRollsLosersThatSurviveTheRollsRetreatAwayFromTheWinner() {
         val placed = mapOf(aaLand1 to hex(4, 0), bbLand1 to hex(5, 0))
-        val result =
+        val defenderLoses =
             seedWhere(placed, unit, attack(listOf(hex(5, 0)), aaLand1)) {
                 it.resolved().winner == CombatWinner.ATTACKER && it.resolved().casualtyRolls.all { face -> face <= 5 }
             }
 
-        assertEquals(CounterLocation.OnMap(hex(5, 0)), result.state.locationOf(bbLand1))
-        assertTrue(result.events.none { it is CombatEvent.CounterEliminated })
+        assertEquals(CounterLocation.OnMap(hex(6, 0)), defenderLoses.state.locationOf(bbLand1))
+        assertTrue(defenderLoses.events.none { it is CombatEvent.CounterEliminated })
+        assertTrue(CombatEvent.CounterRetreated(bbLand1, hex(5, 0), hex(6, 0)) in defenderLoses.events)
+
+        // Attackers that lose retreat too, away from the defenders.
+        val attackerLoses =
+            seedWhere(placed, unit, attack(listOf(hex(5, 0)), aaLand1)) {
+                it.resolved().winner == CombatWinner.DEFENDER && it.resolved().casualtyRolls.all { face -> face <= 5 }
+            }
+        assertEquals(CounterLocation.OnMap(hex(3, 0)), attackerLoses.state.locationOf(aaLand1))
+        assertEquals(CounterLocation.OnMap(hex(5, 0)), attackerLoses.state.locationOf(bbLand1))
+        assertNull(attackerLoses.state.combat.pendingAdvance)
+    }
+
+    @Test
+    fun aClassicCombatNeverRetreatsNorLeavesAnAdvance() {
+        val placed = mapOf(aaLand1 to hex(4, 0), bbLand1 to hex(5, 0))
+        for (seed in 1L..50L) {
+            val result = applied(world(placed, classic, seed = seed).apply(attack(listOf(hex(5, 0)), aaLand1)))
+            assertTrue(result.events.none { it is CombatEvent.CounterRetreated || it is CombatEvent.StandCheck })
+            assertNull(result.state.combat.pendingAdvance)
+        }
     }
 
     @Test
