@@ -165,6 +165,7 @@ Reglas del formato:
 | Regla | `MapIssue` |
 |---|---|
 | JSON válido, con `formatVersion` soportada, claves y valores conocidos | `MalformedDocument`, `UnsupportedFormatVersion` |
+| `q` y `r` de hexes, ríos y orillas de estrecho entre `-HexMap.MAX_COORD` y `HexMap.MAX_COORD` (2^20); lo que queda fuera no pasa por las demás reglas | `CoordOutOfRange` |
 | Sin hexes ni territorios repetidos | `DuplicateHex`, `DuplicateTerritory` |
 | Todo hex de tierra tiene un territorio que existe; mar y lago no tienen | `LandWithoutTerritory`, `UnknownTerritory`, `WaterWithTerritory` |
 | Ciudad, aeropuerto y montaña solo en tierra | `LandFeatureOnWater` |

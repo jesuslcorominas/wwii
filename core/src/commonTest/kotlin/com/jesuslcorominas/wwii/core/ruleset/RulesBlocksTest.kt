@@ -83,6 +83,27 @@ class RulesBlocksTest {
     }
 
     @Test
+    fun describePresetsThatShareABlock() {
+        // A third preset that takes the mountain of the scaled one and everything else from the unit rolls one.
+        val mixed = RulesPreset("test-mixed", "Mixed", unitRolls.build(mapOf(RuleBlock.MOUNTAIN to scaled)))
+
+        val againstScaled = RulesDescription.of(mixed.config, listOf(scaled, mixed))
+        assertEquals(mixed, againstScaled.base)
+        assertTrue(againstScaled.isPlainPreset)
+        assertEquals("test-mixed", againstScaled.label)
+
+        val againstAll = RulesDescription.of(mixed.config, listOf(scaled, unitRolls, mixed))
+        assertEquals(mixed, againstAll.base)
+        assertTrue(againstAll.isPlainPreset)
+
+        val withTransport = mixed.build(mapOf(RuleBlock.TRANSPORT to scaled))
+        val changed = RulesDescription.of(withTransport, listOf(scaled, mixed))
+        assertEquals(mixed, changed.base)
+        assertEquals(mapOf(RuleBlock.TRANSPORT to scaled), changed.changedBlocks)
+        assertEquals("test-mixed+transport:test-scaled", changed.label)
+    }
+
+    @Test
     fun describeMarksValuesThatMatchNoPreset() {
         val custom = unitRolls.config.copy(passOver = PassOverRule.OwnSurface(3))
         val description = RulesDescription.of(custom, presets)

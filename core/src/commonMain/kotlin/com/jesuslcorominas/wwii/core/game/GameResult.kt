@@ -11,8 +11,8 @@ sealed interface GameResult {
     val turn: Int
 
     /**
-     * [sides] won by [reason]. Allied sides win together: a victory of the western allies is also one of
-     * the USSR, and `Victory.breakdown` says how much each of them weighed.
+     * [sides] won by [reason]. Allied sides win together: a victory of one side is also one of every side
+     * allied with it, and `Victory.breakdown` says how much each of them weighed.
      */
     data class Won(
         val sides: List<Side>,
@@ -38,10 +38,10 @@ enum class VictoryReason {
     /** Every major nation of the enemy with territory on the map is conquered. */
     SURRENDER,
 
-    /** The enemy has no counter in play. */
+    /** The enemy has no counter in play nor any to come. */
     ANNIHILATION,
 
-    /** The winners have at least `victory.forceRatio` times the counters in play of the enemy. */
+    /** The winners have at least `victory.forceRatio` times the counters in play of the enemy, who has some. */
     FORCE_RATIO,
 
     /** The winners hold every city of a `HoldAll` condition. */

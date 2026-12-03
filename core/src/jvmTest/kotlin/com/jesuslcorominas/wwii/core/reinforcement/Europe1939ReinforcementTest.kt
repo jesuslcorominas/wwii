@@ -21,6 +21,7 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.map.json.MapJson
+import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
@@ -31,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -477,6 +479,71 @@ class Europe1939ReinforcementTest {
             london,
             "a liberated nation receives again, in an allied territory",
         )
+    }
+
+    @Test
+    fun theReinforcementsOfAConqueredNationAreLostAndTheNextOnesArriveOnceItIsLiberated() {
+        // Italy receives land counters in turns 3 and 4.
+        val ita = NationId("ITA")
+        val context = context(classic)
+        val italian = map.territoriesOf(ita).flatMap { citiesOf(it.id.value) }
+        val conquered =
+            italian.fold(reinforcing(classic, 3, Side.AXIS)) { state, city -> state.withCityOwner(city, gbr) }
+
+        fun arrivingIn(
+            state: GameState,
+            turn: Int,
+        ) = state.countersIn(CounterLocation.Reserve).filter {
+            context.counter(it)?.nation == ita && context.reinforcementSchedule.arrivalOf(it) == Arrival.OnTurn(turn)
+        }
+        val dueNow = arrivingIn(conquered, 3)
+        val next = arrivingIn(conquered, 4)
+        assertTrue(dueNow.isNotEmpty() && next.isNotEmpty())
+
+        // Closing the phase while conquered: the ones of this turn are lost, not kept in the reserve for ever.
+        val closed = Reinforcements.closeReinforcements(context, conquered)
+        dueNow.forEach { assertEquals(CounterLocation.Eliminated, closed.state.locationOf(it), "$it") }
+        val lost =
+            closed.events
+                .filterIsInstance<ReinforcementEvent.ReinforcementsLost>()
+                .single()
+                .counters
+        assertTrue(lost.containsAll(dueNow))
+
+        // Liberated before turn 4: the ones of turn 4 arrive as usual.
+        val liberated =
+            closed.state
+                .withCityOwner(italian.first(), ita)
+                .copy(position = TurnPosition(4, Side.AXIS, StandardRuleset.REINFORCEMENTS))
+        assertTrue(Reinforcements.available(context, liberated).containsAll(next))
+    }
+
+    @Test
+    fun aReinforcementPlacedThisTurnMovesInTheSameTurn() {
+        for (preset in Europe1939Rulesets.all) {
+            val context = context(preset)
+            val engine = engine(preset)
+            val state = reinforcing(preset, 2, Side.AXIS)
+            val german =
+                Reinforcements.available(context, state).first {
+                    context.counter(it)?.let { counter -> counter.nation == deu && counter.type == CounterType.LAND } ==
+                        true
+                }
+            val berlin = cityHex("berlin")
+            val placed = assertIs<ActionResult.Applied>(place(preset, state, german, berlin), preset.id).state
+            val movement = assertIs<ActionResult.Applied>(engine.apply(placed, GameAction.EndPhase(Side.AXIS))).state
+            assertEquals(StandardRuleset.MOVEMENT, movement.phase, preset.id)
+            val reach = assertNotNull(Movement.reachable(context, movement, german), preset.id)
+            val next = reach.destinations.keys.first { it != berlin }
+            val path = assertNotNull(reach.pathTo(next), preset.id)
+
+            val moved = engine.apply(movement, GameAction.MoveCounter(Side.AXIS, german, path))
+
+            assertEquals(
+                CounterLocation.OnMap(next),
+                assertIs<ActionResult.Applied>(moved, preset.id).state.locationOf(german),
+            )
+        }
     }
 
     @Test

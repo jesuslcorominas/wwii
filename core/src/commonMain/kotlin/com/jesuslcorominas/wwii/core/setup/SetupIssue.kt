@@ -97,7 +97,8 @@ sealed class SetupIssue {
         val available: Int,
     ) : SetupIssue() {
         override val message get() =
-            "Nation $nation needs $required ${type.name.lowercase()} counter(s) in the worst case, the catalog has $available"
+            "Nation $nation needs $required ${type.name.lowercase()} counter(s) in the worst case, " +
+                "the catalog has $available"
     }
 
     data class DuplicateSpecial(

@@ -27,11 +27,18 @@ import com.jesuslcorominas.wwii.core.ruleset.CityCaptureRule
  * around it (encircled); a tie goes to the lowest nation id.
  */
 internal object CityCapture {
-    /** Cities taken by the active side, by city id, with the nation that takes each one. */
+    /** A [city] that [taker] takes from its [owner]. */
+    data class Capture(
+        val city: CityId,
+        val owner: NationId,
+        val taker: NationId,
+    )
+
+    /** Cities taken by the active side, by city id, with their owner and the nation that takes each one. */
     fun captures(
         context: GameContext,
         state: GameState,
-    ): List<Pair<CityId, NationId>> {
+    ): List<Capture> {
         val board = LandBoard(context, state)
         val encircles =
             when (state.rules.cityCapture) {
@@ -46,7 +53,7 @@ internal object CityCapture {
                 val taker =
                     board.takerIn(listOf(hex), owner)
                         ?: if (encircles) encircler(context, state, board, hex, owner) else null
-                taker?.let { city to it }
+                taker?.let { Capture(city, owner, it) }
             }
     }
 

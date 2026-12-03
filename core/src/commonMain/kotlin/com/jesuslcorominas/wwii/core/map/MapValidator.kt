@@ -13,14 +13,22 @@ internal object MapValidator {
     ): List<MapIssue> {
         val issues = mutableListOf<MapIssue>()
         val territoryById = checkTerritoryIds(territories, issues)
-        val hexByCoord = checkHexCoords(hexes, issues)
+        // Coordinates out of range are reported once and left out of every other check: adjacency and
+        // distance are only meaningful inside the range.
+        val declared =
+            hexes.map { it.coord } + rivers.flatMap { it.toList() } + hexes.flatMap { it.strait?.shores.orEmpty() }
+        declared.filterNot(::inRange).distinct().forEach { issues += MapIssue.CoordOutOfRange(it) }
+        val hexByCoord = checkHexCoords(hexes.filter { inRange(it.coord) }, issues)
         hexByCoord.values.forEach { checkHex(it, territoryById, hexByCoord, issues) }
         checkTerritoryShapes(territories, territoryById, hexByCoord, issues)
-        checkRivers(rivers, hexByCoord, issues)
+        checkRivers(rivers.filter { (a, b) -> inRange(a) && inRange(b) }, hexByCoord, issues)
         checkCapitals(territoryById, hexByCoord, issues)
         checkCityIds(hexByCoord, issues)
         return issues
     }
+
+    private fun inRange(coord: HexCoord): Boolean =
+        coord.q in -HexMap.MAX_COORD..HexMap.MAX_COORD && coord.r in -HexMap.MAX_COORD..HexMap.MAX_COORD
 
     private fun checkCityIds(
         hexByCoord: Map<HexCoord, Hex>,
@@ -95,7 +103,7 @@ internal object MapValidator {
         if (strait.shoreA == strait.shoreB) {
             issues += MapIssue.InvalidStraitShore(c, strait.shoreA, ShoreProblem.SAME_SHORE)
         }
-        strait.shores.forEach { shore ->
+        strait.shores.filter(::inRange).forEach { shore ->
             val shoreHex = hexByCoord[shore]
             val problem =
                 when {
@@ -133,7 +141,7 @@ internal object MapValidator {
     /** For each land hex, the opposite shores it reaches through straits. */
     private fun straitLinks(hexByCoord: Map<HexCoord, Hex>): Map<HexCoord, Set<HexCoord>> {
         val links = mutableMapOf<HexCoord, MutableSet<HexCoord>>()
-        hexByCoord.values.mapNotNull { it.strait }.forEach { s ->
+        hexByCoord.values.mapNotNull { it.strait }.filter { it.shores.all(::inRange) }.forEach { s ->
             links.getOrPut(s.shoreA) { mutableSetOf() } += s.shoreB
             links.getOrPut(s.shoreB) { mutableSetOf() } += s.shoreA
         }

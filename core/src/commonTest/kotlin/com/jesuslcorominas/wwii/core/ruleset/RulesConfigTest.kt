@@ -62,14 +62,28 @@ class RulesConfigTest {
         val tieBreak = InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, listOf(1)) }
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, emptyList()) }
-        assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(emptyList(), tieBreak, D6) }
+        assertFailsWith<IllegalArgumentException> {
+            TurnOrderRule.Initiative(
+                listOf(Side.AXIS),
+                tieBreak,
+                listOf(0, 1),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TurnOrderRule.Initiative(
+                listOf(Side.AXIS),
+                tieBreak,
+                listOf(-1, 2),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(emptyList(), tieBreak, DIE_FACES) }
     }
 
     @Test
     fun ruleForPicksTheSegmentInForce() {
         val first = TurnOrderRule.Fixed(listOf(Side.AXIS, Side.USSR))
         val second =
-            TurnOrderRule.Initiative(listOf(Side.USSR, Side.AXIS), InitiativeTieBreak.REVERSE_PREVIOUS_ORDER, D6)
+            TurnOrderRule.Initiative(listOf(Side.USSR, Side.AXIS), InitiativeTieBreak.REVERSE_PREVIOUS_ORDER, DIE_FACES)
         val order = TurnOrder(listOf(TurnOrderSegment(1, first), TurnOrderSegment(4, second)))
         assertEquals(first, order.ruleFor(0))
         assertEquals(first, order.ruleFor(3))
@@ -131,6 +145,6 @@ class RulesConfigTest {
     }
 
     private companion object {
-        val D6 = (1..6).toList()
+        val DIE_FACES = (1..6).toList()
     }
 }

@@ -286,6 +286,19 @@ class SetupValidationTest {
     }
 
     @Test
+    fun hugeVolunteerCountsDoNotOverflowIntoAValidTotal() {
+        // As Int, MAX_VALUE + 1 wraps to a negative total and the deployment would seem to cover it.
+        val huge = SpecialEffect.Volunteers(bb, Side.AXIS, 3, CounterCounts(land = Int.MAX_VALUE))
+        val one = SpecialEffect.Volunteers(bb, Side.AXIS, 3, CounterCounts(land = 1))
+        assertEquals(
+            listOf<SetupIssue>(
+                SetupIssue.WithheldExceedsDeployment(bb, CounterCounts(land = Int.MAX_VALUE), CounterCounts(land = 2)),
+            ),
+            issuesOf(specials = listOf(special("v1", huge), special("v2", one))),
+        )
+    }
+
+    @Test
     fun volunteersOfAnUnknownNationOnlyReportTheNation() {
         val volunteers = SpecialEffect.Volunteers(zz, Side.AXIS, 3, CounterCounts(land = 1))
         assertEquals(

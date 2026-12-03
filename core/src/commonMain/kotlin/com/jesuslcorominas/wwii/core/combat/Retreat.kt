@@ -13,6 +13,7 @@ import com.jesuslcorominas.wwii.core.map.HexDirections
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.movement.DiplomaticBelligerence
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.nation.isAlliedWith
 import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
 
@@ -173,9 +174,19 @@ internal object Retreat {
                 DiplomaticBelligerence.areEnemies(state, nation, owner)
         }
 
-        /** No counter of another side: enemies, neutrals and the allied side all block. */
-        private fun onlyFriends(hex: HexCoord): Boolean =
-            state.countersAt(hex).all { id -> context.counter(id)?.let { state.sideOfOrNull(it.nation) } == side }
+        /**
+         * No counter of another side: enemies, neutrals and the allied side all block. Neutrals are friends of
+         * nobody, so a neutral counter only passes through counters of its own nation; a counter whose nation is
+         * not in the game has no friends at all. With validated data the engine never retreats a neutral or a
+         * counter of a nation out of the game (a neutral attacked enters the war first), so both are guards only.
+         */
+        private fun onlyFriends(hex: HexCoord): Boolean {
+            val own = side ?: return state.countersAt(hex).isEmpty()
+            return state.countersAt(hex).all { id ->
+                val other = context.counter(id)?.nation ?: return@all false
+                if (own == Side.NEUTRAL) other == nation else state.sideOfOrNull(other) == own
+            }
+        }
 
         private fun score(
             hex: HexCoord,

@@ -12,27 +12,31 @@ import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.VictoryReason
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.wwii.core.reinforcement.Arrival
 import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
 
 /**
  * Victory and end of the game. The conditions are checked at the end of every campaign turn, once the last
  * side of the turn has closed its end phase and taken its cities; never in the middle of a turn.
  *
- * Sides that are allied win and lose together: they form a coalition (the axis; the western allies with the
- * USSR). The conditions, in order of priority:
+ * Sides that are allied win and lose together: they form a coalition, a group of allied sides. The conditions,
+ * in order of priority:
  *
  * 1. [VictoryReason.SURRENDER]: every other coalition has surrendered ([hasSurrendered]).
- * 2. [VictoryReason.ANNIHILATION]: the other coalitions have no counter in play and this one has some.
- * 3. [VictoryReason.FORCE_RATIO]: at least `victory.forceRatio` times the counters in play of the others.
+ * 2. [VictoryReason.ANNIHILATION]: the other coalitions have no counter in play nor counters to come
+ *    ([hasCountersToCome]), and this one has some in play.
+ * 3. [VictoryReason.FORCE_RATIO]: at least `victory.forceRatio` times the counters in play of the others, who
+ *    have some in play (with none, only the annihilation can decide).
  * 4. [VictoryReason.HOLD_ALL_CITIES]: it holds every city of some [CityVictoryCondition.HoldAll].
  * 5. [VictoryReason.HOLD_CITIES_AT_END]: from the last turn of the campaign on, it holds the minimum of some
  *    [CityVictoryCondition.HoldAtLeastAtEnd].
  *
  * The condition of highest priority that some coalition meets decides, whatever the others meet. Only if more
- * than one coalition meets that same condition is the game a draw ([DrawReason.SIMULTANEOUS_VICTORY]). The draw at the end of the campaign is the
- * engine's, when nobody won.
+ * than one coalition meets that same condition is the game a draw ([DrawReason.SIMULTANEOUS_VICTORY]). The
+ * draw at the end of the campaign is the engine's, when nobody won.
  */
 object Victory {
     /** Checks the conditions at the end of the turn of [state] and saves the result, if any. */
@@ -83,6 +87,35 @@ object Victory {
             (location is CounterLocation.OnMap || location is CounterLocation.Aboard) &&
                 context.counter(id)?.let { state.sideOfOrNull(it.nation) in sides } == true
         }
+
+    /**
+     * Whether [sides] still have counters to come: waiting for the initial deployment, or in the reserve with an
+     * arrival by turn after the current one and not after the last turn of the setup, of a nation that fights
+     * for them now and is not conquered. Key city bonuses do not count: they depend on holding a city.
+     */
+    fun hasCountersToCome(
+        context: GameContext,
+        state: GameState,
+        sides: Collection<Side>,
+    ): Boolean {
+        val schedule = context.reinforcementSchedule
+        val conquered = mutableMapOf<NationId, Boolean>()
+        return state.counters.any { (id, location) ->
+            val nation = context.counter(id)?.nation
+            when {
+                nation == null || state.sideOfOrNull(nation) !in sides -> false
+                location is CounterLocation.PendingDeployment -> true
+                location != CounterLocation.Reserve -> false
+                else -> {
+                    val turn = (schedule.arrivalOf(id) as? Arrival.OnTurn)?.turn
+                    turn != null &&
+                        turn > state.turn &&
+                        turn <= context.setup.turns &&
+                        !conquered.getOrPut(nation) { Conquest.isConquered(context, state, nation) }
+                }
+            }
+        }
+    }
 
     /**
      * Whether [sides] have surrendered: every major nation (catalog role) fighting for them now that has a
@@ -147,6 +180,7 @@ object Victory {
         coalitions: List<List<Side>>,
     ): List<Pair<VictoryReason, (List<Side>) -> Boolean>> {
         val counters = coalitions.associateWith { countersInPlay(context, state, it) }
+        val toCome = coalitions.filter { hasCountersToCome(context, state, it) }
         val surrendered = coalitions.filter { hasSurrendered(context, state, it) }
         val ratio = context.ruleset.config.victory.forceRatio
 
@@ -170,9 +204,10 @@ object Victory {
             }
         return listOf(
             VictoryReason.SURRENDER to { c -> others(c).let { it.isNotEmpty() && it.all(surrendered::contains) } },
-            VictoryReason.ANNIHILATION to { c -> counters.getValue(c) > 0 && enemyCounters(c) == 0 },
+            VictoryReason.ANNIHILATION to
+                { c -> counters.getValue(c) > 0 && enemyCounters(c) == 0 && others(c).none(toCome::contains) },
             VictoryReason.FORCE_RATIO to
-                { c -> counters.getValue(c) > 0 && counters.getValue(c) >= ratio * enemyCounters(c) },
+                { c -> enemyCounters(c) > 0 && counters.getValue(c) >= ratio * enemyCounters(c) },
             VictoryReason.HOLD_ALL_CITIES to { c -> holdAll.any { holds(c, it.cities) == it.cities.size } },
             VictoryReason.HOLD_CITIES_AT_END to { c -> holdAtEnd.any { holds(c, it.cities) >= it.minimum } },
         )

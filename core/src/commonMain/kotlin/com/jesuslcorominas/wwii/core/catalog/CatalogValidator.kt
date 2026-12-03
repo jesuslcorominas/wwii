@@ -49,6 +49,10 @@ internal object CatalogValidator {
             .filter { it.count <= 0 }
             .forEach { issues += CatalogIssue.NonPositiveCount(it.nation, it.type, it.count) }
 
+        counters
+            .filter { it.count > NationCatalog.MAX_COUNT }
+            .forEach { issues += CatalogIssue.CountTooLarge(it.nation, it.type, it.count) }
+
         val withCounters = counters.filter { it.count > 0 }.map { it.nation }.toSet()
         nations
             .distinctBy { it.id }

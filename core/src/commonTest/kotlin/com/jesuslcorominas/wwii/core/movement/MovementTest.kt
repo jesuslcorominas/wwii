@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.map.HexCoord
@@ -233,6 +234,19 @@ class MovementTest {
         }
     }
 
+    @Test
+    fun countersOfTheAlliedSideAreNeverPassed() {
+        // Red is out of the war, but its side is allied with the western allies: its counters still block.
+        for (rules in listOf(MovementWorld.classic, MovementWorld.advanced)) {
+            val world = world(mapOf(bbLand to hex(5, 0), rrLand to hex(6, 0)), rules, Side.WESTERN_ALLIES)
+
+            assertEquals(
+                MovementRejection.Blocked(hex(6, 0)),
+                rejection(world, move(Side.WESTERN_ALLIES, bbLand, hex(6, 0), hex(7, 0))),
+            )
+        }
+    }
+
     // --- Zones of control ---
 
     @Test
@@ -323,6 +337,20 @@ class MovementTest {
 
         val result = applied(world, move(Side.WESTERN_ALLIES, bbNaval, hex(7, 4), hex(7, 5)))
 
+        assertTrue(
+            result.state.movement.mustAttack
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun aNeutralBroughtIntoTheWarByTheMoveItselfForcesNoCombat() {
+        // The zone of control is worked out before the aggression of the move.
+        val world = world(mapOf(aaLand1 to hex(5, 4), nnLand to hex(6, 5)))
+
+        val result = applied(world, move(Side.AXIS, aaLand1, hex(5, 5)))
+
+        assertEquals(NationStatus(Side.WESTERN_ALLIES, atWar = true), result.state.nations[NN])
         assertTrue(
             result.state.movement.mustAttack
                 .isEmpty(),

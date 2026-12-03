@@ -306,6 +306,38 @@ class MapValidationTest {
     }
 
     @Test
+    fun coordinatesBeyondTheRangeAreRejectedBeforeAnyOtherCheck() {
+        val max = Int.MAX_VALUE
+        val min = Int.MIN_VALUE
+        // Without the range check, (max,0) and (min,0) wrap around and look adjacent.
+        val text =
+            json(
+                hexes =
+                    listOf(
+                        land(max, 0),
+                        land(min, 0),
+                        land(0, 0),
+                        sea(1, 0, """, "strait": [[0, 0], [0, $max]]"""),
+                    ),
+                rivers = listOf(river("[$max, 0]", "[$min, 0]")),
+            )
+        assertEquals(
+            listOf<MapIssue>(
+                MapIssue.CoordOutOfRange(HexCoord(max, 0)),
+                MapIssue.CoordOutOfRange(HexCoord(min, 0)),
+                MapIssue.CoordOutOfRange(HexCoord(0, max)),
+            ),
+            issuesOf(text),
+        )
+    }
+
+    @Test
+    fun coordinatesAtTheLimitAreAccepted() {
+        val limit = HexMap.MAX_COORD
+        MapJson.decode(json(hexes = listOf(land(limit, -limit)), rivers = emptyList()))
+    }
+
+    @Test
     fun buildingInCodeAppliesTheSameRules() {
         val e =
             assertFailsWith<InvalidMapException> {

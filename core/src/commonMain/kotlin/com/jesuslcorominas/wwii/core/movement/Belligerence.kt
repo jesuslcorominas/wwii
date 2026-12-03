@@ -84,7 +84,7 @@ object DiplomaticBelligerence : Belligerence {
  * Whether passing through a land hex counts as entering its territory (an aggression when it is
  * foreign). The single place that decides it: land and naval counters enter every land hex of their
  * path; aircraft only enter the territory of the hex where they end, so flying over a territory is not an
- * aggression (decision D25).
+ * aggression.
  */
 internal fun countsAsEntry(
     type: CounterType,

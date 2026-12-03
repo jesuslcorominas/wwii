@@ -24,6 +24,7 @@ import com.jesuslcorominas.wwii.core.game.GameResult
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.game.TestGames
 import com.jesuslcorominas.wwii.core.game.TurnPosition
 import com.jesuslcorominas.wwii.core.game.VictoryReason
 import com.jesuslcorominas.wwii.core.map.CityId
@@ -34,6 +35,7 @@ import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
 import com.jesuslcorominas.wwii.core.ruleset.CityVictoryRules
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
+import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -169,6 +171,64 @@ class VictoryTest {
         val state = state(context, placed = mapOf(land(BB, 1) to bravo1))
 
         assertEquals(won(allies, VictoryReason.ANNIHILATION), resultOf(context, state))
+    }
+
+    @Test
+    fun aCoalitionWithCountersStillToComeIsNotAnnihilated() {
+        // The test setup defers the whole deployment of Bravo to turn 2, and Charlie arrives in turn 3: in turn 1
+        // the western allies have nothing in play, but they are not beaten.
+        val context = TestGames.context(StandardRuleset(TestRulesets.unitRolls().config))
+        val start = GameEngine(context).start(seed = 1)
+        val axisOnly =
+            start.copy(
+                position = TurnPosition(1, Side.WESTERN_ALLIES, StandardRuleset.END),
+                counters =
+                    start.counters.mapValues { (id, location) ->
+                        when {
+                            id == TestGames.AA_L1 -> CounterLocation.OnMap(TestGames.ALFA_CITY)
+                            location is CounterLocation.PendingDeployment -> CounterLocation.Eliminated
+                            else -> location
+                        }
+                    },
+            )
+        val westernAllies = listOf(Side.WESTERN_ALLIES)
+
+        assertEquals(0, Victory.countersInPlay(context, axisOnly, westernAllies))
+        assertTrue(Victory.hasCountersToCome(context, axisOnly, westernAllies))
+        assertNull(Victory.judge(context, axisOnly))
+
+        // Past the last turn of their arrival nothing is to come, and then the axis wins.
+        val late = axisOnly.copy(position = axisOnly.position.copy(turn = context.setup.turns))
+        assertFalse(Victory.hasCountersToCome(context, late, westernAllies))
+        assertEquals(
+            GameResult.Won(listOf(Side.AXIS), VictoryReason.ANNIHILATION, context.setup.turns),
+            Victory.judge(context, late),
+        )
+    }
+
+    @Test
+    fun theForceRatioNeedsAnEnemyWithCountersInPlay() {
+        // The axis has three counters and the allies none in play, but one still waiting for the deployment:
+        // without that counter they would be annihilated; with it nobody wins, not even by force ratio.
+        val context = context()
+        val placed = mapOf(land(AA, 1) to alfa1, land(AA, 2) to alfa2, land(AA, 3) to alfa3)
+        val waiting =
+            state(context, placed).withCounter(land(BB, 1), CounterLocation.PendingDeployment(ConquestWorld.HOME))
+
+        assertEquals(0, Victory.countersInPlay(context, waiting, allies))
+        assertNull(resultOf(context, waiting))
+        assertEquals(won(axis, VictoryReason.ANNIHILATION), resultOf(context, state(context, placed)))
+    }
+
+    @Test
+    fun countersWaitingForTheDeploymentAreStillToCome() {
+        val context = context()
+        val state =
+            state(context, placed = mapOf(land(BB, 1) to bravo1))
+                .withCounter(land(AA, 1), CounterLocation.PendingDeployment(ConquestWorld.HOME))
+
+        assertTrue(Victory.hasCountersToCome(context, state, axis))
+        assertNull(resultOf(context, state))
     }
 
     @Test

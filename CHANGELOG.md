@@ -146,8 +146,19 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   guardado, y un trazo a medias cuenta como cambio sin guardar y no pasa al mapa siguiente.
 - El generador del mapa comprueba el SHA-256 de los ficheros de Natural Earth, como prometía la
   ADR 0012.
+- Valores extremos en los ficheros de datos: la suma de voluntarios ya no se desborda, una entrada del
+  catálogo admite como mucho 999 fichas y las coordenadas del mapa van de -2^20 a 2^20.
+- Los tipos validados (mapa, catálogo, setup y piezas del reglamento) guardan copias propias de sus
+  colecciones, y el motor trabaja sobre una copia del estado y de la acción (ADR 0027).
+- `RulesDescription` ya no marca como cambiados los bloques que el preset base comparte con otro.
+- La aniquilación no cuenta si al enemigo le quedan fichas por llegar, y la superioridad exige que el
+  enemigo tenga alguna ficha en juego: un despliegue aplazado ya no hace perder en el turno 1.
+- Los refuerzos de una nación conquistada se pierden al cerrar la fase en lugar de quedarse en la
+  reserva para siempre.
+- Una partida guardada con un resultado de otro turno que su posición se rechaza al leerla.
 
 ### Seguridad
 
-- CI: acciones fijadas por SHA, el token del bot solo llega a jobs que no ejecutan código de la PR, checksum de la distribución de Gradle y validación del wrapper, permisos
-  mínimos por workflow y `Tests & Lint` sin forma de saltarse en `main`.
+- CI: acciones fijadas por SHA, el token del bot solo llega a jobs que no ejecutan código de la PR,
+  checksum de la distribución de Gradle y validación del wrapper, permisos mínimos por workflow y
+  `Tests & Lint` sin forma de saltarse en `main`.

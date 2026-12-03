@@ -170,6 +170,7 @@ class GameEngineApplyTest {
                 override fun onPhaseEnd(
                     context: GameContext,
                     state: GameState,
+                    step: TurnStep,
                     dice: Dice,
                 ): ActionResult = ActionResult.Applied(state.withCounter(AA_L1, CounterLocation.Eliminated))
             }
@@ -218,6 +219,7 @@ class GameEngineApplyTest {
                 override fun onPhaseEnd(
                     context: GameContext,
                     state: GameState,
+                    step: TurnStep,
                     dice: Dice,
                 ): ActionResult {
                     hookCalls++
@@ -257,8 +259,10 @@ class GameEngineApplyTest {
     }
 
     @Test
-    fun rejectedActionsDoNotConsumeTheGenerator() {
-        // A ruleset that throws dice and then rejects the move: those dice must not count.
+    fun aRejectedActionLeavesNoGeneratorBehind() {
+        // `Rejected` carries no state, so a rejection can only consume dice through a generator kept outside
+        // the state. A ruleset that throws dice and then rejects the move would reveal one: the next action of
+        // the same engine would throw different dice than a fresh engine that never saw the rejection.
         val diceThenReject =
             object : Ruleset by TestRuleset {
                 override fun resolve(
@@ -272,15 +276,23 @@ class GameEngineApplyTest {
                     return ActionResult.Rejected(TestRejection("changed my mind"))
                 }
             }
-        val engine = TestGames.engine(diceThenReject)
-        val turnOne = (engine.replay(engine.start(7), TestGames.ACTIONS.take(7)) as ReplayResult.Completed).state
+        val used = TestGames.engine(diceThenReject)
+        val fresh = TestGames.engine(diceThenReject)
+        val turnOne = (used.replay(used.start(7), TestGames.ACTIONS.take(7)) as ReplayResult.Completed).state
+        val combat = assertIs<ActionResult.Applied>(used.apply(turnOne, GameAction.EndPhase(Side.AXIS))).state
         val move = GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 0)))
 
-        assertIs<ActionResult.Rejected>(engine.apply(turnOne, move))
+        assertEquals(
+            ActionResult.Rejected(TestRejection("changed my mind")),
+            used.apply(turnOne, move),
+        )
+        val afterRejection = used.apply(combat, TestGames.ACTIONS[9])
+        val withoutRejection = fresh.apply(combat, TestGames.ACTIONS[9])
 
-        // The next dice come from the generator of the state, as if the rejected move never happened.
-        val combat = assertIs<ActionResult.Applied>(engine.apply(turnOne, GameAction.EndPhase(Side.AXIS))).state
-        val attack = assertIs<ActionResult.Applied>(engine.apply(combat, TestGames.ACTIONS[9]))
-        assertEquals(Dice(turnOne.rng).also { it.roll() }.state, attack.state.rng)
+        assertEquals(withoutRejection, afterRejection)
+        assertEquals(
+            Dice(combat.rng).also { it.roll() }.state,
+            assertIs<ActionResult.Applied>(afterRejection).state.rng,
+        )
     }
 }

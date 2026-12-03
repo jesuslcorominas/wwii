@@ -33,6 +33,8 @@ se descartaron y sus consecuencias.
 | [0023](0023-refuerzos-con-calendario-derivado.md) | Despliegue y refuerzos con un calendario derivado del setup | Aceptada |
 | [0024](0024-victoria-al-final-de-cada-turno.md) | Victoria al final de cada turno y resultado guardado en el estado | Aceptada |
 | [0025](0025-relieve-en-baldosas-generadas.md) | Relieve del tablero en baldosas generadas desde Natural Earth | Aceptada |
+| 0026 | Número sin usar | — |
+| [0027](0027-topes-y-copias-en-los-datos.md) | Topes numéricos en los datos y copias propias de lo validado | Aceptada |
 
 ## Cómo añadir un ADR
 

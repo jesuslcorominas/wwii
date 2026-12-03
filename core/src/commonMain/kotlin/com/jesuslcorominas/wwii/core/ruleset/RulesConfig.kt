@@ -24,18 +24,35 @@ data class RulesConfig(
     val victory: VictoryRules,
 )
 
-/** Movement allowance of each counter type and what crossing a river costs. */
-data class MovementRules(
-    val factors: Map<CounterType, Int>,
+/**
+ * Movement allowance of each counter type and what crossing a river costs. Not a data class so that it keeps
+ * its own copy of [factors] (see ADR 0027); equality and [copy] work as in one.
+ */
+class MovementRules(
+    factors: Map<CounterType, Int>,
     /** Extra movement points a land counter pays to cross a river side. */
     val riverCrossingCost: Int,
 ) {
+    val factors: Map<CounterType, Int> = factors.toMap()
+
     init {
-        requireFactorPerType(factors, "movement")
+        requireFactorPerType(this.factors, "movement")
         require(riverCrossingCost >= 0) { "River crossing cost must not be negative" }
     }
 
     fun factorOf(type: CounterType): Int = factors.getValue(type)
+
+    fun copy(
+        factors: Map<CounterType, Int> = this.factors,
+        riverCrossingCost: Int = this.riverCrossingCost,
+    ): MovementRules = MovementRules(factors, riverCrossingCost)
+
+    override fun equals(other: Any?): Boolean =
+        other is MovementRules && factors == other.factors && riverCrossingCost == other.riverCrossingCost
+
+    override fun hashCode(): Int = 31 * factors.hashCode() + riverCrossingCost
+
+    override fun toString(): String = "MovementRules(factors=$factors, riverCrossingCost=$riverCrossingCost)"
 }
 
 /** Victory rules shared by every preset; the extra city conditions are in [CityVictoryRules]. */

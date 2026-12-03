@@ -27,6 +27,13 @@ sealed class MapIssue {
         override val message get() = "Hex $coord is declared more than once"
     }
 
+    /** A hex, river or strait shore at [coord] lies beyond [HexMap.MAX_COORD]. */
+    data class CoordOutOfRange(
+        val coord: HexCoord,
+    ) : MapIssue() {
+        override val message get() = "Coordinate $coord is out of range (|q| and |r| at most ${HexMap.MAX_COORD})"
+    }
+
     data class DuplicateTerritory(
         val territory: TerritoryId,
     ) : MapIssue() {

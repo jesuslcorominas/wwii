@@ -74,6 +74,14 @@ sealed interface SpecialEffect {
     ) : SpecialEffect
 }
 
+/** This effect with lists of its own, not shared with whoever built it. */
+internal fun SpecialEffect.ownCopy(): SpecialEffect =
+    when (this) {
+        is SpecialEffect.DeferredEntry -> copy(nations = nations.toList())
+        is SpecialEffect.KeyCityBonus -> copy(bonuses = bonuses.toList())
+        is SpecialEffect.Volunteers, is SpecialEffect.JoinSide -> this
+    }
+
 /** A nation whose initial deployment is deferred to [turn]. */
 data class DeferredNation(
     val nation: NationId,

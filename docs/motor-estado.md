@@ -133,7 +133,7 @@ Pasos:
    atacantes no están vacíos, los objetivos no repiten hexes (`NoTargets`, `RepeatedHex`) y nada repite
    fichas.
 2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si la posición no tiene nada detrás,
-   rechaza con `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite
+   rechaza con `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` con ese paso y emite
    `PhaseEnded`. Si el gancho dejó un resultado en el estado, la partida acaba: la posición se queda en la
    fase cerrada y se emite `GameEnded`. Si no, y sigue otra fase o bando del mismo turno, pasa a esa
    posición. Si empieza un turno, llama a `turnSequence.startTurn` con los mismos dados (la iniciativa se
@@ -145,6 +145,13 @@ Pasos:
    `DiceRolled`.
 
 Los eventos y los motivos de rechazo no se guardan: un replay los vuelve a producir.
+
+**Copias al entrar.** `GameState` y las acciones son `data class` con listas y mapas, así que quien los
+construye puede quedarse una referencia mutable. El motor no se fía: `apply` trabaja sobre una copia
+propia de las colecciones del estado (orden de turno, ubicaciones, dueños, naciones y registros) y de la
+acción (rutas, objetivos y atacantes), `start` construye las suyas y `GameJson` decodifica a colecciones
+nuevas. Cambiar después la lista o el mapa de quien llama no altera el estado ni los eventos que devolvió
+el motor (`EngineCopiesTest`). Ver la [ADR 0027](decisiones/0027-topes-y-copias-en-los-datos.md).
 
 ## El reglamento (`Ruleset`)
 
@@ -159,7 +166,7 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`, ver abajo) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
-| `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
+| `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
@@ -447,8 +454,9 @@ decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-t
 |---|---|
 | `Victory.endOfTurn(context, state)` | Comprueba las condiciones al final del turno y guarda el resultado, si lo hay. Lo llama `StandardRuleset.onPhaseEnd` al cerrar la fase `end` del último bando del turno, después de la conquista |
 | `Victory.judge(context, state)` | El resultado que dan las condiciones ahora, o `null` |
-| `Victory.coalitions()` | Los bandos aliados entre sí agrupados: el Eje; los Occidentales con la URSS |
+| `Victory.coalitions()` | Los bandos aliados entre sí agrupados |
 | `Victory.countersInPlay(context, state, bandos)` | Fichas en el tablero o transportadas de las naciones de esos bandos |
+| `Victory.hasCountersToCome(context, state, bandos)` | Si les quedan fichas por llegar: esperando al despliegue, o en la reserva con llegada por turno posterior al actual y no después del último, de una nación no conquistada |
 | `Victory.hasSurrendered(context, state, bandos)` | Si están conquistadas todas sus naciones mayores con territorio con ciudades |
 | `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría o, sin ella, todas |
 | `Victory.breakdown(context, state, bandos)` | `SideShare(bando, ciudades objetivo, fichas en juego)` de cada bando ganador |
@@ -477,15 +485,16 @@ Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); de
 | `Reinforcements.closeReinforcements(context, state)` | Cierre de la fase de refuerzos: pérdidas y cambios de bando de los especiales |
 | `Placement.deploymentHexes(context, state, territorio, tipo, bando)` | Hexes legales de una ficha del despliegue, ordenados |
 | `Placement.reinforcementHexes(context, state, tipo, bando)` | Hexes legales de un refuerzo del bando, ordenados |
-| `ReinforcementSchedule.of(catálogo, setup, especiales)` | Llegada de cada ficha de la reserva (`Arrival.OnTurn(turno)` u `OnCondition(condición)`) |
+| `ReinforcementSchedule.of(catálogo, setup, especiales)` | Llegada de cada ficha de la reserva (`Arrival.OnTurn(turno)` u `OnCondition(condición)`). `GameContext.reinforcementSchedule` lo calcula una vez por partida |
 
 - **Sin estado nuevo.** La llegada de cada ficha se deriva del setup y de los especiales activos, en el
   orden de ids del catálogo: primero el despliegue aplazado, luego la tabla base y por último las
   bonificaciones. Una bonificación está cobrada cuando sus fichas han salido de `Reserve`. `GameState` y
   el formato JSON no cambian.
-- **Pérdidas.** Un refuerzo que no se coloca, o una ficha del despliegue sin ningún hex legal, pasa a
-  `CounterLocation.Eliminated`. Las fichas que no llegan nunca (bonificaciones de especiales apagados) se
-  quedan en `Reserve`.
+- **Pérdidas.** Un refuerzo que no se coloca, el que llega por turno a una nación conquistada o una ficha del
+  despliegue sin ningún hex legal pasa a `CounterLocation.Eliminated`. Las bonificaciones por ciudad de una
+  nación conquistada esperan: su condición puede volver a cumplirse cuando se libere. Las fichas que no llegan
+  nunca (bonificaciones de especiales apagados) se quedan en `Reserve`.
 - **Enganche.** `StandardRuleset.onPhaseEnd` cierra primero el despliegue o los refuerzos y después hace
   el cierre de fase de siempre (combate, conquista, registros, victoria, entrada en guerra).
 
@@ -563,14 +572,15 @@ Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos c
 | `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
 | `pendingAdvance` | Avance tras combate abierto: `{ "hexes": [hex, …], "counters": [id, …] }` en el orden del combate, sin repetir, no vacías y con fichas que están en `fought`; se omite si no hay |
 | `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
-| `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 |
+| `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 y coincide con el de la posición: la partida acaba en la fase que la cerró |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
-4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6,
-`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
-`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la 4,
+`moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6, `transportSpent`,
+`bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
+`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento
+configurable](reglamento.md#versiones-anteriores-del-formato)).
 
 ## Tests
 
@@ -619,7 +629,7 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   coste, y recorriendo todas las rutas simples de hasta 5 hexes se aceptan exactamente los destinos del
   alcance, con el mismo coste mínimo.
 - `commonTest/.../movement/MovementSupportTest`: `MapGraph`, `DiplomaticBelligerence`, la entrada
-  en territorios en el orden de la ruta, el sobrevuelo (D25) con la diplomacia real (aterrizar en un
+  en territorios en el orden de la ruta, el sobrevuelo con la diplomacia real (aterrizar en un
   neutral lo mete en la guerra, sobrevolarlo no), el registro de movimiento en el JSON y el replay de
   una partida con movimientos.
 - `jvmTest/.../movement/Europe1939MovementTest`: río, montaña, los 8 estrechos y la costa del mapa real
@@ -664,4 +674,7 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   la costa, la frontera suiza como única salida y un avance a París que la toma al cerrar el turno; con
   el Clásico real, el perdedor sigue cayendo siempre.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
-  rechazarla (`GameEngineApplyTest`).
+  rechazarla. Lo garantiza el tipo: `Rejected` no lleva estado y el motor no guarda generador fuera del
+  estado (cada `apply` tira con unos `Dice` nuevos sobre `state.rng`). `GameEngineApplyTest` comprueba lo
+  segundo: tras un rechazo que tiró dados, el mismo motor da en la acción siguiente el mismo resultado que
+  un motor nuevo que no vio el rechazo.

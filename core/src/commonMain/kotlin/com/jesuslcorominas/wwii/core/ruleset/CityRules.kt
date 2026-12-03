@@ -11,33 +11,73 @@ enum class CityCaptureRule {
     OCCUPIED_AT_END_OF_TURN,
 }
 
-/** Extra ways of winning by holding cities: the [RuleBlock.CITY_VICTORY] block. Empty: none. */
-data class CityVictoryRules(
-    val conditions: List<CityVictoryCondition>,
-)
+/**
+ * Extra ways of winning by holding cities: the [RuleBlock.CITY_VICTORY] block. Empty: none. Not a data class
+ * so that it keeps its own copy of [conditions] (see ADR 0027); equality and [copy] work as in one.
+ */
+class CityVictoryRules(
+    conditions: List<CityVictoryCondition>,
+) {
+    val conditions: List<CityVictoryCondition> = conditions.toList()
 
-/** A victory condition about cities, by stable city id (never by name). */
+    fun copy(conditions: List<CityVictoryCondition> = this.conditions): CityVictoryRules = CityVictoryRules(conditions)
+
+    override fun equals(other: Any?): Boolean = other is CityVictoryRules && conditions == other.conditions
+
+    override fun hashCode(): Int = conditions.hashCode()
+
+    override fun toString(): String = "CityVictoryRules(conditions=$conditions)"
+}
+
+/**
+ * A victory condition about cities, by stable city id (never by name). The variants are not data classes so
+ * that they keep their own copy of [cities] (see ADR 0027); equality and `copy` work as in one.
+ */
 sealed interface CityVictoryCondition {
     val cities: List<CityId>
 
     /** A side that controls every one of [cities] at the end of any turn wins. */
-    data class HoldAll(
-        override val cities: List<CityId>,
+    class HoldAll(
+        cities: List<CityId>,
     ) : CityVictoryCondition {
+        override val cities: List<CityId> = cities.toList()
+
         init {
-            requireCities(cities)
+            requireCities(this.cities)
         }
+
+        fun copy(cities: List<CityId> = this.cities): HoldAll = HoldAll(cities)
+
+        override fun equals(other: Any?): Boolean = other is HoldAll && cities == other.cities
+
+        override fun hashCode(): Int = cities.hashCode()
+
+        override fun toString(): String = "HoldAll(cities=$cities)"
     }
 
     /** When the campaign ends, a side that controls at least [minimum] of [cities] wins. */
-    data class HoldAtLeastAtEnd(
-        override val cities: List<CityId>,
+    class HoldAtLeastAtEnd(
+        cities: List<CityId>,
         val minimum: Int,
     ) : CityVictoryCondition {
+        override val cities: List<CityId> = cities.toList()
+
         init {
-            requireCities(cities)
-            require(minimum in 1..cities.size) { "Minimum must be between 1 and the number of cities" }
+            requireCities(this.cities)
+            require(minimum in 1..this.cities.size) { "Minimum must be between 1 and the number of cities" }
         }
+
+        fun copy(
+            cities: List<CityId> = this.cities,
+            minimum: Int = this.minimum,
+        ): HoldAtLeastAtEnd = HoldAtLeastAtEnd(cities, minimum)
+
+        override fun equals(other: Any?): Boolean =
+            other is HoldAtLeastAtEnd && cities == other.cities && minimum == other.minimum
+
+        override fun hashCode(): Int = 31 * cities.hashCode() + minimum
+
+        override fun toString(): String = "HoldAtLeastAtEnd(cities=$cities, minimum=$minimum)"
     }
 }
 

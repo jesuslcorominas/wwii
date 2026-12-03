@@ -73,9 +73,15 @@ class NationCatalog private constructor(
             nations: List<Nation>,
             counters: List<CounterEntry>,
         ): NationCatalog {
-            val issues = CatalogValidator.validate(nations, counters)
+            // Copied before validating, so what is checked is what is kept.
+            val ownNations = nations.map { it.copy(joinsWhenAttacked = it.joinsWhenAttacked.toMap()) }
+            val ownCounters = counters.toList()
+            val issues = CatalogValidator.validate(ownNations, ownCounters)
             if (issues.isNotEmpty()) throw InvalidCatalogException(issues)
-            return NationCatalog(id, name, nations, counters)
+            return NationCatalog(id, name, ownNations, ownCounters)
         }
+
+        /** Most counters one entry may have: far more than any theatre needs, so a file cannot exhaust memory. */
+        const val MAX_COUNT: Int = 999
     }
 }

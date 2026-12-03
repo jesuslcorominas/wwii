@@ -48,8 +48,16 @@ class GameEngine(
     /**
      * Applies [action] to [state]. A rejected action leaves the state as it was. A finished game (one with a
      * [GameState.result]) rejects every action with [EngineRejection.GameOver].
+     *
+     * The engine works on its own copy of the collections of [state] and [action]: changing a list or a map of
+     * the caller afterwards never changes the result.
      */
     fun apply(
+        state: GameState,
+        action: GameAction,
+    ): ActionResult = applyOwn(state.ownCopy(), action.ownCopy())
+
+    private fun applyOwn(
         state: GameState,
         action: GameAction,
     ): ActionResult {
@@ -141,7 +149,7 @@ class GameEngine(
         val step =
             sequence.next(state.position, state.turnOrder, context.setup.turns)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
-        val closed = ruleset.onPhaseEnd(context, state, dice)
+        val closed = ruleset.onPhaseEnd(context, state, step, dice)
         if (closed !is ActionResult.Applied) return closed
         val ended = closed.events + EngineEvent.PhaseEnded(state.position)
         closed.state.result?.let { return finish(closed.state, ended, it) }

@@ -18,7 +18,7 @@ el reglamento con la partida. El modelo está en
 - Cuando una regla tiene variantes (dos sistemas de combate, dos formas de pagar la montaña…), la
   variante es un tipo sellado con sus parámetros. La regla hace un `when` exhaustivo sobre ella: si
   mañana aparece una tercera variante, el compilador señala cada regla que tiene que tratarla.
-- Los presets son datos de cada teatro, como el mapa, el catálogo y el setup (D7, D9):
+- Los presets son datos de cada teatro, como el mapa, el catálogo y el setup:
   `data/rulesets/europe-1939-classic.json` y `data/rulesets/europe-1939-advanced.json` para Europa
   1939. El nombre del fichero lleva el teatro, como `data/maps`, `data/catalogs` y `data/setup`, y el id
   del preset es el nombre del fichero (`europe-1939-classic`). `core` solo conoce el modelo; ni el motor
@@ -93,14 +93,14 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | Ciudad enemiga tomada (al cerrar su turno el bando que la toma) | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro |
 | **Victoria por ciudades** (`CITY_VICTORY`) | | |
 | Controlar todas al final de cualquier turno | — | london, paris, moscow, berlin, rome, stalingrad, leningrad, suez, tripoli, helsinki |
-| Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo de D14 |
+| Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo que lista el preset |
 | **Refuerzos especiales** (`SPECIAL_REINFORCEMENTS`) | | |
 | Especiales del setup en juego | Ninguno | Todos |
 | **Entrada en guerra** (`WAR_ENTRY`) | | |
 | URSS (`SUN`) | Fuera de la guerra hasta el turno 5, salvo que la ataquen | Fuera de la guerra hasta el turno 6, salvo que la ataquen |
 | EEUU (`USA`) | Fuera de la guerra hasta el turno 8; no se le puede atacar antes | Igual |
 
-Las ciudades y naciones van siempre por id estable (D9, D12, D14), nunca por nombre. Los especiales del setup de
+Las ciudades y naciones van siempre por id estable, nunca por nombre. Los especiales del setup de
 Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
 
 ## Opciones sueltas
@@ -119,11 +119,13 @@ val ruleset = StandardRuleset(config)
 - `preset.build(blocks, afterLastTurn)` parte del preset, toma cada bloque de `blocks` del preset al
   que apunta y fija qué pasa tras el último turno (empate por defecto).
 - `RulesConfig.withBlock(bloque, from)` y `withBlocks(mapa)` cambian bloques de una configuración.
-- `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le
-  pasen: el preset base (el que coincide en más bloques), los bloques que cambian y de qué preset salen
-  (`null` si no salen de ninguno) y la opción de fin de campaña. Se deriva de los valores; no se guarda
-  ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
-  `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
+- `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le pasen: el
+  preset base (el que coincide en más bloques; el primero si empatan), los bloques que difieren del base y de
+  qué preset salen (el primero que tenga ese valor, o `null` si no sale de ninguno) y la opción de fin de
+  campaña. Un bloque que el base comparte con otro preset no cuenta como cambiado. Se deriva de los valores;
+  no se guarda ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
+  `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…)
+  sirve para logs; la interfaz pondrá sus propios textos.
 - `RulesConfig.differencesFrom(otra)` nombra las partes que difieren (`movement`, `victory` y los
   bloques en minúsculas). El motor la usa para rechazar un estado jugado con otras reglas
   (`EngineRejection.RulesMismatch`), sin depender de ningún preset.
@@ -230,7 +232,7 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   cada hex de tierra de su ruta. Las aéreas solo entran en el territorio del hex donde acaban:
   sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
   meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
-  acabar en él (decisión D25). Lo decide una sola función del motor, `countsAsEntry`.
+  acabar en él. Lo decide una sola función del motor, `countsAsEntry`.
 
 ## Combate
 
@@ -408,7 +410,7 @@ Hecho en `core/.../diplomacy` (ver [Estado de partida y motor](motor-estado.md#d
   guerra desde el principio.
 - Un neutral que pasa al bando de la URSS entra en guerra aunque la URSS todavía no haya entrado: si el
   Eje agrede a Suecia o Turquía antes del turno soviético, el neutral lucha con la URSS y ella sigue
-  fuera hasta su turno o hasta que la agredan (D24).
+  fuera hasta su turno o hasta que la agredan.
 - La tabla de neutrales no está en `RulesConfig` porque es igual en los dos reglamentos en que se
   inspiran los presets: es dato del teatro, como el bando inicial. Si un teatro necesitara que cambiara
   entre presets, tendría que pasar a un bloque del reglamento. Ver la
@@ -464,9 +466,10 @@ especiales están en juego (`SPECIAL_REINFORCEMENTS`).
   siempre igual, las terrestres repartidas por sus ciudades en orden de id, las aéreas por sus aeropuertos y
   las navales por su costa. No se mueven hasta entrar en guerra.
 - **Refuerzos (turnos 1 y siguientes).** En su fase `reinforcements`, cada bando coloca las fichas que la
-  tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada; al
-  liberar uno vuelve a recibir los siguientes. Una nación fuera de la guerra (la URSS antes de entrar) recibe
-  y coloca igual.
+  tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada: los
+  refuerzos que le llegan mientras está conquistada se pierden al cerrar la fase, como los que no se colocan.
+  Al liberar uno de sus territorios vuelve a recibir los de los turnos siguientes. Una nación fuera de la
+  guerra (la URSS antes de entrar) recibe y coloca igual.
 - **Dónde.** En cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
   Bretaña) y en los territorios enemigos que el bando ha conquistado del todo, con los mismos límites por
   tipo que en el despliegue. En un territorio invadido, solo en sus ciudades no tomadas y en los hexes de
@@ -504,8 +507,13 @@ como opción.
      ciudades en el mapa. Las mayores son las del rol `major` del catálogo: en Europa 1939, Alemania e
      Italia para el Eje; Reino Unido, Francia y la URSS para los Aliados. EEUU no tiene territorio en el
      mapa y no cuenta. Gana la otra coalición. Una coalición sin mayores con territorio no se rinde nunca.
-  2. **Aniquilación.** La otra coalición no tiene ninguna ficha en juego y esta sí.
-  3. **Superioridad.** Esta coalición tiene al menos `forceRatio` veces las fichas en juego de la otra.
+  2. **Aniquilación.** La otra coalición no tiene ninguna ficha en juego ni por llegar, y esta tiene
+     alguna en juego. Por llegar son las que esperan al despliegue y las de la reserva que llegan por
+     turno después del actual y no más tarde del último turno del setup, de una nación no conquistada. Las
+     bonificaciones por ciudad no cuentan. Así, una coalición cuyo despliegue está aplazado no pierde en el
+     turno 1.
+  3. **Superioridad.** Esta coalición tiene al menos `forceRatio` veces las fichas en juego de la otra, que
+     tiene alguna en juego. Contra una coalición sin fichas en juego solo decide la aniquilación.
   4. **Ciudades clave** (`hold_all`). Controla todas las ciudades de la lista. Las de los Occidentales y
      la URSS cuentan juntas.
   5. **Mayoría de ciudades** (`hold_at_least_at_end`). Desde el último turno de la campaña (y en cada
@@ -588,14 +596,14 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 | `passOver.type` | `never`, `own_surface` (`extraCost`) |
 | `transport.embarkCost.type` | `points` (`boarding`, `landing`), `whole_movement` |
 | `transport.straitBridge` | `{ countersPerTurn, cost }`; si falta, no hay puente |
-| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`, `faces`: caras del dado, al menos dos) |
+| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`, `faces`: caras del dado, al menos dos y positivas) |
 | `cityCapture` | `occupied_or_encircled`, `occupied_at_end_of_turn` |
 | `cityVictory[].type` | `hold_all` (`cities`), `hold_at_least_at_end` (`cities`, `minimum`) |
 | `specials.type` | `none`, `all`, `only` (`ids`, ordenados) |
 | `warEntry[]` | `nation`, `earliestTurn` (≥ 1), `unlessAttacked`; se escribe ordenada por nación |
 | `victory.afterLastTurn` | `draw`, `keep_playing` |
 
-### Migración desde la versión 1
+### Versiones anteriores del formato
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
 el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, la 6, el de
@@ -603,8 +611,8 @@ transporte con la ruta de `embark` y la acción `disembark`, la 7, el resultado 
 avance tras combate (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
 Los documentos de cualquier versión anterior a la 8 se rechazan con `UnsupportedFormatVersion`, sin
-migración automática. En concreto, los de la versión 1: no hay partidas v1 fuera de los tests, y
-asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
+migración automática. A los de la versión 1, sin reglas guardadas, asignarles un preset inventaría reglas
+que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
 `formatVersion` traerá su migración desde la anterior.
 

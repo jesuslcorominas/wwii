@@ -53,6 +53,20 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun hugeCountIsRejectedWithoutExpandingTheCounters() {
+        assertEquals(
+            listOf<CatalogIssue>(CatalogIssue.CountTooLarge(aa, CounterType.LAND, Int.MAX_VALUE)),
+            issuesOf(listOf(major), listOf(aaLand.copy(count = Int.MAX_VALUE))),
+        )
+    }
+
+    @Test
+    fun countAtTheLimitIsAccepted() {
+        val catalog = NationCatalog.build("x", "X", listOf(major), listOf(aaLand.copy(count = NationCatalog.MAX_COUNT)))
+        assertEquals(NationCatalog.MAX_COUNT, catalog.totalCounters)
+    }
+
+    @Test
     fun nonPositiveCount() {
         assertEquals(
             listOf<CatalogIssue>(
