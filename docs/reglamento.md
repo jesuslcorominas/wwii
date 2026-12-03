@@ -18,7 +18,7 @@ el reglamento con la partida. El modelo está en
 - Cuando una regla tiene variantes (dos sistemas de combate, dos formas de pagar la montaña…), la
   variante es un tipo sellado con sus parámetros. La regla hace un `when` exhaustivo sobre ella: si
   mañana aparece una tercera variante, el compilador señala cada regla que tiene que tratarla.
-- Los presets son datos de cada teatro, como el mapa, el catálogo y el setup (D7, D9):
+- Los presets son datos de cada teatro, como el mapa, el catálogo y el setup:
   `data/rulesets/europe-1939-classic.json` y `data/rulesets/europe-1939-advanced.json` para Europa
   1939. El nombre del fichero lleva el teatro, como `data/maps`, `data/catalogs` y `data/setup`, y el id
   del preset es el nombre del fichero (`europe-1939-classic`). `core` solo conoce el modelo; ni el motor
@@ -93,14 +93,14 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | Ciudad enemiga tomada (al cerrar su turno el bando que la toma) | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro |
 | **Victoria por ciudades** (`CITY_VICTORY`) | | |
 | Controlar todas al final de cualquier turno | — | london, paris, moscow, berlin, rome, stalingrad, leningrad, suez, tripoli, helsinki |
-| Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo de D14 |
+| Controlar un mínimo al acabar la campaña | — | 20 de las 36 ciudades objetivo que lista el preset |
 | **Refuerzos especiales** (`SPECIAL_REINFORCEMENTS`) | | |
 | Especiales del setup en juego | Ninguno | Todos |
 | **Entrada en guerra** (`WAR_ENTRY`) | | |
 | URSS (`SUN`) | Fuera de la guerra hasta el turno 5, salvo que la ataquen | Fuera de la guerra hasta el turno 6, salvo que la ataquen |
 | EEUU (`USA`) | Fuera de la guerra hasta el turno 8; no se le puede atacar antes | Igual |
 
-Las ciudades y naciones van siempre por id estable (D9, D12, D14), nunca por nombre. Los especiales del setup de
+Las ciudades y naciones van siempre por id estable, nunca por nombre. Los especiales del setup de
 Europa 1939 están en [Diseño de la tabla de refuerzos](diseno-refuerzos.md).
 
 ## Opciones sueltas
@@ -231,7 +231,7 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   cada hex de tierra de su ruta. Las aéreas solo entran en el territorio del hex donde acaban:
   sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
   meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
-  acabar en él (decisión D25). Lo decide una sola función del motor, `countsAsEntry`.
+  acabar en él. Lo decide una sola función del motor, `countsAsEntry`.
 
 ## Combate
 
@@ -409,7 +409,7 @@ Hecho en `core/.../diplomacy` (ver [Estado de partida y motor](motor-estado.md#d
   guerra desde el principio.
 - Un neutral que pasa al bando de la URSS entra en guerra aunque la URSS todavía no haya entrado: si el
   Eje agrede a Suecia o Turquía antes del turno soviético, el neutral lucha con la URSS y ella sigue
-  fuera hasta su turno o hasta que la agredan (D24).
+  fuera hasta su turno o hasta que la agredan.
 - La tabla de neutrales no está en `RulesConfig` porque es igual en los dos reglamentos en que se
   inspiran los presets: es dato del teatro, como el bando inicial. Si un teatro necesitara que cambiara
   entre presets, tendría que pasar a un bloque del reglamento. Ver la
@@ -602,7 +602,7 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 | `warEntry[]` | `nation`, `earliestTurn` (≥ 1), `unlessAttacked`; se escribe ordenada por nación |
 | `victory.afterLastTurn` | `draw`, `keep_playing` |
 
-### Migración desde la versión 1
+### Versiones anteriores del formato
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
 el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, la 6, el de
@@ -610,8 +610,8 @@ transporte con la ruta de `embark` y la acción `disembark`, la 7, el resultado 
 avance tras combate (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
 Los documentos de cualquier versión anterior a la 8 se rechazan con `UnsupportedFormatVersion`, sin
-migración automática. En concreto, los de la versión 1: no hay partidas v1 fuera de los tests, y
-asignarles un preset inventaría reglas que la partida no tenía. Es lo que permite la ADR 0014 mientras
+migración automática. A los de la versión 1, sin reglas guardadas, asignarles un preset inventaría reglas
+que la partida no tenía. Es lo que permite la ADR 0014 mientras
 no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
 `formatVersion` traerá su migración desde la anterior.
 

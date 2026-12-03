@@ -3,7 +3,10 @@ package com.jesuslcorominas.wwii.core.movement
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 
-/** A hex where a counter can end its move: the cheapest [cost] to get there and whether it stops in an enemy zone of control. */
+/**
+ * A hex where a counter can end its move: the cheapest [cost] to get there and whether it stops in an enemy
+ * zone of control.
+ */
 data class ReachableHex(
     val cost: Int,
     val entersEnemyZone: Boolean,

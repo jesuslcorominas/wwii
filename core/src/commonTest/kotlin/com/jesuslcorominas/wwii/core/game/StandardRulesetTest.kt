@@ -169,7 +169,7 @@ class StandardRulesetTest {
     @Test
     fun theDeploymentUsesTheReferenceOrderOfAnInitiativeFirstTurn() {
         val sides = listOf(Side.USSR, Side.AXIS)
-        val sequence = ScheduledTurnSequence(initiativeOrder(sides, D6), phases, StandardRuleset.DEPLOYMENT)
+        val sequence = ScheduledTurnSequence(initiativeOrder(sides, DIE_FACES), phases, StandardRuleset.DEPLOYMENT)
 
         assertEquals(TurnStart(TurnPosition(0, Side.USSR, StandardRuleset.DEPLOYMENT), sides), sequence.first())
     }
@@ -255,6 +255,6 @@ class StandardRulesetTest {
     )
 
     private companion object {
-        val D6 = (1..6).toList()
+        val DIE_FACES = (1..6).toList()
     }
 }

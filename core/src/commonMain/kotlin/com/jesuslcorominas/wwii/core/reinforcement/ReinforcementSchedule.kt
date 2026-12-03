@@ -39,7 +39,10 @@ class ReinforcementSchedule private constructor(
     fun arrivalOf(counter: CounterId): Arrival? = arrivals[counter]
 
     companion object {
-        /** The turn the deployment of [nation] is deferred to by an active special, or null if it deploys at the start. */
+        /**
+         * The turn the deployment of [nation] is deferred to by an active special, or null if it deploys at the
+         * start.
+         */
         fun deferredTurnOf(
             specials: SpecialSelection,
             setup: GameSetup,

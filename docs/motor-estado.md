@@ -579,7 +579,7 @@ Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos c
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
 4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6,
 `transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
-`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#migración-desde-la-versión-1)).
+`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#versiones-anteriores-del-formato)).
 
 ## Tests
 
@@ -628,7 +628,7 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   coste, y recorriendo todas las rutas simples de hasta 5 hexes se aceptan exactamente los destinos del
   alcance, con el mismo coste mínimo.
 - `commonTest/.../movement/MovementSupportTest`: `MapGraph`, `DiplomaticBelligerence`, la entrada
-  en territorios en el orden de la ruta, el sobrevuelo (D25) con la diplomacia real (aterrizar en un
+  en territorios en el orden de la ruta, el sobrevuelo con la diplomacia real (aterrizar en un
   neutral lo mete en la guerra, sobrevolarlo no), el registro de movimiento en el JSON y el replay de
   una partida con movimientos.
 - `jvmTest/.../movement/Europe1939MovementTest`: río, montaña, los 8 estrechos y la costa del mapa real
