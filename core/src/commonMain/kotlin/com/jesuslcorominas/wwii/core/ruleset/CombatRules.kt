@@ -34,11 +34,23 @@ class CombatRules(
         loser: LoserOutcome = this.loser,
     ): CombatRules = CombatRules(factors, system, combinedAttack, riverDefenseBonus, multipleZones, loser)
 
-    private val parts get() = listOf(factors, system, combinedAttack, riverDefenseBonus, multipleZones, loser)
+    override fun equals(other: Any?): Boolean =
+        other is CombatRules &&
+            factors == other.factors &&
+            system == other.system &&
+            combinedAttack == other.combinedAttack &&
+            riverDefenseBonus == other.riverDefenseBonus &&
+            multipleZones == other.multipleZones &&
+            loser == other.loser
 
-    override fun equals(other: Any?): Boolean = other is CombatRules && parts == other.parts
-
-    override fun hashCode(): Int = parts.hashCode()
+    override fun hashCode(): Int {
+        var result = factors.hashCode()
+        result = 31 * result + system.hashCode()
+        result = 31 * result + combinedAttack.hashCode()
+        result = 31 * result + riverDefenseBonus
+        result = 31 * result + multipleZones.hashCode()
+        return 31 * result + loser.hashCode()
+    }
 
     override fun toString(): String =
         "CombatRules(factors=$factors, system=$system, combinedAttack=$combinedAttack, " +

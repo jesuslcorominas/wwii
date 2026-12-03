@@ -77,9 +77,16 @@ object Reinforcements {
     fun available(
         context: GameContext,
         state: GameState,
+    ): List<CounterId> = notConquered(context, state, dueNow(context, state))
+
+    /** The counters of [due] whose nation is not conquered in [state]. */
+    private fun notConquered(
+        context: GameContext,
+        state: GameState,
+        due: List<CounterId>,
     ): List<CounterId> {
         val conquered = mutableMapOf<NationId, Boolean>()
-        return dueNow(context, state).filter { id ->
+        return due.filter { id ->
             val nation = context.counter(id)?.nation ?: return@filter false
             !conquered.getOrPut(nation) { Conquest.isConquered(context, state, nation) }
         }
@@ -154,9 +161,10 @@ object Reinforcements {
         val events = mutableListOf<GameEvent>()
         // Unplaced ones, and the ones due by turn to a conquered nation: their turn will not come back. Bonuses
         // by condition of a conquered nation wait, since the condition may hold again once it is liberated.
-        val available = available(context, state).toSet()
+        val due = dueNow(context, state)
+        val available = notConquered(context, state, due).toSet()
         val schedule = context.reinforcementSchedule
-        val lost = dueNow(context, state).filter { it in available || schedule.arrivalOf(it) is Arrival.OnTurn }
+        val lost = due.filter { it in available || schedule.arrivalOf(it) is Arrival.OnTurn }
         if (lost.isNotEmpty()) {
             lost.forEach { next = next.withCounter(it, CounterLocation.Eliminated) }
             events += ReinforcementEvent.ReinforcementsLost(lost)
