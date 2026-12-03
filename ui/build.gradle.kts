@@ -20,6 +20,11 @@ kotlin {
             libs.versions.android.minSdk
                 .get()
                 .toInt()
+        // Packs composeResources (the relief tiles) into the app; the KMP library plugin leaves
+        // Android resources off by default.
+        androidResources {
+            enable = true
+        }
     }
 
     // Framework consumed by iosApp through embedAndSignAppleFrameworkForXcode.
