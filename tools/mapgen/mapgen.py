@@ -4,10 +4,12 @@ straits...).
 
 Usage (from the repo root):
     python3 -I tools/mapgen/mapgen.py <natural_earth_dir> data/maps/europe-1939.json
+    python3 -I tools/mapgen/mapgen.py <natural_earth_dir> data/maps/europe-1939.json --relief <dir>
     python3 -I tools/mapgen/mapgen.py <natural_earth_dir> data/maps/europe-1939.json --reference <png>
 
-Only the Python standard library is needed. --reference also draws a PNG of the real geography
-under the grid, plus its calibration for the map editor; that part needs Pillow.
+Only the Python standard library is needed. --relief also writes the relief background tiles
+(docs/formato-relieve.md) to <dir>. --reference also draws a PNG of the real geography under the
+grid, plus its calibration for the map editor; that part needs Pillow.
 
 See docs/mapa-europa-1939.md.
 """
@@ -25,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import europe1939 as theatre  # noqa: E402
+import relief  # noqa: E402
 
 # ------------------------------------------------------------------ projection
 EARTH_R = 6371.0
@@ -207,6 +210,14 @@ NATURAL_EARTH_SHA256 = {
     "ne_10m_rivers_lake_centerlines": "bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a",
 }
 
+# SHA-256 of the Natural Earth raster zips, version 2.0.0 from naciscdn.org/naturalearth/10m/raster/.
+# The same table is in docs/mapa-europa-1939.md; change both if the version changes.
+NATURAL_EARTH_RASTER_VERSION = "2.0.0"
+NATURAL_EARTH_RASTER_SHA256 = {
+    "HYP_HR_SR_W": "24ce0f166880a2f80f96383be5528304c62363d5024bf55405c7845430e3af4d",
+    "SR_HR": "b2619fff2fc73c17152983c066adfaa25c4b626916b822bad2fae8bcd9be41a5",
+}
+
 REGENERATE_DOC = "docs/mapa-europa-1939.md#regenerar"
 
 
@@ -218,9 +229,9 @@ def sha256_of(path):
     return digest.hexdigest()
 
 
-def check_natural_earth(path, name, expected=None):
+def check_natural_earth(path, name, expected=None, version=None):
     """Exits with a clear error if the file is missing or is not the expected Natural Earth file."""
-    version = theatre.NATURAL_EARTH_VERSION
+    version = version or theatre.NATURAL_EARTH_VERSION
     if not os.path.exists(path):
         sys.exit(f"Missing {path}. See {REGENERATE_DOC} (Natural Earth {version}).")
     expected = expected or NATURAL_EARTH_SHA256.get(name)
@@ -232,8 +243,15 @@ def check_natural_earth(path, name, expected=None):
             f"{path} is not the Natural Earth {version} file the map is built from.\n"
             f"  expected SHA-256: {expected}\n"
             f"  actual SHA-256:   {actual}\n"
-            f"Download it again from tag v{version} as {REGENERATE_DOC} explains."
+            f"Download version {version} again as {REGENERATE_DOC} explains."
         )
+
+
+def raster_zip(ne_dir, name):
+    """Path of a Natural Earth raster zip, checked against its SHA-256."""
+    path = os.path.join(ne_dir, name + ".zip")
+    check_natural_earth(path, name, NATURAL_EARTH_RASTER_SHA256.get(name), NATURAL_EARTH_RASTER_VERSION)
+    return path
 
 
 def load_features(ne_dir, name):
@@ -266,6 +284,11 @@ def slug(name):
 
 
 # ------------------------------------------------------------------ generator
+
+
+def in_hex(dx, dy):
+    """Whether an offset (km) from a hex centre falls inside the hex."""
+    return abs(dx) <= HEX_W / 2 and abs(dy) <= HEX_R - abs(dx) / math.sqrt(3)
 
 
 class Generator:
@@ -311,6 +334,22 @@ class Generator:
         missing = set(theatre.RIVERS) - {n for n, _ in self.river_lines}
         if missing:
             self.warn(f"rivers not found in Natural Earth: {sorted(missing)}")
+        lon_range, lat_range = grid_frame().lonlat_bounds()
+        name = theatre.RELIEF_SHADING
+        self.shading = relief.read_raster_window(raster_zip(self.ne_dir, name), name, lon_range, lat_range)
+
+    def roughness(self, c):
+        """How broken the shaded relief is inside hex c (see relief.roughness)."""
+        return relief.roughness(self.shading, unproject, axial_center(*c), in_hex,
+                                HEX_W / theatre.ROUGHNESS_SAMPLES_PER_HEX, HEX_R)
+
+    def is_mountain(self, c, range_share):
+        """Mountain when the relief is very broken, or when a named range covers the hex and the relief
+        confirms it."""
+        rough = self.roughness(c)
+        return rough >= theatre.MOUNTAIN_ROUGHNESS or (
+            range_share >= theatre.MOUNTAIN_SHARE and rough >= theatre.RANGE_MIN_ROUGHNESS
+        )
 
     # ---- territory at a point
     def country_at(self, x, y):
@@ -408,7 +447,7 @@ class Generator:
                 if territory is None:
                     continue  # off the board
                 h["territory"] = territory
-                if cell["mountain"] >= theatre.MOUNTAIN_SHARE:
+                if self.is_mountain(c, cell["mountain"]):
                     h["mountain"] = True
             self.hexes[c] = h
 
@@ -683,6 +722,42 @@ class Generator:
         return self.document()
 
 
+# ------------------------------------------------------------------ relief background
+
+FRAME_W_KM = COLS * HEX_W + HEX_W / 2
+FRAME_H_KM = (ROWS - 1) * ROW_H + 2 * HEX_R
+
+
+def grid_frame():
+    """The board frame: from the left side of the first column to the right side of the shifted
+    rows, and from the top corner of the first row to the bottom corner of the last."""
+    return relief.Frame(X_MIN, Y_MAX, FRAME_W_KM, FRAME_H_KM, unproject)
+
+
+def relief_source():
+    name = theatre.RELIEF_IMAGE
+    return {
+        "name": "Natural Earth " + name,
+        "title": theatre.RELIEF_TITLE,
+        "version": NATURAL_EARTH_RASTER_VERSION,
+        "sha256": NATURAL_EARTH_RASTER_SHA256[name],
+        "license": "public domain",
+        "credit": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+    }
+
+
+def write_relief(ne_dir, out_dir):
+    frame = grid_frame()
+    lon_range, lat_range = frame.lonlat_bounds()
+    window = relief.read_raster_window(raster_zip(ne_dir, theatre.RELIEF_IMAGE), theatre.RELIEF_IMAGE,
+                                       lon_range, lat_range)
+    written, unchanged, removed = relief.build_pyramid(
+        window, frame, theatre.RELIEF_LEVELS, HEX_W, axial_center(0, 0), theatre.RELIEF_TILE_SIZE,
+        out_dir, relief_source(), theatre.MAP_ID,
+    )
+    print(f"relief tiles in {out_dir}: {written} written, {unchanged} unchanged, {removed} removed")
+
+
 # ------------------------------------------------------------------ reference image for the editor
 
 PX_PER_KM = 0.5
@@ -771,6 +846,8 @@ def main(argv):
     land = sum(1 for h in doc["hexes"] if h["terrain"] == "land")
     print(f"{out}: {len(doc['hexes'])} hexes ({land} land), {len(doc['territories'])} territories, "
           f"{sum(1 for h in doc['hexes'] if 'city' in h)} cities, {len(doc['rivers'])} river sides")
+    if "--relief" in argv:
+        write_relief(ne_dir, argv[argv.index("--relief") + 1])
     if "--reference" in argv:
         write_reference(gen, argv[argv.index("--reference") + 1], out)
 

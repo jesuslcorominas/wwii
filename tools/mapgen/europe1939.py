@@ -10,6 +10,15 @@ NATURAL_EARTH_VERSION = "5.1.2"
 MAP_ID = "europe-1939"
 MAP_NAME = "Europa y norte de África, 1939"
 
+# ------------------------------------------------------------------ relief background
+# Natural Earth raster (version and hashes in mapgen.py), its levels as hex widths in pixels and
+# the tile size. See docs/formato-relieve.md.
+RELIEF_IMAGE = "HYP_HR_SR_W"
+RELIEF_SHADING = "SR_HR"  # the shading alone, to derive mountains
+RELIEF_TITLE = "Cross Blended Hypso with Shaded Relief and Water (1:10m, large size)"
+RELIEF_LEVELS = (16, 32, 64)
+RELIEF_TILE_SIZE = 256
+
 # ------------------------------------------------------------------ territories
 # (id, nation, kind, name). Homelands use the nation code; colonies and possessions
 # "<NATION>-<code>".
@@ -147,6 +156,13 @@ EXTRA_MOUNTAINS = [
     [(23.4, 42.0), (25.8, 42.0), (25.8, 41.35), (23.4, 41.35)],
 ]
 MOUNTAIN_SHARE = 0.5  # share of the hex land covered by ranges
+# Mountains are derived from the shaded relief (RELIEF_SHADING): a hex is a mountain when its relief
+# is very broken (MOUNTAIN_ROUGHNESS), or when ranges cover MOUNTAIN_SHARE of its land and the relief
+# confirms them (RANGE_MIN_ROUGHNESS). Roughness is the mean absolute difference, in grey levels,
+# between neighbouring samples of the shading on a grid of HEX_W / ROUGHNESS_SAMPLES_PER_HEX km.
+MOUNTAIN_ROUGHNESS = 18.0
+RANGE_MIN_ROUGHNESS = 7.5
+ROUGHNESS_SAMPLES_PER_HEX = 64
 
 # Rivers drawn on hex sides (Natural Earth 1:10m, name_en).
 RIVERS = [
