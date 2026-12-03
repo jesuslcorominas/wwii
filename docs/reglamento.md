@@ -465,8 +465,9 @@ especiales están en juego (`SPECIAL_REINFORCEMENTS`).
   siempre igual, las terrestres repartidas por sus ciudades en orden de id, las aéreas por sus aeropuertos y
   las navales por su costa. No se mueven hasta entrar en guerra.
 - **Refuerzos (turnos 1 y siguientes).** En su fase `reinforcements`, cada bando coloca las fichas que la
-  tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada; al
-  liberar uno vuelve a recibir los siguientes. Una nación fuera de la guerra (la URSS antes de entrar) recibe
+  tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada: los
+  refuerzos que le llegan mientras está conquistada se pierden al cerrar la fase, como los que no se
+  colocan. Al liberar uno de sus territorios vuelve a recibir los de los turnos siguientes. Una nación fuera de la guerra (la URSS antes de entrar) recibe
   y coloca igual.
 - **Dónde.** En cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
   Bretaña) y en los territorios enemigos que el bando ha conquistado del todo, con los mismos límites por
@@ -505,8 +506,13 @@ como opción.
      ciudades en el mapa. Las mayores son las del rol `major` del catálogo: en Europa 1939, Alemania e
      Italia para el Eje; Reino Unido, Francia y la URSS para los Aliados. EEUU no tiene territorio en el
      mapa y no cuenta. Gana la otra coalición. Una coalición sin mayores con territorio no se rinde nunca.
-  2. **Aniquilación.** La otra coalición no tiene ninguna ficha en juego y esta sí.
-  3. **Superioridad.** Esta coalición tiene al menos `forceRatio` veces las fichas en juego de la otra.
+  2. **Aniquilación.** La otra coalición no tiene ninguna ficha en juego ni por llegar, y esta tiene
+     alguna en juego. Por llegar son las que esperan al despliegue y las de la reserva que llegan por
+     turno después del actual y no más tarde del último turno del setup, de una nación no conquistada. Las
+     bonificaciones por ciudad no cuentan. Así, una coalición cuyo despliegue está aplazado no pierde en el
+     turno 1.
+  3. **Superioridad.** Esta coalición tiene al menos `forceRatio` veces las fichas en juego de la otra, que
+     tiene alguna en juego. Contra una coalición sin fichas en juego solo decide la aniquilación.
   4. **Ciudades clave** (`hold_all`). Controla todas las ciudades de la lista. Las de los Occidentales y
      la URSS cuentan juntas.
   5. **Mayoría de ciudades** (`hold_at_least_at_end`). Desde el último turno de la campaña (y en cada

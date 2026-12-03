@@ -28,8 +28,9 @@ import com.jesuslcorominas.wwii.core.setup.SpecialEffect
  *   while one of them still has a legal hex; those without one are lost. When the last side closes it, the
  *   counters of the neutrals are placed by the engine, the same way every game.
  * - **Reinforcements** (turns 1 and on): the side places the counters [available] to it on a hex of
- *   [Placement.reinforcementHexes]. When the phase closes, the ones it did not place are lost, and the
- *   [SpecialEffect.JoinSide] specials of the side whose condition holds bring their nation in.
+ *   [Placement.reinforcementHexes]. When the phase closes, the ones it did not place are lost, as are the
+ *   ones due this turn to a nation that is conquered (a liberated nation gets the ones of later turns), and
+ *   the [SpecialEffect.JoinSide] specials of the side whose condition holds bring their nation in.
  *
  * Lost counters are [CounterLocation.Eliminated], as every counter out of the game.
  */
@@ -77,22 +78,33 @@ object Reinforcements {
         context: GameContext,
         state: GameState,
     ): List<CounterId> {
-        if (state.turn < 1 || state.turn > context.setup.turns) return emptyList()
-        val side = state.activeSide
-        val schedule = ReinforcementSchedule.of(context.catalog, context.setup, context.ruleset.config.specials)
         val conquered = mutableMapOf<NationId, Boolean>()
+        return dueNow(context, state).filter { id ->
+            val nation = context.counter(id)?.nation ?: return@filter false
+            !conquered.getOrPut(nation) { Conquest.isConquered(context, state, nation) }
+        }
+    }
+
+    /**
+     * Counters of the reserve of nations of the active side that would arrive now, conquered or not: by turn,
+     * the ones of this turn; by condition, the ones whose condition holds. Empty outside the setup's turns.
+     */
+    private fun dueNow(
+        context: GameContext,
+        state: GameState,
+    ): List<CounterId> {
+        if (state.turn < 1 || state.turn > context.setup.turns) return emptyList()
+        val schedule = context.reinforcementSchedule
         return state
             .countersIn(CounterLocation.Reserve)
             .filter { id ->
                 val nation = context.counter(id)?.nation ?: return@filter false
-                if (state.sideOfOrNull(nation) != side) return@filter false
-                val due =
-                    when (val arrival = schedule.arrivalOf(id)) {
-                        is Arrival.OnTurn -> arrival.turn == state.turn
-                        is Arrival.OnCondition -> holds(state, arrival.condition)
-                        null -> false
-                    }
-                due && !conquered.getOrPut(nation) { Conquest.isConquered(context, state, nation) }
+                if (state.sideOfOrNull(nation) != state.activeSide) return@filter false
+                when (val arrival = schedule.arrivalOf(id)) {
+                    is Arrival.OnTurn -> arrival.turn == state.turn
+                    is Arrival.OnCondition -> holds(state, arrival.condition)
+                    null -> false
+                }
             }
     }
 
@@ -129,7 +141,8 @@ object Reinforcements {
     }
 
     /**
-     * Closes the reinforcement phase of the active side: the reinforcements it did not place are lost, and
+     * Closes the reinforcement phase of the active side: the reinforcements it did not place are lost, and so
+     * are the ones due by turn to its conquered nations (in the same [ReinforcementEvent.ReinforcementsLost]), and
      * every active [SpecialEffect.JoinSide] of its side whose condition holds brings its nation, if it is
      * still neutral, into the war on that side.
      */
@@ -139,7 +152,11 @@ object Reinforcements {
     ): ActionResult.Applied {
         var next = state
         val events = mutableListOf<GameEvent>()
-        val lost = available(context, state)
+        // Unplaced ones, and the ones due by turn to a conquered nation: their turn will not come back. Bonuses
+        // by condition of a conquered nation wait, since the condition may hold again once it is liberated.
+        val available = available(context, state).toSet()
+        val schedule = context.reinforcementSchedule
+        val lost = dueNow(context, state).filter { it in available || schedule.arrivalOf(it) is Arrival.OnTurn }
         if (lost.isNotEmpty()) {
             lost.forEach { next = next.withCounter(it, CounterLocation.Eliminated) }
             events += ReinforcementEvent.ReinforcementsLost(lost)

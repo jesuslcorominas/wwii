@@ -454,8 +454,9 @@ decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-t
 |---|---|
 | `Victory.endOfTurn(context, state)` | Comprueba las condiciones al final del turno y guarda el resultado, si lo hay. Lo llama `StandardRuleset.onPhaseEnd` al cerrar la fase `end` del último bando del turno, después de la conquista |
 | `Victory.judge(context, state)` | El resultado que dan las condiciones ahora, o `null` |
-| `Victory.coalitions()` | Los bandos aliados entre sí agrupados: el Eje; los Occidentales con la URSS |
+| `Victory.coalitions()` | Los bandos aliados entre sí agrupados |
 | `Victory.countersInPlay(context, state, bandos)` | Fichas en el tablero o transportadas de las naciones de esos bandos |
+| `Victory.hasCountersToCome(context, state, bandos)` | Si les quedan fichas por llegar: esperando al despliegue, o en la reserva con llegada por turno posterior al actual y no después del último, de una nación no conquistada |
 | `Victory.hasSurrendered(context, state, bandos)` | Si están conquistadas todas sus naciones mayores con territorio con ciudades |
 | `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría o, sin ella, todas |
 | `Victory.breakdown(context, state, bandos)` | `SideShare(bando, ciudades objetivo, fichas en juego)` de cada bando ganador |
@@ -484,14 +485,15 @@ Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); de
 | `Reinforcements.closeReinforcements(context, state)` | Cierre de la fase de refuerzos: pérdidas y cambios de bando de los especiales |
 | `Placement.deploymentHexes(context, state, territorio, tipo, bando)` | Hexes legales de una ficha del despliegue, ordenados |
 | `Placement.reinforcementHexes(context, state, tipo, bando)` | Hexes legales de un refuerzo del bando, ordenados |
-| `ReinforcementSchedule.of(catálogo, setup, especiales)` | Llegada de cada ficha de la reserva (`Arrival.OnTurn(turno)` u `OnCondition(condición)`) |
+| `ReinforcementSchedule.of(catálogo, setup, especiales)` | Llegada de cada ficha de la reserva (`Arrival.OnTurn(turno)` u `OnCondition(condición)`). `GameContext.reinforcementSchedule` lo calcula una vez por partida |
 
 - **Sin estado nuevo.** La llegada de cada ficha se deriva del setup y de los especiales activos, en el
   orden de ids del catálogo: primero el despliegue aplazado, luego la tabla base y por último las
   bonificaciones. Una bonificación está cobrada cuando sus fichas han salido de `Reserve`. `GameState` y
   el formato JSON no cambian.
-- **Pérdidas.** Un refuerzo que no se coloca, o una ficha del despliegue sin ningún hex legal, pasa a
-  `CounterLocation.Eliminated`. Las fichas que no llegan nunca (bonificaciones de especiales apagados) se
+- **Pérdidas.** Un refuerzo que no se coloca, el que llega por turno a una nación conquistada o una ficha
+  del despliegue sin ningún hex legal pasa a `CounterLocation.Eliminated`. Las bonificaciones por ciudad de
+  una nación conquistada esperan: su condición puede volver a cumplirse cuando se libere. Las fichas que no llegan nunca (bonificaciones de especiales apagados) se
   quedan en `Reserve`.
 - **Enganche.** `StandardRuleset.onPhaseEnd` cierra primero el despliegue o los refuerzos y después hace
   el cierre de fase de siempre (combate, conquista, registros, victoria, entrada en guerra).

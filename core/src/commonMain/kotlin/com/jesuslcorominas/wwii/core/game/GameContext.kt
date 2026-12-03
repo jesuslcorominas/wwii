@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.map.HexMap
 import com.jesuslcorominas.wwii.core.movement.MapGraph
+import com.jesuslcorominas.wwii.core.reinforcement.ReinforcementSchedule
 import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
 import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
@@ -41,4 +42,9 @@ class GameContext(
 
     /** The map as flat arrays for the movement search, built on first use and kept for the whole game. */
     val movementGraph: MapGraph by lazy { MapGraph(map) }
+
+    /** When each counter of the reserve arrives, derived once from the setup and the specials in play. */
+    val reinforcementSchedule: ReinforcementSchedule by lazy {
+        ReinforcementSchedule.of(catalog, setup, ruleset.config.specials)
+    }
 }

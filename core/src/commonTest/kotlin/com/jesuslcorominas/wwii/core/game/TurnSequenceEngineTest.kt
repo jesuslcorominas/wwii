@@ -13,8 +13,9 @@ import kotlin.test.assertTrue
 
 /** The engine walks the turn sequence of [StandardRuleset]: turn starts, initiative and invalid positions. */
 class TurnSequenceEngineTest {
-    // Without the deferred entry of the test setup: with it, the western allies would have no counter in
-    // play in turn 1 and the axis would win by annihilation before the sequence is walked.
+    // Without the deferred entry of the test setup. The walk places no reinforcement, so with it Bravo would
+    // never reach the board, the western allies would run out of counters to come in turn 3 and the axis would
+    // win by annihilation before the last turn (VictoryTest checks that the deferral alone does not lose).
     private val engine =
         TestGames.engine(
             StandardRuleset(
