@@ -177,7 +177,8 @@ internal object Retreat {
         /**
          * No counter of another side: enemies, neutrals and the allied side all block. Neutrals are friends of
          * nobody, so a neutral counter only passes through counters of its own nation; a counter whose nation is
-         * not in the game has no friends at all.
+         * not in the game has no friends at all. With validated data the engine never retreats a neutral or a
+         * counter of a nation out of the game (a neutral attacked enters the war first), so both are guards only.
          */
         private fun onlyFriends(hex: HexCoord): Boolean {
             val own = side ?: return state.countersAt(hex).isEmpty()

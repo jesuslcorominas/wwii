@@ -207,6 +207,20 @@ class VictoryTest {
     }
 
     @Test
+    fun theForceRatioNeedsAnEnemyWithCountersInPlay() {
+        // The axis has three counters and the allies none in play, but one still waiting for the deployment:
+        // without that counter they would be annihilated; with it nobody wins, not even by force ratio.
+        val context = context()
+        val placed = mapOf(land(AA, 1) to alfa1, land(AA, 2) to alfa2, land(AA, 3) to alfa3)
+        val waiting =
+            state(context, placed).withCounter(land(BB, 1), CounterLocation.PendingDeployment(ConquestWorld.HOME))
+
+        assertEquals(0, Victory.countersInPlay(context, waiting, allies))
+        assertNull(resultOf(context, waiting))
+        assertEquals(won(axis, VictoryReason.ANNIHILATION), resultOf(context, state(context, placed)))
+    }
+
+    @Test
     fun countersWaitingForTheDeploymentAreStillToCome() {
         val context = context()
         val state =
