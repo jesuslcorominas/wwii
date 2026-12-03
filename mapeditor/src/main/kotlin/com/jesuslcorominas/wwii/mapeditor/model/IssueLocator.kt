@@ -13,6 +13,8 @@ object IssueLocator {
     ): List<HexCoord> =
         when (issue) {
             is MapIssue.UnsupportedFormatVersion, is MapIssue.MalformedDocument -> emptyList()
+            // Too far out to centre the view on it: the message carries the coordinate.
+            is MapIssue.CoordOutOfRange -> emptyList()
             is MapIssue.DuplicateHex -> listOf(issue.coord)
             is MapIssue.UnknownTerritory -> listOf(issue.coord)
             is MapIssue.LandWithoutTerritory -> listOf(issue.coord)
