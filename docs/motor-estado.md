@@ -146,6 +146,13 @@ Pasos:
 
 Los eventos y los motivos de rechazo no se guardan: un replay los vuelve a producir.
 
+**Copias al entrar.** `GameState` y las acciones son `data class` con listas y mapas, así que quien los
+construye puede quedarse una referencia mutable. El motor no se fía: `apply` trabaja sobre una copia
+propia de las colecciones del estado (orden de turno, ubicaciones, dueños, naciones y registros) y de la
+acción (rutas, objetivos y atacantes), `start` construye las suyas y `GameJson` decodifica a colecciones
+nuevas. Cambiar después la lista o el mapa de quien llama no altera el estado ni los eventos que devolvió
+el motor (`EngineCopiesTest`). Ver la [ADR 0027](decisiones/0027-topes-y-copias-en-los-datos.md).
+
 ## El reglamento (`Ruleset`)
 
 Punto de extensión del motor. Clásico y Avanzado son la misma implementación, `StandardRuleset`, con

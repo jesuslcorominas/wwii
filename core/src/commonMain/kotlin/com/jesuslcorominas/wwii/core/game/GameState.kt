@@ -158,3 +158,40 @@ data class GameState(
     private fun countersWhere(predicate: (CounterLocation) -> Boolean): List<CounterId> =
         counters.filterValues(predicate).keys.sortedBy { it.value }
 }
+
+/**
+ * This state with collections of its own, not shared with whoever built it. The engine takes one on entry,
+ * so a caller that changes its list or map afterwards cannot change a game (see ADR 0027).
+ */
+internal fun GameState.ownCopy(): GameState =
+    copy(
+        turnOrder = turnOrder.toList(),
+        counters = counters.toMap(),
+        cityOwners = cityOwners.toMap(),
+        nations = nations.toMap(),
+        movement =
+            movement.copy(
+                moved = movement.moved.toSet(),
+                mustAttack =
+                    movement.mustAttack.mapValues {
+                        it.value.toList()
+                    },
+            ),
+        combat =
+            combat.copy(
+                fought = combat.fought.toSet(),
+                pendingAdvance =
+                    combat.pendingAdvance?.let {
+                        it.copy(
+                            hexes = it.hexes.toList(),
+                            counters = it.counters.toList(),
+                        )
+                    },
+            ),
+        transport =
+            transport.copy(
+                spent = transport.spent.toMap(),
+                bridgeCrossings = transport.bridgeCrossings.toMap(),
+            ),
+        result = (result as? GameResult.Won)?.let { it.copy(sides = it.sides.toList()) } ?: result,
+    )

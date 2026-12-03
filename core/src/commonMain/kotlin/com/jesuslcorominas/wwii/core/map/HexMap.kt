@@ -96,9 +96,13 @@ class HexMap private constructor(
             hexes: List<Hex>,
             rivers: List<Pair<HexCoord, HexCoord>> = emptyList(),
         ): HexMap {
-            val issues = MapValidator.validate(territories, hexes, rivers)
+            // Copied before validating, so what is checked is what is kept.
+            val ownTerritories = territories.toList()
+            val ownHexes = hexes.toList()
+            val ownRivers = rivers.toList()
+            val issues = MapValidator.validate(ownTerritories, ownHexes, ownRivers)
             if (issues.isNotEmpty()) throw InvalidMapException(issues)
-            return HexMap(id, name, territories, hexes, rivers.map { (a, b) -> HexEdge.of(a, b) }.toSet())
+            return HexMap(id, name, ownTerritories, ownHexes, ownRivers.map { (a, b) -> HexEdge.of(a, b) }.toSet())
         }
 
         /**

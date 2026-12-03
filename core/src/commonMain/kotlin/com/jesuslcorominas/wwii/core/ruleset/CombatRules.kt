@@ -2,10 +2,13 @@ package com.jesuslcorominas.wwii.core.ruleset
 
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 
-/** How combat is fought: the [RuleBlock.COMBAT] block. Factors and system go together. */
-data class CombatRules(
+/**
+ * How combat is fought: the [RuleBlock.COMBAT] block. Factors and system go together. Not a data class so
+ * that it keeps its own copy of [factors] (see ADR 0027); equality and [copy] work as in one.
+ */
+class CombatRules(
     /** Combat factor of each counter type. */
-    val factors: Map<CounterType, Int>,
+    factors: Map<CounterType, Int>,
     val system: CombatSystem,
     val combinedAttack: CombinedAttackRules,
     /** Added for the defender when a river side lies between it and every attacker. 0 for no bonus. */
@@ -13,15 +16,39 @@ data class CombatRules(
     val multipleZones: MultipleZonesRule,
     val loser: LoserOutcome,
 ) {
+    val factors: Map<CounterType, Int> = factors.toMap()
+
     init {
-        requireFactorPerType(factors, "combat")
+        requireFactorPerType(this.factors, "combat")
         require(riverDefenseBonus >= 0) { "River defense bonus must not be negative" }
     }
 
     fun factorOf(type: CounterType): Int = factors.getValue(type)
+
+    fun copy(
+        factors: Map<CounterType, Int> = this.factors,
+        system: CombatSystem = this.system,
+        combinedAttack: CombinedAttackRules = this.combinedAttack,
+        riverDefenseBonus: Int = this.riverDefenseBonus,
+        multipleZones: MultipleZonesRule = this.multipleZones,
+        loser: LoserOutcome = this.loser,
+    ): CombatRules = CombatRules(factors, system, combinedAttack, riverDefenseBonus, multipleZones, loser)
+
+    private val parts get() = listOf(factors, system, combinedAttack, riverDefenseBonus, multipleZones, loser)
+
+    override fun equals(other: Any?): Boolean = other is CombatRules && parts == other.parts
+
+    override fun hashCode(): Int = parts.hashCode()
+
+    override fun toString(): String =
+        "CombatRules(factors=$factors, system=$system, combinedAttack=$combinedAttack, " +
+            "riverDefenseBonus=$riverDefenseBonus, multipleZones=$multipleZones, loser=$loser)"
 }
 
-/** How a combat is resolved. Each variant is a strategy with its own parameters. */
+/**
+ * How a combat is resolved. Each variant is a strategy with its own parameters. The variants are not data
+ * classes so that they keep their own copy of [faces] (see ADR 0027); equality and `copy` work as in one.
+ */
 sealed interface CombatSystem {
     /** Values of the faces of the die, in face order: a roll of n reads `faces[n - 1]`. */
     val faces: List<Int>
@@ -31,17 +58,31 @@ sealed interface CombatSystem {
      * total wins and every counter of the losing side is eliminated. A tie is rolled again. At most
      * [maxCountersPerSide] counters fight on each side, all adjacent to each other (null: no limit).
      */
-    data class ScaledDie(
-        override val faces: List<Int>,
+    class ScaledDie(
+        faces: List<Int>,
         val maxCountersPerSide: Int?,
     ) : CombatSystem {
+        override val faces: List<Int> = faces.toList()
+
         init {
-            requireFaces(faces)
-            require(faces.all { it > 0 }) { "Faces of a scaled die must be positive" }
+            requireFaces(this.faces)
+            require(this.faces.all { it > 0 }) { "Faces of a scaled die must be positive" }
             // With a single value every combat would tie forever, since a tie is rolled again.
-            require(faces.distinct().size >= 2) { "A scaled die needs at least two different faces" }
+            require(this.faces.distinct().size >= 2) { "A scaled die needs at least two different faces" }
             require(maxCountersPerSide == null || maxCountersPerSide >= 1) { "Max counters per side must be positive" }
         }
+
+        fun copy(
+            faces: List<Int> = this.faces,
+            maxCountersPerSide: Int? = this.maxCountersPerSide,
+        ): ScaledDie = ScaledDie(faces, maxCountersPerSide)
+
+        override fun equals(other: Any?): Boolean =
+            other is ScaledDie && faces == other.faces && maxCountersPerSide == other.maxCountersPerSide
+
+        override fun hashCode(): Int = 31 * faces.hashCode() + (maxCountersPerSide ?: 0)
+
+        override fun toString(): String = "ScaledDie(faces=$faces, maxCountersPerSide=$maxCountersPerSide)"
     }
 
     /**
@@ -49,12 +90,22 @@ sealed interface CombatSystem {
      * tie has no effect. Then the winner rolls once per counter that fought: each roll above the
      * loser's combat factor removes one losing counter (what happens to the rest is [LoserOutcome]).
      */
-    data class UnitRolls(
-        override val faces: List<Int>,
+    class UnitRolls(
+        faces: List<Int>,
     ) : CombatSystem {
+        override val faces: List<Int> = faces.toList()
+
         init {
-            requireFaces(faces)
+            requireFaces(this.faces)
         }
+
+        fun copy(faces: List<Int> = this.faces): UnitRolls = UnitRolls(faces)
+
+        override fun equals(other: Any?): Boolean = other is UnitRolls && faces == other.faces
+
+        override fun hashCode(): Int = faces.hashCode()
+
+        override fun toString(): String = "UnitRolls(faces=$faces)"
     }
 }
 

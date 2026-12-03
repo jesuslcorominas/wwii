@@ -88,7 +88,18 @@ class GameSetup private constructor(
             catalog: NationCatalog,
             calendar: CampaignCalendar? = null,
         ): GameSetup {
-            val setup = GameSetup(id, name, catalogId, turns, deployment, reinforcements, specials, calendar)
+            // Copied before validating, so what is checked is what is kept.
+            val setup =
+                GameSetup(
+                    id = id,
+                    name = name,
+                    catalogId = catalogId,
+                    turns = turns,
+                    deployment = deployment.toList(),
+                    reinforcements = reinforcements.toList(),
+                    specials = specials.map { it.copy(effect = it.effect.ownCopy()) },
+                    calendar = calendar,
+                )
             val issues = SetupValidator.validate(setup, catalog)
             if (issues.isNotEmpty()) throw InvalidSetupException(issues)
             return setup

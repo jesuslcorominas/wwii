@@ -48,8 +48,16 @@ class GameEngine(
     /**
      * Applies [action] to [state]. A rejected action leaves the state as it was. A finished game (one with a
      * [GameState.result]) rejects every action with [EngineRejection.GameOver].
+     *
+     * The engine works on its own copy of the collections of [state] and [action]: changing a list or a map of
+     * the caller afterwards never changes the result.
      */
     fun apply(
+        state: GameState,
+        action: GameAction,
+    ): ActionResult = applyOwn(state.ownCopy(), action.ownCopy())
+
+    private fun applyOwn(
         state: GameState,
         action: GameAction,
     ): ActionResult {

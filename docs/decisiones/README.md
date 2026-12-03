@@ -32,6 +32,7 @@ se descartaron y sus consecuencias.
 | [0022](0022-retirada-por-distancia-euclidea-y-avance-como-accion.md) | Retirada por distancia euclídea con desempate fijo y avance como acción aparte | Aceptada |
 | [0023](0023-refuerzos-con-calendario-derivado.md) | Despliegue y refuerzos con un calendario derivado del setup | Aceptada |
 | [0024](0024-victoria-al-final-de-cada-turno.md) | Victoria al final de cada turno y resultado guardado en el estado | Aceptada |
+| [0027](0027-topes-y-copias-en-los-datos.md) | Topes numéricos en los datos y copias propias de lo validado | Aceptada |
 
 ## Cómo añadir un ADR
 

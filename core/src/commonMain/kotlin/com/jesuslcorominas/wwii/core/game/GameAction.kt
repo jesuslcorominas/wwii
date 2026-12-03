@@ -68,3 +68,16 @@ sealed interface GameAction {
         val hex: HexCoord,
     ) : GameAction
 }
+
+/** This action with lists of its own, not shared with whoever built it (see [GameState.ownCopy]). */
+internal fun GameAction.ownCopy(): GameAction =
+    when (this) {
+        is GameAction.MoveCounter -> copy(path = path.toList())
+        is GameAction.DeclareCombat -> copy(targets = targets.toList(), attackers = attackers.toList())
+        is GameAction.Embark -> copy(path = path.toList())
+        is GameAction.EndPhase,
+        is GameAction.PlaceCounter,
+        is GameAction.Disembark,
+        is GameAction.AdvanceAfterCombat,
+        -> this
+    }

@@ -4,21 +4,32 @@ import com.jesuslcorominas.wwii.core.nation.Side
 
 /**
  * Order in which sides play each turn: the [RuleBlock.TURN_ORDER] block. A list of [segments], each one
- * in force from its first turn until the next segment starts. Turn numbers are campaign turns.
+ * in force from its first turn until the next segment starts. Turn numbers are campaign turns. Not a data
+ * class so that it keeps its own copy of [segments] (see ADR 0027); equality and [copy] work as in one.
  */
-data class TurnOrder(
-    val segments: List<TurnOrderSegment>,
+class TurnOrder(
+    segments: List<TurnOrderSegment>,
 ) {
+    val segments: List<TurnOrderSegment> = segments.toList()
+
     init {
-        require(segments.isNotEmpty()) { "A turn order needs at least one segment" }
-        require(segments.first().fromTurn == 1) { "The first segment of a turn order must start in turn 1" }
-        require(segments.zipWithNext().all { (a, b) -> a.fromTurn < b.fromTurn }) {
+        require(this.segments.isNotEmpty()) { "A turn order needs at least one segment" }
+        require(this.segments.first().fromTurn == 1) { "The first segment of a turn order must start in turn 1" }
+        require(this.segments.zipWithNext().all { (a, b) -> a.fromTurn < b.fromTurn }) {
             "Turn order segments must start in increasing turns"
         }
     }
 
     /** The rule in force in [turn]. The initial deployment (turn 0) follows the rule of turn 1. */
     fun ruleFor(turn: Int): TurnOrderRule = segments.last { it.fromTurn <= maxOf(turn, 1) }.rule
+
+    fun copy(segments: List<TurnOrderSegment> = this.segments): TurnOrder = TurnOrder(segments)
+
+    override fun equals(other: Any?): Boolean = other is TurnOrder && segments == other.segments
+
+    override fun hashCode(): Int = segments.hashCode()
+
+    override fun toString(): String = "TurnOrder(segments=$segments)"
 }
 
 /** [rule] applies from [fromTurn] until the next segment. */
@@ -27,18 +38,31 @@ data class TurnOrderSegment(
     val rule: TurnOrderRule,
 )
 
-/** How the order of a turn is decided. */
+/**
+ * How the order of a turn is decided. The variants are not data classes so that they keep their own copy
+ * of their lists (see ADR 0027); equality and `copy` work as in one.
+ */
 sealed interface TurnOrderRule {
     /** The sides that play, in a reference order. */
     val sides: List<Side>
 
     /** [sides] always play in this order. */
-    data class Fixed(
-        override val sides: List<Side>,
+    class Fixed(
+        sides: List<Side>,
     ) : TurnOrderRule {
+        override val sides: List<Side> = sides.toList()
+
         init {
-            requireSides(sides)
+            requireSides(this.sides)
         }
+
+        fun copy(sides: List<Side> = this.sides): Fixed = Fixed(sides)
+
+        override fun equals(other: Any?): Boolean = other is Fixed && sides == other.sides
+
+        override fun hashCode(): Int = sides.hashCode()
+
+        override fun toString(): String = "Fixed(sides=$sides)"
     }
 
     /**
@@ -46,16 +70,32 @@ sealed interface TurnOrderRule {
      * are broken by [tieBreak]. [sides] gives the order used before any initiative has been rolled (the
      * initial deployment, when the first segment is an initiative one).
      */
-    data class Initiative(
-        override val sides: List<Side>,
+    class Initiative(
+        sides: List<Side>,
         val tieBreak: InitiativeTieBreak,
         /** Values of the faces of the die, in face order: a roll of n reads `faces[n - 1]`. */
-        val faces: List<Int>,
+        faces: List<Int>,
     ) : TurnOrderRule {
+        override val sides: List<Side> = sides.toList()
+        val faces: List<Int> = faces.toList()
+
         init {
-            requireSides(sides)
-            require(faces.size >= 2) { "An initiative die needs at least two faces" }
+            requireSides(this.sides)
+            require(this.faces.size >= 2) { "An initiative die needs at least two faces" }
         }
+
+        fun copy(
+            sides: List<Side> = this.sides,
+            tieBreak: InitiativeTieBreak = this.tieBreak,
+            faces: List<Int> = this.faces,
+        ): Initiative = Initiative(sides, tieBreak, faces)
+
+        override fun equals(other: Any?): Boolean =
+            other is Initiative && sides == other.sides && tieBreak == other.tieBreak && faces == other.faces
+
+        override fun hashCode(): Int = listOf(sides, tieBreak, faces).hashCode()
+
+        override fun toString(): String = "Initiative(sides=$sides, tieBreak=$tieBreak, faces=$faces)"
     }
 }
 
