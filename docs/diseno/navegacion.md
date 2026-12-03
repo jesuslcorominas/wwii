@@ -6,7 +6,7 @@ redondeado, estado del tablero; rombo, diálogo; bandera, salto a otra rama.
 Lo genera `tools/handoff/nav.py`; si cambia la navegación, se cambia allí y se regenera.
 
 Reglas: «Atrás» vuelve a la pantalla anterior del árbol; en el tablero abre el menú de partida.
-Antes del tablero va siempre la carga, y en partida nueva, el despliegue inicial (D16).
+Antes del tablero va siempre la carga, y en partida nueva, el despliegue inicial.
 
 ```mermaid
 flowchart LR

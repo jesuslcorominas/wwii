@@ -46,7 +46,7 @@ dl = (box(0, 0, 506, 26, 'HUD', '', 'bar') + box(0, 26, 506, 208, '', '', 'map')
       + box(133, 176, 115, 24, 'Secundaria', '44 dp') + box(258, 176, 115, 24, 'Principal', '44 dp', 'action'))
 grid_ = (f'<div style="display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap">'
          + frame(195, 422, mv, 'Menú · móvil vertical', 'Una columna. Fijado en vertical. Botones de acción al pie, primario encima.')
-         + frame(430, 300, tb, 'Menú · tablet, web y escritorio', 'Dos paneles: mapa a la izquierda y controles a la derecha (regla de lados, D10). O una columna centrada de 480–600 dp.')
+         + frame(430, 300, tb, 'Menú · tablet, web y escritorio', 'Dos paneles: mapa a la izquierda y controles a la derecha (regla de lados). O una columna centrada de 480–600 dp.')
          + frame(195, 422, bv, 'Tablero · vertical (alternativa)', 'Mapa arriba y hoja inferior. Las acciones, al pie de la hoja.')
          + '</div>'
          + f'<div style="display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap">'

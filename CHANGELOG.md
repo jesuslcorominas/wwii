@@ -125,6 +125,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   de la campaña, que ningún neutral tiene entrada retrasada y que toda nación de entrada tardía tiene
   su turno. El orden de las entradas retrasadas ya no hace que dos configuraciones iguales se
   comparen como distintas.
+- Los tokens de diseño (`docs/diseno/tokens/tokens.json`) siguen la especificación estable DTCG
+  2025.10 y la CI los valida en cada PR.
 
 ### Corregido
 
