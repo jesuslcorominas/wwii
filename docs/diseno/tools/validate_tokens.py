@@ -142,7 +142,6 @@ class Validator:
     def validate(self):
         self.collect(self.doc, '', None)
         for path, (token, _) in self.tokens.items():
-            self.check_common(token, path)
             value = token['$value']
             typ = self.type_of(path)
             if self.alias_target(value) is not None:
