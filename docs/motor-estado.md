@@ -671,4 +671,7 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   la costa, la frontera suiza como única salida y un avance a París que la toma al cerrar el turno; con
   el Clásico real, el perdedor sigue cayendo siempre.
 - Una acción rechazada no consume el generador, aunque el reglamento haya tirado dados antes de
-  rechazarla (`GameEngineApplyTest`).
+  rechazarla. Lo garantiza el tipo: `Rejected` no lleva estado y el motor no guarda generador fuera del
+  estado (cada `apply` tira con unos `Dice` nuevos sobre `state.rng`). `GameEngineApplyTest` comprueba lo
+  segundo: tras un rechazo que tiró dados, el mismo motor da en la acción siguiente el mismo resultado que
+  un motor nuevo que no vio el rechazo.
