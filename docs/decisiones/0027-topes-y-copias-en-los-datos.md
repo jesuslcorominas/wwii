@@ -25,12 +25,14 @@ Una auditoría encontró dos tipos de agujero en la promesa «solo existe valida
 - **Copia al validar.** `HexMap.build`, `NationCatalog.build` y `GameSetup.build` copian lo que reciben
   (también las listas y mapas anidados de naciones y especiales) antes de validarlo, así que lo
   comprobado es lo que se guarda.
-- **Piezas de las reglas.** Las partes de `RulesConfig` que validan una colección en su `init`
-  (`MovementRules`, `CombatRules`, `CombatSystem.ScaledDie` y `UnitRolls`, `TurnOrder`, `TurnOrderRule.Fixed`
-  e `Initiative`) dejan de ser `data class`: Kotlin no deja copiar en el constructor de una `data class`
-  ni escribir su `copy`. Son clases con `equals`, `hashCode`, `toString` y `copy` escritos a mano, con los
-  mismos nombres de parámetros, así que quien las usa no cambia. Un test por tipo comprueba las cuatro
-  cosas y que una colección mutada después no las altera.
+- **Piezas de las reglas.** Las partes de `RulesConfig` que guardan una colección (`MovementRules`,
+  `CombatRules`, `CombatSystem.ScaledDie` y `UnitRolls`, `TurnOrder`, `TurnOrderRule.Fixed` e `Initiative`,
+  `CityVictoryRules`, `CityVictoryCondition.HoldAll` y `HoldAtLeastAtEnd`, y `SpecialSelection.Only`) dejan de
+  ser `data class`: Kotlin no deja copiar en el constructor de una `data class` ni escribir su `copy`.
+  `WarEntryRules` ya guardaba una lista propia, ordenada. Quedan fuera `RulesDescription`, que no forma parte
+  de la configuración y solo la describe, y las piezas sin colecciones. Son clases con `equals`, `hashCode`,
+  `toString` y `copy` escritos a mano, con los mismos nombres de parámetros, así que quien las usa no cambia.
+  Un test por tipo comprueba las cuatro cosas y que una colección mutada después no las altera.
 - **Estado y acciones, contrato del motor.** `GameState` y `GameAction` siguen siendo `data class`:
   `GameState` crece con cada regla, y repetir cada campo en `equals`, `hashCode`, `toString` y `copy`
   escritos a mano invitaría a olvidos que romperían la igualdad o el replay sin avisar. En su lugar,

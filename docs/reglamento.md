@@ -119,12 +119,13 @@ val ruleset = StandardRuleset(config)
 - `preset.build(blocks, afterLastTurn)` parte del preset, toma cada bloque de `blocks` del preset al
   que apunta y fija qué pasa tras el último turno (empate por defecto).
 - `RulesConfig.withBlock(bloque, from)` y `withBlocks(mapa)` cambian bloques de una configuración.
-- `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le
-  pasen: el preset base (el que coincide en más bloques; el primero si empatan), los bloques que difieren
-  del base y de qué preset salen (el primero que tenga ese valor, o `null` si no sale de ninguno) y la
-  opción de fin de campaña. Un bloque que el base comparte con otro preset no cuenta como cambiado. Se deriva de los valores; no se guarda
-  ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
-  `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…) sirve para logs; la interfaz pondrá sus propios textos.
+- `RulesDescription.of(config, presets)` dice de dónde sale cada bloque entre los presets que se le pasen: el
+  preset base (el que coincide en más bloques; el primero si empatan), los bloques que difieren del base y de
+  qué preset salen (el primero que tenga ese valor, o `null` si no sale de ninguno) y la opción de fin de
+  campaña. Un bloque que el base comparte con otro preset no cuenta como cambiado. Se deriva de los valores;
+  no se guarda ninguna etiqueta aparte. Su `label` (`europe-1939-classic`,
+  `europe-1939-classic+transport:europe-1939-advanced+keep_playing`, `europe-1939-advanced+pass_over:custom`…)
+  sirve para logs; la interfaz pondrá sus propios textos.
 - `RulesConfig.differencesFrom(otra)` nombra las partes que difieren (`movement`, `victory` y los
   bloques en minúsculas). El motor la usa para rechazar un estado jugado con otras reglas
   (`EngineRejection.RulesMismatch`), sin depender de ningún preset.
@@ -466,9 +467,9 @@ especiales están en juego (`SPECIAL_REINFORCEMENTS`).
   las navales por su costa. No se mueven hasta entrar en guerra.
 - **Refuerzos (turnos 1 y siguientes).** En su fase `reinforcements`, cada bando coloca las fichas que la
   tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada: los
-  refuerzos que le llegan mientras está conquistada se pierden al cerrar la fase, como los que no se
-  colocan. Al liberar uno de sus territorios vuelve a recibir los de los turnos siguientes. Una nación fuera de la guerra (la URSS antes de entrar) recibe
-  y coloca igual.
+  refuerzos que le llegan mientras está conquistada se pierden al cerrar la fase, como los que no se colocan.
+  Al liberar uno de sus territorios vuelve a recibir los de los turnos siguientes. Una nación fuera de la
+  guerra (la URSS antes de entrar) recibe y coloca igual.
 - **Dónde.** En cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
   Bretaña) y en los territorios enemigos que el bando ha conquistado del todo, con los mismos límites por
   tipo que en el despliegue. En un territorio invadido, solo en sus ciudades no tomadas y en los hexes de

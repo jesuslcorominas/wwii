@@ -491,10 +491,10 @@ Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); de
   orden de ids del catálogo: primero el despliegue aplazado, luego la tabla base y por último las
   bonificaciones. Una bonificación está cobrada cuando sus fichas han salido de `Reserve`. `GameState` y
   el formato JSON no cambian.
-- **Pérdidas.** Un refuerzo que no se coloca, el que llega por turno a una nación conquistada o una ficha
-  del despliegue sin ningún hex legal pasa a `CounterLocation.Eliminated`. Las bonificaciones por ciudad de
-  una nación conquistada esperan: su condición puede volver a cumplirse cuando se libere. Las fichas que no llegan nunca (bonificaciones de especiales apagados) se
-  quedan en `Reserve`.
+- **Pérdidas.** Un refuerzo que no se coloca, el que llega por turno a una nación conquistada o una ficha del
+  despliegue sin ningún hex legal pasa a `CounterLocation.Eliminated`. Las bonificaciones por ciudad de una
+  nación conquistada esperan: su condición puede volver a cumplirse cuando se libere. Las fichas que no llegan
+  nunca (bonificaciones de especiales apagados) se quedan en `Reserve`.
 - **Enganche.** `StandardRuleset.onPhaseEnd` cierra primero el despliegue o los refuerzos y después hace
   el cierre de fase de siempre (combate, conquista, registros, victoria, entrada en guerra).
 
@@ -576,10 +576,11 @@ Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos c
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 
-Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la
-4, `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6,
-`transportSpent`, `bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
-`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento configurable](reglamento.md#versiones-anteriores-del-formato)).
+Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la 4,
+`moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6, `transportSpent`,
+`bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
+`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento
+configurable](reglamento.md#versiones-anteriores-del-formato)).
 
 ## Tests
 

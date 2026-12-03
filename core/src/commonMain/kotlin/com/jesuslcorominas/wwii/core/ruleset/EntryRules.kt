@@ -21,11 +21,24 @@ sealed interface SpecialSelection {
         override fun isActive(id: SpecialId) = true
     }
 
-    /** Only the specials in [ids]. `RulesContextValidator` checks that the setup has them all. */
-    data class Only(
-        val ids: Set<SpecialId>,
+    /**
+     * Only the specials in [ids]. `RulesContextValidator` checks that the setup has them all. Not a data class
+     * so that it keeps its own copy of [ids] (see ADR 0027); equality and [copy] work as in one.
+     */
+    class Only(
+        ids: Set<SpecialId>,
     ) : SpecialSelection {
+        val ids: Set<SpecialId> = ids.toSet()
+
         override fun isActive(id: SpecialId) = id in ids
+
+        fun copy(ids: Set<SpecialId> = this.ids): Only = Only(ids)
+
+        override fun equals(other: Any?): Boolean = other is Only && ids == other.ids
+
+        override fun hashCode(): Int = ids.hashCode()
+
+        override fun toString(): String = "Only(ids=$ids)"
     }
 }
 

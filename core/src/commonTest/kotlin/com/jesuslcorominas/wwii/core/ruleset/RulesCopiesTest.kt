@@ -1,10 +1,13 @@
 package com.jesuslcorominas.wwii.core.ruleset
 
 import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.setup.SpecialId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * The parts of the rules that keep a collection are not data classes, so that they can keep a copy of their
@@ -14,6 +17,8 @@ import kotlin.test.assertNotEquals
 class RulesCopiesTest {
     private val factors = mapOf(CounterType.LAND to 1, CounterType.NAVAL to 2, CounterType.AIR to 3)
     private val tieBreak = InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
+    private val alfa = CityId("alfa")
+    private val bravo = CityId("bravo")
 
     @Test
     fun movementRules() {
@@ -132,5 +137,79 @@ class RulesCopiesTest {
         assertNotEquals(same.copy(faces = listOf(1, 3)), rule)
         assertEquals("Initiative(sides=[AXIS, USSR], tieBreak=REVERSE_PREVIOUS_ORDER, faces=[1, 2])", rule.toString())
         assertEquals(listOf(Side.USSR), rule.copy(sides = listOf(Side.USSR)).sides)
+    }
+
+    @Test
+    fun holdAllCities() {
+        val source = mutableListOf(alfa, bravo)
+        val condition = CityVictoryCondition.HoldAll(source)
+        source.clear()
+
+        assertEquals(listOf(alfa, bravo), condition.cities)
+        assertEquals(CityVictoryCondition.HoldAll(listOf(alfa, bravo)), condition)
+        assertEquals(CityVictoryCondition.HoldAll(listOf(alfa, bravo)).hashCode(), condition.hashCode())
+        assertNotEquals(CityVictoryCondition.HoldAll(listOf(alfa)), condition)
+        assertEquals("HoldAll(cities=[alfa, bravo])", condition.toString())
+        assertEquals(CityVictoryCondition.HoldAll(listOf(bravo)), condition.copy(cities = listOf(bravo)))
+    }
+
+    @Test
+    fun holdAtLeastAtEnd() {
+        // Emptying the caller's list once built would leave a minimum of 2 over no city at all.
+        val source = mutableListOf(alfa, bravo)
+        val condition = CityVictoryCondition.HoldAtLeastAtEnd(source, minimum = 2)
+        source.clear()
+
+        assertEquals(listOf(alfa, bravo), condition.cities)
+        val same = CityVictoryCondition.HoldAtLeastAtEnd(listOf(alfa, bravo), 2)
+        assertEquals(same, condition)
+        assertEquals(same.hashCode(), condition.hashCode())
+        assertNotEquals(same.copy(minimum = 1), condition)
+        assertEquals("HoldAtLeastAtEnd(cities=[alfa, bravo], minimum=2)", condition.toString())
+        assertEquals(1, condition.copy(minimum = 1).minimum)
+    }
+
+    @Test
+    fun cityVictoryRules() {
+        val holdAll = CityVictoryCondition.HoldAll(listOf(alfa))
+        val source = mutableListOf<CityVictoryCondition>(holdAll)
+        val rules = CityVictoryRules(source)
+        source.clear()
+
+        assertEquals(listOf(holdAll), rules.conditions)
+        assertEquals(CityVictoryRules(listOf(holdAll)), rules)
+        assertEquals(CityVictoryRules(listOf(holdAll)).hashCode(), rules.hashCode())
+        assertNotEquals(CityVictoryRules(emptyList()), rules)
+        assertEquals("CityVictoryRules(conditions=[HoldAll(cities=[alfa])])", rules.toString())
+        assertEquals(CityVictoryRules(emptyList()), rules.copy(conditions = emptyList()))
+    }
+
+    @Test
+    fun onlySomeSpecials() {
+        val a = SpecialId("a")
+        val b = SpecialId("b")
+        val source = mutableSetOf(a, b)
+        val only = SpecialSelection.Only(source)
+        source.clear()
+
+        assertEquals(setOf(a, b), only.ids)
+        assertTrue(only.isActive(a))
+        assertEquals(SpecialSelection.Only(setOf(b, a)), only)
+        assertEquals(SpecialSelection.Only(setOf(b, a)).hashCode(), only.hashCode())
+        assertNotEquals(SpecialSelection.Only(setOf(a)), only)
+        assertEquals("Only(ids=[a, b])", only.toString())
+        assertEquals(SpecialSelection.Only(setOf(a)), only.copy(ids = setOf(a)))
+    }
+
+    @Test
+    fun aConfigWithCopiedPartsKeepsItsEquality() {
+        // RulesMismatch compares configs: a caller's list changed afterwards must not change the comparison.
+        val config = TestRulesets.unitRolls().config
+        val cities = config.cityVictory.conditions.toMutableList()
+        val copied = config.copy(cityVictory = CityVictoryRules(cities))
+        cities.clear()
+
+        assertEquals(config, copied)
+        assertEquals(config.hashCode(), copied.hashCode())
     }
 }
