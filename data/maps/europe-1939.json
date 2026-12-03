@@ -3866,7 +3866,8 @@
       "q": 2,
       "r": 15,
       "terrain": "land",
-      "territory": "GBR"
+      "territory": "GBR",
+      "mountain": true
     },
     {
       "q": 3,
@@ -6715,8 +6716,7 @@
       "q": 12,
       "r": 25,
       "terrain": "land",
-      "territory": "POL",
-      "mountain": true
+      "territory": "POL"
     },
     {
       "q": 13,
@@ -7306,7 +7306,6 @@
       "r": 27,
       "terrain": "land",
       "territory": "ROU",
-      "mountain": true,
       "city": {
         "id": "cernauti",
         "name": "Cernăuți"
@@ -7490,7 +7489,8 @@
       "q": 0,
       "r": 28,
       "terrain": "land",
-      "territory": "FRA"
+      "territory": "FRA",
+      "mountain": true
     },
     {
       "q": 1,
@@ -7675,7 +7675,6 @@
       "r": 28,
       "terrain": "land",
       "territory": "SUN",
-      "mountain": true,
       "city": {
         "id": "maikop",
         "name": "Maikop"
@@ -7685,8 +7684,7 @@
       "q": 24,
       "r": 28,
       "terrain": "land",
-      "territory": "SUN",
-      "mountain": true
+      "territory": "SUN"
     },
     {
       "q": 25,
@@ -7834,7 +7832,8 @@
       "q": 4,
       "r": 29,
       "terrain": "land",
-      "territory": "ITA"
+      "territory": "ITA",
+      "mountain": true
     },
     {
       "q": 5,
@@ -7888,7 +7887,6 @@
       "r": 29,
       "terrain": "land",
       "territory": "ROU",
-      "mountain": true,
       "city": {
         "id": "timisoara",
         "name": "Timișoara"
@@ -8412,6 +8410,7 @@
       "r": 31,
       "terrain": "land",
       "territory": "ITA",
+      "mountain": true,
       "city": {
         "id": "genoa",
         "name": "Génova"
@@ -8479,7 +8478,6 @@
       "r": 31,
       "terrain": "land",
       "territory": "YUG",
-      "mountain": true,
       "city": {
         "id": "belgrade",
         "name": "Belgrado",
@@ -8673,8 +8671,7 @@
       "q": -5,
       "r": 32,
       "terrain": "land",
-      "territory": "FRA",
-      "mountain": true
+      "territory": "FRA"
     },
     {
       "q": -4,
@@ -8782,15 +8779,13 @@
       "q": 10,
       "r": 32,
       "terrain": "land",
-      "territory": "BGR",
-      "mountain": true
+      "territory": "BGR"
     },
     {
       "q": 11,
       "r": 32,
       "terrain": "land",
-      "territory": "BGR",
-      "mountain": true
+      "territory": "BGR"
     },
     {
       "q": 12,
@@ -8869,7 +8864,8 @@
       "q": 24,
       "r": 32,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 25,
@@ -9150,6 +9146,7 @@
       "r": 33,
       "terrain": "land",
       "territory": "TUR",
+      "mountain": true,
       "city": {
         "id": "erzurum",
         "name": "Erzurum"
@@ -9324,6 +9321,7 @@
       "r": 34,
       "terrain": "land",
       "territory": "YUG",
+      "mountain": true,
       "city": {
         "id": "skopje",
         "name": "Skopie"
@@ -9339,7 +9337,8 @@
       "q": 9,
       "r": 34,
       "terrain": "land",
-      "territory": "BGR"
+      "territory": "BGR",
+      "mountain": true
     },
     {
       "q": 10,
@@ -9432,13 +9431,15 @@
       "q": 21,
       "r": 34,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 22,
       "r": 34,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 23,
@@ -9616,7 +9617,8 @@
       "q": 7,
       "r": 35,
       "terrain": "land",
-      "territory": "YUG"
+      "territory": "YUG",
+      "mountain": true
     },
     {
       "q": 8,
@@ -9724,7 +9726,8 @@
       "q": 21,
       "r": 35,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 22,
@@ -9736,13 +9739,15 @@
       "q": 23,
       "r": 35,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 24,
       "r": 35,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": -18,
@@ -9977,7 +9982,8 @@
       "q": 19,
       "r": 36,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 20,
@@ -10219,13 +10225,15 @@
       "q": 17,
       "r": 37,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 18,
       "r": 37,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 19,
@@ -10401,6 +10409,7 @@
       "r": 38,
       "terrain": "land",
       "territory": "GRC",
+      "mountain": true,
       "city": {
         "id": "patras",
         "name": "Patras"
@@ -10454,7 +10463,8 @@
       "q": 13,
       "r": 38,
       "terrain": "land",
-      "territory": "TUR"
+      "territory": "TUR",
+      "mountain": true
     },
     {
       "q": 14,
@@ -10559,7 +10569,6 @@
       "r": 39,
       "terrain": "land",
       "territory": "ESP-MAR",
-      "mountain": true,
       "city": {
         "id": "melilla",
         "name": "Melilla"
@@ -10575,7 +10584,6 @@
       "r": 39,
       "terrain": "land",
       "territory": "FRA-DZA",
-      "mountain": true,
       "city": {
         "id": "oran",
         "name": "Orán"
@@ -10585,8 +10593,7 @@
       "q": -12,
       "r": 39,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -11,
@@ -10738,6 +10745,7 @@
       "r": 39,
       "terrain": "land",
       "territory": "TUR",
+      "mountain": true,
       "city": {
         "id": "antalya",
         "name": "Antalya"
@@ -10850,7 +10858,6 @@
       "r": 40,
       "terrain": "land",
       "territory": "FRA-MAR",
-      "mountain": true,
       "city": {
         "id": "oujda",
         "name": "Uchda"
@@ -10867,15 +10874,13 @@
       "q": -13,
       "r": 40,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -12,
       "r": 40,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -11,
@@ -11128,8 +11133,7 @@
       "q": -11,
       "r": 41,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -10,
@@ -11359,22 +11363,19 @@
       "q": -15,
       "r": 42,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -14,
       "r": 42,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -13,
       "r": 42,
       "terrain": "land",
-      "territory": "FRA-DZA",
-      "mountain": true
+      "territory": "FRA-DZA"
     },
     {
       "q": -12,
