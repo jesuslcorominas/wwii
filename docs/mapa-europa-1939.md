@@ -6,6 +6,7 @@ generador versionado en [`tools/mapgen/`](../tools/mapgen/) a partir de geograf�
 público y de datos de diseño propios. Se puede regenerar idéntico y retocar después en el editor
 del mapa. Las decisiones de fondo están en
 [0012. Mapa generado desde geografía de dominio público](decisiones/0012-mapa-generado-desde-geografia-publica.md).
+El mismo generador escribe el [relieve del fondo del tablero](#relieve).
 
 ## Qué contiene
 
@@ -16,7 +17,7 @@ del mapa. Las decisiones de fondo están en
 | Territorios | 39: 22 países y 17 colonias y posesiones, con las fronteras de septiembre de 1939 |
 | Ciudades | 278, cada una con su id estable; 22 capitales de nación, 17 capitales de territorio y las 36 ciudades objetivo |
 | Aeropuertos sin ciudad | 2 (Banak y Sidi Barrani); toda ciudad es además aeropuerto |
-| Montañas | 151 hexes |
+| Montañas | 152 hexes |
 | Ríos | 371 lados de hex |
 | Estrechos | 8: Gibraltar, Dardanelos, Bósforo, Mesina, Kerch, Dover, Øresund y Bonifacio |
 
@@ -59,8 +60,10 @@ español y puede cambiar sin tocar el id.
 ```
 Natural Earth 5.1.2  ──┐
 (tierra, países,       │
- lagos, ríos,          ├─>  tools/mapgen/mapgen.py  ──>  data/maps/europe-1939.json
- cordilleras)          │
+ lagos, ríos,          │
+ cordilleras)          ├─>  tools/mapgen/mapgen.py  ──>  data/maps/europe-1939.json
+Natural Earth ráster   │                           └─>  baldosas del relieve (--relief)
+ 2.0.0 (relieve)       │
 tools/mapgen/          │
  europe1939.py  ───────┘
 ```
@@ -80,7 +83,12 @@ Reglas del generador:
 - **Territorio.** El que más puntos de tierra del hex tienen. Cada punto mira primero los polígonos
   de 1939 y luego el país actual. La tierra de Irak, Irán, Arabia y el Sáhara al sur de los cortes
   queda fuera del tablero, y también el mar que no comunica con el océano.
-- **Montaña.** Si las cordilleras elegidas cubren al menos la mitad de la tierra del hex.
+- **Montaña.** Sale del relieve: de la rugosidad del sombreado de Natural Earth dentro del hex (la
+  media de la diferencia, en niveles de gris, entre muestras vecinas a 1/64 del ancho del hex). Un
+  hex es montaña si la rugosidad llega a 18, o si las cordilleras elegidas cubren al menos la mitad
+  de su tierra y la rugosidad llega a 7,5. Así no hay montaña en un hex llano ni falta en uno muy
+  abrupto, y las cordilleras más suaves siguen contando si el relieve las confirma
+  ([0025](decisiones/0025-relieve-en-baldosas-generadas.md)).
 - **Ríos.** Cada línea de río se ajusta al vértice de hex más cercano y se recorre por los lados.
   Solo cuentan los lados entre dos hexes de tierra.
 - **Ciudades.** En el hex que contiene sus coordenadas. Si ese hex es de mar, de otro territorio o ya
@@ -98,7 +106,10 @@ Reglas del generador:
 ### Regenerar
 
 1. Descarga los cinco ficheros de Natural Earth 5.1.2 en GeoJSON, de la etiqueta `v5.1.2` del
-   repositorio `nvkelso/natural-earth-vector` (carpeta `geojson/`), a un directorio fuera del repo:
+   repositorio `nvkelso/natural-earth-vector` (carpeta `geojson/`), a un directorio fuera del repo.
+   Descarga también al mismo directorio los dos rásteres 2.0.0 de `naciscdn.org`, sin descomprimir:
+   el sombreado (`SR_HR`, 44 MB), que hace falta para las montañas, y la imagen del relieve
+   (`HYP_HR_SR_W`, 397 MB), que solo hace falta con `--relief`:
 
    ```bash
    mkdir -p /tmp/natural-earth
@@ -106,6 +117,10 @@ Reglas del generador:
 
    ```bash
    for f in ne_50m_land ne_50m_admin_0_countries ne_50m_lakes ne_10m_geography_regions_polys ne_10m_rivers_lake_centerlines; do curl -sfL -o /tmp/natural-earth/$f.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/$f.geojson; done
+   ```
+
+   ```bash
+   for f in SR_HR HYP_HR_SR_W; do curl -sfL -o /tmp/natural-earth/$f.zip https://naciscdn.org/naturalearth/10m/raster/$f.zip; done
    ```
 
 2. El generador comprueba el SHA-256 de cada fichero antes de usarlo y se para si alguno no es el de
@@ -119,10 +134,17 @@ Reglas del generador:
    | `ne_10m_geography_regions_polys.geojson` | `b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77` |
    | `ne_10m_rivers_lake_centerlines.geojson` | `bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a` |
 
+   Los del ráster, versión 2.0.0, están en `NATURAL_EARTH_RASTER_SHA256`:
+
+   | Fichero | SHA-256 |
+   |---|---|
+   | `HYP_HR_SR_W.zip` | `24ce0f166880a2f80f96383be5528304c62363d5024bf55405c7845430e3af4d` |
+   | `SR_HR.zip` | `b2619fff2fc73c17152983c066adfaa25c4b626916b822bad2fae8bcd9be41a5` |
+
    Para comprobarlo a mano antes de generar:
 
    ```bash
-   shasum -a 256 /tmp/natural-earth/*.geojson
+   shasum -a 256 /tmp/natural-earth/*.geojson /tmp/natural-earth/*.zip
    ```
 
 3. Genera el mapa desde la raíz del repo. Solo necesita Python 3 con la biblioteca estándar:
@@ -142,6 +164,26 @@ Reglas del generador:
    ```
 
    Si los datos de diseño no han cambiado, el fichero sale idéntico y `git diff` no muestra nada.
+
+### Relieve
+
+El fondo del tablero es el relieve sombreado con tintes de altitud de Natural Earth, reproyectado a
+la misma Lambert y al mismo marco en km que la rejilla y troceado en baldosas PNG a 16, 32 y 64
+píxeles por hex. Las baldosas y su manifiesto están en
+`ui/src/commonMain/composeResources/files/relief/europe-1939/`, con el formato de
+[Relieve del tablero: formato de las baldosas](formato-relieve.md). Ocupan unos 14 MB.
+
+Se escriben con `--relief`, que añade medio minuto a la generación:
+
+```bash
+python3 -I tools/mapgen/mapgen.py /tmp/natural-earth data/maps/europe-1939.json --relief ui/src/commonMain/composeResources/files/relief/europe-1939
+```
+
+El generador solo reescribe las baldosas cuyos píxeles cambian. Aun así, **no se regeneran sin
+necesidad**: cada cambio de píxeles se queda en el historial del repo
+([0025](decisiones/0025-relieve-en-baldosas-generadas.md)). Solo hace falta al cambiar la versión del
+ráster, la rejilla, los niveles o el tamaño de baldosa. Los tests de `tools/mapgen` comprueban el
+encaje con ciudades costeras de todo el marco, los hashes del manifiesto y el presupuesto de 25 MB.
 
 ### Revisarlo en el editor
 
@@ -198,6 +240,9 @@ a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
 - **[Natural Earth](https://www.naturalearthdata.com/)** 5.1.2: costa, países actuales, lagos,
   ríos y cordilleras. Es de dominio público ([condiciones de uso](https://www.naturalearthdata.com/about/terms-of-use/)):
   se puede usar sin permiso ni atribución, aunque se agradece citarla. No se versiona en el repo.
+- **Natural Earth ráster 2.0.0** «Cross Blended Hypso with Shaded Relief and Water» (1:10m): el
+  relieve del fondo. También de dominio público; se acredita en el manifiesto de las baldosas, de
+  donde lo leerán los créditos del juego. Las baldosas derivadas sí se versionan.
 - **Fronteras de 1939, ciudades, estrechos y retoques**: datos propios en `europe1939.py`, a partir de
   conocimiento histórico general. Las coordenadas de las ciudades son hechos geográficos.
 - **Ningún tablero de terceros.** La rejilla, el trazado de los territorios y la posición de las
@@ -208,6 +253,8 @@ a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
 - Los ríos se ajustan a los lados de hex de forma automática. En algún tramo rodean un hex en vez de
   cruzarlo, y quedan trozos sueltos donde el río corre por la costa. Se corrigen con
   `EXTRA_RIVER_SIDES` y `REMOVED_RIVER_SIDES`.
-- Las cordilleras de Natural Earth son zonas aproximadas para etiquetas, no curvas de nivel.
+- Las cordilleras de Natural Earth son zonas aproximadas para etiquetas, no curvas de nivel; por eso
+  el relieve las confirma. La rugosidad mide lo accidentado del sombreado, no la altitud: un
+  altiplano liso no es montaña aunque sea alto.
 - Los polígonos de 1939 tienen pocos vértices: a 110 km por hex no hace falta más precisión, pero no
   sirven para dibujar fronteras finas.

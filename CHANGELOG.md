@@ -109,9 +109,16 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   costa. Los refuerzos que no se colocan se pierden, una nación conquistada no recibe hasta liberarse y
   los especiales del reglamento Avanzado (aplazamiento, ciudades clave y cambio de bando) se aplican al
   jugar. El formato de la partida no cambia.
+- Relieve del fondo del tablero: `tools/mapgen` reproyecta el relieve sombreado con tintes de altitud
+  de Natural Earth a la rejilla del mapa y lo trocea en baldosas PNG a tres niveles de zoom, con un
+  manifiesto para la interfaz (`docs/formato-relieve.md`, ADR 0025). Ocupa unos 14 MB en los recursos
+  del módulo `ui`, que ahora se empaquetan también en Android.
 
 ### Cambiado
 
+- Las montañas del mapa de Europa salen del relieve de Natural Earth: un hex es montaña si su relieve
+  es muy abrupto, o si una cordillera lo cubre y el relieve la confirma. Pasa de 151 a 152 hexes de
+  montaña (ADR 0025).
 - `DeclareCombat` declara una lista de hexes objetivo (`targets`) en vez de uno.
 - La última fase del último turno ya no se rechaza: se cierra con su conquista y acaba la partida.
 - Los presets del reglamento llevan el teatro en el nombre y en el id:
