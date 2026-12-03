@@ -149,7 +149,7 @@ class GameEngine(
         val step =
             sequence.next(state.position, state.turnOrder, context.setup.turns)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
-        val closed = ruleset.onPhaseEnd(context, state, dice)
+        val closed = ruleset.onPhaseEnd(context, state, step, dice)
         if (closed !is ActionResult.Applied) return closed
         val ended = closed.events + EngineEvent.PhaseEnded(state.position)
         closed.state.result?.let { return finish(closed.state, ended, it) }

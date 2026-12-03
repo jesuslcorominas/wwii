@@ -26,7 +26,7 @@ class MapGraph(
 
     private val neighbors = IntArray(size * DIRECTIONS) { NONE }
     private val river = BooleanArray(size * DIRECTIONS)
-    private val terrain = arrayOfNulls<Terrain>(size)
+    private val terrain: Array<Terrain> = map.hexes.map { it.terrain }.toTypedArray()
     private val mountain = BooleanArray(size)
     private val strait = BooleanArray(size)
     private val nationIndex = IntArray(size) { NONE }
@@ -37,7 +37,6 @@ class MapGraph(
     init {
         val nationIndexById = nations.withIndex().associate { (index, nation) -> nation to index }
         map.hexes.forEachIndexed { index, hex ->
-            terrain[index] = hex.terrain
             mountain[index] = hex.mountain
             strait[index] = hex.strait != null
             map.territoryAt(hex.coord)?.let { nationIndex[index] = nationIndexById.getValue(it.nation) }
@@ -81,7 +80,7 @@ class MapGraph(
         direction: Int,
     ): Boolean = river[index * DIRECTIONS + direction]
 
-    fun terrainOf(index: Int): Terrain = terrain[index]!!
+    fun terrainOf(index: Int): Terrain = terrain[index]
 
     fun isMountain(index: Int): Boolean = mountain[index]
 

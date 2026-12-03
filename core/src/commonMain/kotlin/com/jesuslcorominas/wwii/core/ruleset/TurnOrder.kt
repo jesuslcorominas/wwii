@@ -82,6 +82,7 @@ sealed interface TurnOrderRule {
         init {
             requireSides(this.sides)
             require(this.faces.size >= 2) { "An initiative die needs at least two faces" }
+            require(this.faces.all { it > 0 }) { "Faces of an initiative die must be positive" }
         }
 
         fun copy(

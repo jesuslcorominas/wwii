@@ -56,45 +56,49 @@ class StandardRuleset(
     /**
      * Closing [DEPLOYMENT] or [REINFORCEMENTS] runs the placement rules first ([Reinforcements]): the
      * deployment does not close while a counter can still be placed, and reinforcements not placed are lost.
+     * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack.
      * Then the rest of the turn, in [closePhase].
      */
     override fun onPhaseEnd(
         context: GameContext,
         state: GameState,
+        step: TurnStep,
         dice: Dice,
     ): ActionResult {
         val placed =
             when (state.phase) {
                 DEPLOYMENT -> Reinforcements.closeDeployment(context, state)
                 REINFORCEMENTS -> Reinforcements.closeReinforcements(context, state)
+                COMBAT ->
+                    Combat.closePhase(context, state)?.let { ActionResult.Rejected(it) }
+                        ?: ActionResult.Applied(state)
                 else -> ActionResult.Applied(state)
             }
         if (placed !is ActionResult.Applied) return placed
-        val closed = closePhase(context, placed.state)
-        return if (closed is ActionResult.Applied) closed.copy(events = placed.events + closed.events) else closed
+        val closed = closePhase(context, placed.state, step)
+        return closed.copy(events = placed.events + closed.events)
     }
 
     /**
-     * The [COMBAT] phase does not close while a counter stopped by a zone of control still has to attack,
-     * and closing it closes the advance after combat left open, if any.
+     * Closing the [COMBAT] phase closes the advance after combat left open, if any.
      *
      * Closing the [END] phase closes the turn of the side: it takes the cities it holds ([Conquest]) and
      * its movement, combat and transport logs start empty for the next one. When the side is the last of
-     * the turn, the victory conditions are checked after its conquest ([Victory]); if nobody won and the
-     * next phase belongs to a new turn, the delayed entries due by then enter the war.
+     * the turn ([step] starts a new turn or ends the campaign), the victory conditions are checked after its
+     * conquest ([Victory]); if nobody won and a new turn starts, the delayed entries due by then enter the war.
      */
     private fun closePhase(
         context: GameContext,
         state: GameState,
-    ): ActionResult {
-        if (state.phase == COMBAT) Combat.closePhase(context, state)?.let { return ActionResult.Rejected(it) }
-        val conquest =
+        step: TurnStep,
+    ): ActionResult.Applied {
+        val closing =
             when (state.phase) {
                 END -> Conquest.endOfTurn(context, state)
                 COMBAT -> ActionResult.Applied(Combat.closeAdvance(state))
                 else -> ActionResult.Applied(state)
             }
-        val conquered = conquest.state
+        val conquered = closing.state
         val closed =
             if (state.phase == END &&
                 !(conquered.movement.isEmpty && conquered.combat.isEmpty && conquered.transport.isEmpty)
@@ -103,7 +107,6 @@ class StandardRuleset(
             } else {
                 conquered
             }
-        val step = turnSequence.next(state.position, state.turnOrder, context.setup.turns)
         val closesTurn = state.phase == END && (step is TurnStep.NewTurn || step == TurnStep.CampaignOver)
         val judged = if (closesTurn) Victory.endOfTurn(context, closed) else ActionResult.Applied(closed)
         val entered =
@@ -113,7 +116,7 @@ class StandardRuleset(
                 ActionResult.Applied(judged.state)
             }
         // Victory adds no events of its own: the engine emits GameEnded.
-        return entered.copy(events = conquest.events + entered.events)
+        return entered.copy(events = closing.events + entered.events)
     }
 
     override fun resolve(

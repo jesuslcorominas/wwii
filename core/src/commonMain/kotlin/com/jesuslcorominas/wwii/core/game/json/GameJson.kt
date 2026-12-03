@@ -246,6 +246,10 @@ object GameJson {
         require(pendingAdvance == null || pendingAdvance.counters.all { it in fought }) {
             "every counter of pendingAdvance has fought"
         }
+        // The engine ends a game at the position of the phase that closed it.
+        require(
+            result == null || result.turn == turn,
+        ) { "the result is of turn ${result?.turn}, the position of $turn" }
         return GameState(
             mapId = map,
             catalogId = catalog,

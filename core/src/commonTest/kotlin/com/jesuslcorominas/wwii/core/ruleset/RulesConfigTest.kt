@@ -62,6 +62,20 @@ class RulesConfigTest {
         val tieBreak = InitiativeTieBreak.REVERSE_PREVIOUS_ORDER
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, listOf(1)) }
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(listOf(Side.AXIS), tieBreak, emptyList()) }
+        assertFailsWith<IllegalArgumentException> {
+            TurnOrderRule.Initiative(
+                listOf(Side.AXIS),
+                tieBreak,
+                listOf(0, 1),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TurnOrderRule.Initiative(
+                listOf(Side.AXIS),
+                tieBreak,
+                listOf(-1, 2),
+            )
+        }
         assertFailsWith<IllegalArgumentException> { TurnOrderRule.Initiative(emptyList(), tieBreak, D6) }
     }
 

@@ -273,7 +273,12 @@ internal class MovementBoard(
         const val BLOCKED = -3
         const val OCCUPIED = -4
 
-        private const val SURFACE_SHIFT = 4
-        private const val SIDE_MASK = (1 shl SURFACE_SHIFT) - 1
+        /** One bit per side for any counter, then one per side for surface counters: both fit in an Int. */
+        private val SURFACE_SHIFT = Side.entries.size
+        private val SIDE_MASK = (1 shl SURFACE_SHIFT) - 1
+
+        init {
+            check(2 * SURFACE_SHIFT <= Int.SIZE_BITS - 1) { "Too many sides for the occupancy bits" }
+        }
     }
 }

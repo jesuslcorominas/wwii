@@ -44,17 +44,18 @@ object Conquest {
         val before = territories.keys.associateWith { statusOf(context, state, it, territories) }
         var next = state
         val events = mutableListOf<GameEvent>()
-        for ((city, taker) in captures) {
-            val owner = newOwner(context, state, city, taker)
-            events += ConquestEvent.CityCaptured(city, state.ownerOf(city)!!, owner)
-            next = next.withCityOwner(city, owner)
+        for ((city, owner, taker) in captures) {
+            val newOwner = newOwner(context, state, city, taker)
+            events += ConquestEvent.CityCaptured(city, owner, newOwner)
+            next = next.withCityOwner(city, newOwner)
         }
 
         val changed = mutableSetOf<NationId>()
-        for (territory in territories.keys.sortedBy { it.value }) {
+        for ((territory, nation) in context.map.territories
+            .map { it.id to it.nation }
+            .sortedBy { it.first.value }) {
             val was = before.getValue(territory)
             val now = statusOf(context, next, territory, territories)
-            val nation = context.map.territory(territory)!!.nation
             if (now == TerritoryStatus.CONQUERED && was != TerritoryStatus.CONQUERED) {
                 events += ConquestEvent.TerritoryConquered(territory, nation)
                 val surrendered = surrendering(context, next, territory, nation)

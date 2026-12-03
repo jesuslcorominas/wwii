@@ -170,6 +170,7 @@ class GameEngineApplyTest {
                 override fun onPhaseEnd(
                     context: GameContext,
                     state: GameState,
+                    step: TurnStep,
                     dice: Dice,
                 ): ActionResult = ActionResult.Applied(state.withCounter(AA_L1, CounterLocation.Eliminated))
             }
@@ -218,6 +219,7 @@ class GameEngineApplyTest {
                 override fun onPhaseEnd(
                     context: GameContext,
                     state: GameState,
+                    step: TurnStep,
                     dice: Dice,
                 ): ActionResult {
                     hookCalls++

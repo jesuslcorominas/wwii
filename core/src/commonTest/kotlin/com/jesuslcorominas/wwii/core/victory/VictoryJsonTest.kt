@@ -45,7 +45,7 @@ class VictoryJsonTest {
                 GameResult.Won(listOf(Side.AXIS), VictoryReason.SURRENDER, 1)
 
         for (result in results) {
-            val state = playing.copy(result = result)
+            val state = playing.copy(position = playing.position.copy(turn = result.turn), result = result)
             val text = GameJson.encodeState(state)
             assertEquals(state, GameJson.decodeState(text), text)
         }
@@ -90,11 +90,17 @@ class VictoryJsonTest {
     fun malformedResultsAreRejected() {
         val valid =
             GameJson.encodeState(
-                playing.copy(result = GameResult.Won(listOf(Side.AXIS), VictoryReason.SURRENDER, 2)),
+                playing.copy(
+                    position = playing.position.copy(turn = 2),
+                    result = GameResult.Won(listOf(Side.AXIS), VictoryReason.SURRENDER, 2),
+                ),
             )
+        GameJson.decodeState(valid)
         val broken =
             listOf(
                 valid.replace("\"turn\":2}", "\"turn\":0}"),
+                // A result of another turn than the position it was saved at.
+                valid.replace("\"turn\":2}", "\"turn\":3}"),
                 valid.replace("[\"axis\"]", "[]"),
                 valid.replace("[\"axis\"]", "[\"neutral\"]"),
                 valid.replace("[\"axis\"]", "[\"axis\",\"axis\"]"),

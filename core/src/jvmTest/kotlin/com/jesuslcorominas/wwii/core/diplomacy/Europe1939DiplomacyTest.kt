@@ -53,12 +53,12 @@ class Europe1939DiplomacyTest {
         return state to events.filterIsInstance<DiplomacyEvent.NationEnteredWar>()
     }
 
-    /** One nation of each belligerent side that is at war from the start. */
+    /** The major of each belligerent side; the USSR is put at war for these tests. */
     private val aggressors =
         mapOf(
             Side.AXIS to NationId("DEU"),
             Side.WESTERN_ALLIES to NationId("GBR"),
-            Side.USSR to NationId("POL"),
+            Side.USSR to NationId("SUN"),
         )
 
     @Test
@@ -74,7 +74,8 @@ class Europe1939DiplomacyTest {
             )
         for (preset in Europe1939Rulesets.all) {
             val context = context(preset)
-            val state = start(preset)
+            val sun = aggressors.getValue(Side.USSR)
+            val state = start(preset).withNation(sun, NationStatus(Side.USSR, atWar = true))
             for ((code, joins) in expected) {
                 val neutral = NationId(code)
                 for ((side, joinedSide) in listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.USSR).zip(joins)) {

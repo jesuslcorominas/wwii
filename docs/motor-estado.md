@@ -133,7 +133,7 @@ Pasos:
    atacantes no están vacíos, los objetivos no repiten hexes (`NoTargets`, `RepeatedHex`) y nada repite
    fichas.
 2. **`EndPhase`**: el motor pide a `turnSequence.next` lo que sigue; si la posición no tiene nada detrás,
-   rechaza con `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` y emite
+   rechaza con `NoNextPhase` sin ejecutar el gancho. Si no, llama a `Ruleset.onPhaseEnd` con ese paso y emite
    `PhaseEnded`. Si el gancho dejó un resultado en el estado, la partida acaba: la posición se queda en la
    fase cerrada y se emite `GameEnded`. Si no, y sigue otra fase o bando del mismo turno, pasa a esa
    posición. Si empieza un turno, llama a `turnSequence.startTurn` con los mismos dados (la iniciativa se
@@ -166,7 +166,7 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`, ver abajo) |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
-| `onPhaseEnd(context, state, dice)` | Lo que pasa al cerrar una fase |
+| `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
@@ -572,7 +572,7 @@ Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos c
 | `fought` | Fichas que ya combatieron en el turno (`GameState.combat`), lista de ids sin repetir; se omite si está vacía |
 | `pendingAdvance` | Avance tras combate abierto: `{ "hexes": [hex, …], "counters": [id, …] }` en el orden del combate, sin repetir, no vacías y con fichas que están en `fought`; se omite si no hay |
 | `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
-| `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 |
+| `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 y coincide con el de la posición: la partida acaba en la fase que la cerró |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 

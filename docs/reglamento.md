@@ -595,7 +595,7 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 | `passOver.type` | `never`, `own_surface` (`extraCost`) |
 | `transport.embarkCost.type` | `points` (`boarding`, `landing`), `whole_movement` |
 | `transport.straitBridge` | `{ countersPerTurn, cost }`; si falta, no hay puente |
-| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`, `faces`: caras del dado, al menos dos) |
+| `turnOrder[].rule.type` | `fixed` (`sides`), `initiative` (`sides`, `tieBreak`: `reverse_previous_order`, `faces`: caras del dado, al menos dos y positivas) |
 | `cityCapture` | `occupied_or_encircled`, `occupied_at_end_of_turn` |
 | `cityVictory[].type` | `hold_all` (`cities`), `hold_at_least_at_end` (`cities`, `minimum`) |
 | `specials.type` | `none`, `all`, `only` (`ids`, ordenados) |

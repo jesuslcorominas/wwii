@@ -39,10 +39,14 @@ interface Ruleset {
         nation: NationId,
     ): Boolean = true
 
-    /** Runs when the active side ends a phase, before the next one starts. By default, nothing happens. */
+    /**
+     * Runs when the active side ends a phase, before the next one starts. [step] is what comes next, as the
+     * engine already worked it out from [turnSequence]. By default, nothing happens.
+     */
     fun onPhaseEnd(
         context: GameContext,
         state: GameState,
+        step: TurnStep,
         dice: Dice,
     ): ActionResult = ActionResult.Applied(state)
 
@@ -264,8 +268,4 @@ class FixedTurnSequence(
         previousOrder: List<Side>,
         dice: Dice,
     ): TurnStart = TurnStart(startOf(turn, sides), sides)
-
-    companion object {
-        const val DEPLOYMENT_TURN = PhasedTurnSequence.DEPLOYMENT_TURN
-    }
 }
