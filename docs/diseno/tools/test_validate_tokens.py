@@ -3,7 +3,7 @@
 Uso (desde la raíz del repo): python3 -m unittest discover -s docs/diseno/tools -p 'test_*.py'
 Solo biblioteca estándar; la prueba que regenera desde DESIGN.md se salta si no hay PyYAML.
 """
-import contextlib, copy, io, json, os, sys, unittest
+import contextlib, copy, io, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -137,6 +137,26 @@ class Validator(unittest.TestCase):
         self.assertError({'g': {'a.b': tok('color', RED)}}, 'el nombre no puede contener')
         self.assertError(doc(a={**tok('color', RED), '$unit': 'x'}), 'propiedad no admitida')
         self.assertError(doc(a={}), 'grupo vacío')
+
+    def test_lists_and_objects_where_a_keyword_goes_are_errors_not_crashes(self):
+        for bad in (['px'], {'u': 'px'}):
+            with self.subTest(bad=bad):
+                self.assertError(doc(a=tok('dimension', {'value': 4, 'unit': bad})), 'g.a: dimension: unit debe ser')
+                self.assertError(doc(a=tok('duration', {'value': 4, 'unit': bad})), 'g.a: duration: unit debe ser')
+                self.assertError(doc(a=tok('color', {**RED, 'colorSpace': bad})), 'g.a: color: colorSpace no admitido')
+                self.assertError(doc(a=tok('strokeStyle', {'dashArray': [PX], 'lineCap': bad})),
+                                 'g.a: strokeStyle: lineCap no admitido')
+                self.assertError(doc(a=tok('fontWeight', bad)), 'g.a: fontWeight: valor no admitido')
+                self.assertError(doc(a=tok(bad, RED)), 'g.a: $type desconocido')
+
+    def test_main_reports_a_bad_keyword_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'tokens.json')
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc(a=tok('dimension', {'value': 1, 'unit': ['px']})), f)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main([path]), 1)
+        self.assertIn('g.a: dimension: unit debe ser', out.getvalue())
 
     def test_group_type_is_inherited(self):
         d = {'g': {'$type': 'dimension', 'a': {'$value': PX}}}

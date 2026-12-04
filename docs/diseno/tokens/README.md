@@ -54,7 +54,14 @@ Los alias (`{colors.primary}`) heredan el tipo del token al que apuntan.
 
 `../tools/validate_tokens.py` comprueba el fichero contra DTCG 2025.10: tipos, forma de cada valor,
 nombres y alias. Con `--design` comprueba además que el fichero es exactamente lo que genera
-`tokens.py` desde `DESIGN.md`. La CI lo ejecuta en cada PR (job `lint`). Desde la raíz del repo:
+`tokens.py` desde `DESIGN.md`. La CI lo ejecuta en cada PR (job `lint`).
+
+El validador es más estricto que DTCG en un punto: no admite `$extends` (herencia de grupos),
+`$root` (token raíz de un grupo) ni referencias `$ref` (JSON Pointer). `tokens.py` no los genera; si
+algún día hacen falta, hay que enseñárselos antes al validador, porque un fichero que los use daría
+error aunque sea válido según la especificación.
+
+Desde la raíz del repo:
 
 ```bash
 python3 docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json --design docs/diseno/DESIGN.md
