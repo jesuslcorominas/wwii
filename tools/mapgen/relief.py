@@ -113,11 +113,24 @@ class Window:
 def read_raster_window(zip_path, name, lon_range, lat_range, margin=2):
     """Reads the part of raster `name` (`name.tif` and `name.tfw` inside the zip) that covers the
     given lon/lat ranges, plus a margin in pixels. The zip is read as a stream: nothing is
-    extracted to disk."""
+    extracted to disk.
+
+    The longitude range must be continuous and inside the raster: a window that wraps around the
+    raster's east-west seam (the antimeridian for a -180..180 raster) is not supported and raises
+    RasterError. Reaching the seam exactly, without crossing it, is fine."""
+    if not lon_range[0] <= lon_range[1]:
+        raise RasterError(f"longitude range {lon_range} is inverted; windows across the antimeridian are not supported")
     with zipfile.ZipFile(zip_path) as z:
         a, e, c, f = _read_world_file(z.read(name + ".tfw").decode("ascii"))
         with z.open(name + ".tif") as tif:
             width, height, channels, first = _read_tiff_layout(tif)
+            west, east = c - a / 2, c + (width - 0.5) * a
+            slack = 1e-6 * abs(a)
+            if lon_range[0] < west - slack or lon_range[1] > east + slack:
+                raise RasterError(
+                    f"longitude range {lon_range} goes outside the raster ({west}, {east}); "
+                    "windows across the antimeridian are not supported"
+                )
             col0 = max(0, math.floor((lon_range[0] - c) / a) - margin)
             col1 = min(width, math.ceil((lon_range[1] - c) / a) + 1 + margin)
             row0 = max(0, math.floor((lat_range[1] - f) / e) - margin)
@@ -146,19 +159,27 @@ class Frame:
         self.unproject = unproject
 
     def lonlat_bounds(self, steps=200):
-        """lon/lat ranges covered by the frame, from points along its edges."""
+        """lon/lat ranges covered by the frame, from points along its edges.
+
+        Assumes `unproject` gives longitudes in -180..180. A frame that crosses the antimeridian
+        (or holds a pole) has no continuous longitude range and raises RasterError. A frame that
+        only reaches ±180° is fine."""
+        x0, x1 = self.x_min, self.x_min + self.width_km
+        y0, y1 = self.y_max - self.height_km, self.y_max
+        edges = [
+            [self.unproject(ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps) for k in range(steps + 1)]
+            for (ax, ay), (bx, by) in (((x0, y1), (x1, y1)), ((x0, y0), (x1, y0)), ((x0, y1), (x0, y0)), ((x1, y1), (x1, y0)))
+        ]
+        # An edge lying wholly on the antimeridian takes the side of the rest of the frame.
+        off_seam = [lon for edge in edges for lon, _ in edge if not _on_seam(lon)]
+        side = off_seam[0] if off_seam else 180.0
         lons, lats = [], []
-        for k in range(steps + 1):
-            t = k / steps
-            for x, y in (
-                (self.x_min + self.width_km * t, self.y_max),
-                (self.x_min + self.width_km * t, self.y_max - self.height_km),
-                (self.x_min, self.y_max - self.height_km * t),
-                (self.x_min + self.width_km, self.y_max - self.height_km * t),
-            ):
-                lon, lat = self.unproject(x, y)
-                lons.append(lon)
-                lats.append(lat)
+        for edge in edges:
+            lats += [lat for _, lat in edge]
+            edge_lons = _snap_seam([lon for lon, _ in edge], side)
+            if any(abs(b - a) > 180 for a, b in zip(edge_lons, edge_lons[1:])):
+                raise RasterError("the frame crosses the antimeridian, which is not supported")
+            lons += edge_lons
         return (min(lons), max(lons)), (min(lats), max(lats))
 
     def size_px(self, km_per_px):
@@ -166,6 +187,23 @@ class Frame:
 
     def to_px(self, x, y, km_per_px):
         return (x - self.x_min) / km_per_px, (self.y_max - y) / km_per_px
+
+
+def _on_seam(lon):
+    return abs(abs(lon) - 180) <= 1e-9
+
+
+def _snap_seam(lons, side):
+    """-180 and 180 are the same meridian: each longitude on it takes the sign of its nearest
+    neighbour off it (or of `side` if there is none), so an edge that only touches the
+    antimeridian does not look like a jump."""
+    off = [j for j, lon in enumerate(lons) if not _on_seam(lon)]
+    out = list(lons)
+    for i, lon in enumerate(lons):
+        if _on_seam(lon):
+            near = min(off, key=lambda j: abs(j - i), default=None)
+            out[i] = math.copysign(180.0, lons[near] if near is not None else side)
+    return out
 
 
 def render(window, frame, km_per_px):
@@ -395,6 +433,13 @@ def build_pyramid(window, frame, levels, hex_width_km, origin_km, tile_size, out
             if rel.endswith(".png") and rel not in tiles:
                 os.remove(os.path.join(root, fname))
                 removed += 1
+    # Level folders left empty (a level was dropped) go too. Bottom-up, inside out_dir only:
+    # os.walk does not follow symbolic links, and a link is never removed.
+    for root, _, _ in os.walk(out_dir, topdown=False):
+        if os.path.samefile(root, out_dir) or os.path.islink(root):
+            continue
+        if not os.listdir(root):
+            os.rmdir(root)
     manifest = {
         "formatVersion": FORMAT_VERSION,
         "map": map_id,

@@ -120,6 +120,48 @@ class RasterTest(unittest.TestCase):
             relief.read_raster_window(self.zip, "x", (0.0, 2.0), (0.0, 2.0))
 
 
+def wrap(lon):
+    """Longitude in -180..180, as a real inverse projection gives it (180 comes out as -180)."""
+    return ((lon + 180.0) % 360.0) - 180.0
+
+
+class AntimeridianTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.zip = os.path.join(self.dir.name, "w.zip")
+        # Whole world, 10 degrees per pixel: lon -180..180, lat -90..90.
+        write_zip(self.zip, "w", 36, 18, 1, bytes(range(36)) * 18, lon0=-175.0, lat0=85.0, step=10.0)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def frame(self, lon_west, lon_east):
+        """Frame in degrees: x is the longitude before wrapping it, y the latitude."""
+        return relief.Frame(lon_west, 50.0, lon_east - lon_west, 20.0, lambda x, y: (wrap(x), y))
+
+    def test_windows_that_reach_the_antimeridian_without_crossing_it_are_read(self):
+        # Columns read, with the default margin of 2 clamped to the raster.
+        for lon_range, columns in (((170.0, 180.0), (32, 36)), ((-180.0, -170.0), (0, 4)), ((-180.0, 180.0), (0, 36))):
+            with self.subTest(lon_range=lon_range):
+                w = relief.read_raster_window(self.zip, "w", lon_range, (30.0, 50.0))
+                first = round((w.lon0 + 175.0) / 10.0)
+                self.assertEqual((first, first + w.width), columns)
+
+    def test_windows_across_the_antimeridian_are_rejected(self):
+        for lon_range in ((170.0, 190.0), (-190.0, -170.0), (175.0, -175.0)):
+            with self.subTest(lon_range=lon_range), self.assertRaises(relief.RasterError):
+                relief.read_raster_window(self.zip, "w", lon_range, (30.0, 50.0))
+
+    def test_frames_that_reach_the_antimeridian_keep_a_continuous_range(self):
+        self.assertEqual(self.frame(170.0, 180.0).lonlat_bounds()[0], (170.0, 180.0))
+        self.assertEqual(self.frame(-180.0, -170.0).lonlat_bounds()[0], (-180.0, -170.0))
+        self.assertEqual(self.frame(-180.0, 180.0).lonlat_bounds()[0], (-180.0, 180.0))
+
+    def test_frames_across_the_antimeridian_are_rejected(self):
+        with self.assertRaises(relief.RasterError):
+            self.frame(170.0, 190.0).lonlat_bounds()
+
+
 class ImageTest(unittest.TestCase):
     def test_png_round_trip_for_grey_and_rgb(self):
         for channels in (1, 3):
@@ -205,6 +247,20 @@ class PyramidTest(unittest.TestCase):
         self.assertEqual(self.build(), (0, 34, 1))
         self.assertEqual(os.stat(os.path.join(self.out, "1", "0_0.png")).st_mtime_ns, stamp)
         self.assertFalse(os.path.exists(stale))
+
+    def test_dropping_a_level_removes_its_folder_but_keeps_the_output_and_links(self):
+        self.build()
+        outside = os.path.join(self.dir.name, "outside")
+        os.makedirs(os.path.join(outside, "empty"))
+        os.symlink(outside, os.path.join(self.out, "link"))
+        os.makedirs(os.path.join(self.out, "1", "stray"))
+        relief.build_pyramid(self.window, self.frame, (4,), 4.0, (2.0, 38.0), 16, self.out, {}, "m")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "1")))
+        self.assertTrue(os.path.isdir(os.path.join(self.out, "0")))
+        self.assertTrue(os.path.exists(os.path.join(self.out, relief.MANIFEST)))
+        self.assertTrue(os.path.islink(os.path.join(self.out, "link")))
+        self.assertTrue(os.path.isdir(os.path.join(outside, "empty")))
+        self.assertEqual([lv["z"] for lv in self.manifest()["levels"]], [0])
 
     def test_levels_must_double(self):
         with self.assertRaises(ValueError):
