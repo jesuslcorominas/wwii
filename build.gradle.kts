@@ -14,6 +14,23 @@ subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
 }
 
+// Kotlin/Native links run inside the Gradle daemon and share its heap. With the configuration
+// cache, Gradle runs tasks of the same project in parallel, so the debug and release framework
+// links (release with LTO) can all start at once and run out of memory. This service lets only one
+// link run at a time; every other task keeps running in parallel.
+abstract class KotlinNativeLinkLimit : BuildService<BuildServiceParameters.None>
+
+val kotlinNativeLinkLimit =
+    gradle.sharedServices.registerIfAbsent("kotlinNativeLinkLimit", KotlinNativeLinkLimit::class) {
+        maxParallelUsages.set(1)
+    }
+
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink>().configureEach {
+        usesService(kotlinNativeLinkLimit)
+    }
+}
+
 // Coverage is measured on the game engine only.
 dependencies {
     kover(projects.core)
