@@ -156,6 +156,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Los refuerzos de una nación conquistada se pierden al cerrar la fase en lugar de quedarse en la
   reserva para siempre.
 - Una partida guardada con un resultado de otro turno que su posición se rechaza al leerla.
+- El validador de tokens de diseño da un error con la ruta del token, en lugar de una traza, cuando
+  una unidad, un espacio de color, un remate de trazo, un peso o un `$type` llegan como lista u
+  objeto. La CI instala siempre PyYAML fijado por hash.
+- Relieve del tablero: un marco que cruza el antimeridiano se rechaza en lugar de leer una ventana
+  equivocada, y al quitar un nivel de la pirámide desaparece también su directorio.
 
 ### Seguridad
 

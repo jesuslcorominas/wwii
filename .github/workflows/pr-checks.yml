@@ -105,18 +105,22 @@ jobs:
           python3 -m unittest discover -s docs/diseno/tools -p 'test_*.py'
           python3 docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json
 
-      # tokens.json must be exactly what tools/tokens.py generates from DESIGN.md. Needs PyYAML:
-      # the runner's own if it has one, otherwise a pinned, hash-checked wheel in a throwaway venv.
+      # tokens.json must be exactly what tools/tokens.py generates from DESIGN.md. Needs PyYAML,
+      # always the pinned, hash-checked wheel in a throwaway venv (never the runner's own), so the
+      # pinned install runs on every PR. pip's download cache is keyed on the requirements file.
+      - name: Cache pip downloads for design tokens
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/pip
+          key: pip-tokens-${{ runner.os }}-${{ hashFiles('docs/diseno/tools/requirements-ci.txt') }}
+
       - name: Check design tokens are generated from DESIGN.md
         run: |
-          PY=python3
-          if ! python3 -c 'import yaml' 2>/dev/null; then
-            python3 -m venv "$RUNNER_TEMP/tokens-venv"
-            "$RUNNER_TEMP/tokens-venv/bin/pip" install --quiet --require-hashes --only-binary :all: \
-              -r docs/diseno/tools/requirements-ci.txt
-            PY="$RUNNER_TEMP/tokens-venv/bin/python"
-          fi
-          "$PY" docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json --design docs/diseno/DESIGN.md
+          python3 -m venv "$RUNNER_TEMP/tokens-venv"
+          "$RUNNER_TEMP/tokens-venv/bin/pip" install --quiet --require-hashes --only-binary :all: \
+            -r docs/diseno/tools/requirements-ci.txt
+          "$RUNNER_TEMP/tokens-venv/bin/python" docs/diseno/tools/validate_tokens.py \
+            docs/diseno/tokens/tokens.json --design docs/diseno/DESIGN.md
 
   test-and-coverage:
     name: Tests & Coverage

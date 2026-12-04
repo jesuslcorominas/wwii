@@ -10,6 +10,10 @@ idéntico, para que nadie lo edite a mano ni olvide regenerarlo; esa opción nec
 Sale con 0 si todo está bien y con 1 si hay errores, uno por línea con la ruta del token.
 No existe un JSON Schema oficial de DTCG, así que las reglas están aquí. Un $type que la
 especificación no define es un error.
+
+Es más estricto que la especificación en un punto: no admite $extends (herencia de grupos), $root
+(token raíz de un grupo) ni referencias $ref (JSON Pointer). Un fichero que los use es válido en
+DTCG pero aquí da error; tokens.py no los genera.
 """
 import json, os, re, sys
 
@@ -42,6 +46,11 @@ def is_num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+def one_of(v, allowed):
+    """True si v es un texto de allowed. Una lista u objeto no se busca: no es hashable."""
+    return isinstance(v, str) and v in allowed
+
+
 class Validator:
     def __init__(self, doc):
         self.doc = doc
@@ -71,7 +80,7 @@ class Validator:
                 self.error(f'{path}.{key}' if path else key, 'el nombre no puede contener {, } ni .')
         self.check_common(node, path)
         own = node.get('$type')
-        if own is not None and own not in VALUE_CHECKS:
+        if own is not None and not one_of(own, VALUE_CHECKS):
             self.error(path, f'$type desconocido: {own!r}')
             own = None
         if is_token:
@@ -168,7 +177,7 @@ class Validator:
         if extra:
             self.error(path, f'color: propiedades no admitidas {sorted(extra)}')
         space = v.get('colorSpace')
-        if space not in COLOR_SPACES:
+        if not one_of(space, COLOR_SPACES):
             self.error(path, f'color: colorSpace no admitido: {space!r}')
             return
         comps = v.get('components')
@@ -199,7 +208,7 @@ class Validator:
             return
         if not is_num(v['value']):
             self.error(path, f'{name}: value debe ser un número')
-        if v['unit'] not in units:
+        if not one_of(v['unit'], units):
             self.error(path, f'{name}: unit debe ser {" o ".join(sorted(units))}, no {v["unit"]!r}')
 
     def v_dimension(self, path, v):
@@ -221,7 +230,7 @@ class Validator:
         if is_num(v):
             if not 1 <= v <= 1000:
                 self.error(path, 'fontWeight: debe estar entre 1 y 1000')
-        elif v not in FONT_WEIGHTS:
+        elif not one_of(v, FONT_WEIGHTS):
             self.error(path, f'fontWeight: valor no admitido {v!r}')
 
     def v_cubic_bezier(self, path, v):
@@ -232,7 +241,7 @@ class Validator:
 
     def v_stroke_style(self, path, v):
         if isinstance(v, str):
-            if v not in STROKE_KEYWORDS:
+            if not one_of(v, STROKE_KEYWORDS):
                 self.error(path, f'strokeStyle: palabra clave no admitida {v!r}')
             return
         if not (isinstance(v, dict) and set(v) == {'dashArray', 'lineCap'}):
@@ -243,7 +252,7 @@ class Validator:
         else:
             for i, d in enumerate(v['dashArray']):
                 self.sub(f'{path}.dashArray[{i}]', d, 'dimension')
-        if v['lineCap'] not in LINE_CAPS:
+        if not one_of(v['lineCap'], LINE_CAPS):
             self.error(path, f'strokeStyle: lineCap no admitido {v["lineCap"]!r}')
 
     def composite(self, path, v, name, props, optional=()):

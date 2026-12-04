@@ -94,6 +94,12 @@ baldosas que caen en la vista se calculan con `width`, `height` y `tileSize`.
 - **Ninguna frontera ni nombre.** El relieve es solo geografía física. Las fronteras de 1939, la
   costa por hex, los ríos del juego, las ciudades y las fichas son capas vectoriales que la interfaz
   dibuja encima desde los datos del mapa.
-- **Ríos ni lagos.** La imagen de origen no los trae; los del juego van por los lados de hex.
+- **Ríos ni lagos.** La imagen de origen no los trae; los del juego van por los lados de hex. Pese
+  al «Water» del título, el ráster no pinta los lagos interiores: Ladoga, Onega, Vänern, Peipus,
+  Balaton o Lemán salen con color de tierra. Si el mapa tiene hexes de lago, la interfaz los pinta
+  encima desde los datos del mapa, como el resto de capas.
+- **Marcos que crucen el antimeridiano.** El generador lee una ventana continua de longitudes del
+  ráster. Un marco que cruce ±180° (o que contenga un polo) se rechaza con un error; uno que solo
+  llegue a ±180° sin cruzarlo vale.
 - **Nada específico de un mapa.** Otro mapa con otra proyección o marco genera su propia carpeta con
   el mismo formato.
