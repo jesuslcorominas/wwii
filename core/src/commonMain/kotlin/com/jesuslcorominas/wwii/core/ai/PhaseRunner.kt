@@ -28,6 +28,9 @@ internal class PhaseRunner(
     /** Whether the budget of actions of the phase is spent. */
     val exhausted: Boolean get() = tried >= maxActions
 
+    /** Actions the budget still lets the phase try. */
+    val remaining: Int get() = (maxActions - tried).coerceAtLeast(0)
+
     /** Applies [action] if the budget allows it (or [force] says to ignore it) and the engine accepts it. */
     fun tryApply(
         action: GameAction,

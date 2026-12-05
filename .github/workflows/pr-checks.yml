@@ -20,9 +20,9 @@ jobs:
   #
   # Both macOS jobs are slow, so a PR that only touches docs or templates skips them.
   # - needs_ios_build: anything compiled for iOS (core, ui, iosApp), the Gradle build
-  #   or this workflow.
+  #   this workflow or its local actions.
   # - needs_full_build: anything that can break `./gradlew build` beyond core's tests:
-  #   ui, the launchers, the Gradle build or this workflow.
+  #   ui, the launchers, the Gradle build, this workflow or its local actions.
   # ─────────────────────────────────────────────────────────────
   scope:
     name: Detect change scope
@@ -59,7 +59,7 @@ jobs:
           # macOS builds, not even for its build.gradle.kts. Its tests run in test-and-coverage.
           SCOPED=$(echo "$FILES" | grep -v '^mapeditor/' || true)
 
-          IOS_PATTERN='^(iosApp|core|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$'
+          IOS_PATTERN='^(iosApp|core|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
           if echo "$SCOPED" | grep -qE "$IOS_PATTERN"; then
             echo "needs_ios_build=true" >> $GITHUB_OUTPUT
             echo "::notice::La PR toca código que se compila para iOS, se ejecuta el job de iOS."
@@ -68,7 +68,7 @@ jobs:
             echo "::notice::La PR no toca código de iOS, se omite el job de iOS."
           fi
 
-          PATTERN='^(iosApp|ui|androidApp|desktopApp|webApp)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|/iosMain/|^\.github/workflows/pr-checks\.yml$'
+          PATTERN='^(iosApp|ui|androidApp|desktopApp|webApp)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|/iosMain/|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
           if echo "$SCOPED" | grep -qE "$PATTERN"; then
             echo "needs_full_build=true" >> $GITHUB_OUTPUT
             echo "::notice::La PR toca el build de las apps, se ejecuta el build completo en macOS."
@@ -95,6 +95,10 @@ jobs:
 
       - name: Grant gradlew permission
         run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
 
       - name: Run ktlint
         run: ./gradlew ktlintCheck --no-daemon --stacktrace
@@ -139,6 +143,10 @@ jobs:
 
       - name: Grant gradlew permission
         run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
 
       # core's commonTest runs on JVM and Wasm (headless Chrome) here; the iOS
       # simulator run happens in ios-build. Coverage comes from the JVM run.
@@ -238,6 +246,10 @@ jobs:
       - name: Grant gradlew permission
         run: chmod +x gradlew
 
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
       - name: Compile Android, Desktop and Web
         run: ./gradlew :androidApp:assembleDebug :desktopApp:compileKotlin :webApp:compileKotlinWasmJs --no-daemon --stacktrace
 
@@ -304,6 +316,10 @@ jobs:
 
       - name: Grant gradlew permission
         run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
 
       - name: Run full build
         run: ./gradlew build --no-daemon --stacktrace
@@ -384,6 +400,10 @@ jobs:
 
       - name: Grant gradlew permission
         run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
 
       - name: Run Kotlin/Native tests (iosSimulatorArm64)
         run: ./gradlew iosSimulatorArm64Test --no-daemon --stacktrace

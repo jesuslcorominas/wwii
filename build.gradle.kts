@@ -10,10 +10,6 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-subprojects {
-    apply(plugin = "org.jlleitschuh.gradle.ktlint")
-}
-
 // Kotlin/Native links run inside the Gradle daemon and share its heap. With the configuration
 // cache, Gradle runs tasks of the same project in parallel, so the debug and release framework
 // links (release with LTO) can all start at once and run out of memory. This service lets only one
@@ -26,6 +22,8 @@ val kotlinNativeLinkLimit =
     }
 
 subprojects {
+    apply(plugin = "org.jlleitschuh.gradle.ktlint")
+
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink>().configureEach {
         usesService(kotlinNativeLinkLimit)
     }

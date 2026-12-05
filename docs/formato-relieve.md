@@ -99,7 +99,9 @@ baldosas que caen en la vista se calculan con `width`, `height` y `tileSize`.
   Balaton o Lemán salen con color de tierra. Si el mapa tiene hexes de lago, la interfaz los pinta
   encima desde los datos del mapa, como el resto de capas.
 - **Marcos que crucen el antimeridiano.** El generador lee una ventana continua de longitudes del
-  ráster. Un marco que cruce ±180° (o que contenga un polo) se rechaza con un error; uno que solo
-  llegue a ±180° sin cruzarlo vale.
+  ráster. Un marco que cruce ±180° (o que contenga un polo en su interior) se rechaza con un error;
+  uno que solo llegue a ±180° sin cruzarlo vale. Un polo en una esquina o en un borde del marco solo
+  cuenta para la latitud (en el polo la longitud no significa nada): el rango de longitudes sale del
+  resto del borde, y se rechaza solo si ese resto cruza ±180°.
 - **Nada específico de un mapa.** Otro mapa con otra proyección o marco genera su propia carpeta con
   el mismo formato.
