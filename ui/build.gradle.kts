@@ -54,24 +54,100 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
+            // Skia for this OS, to render the screens off screen in the screenshot test.
+            implementation(compose.desktop.currentOs)
         }
+    }
+}
+
+// The app version (gradle.properties) as a constant of commonMain, for the menu and the credits.
+val appVersionName = providers.gradleProperty("app.versionName")
+val appVersionDir = layout.buildDirectory.dir("generated/appVersion/commonMain/kotlin")
+val generateAppVersion by tasks.registering {
+    inputs.property("version", appVersionName)
+    outputs.dir(appVersionDir)
+    val version = appVersionName
+    val outputDir = appVersionDir
+    doLast {
+        val file = outputDir.get().file("com/jesuslcorominas/wwii/ui/AppVersion.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package com.jesuslcorominas.wwii.ui\n\n" +
+                "/** Version of the app, from app.versionName in gradle.properties. */\n" +
+                "internal const val APP_VERSION = \"${version.get()}\"\n",
+        )
+    }
+}
+kotlin.sourceSets.commonMain {
+    kotlin.srcDir(generateAppVersion)
+}
+
+// The app reads the game data as Compose resources. data/ stays the only source: the build copies it
+// into a generated resource directory, so no copy is checked in. A custom directory replaces the
+// source set's own composeResources, so ui's resources (fonts, strings, relief tiles) go in too.
+// Compose resources cannot be listed, so the build also writes files/data/index.json with the files
+// of each data folder: the menus offer whatever the data hold, with no path written in the code.
+val ownResources = layout.projectDirectory.dir("src/commonMain/composeResources")
+val gameDataDir = rootProject.layout.projectDirectory.dir("data")
+val designTokensFile = rootProject.layout.projectDirectory.file("docs/diseno/tokens/tokens.json")
+val dataIndexDir = layout.buildDirectory.dir("generated/dataIndex")
+
+val generateDataIndex by tasks.registering {
+    inputs.dir(gameDataDir).withPropertyName("gameData")
+    outputs.dir(dataIndexDir)
+    val dataDir = gameDataDir.asFile
+    val outputDir = dataIndexDir
+    doLast {
+        val folders =
+            dataDir
+                .listFiles { file -> file.isDirectory }
+                .orEmpty()
+                .sortedBy { it.name }
+        val entries =
+            folders.joinToString(",\n") { folder ->
+                val names =
+                    folder
+                        .listFiles { file -> file.extension == "json" }
+                        .orEmpty()
+                        .map { it.name }
+                        .sorted()
+                "  \"${folder.name}\": [" + names.joinToString(", ") { "\"$it\"" } + "]"
+            }
+        val index = outputDir.get().file("index.json").asFile
+        index.parentFile.mkdirs()
+        index.writeText("{\n$entries\n}\n")
+    }
+}
+
+val syncBoardResources by tasks.registering(Sync::class) {
+    into(layout.buildDirectory.dir("generated/boardResources"))
+    from(ownResources)
+    from(gameDataDir) {
+        include("*/*.json")
+        into("files/data")
+    }
+    from(generateDataIndex) {
+        into("files/data")
     }
 }
 
 compose.resources {
     packageOfResClass = "com.jesuslcorominas.wwii.ui.resources"
     publicResClass = false
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider = layout.dir(syncBoardResources.map { it.destinationDir }),
+    )
 }
 
 // The JVM tests read the real data (data/) and design tokens (docs/diseno/tokens/) from the repo.
-val gameDataDir = rootProject.layout.projectDirectory.dir("data")
-val designTokensFile = rootProject.layout.projectDirectory.file("docs/diseno/tokens/tokens.json")
 
 tasks.named<Test>("jvmTest") {
     inputs.dir(gameDataDir).withPropertyName("gameData")
     inputs.file(designTokensFile).withPropertyName("designTokens")
     systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
     systemProperty("wwii.tokensFile", designTokensFile.asFile.absolutePath)
+    systemProperty("wwii.uiResourcesDir", ownResources.asFile.absolutePath)
 }
 
 // ui has no Wasm UI tests yet, and the Compose guard fails `build` when a wasmJs library

@@ -87,7 +87,12 @@ class ThemeTokensTest {
                 1e-6,
                 "Line height of $name",
             )
-            val letterSpacing = extension["letterSpacing"]?.jsonPrimitive?.content?.removeSuffix("em")?.toFloat() ?: 0f
+            val letterSpacing =
+                extension["letterSpacing"]
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.removeSuffix("em")
+                    ?.toFloat() ?: 0f
             assertEquals(letterSpacing, style.letterSpacingEm, "Letter spacing of $name")
             val uppercase = extension["textTransform"]?.jsonPrimitive?.content == "uppercase"
             assertEquals(uppercase, style.uppercase, "Text transform of $name")

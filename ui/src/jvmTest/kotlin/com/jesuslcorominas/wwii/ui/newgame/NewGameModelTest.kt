@@ -1,0 +1,165 @@
+package com.jesuslcorominas.wwii.ui.newgame
+
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
+import com.jesuslcorominas.wwii.ui.TestData
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class NewGameModelTest {
+    private val documents = TestData.documents()
+    private val library by lazy { GameLibrary.of(documents) }
+    private val presetIds by lazy { documents.rulesets.map { RulesJson.decode(it).id } }
+
+    @Test
+    fun optionsComeFromTheRealData() {
+        val setup = library.setups.single()
+        assertEquals("europe-1939", setup.setup.id)
+        assertEquals(18, setup.setup.turns)
+        // Every preset of data/rulesets/ fits the campaign, in file order.
+        assertEquals(presetIds, setup.presets.map { it.id })
+        // The playing sides are the catalog's, in its order, without neutrals.
+        val catalogSides =
+            setup.catalog.nations
+                .map { it.initialSide }
+                .filter { it != Side.NEUTRAL }
+                .distinct()
+        assertEquals(catalogSides, setup.sides)
+        assertEquals(3, setup.sides.size)
+    }
+
+    @Test
+    fun anotherDataSetGivesOtherOptionsWithTheSameCode() {
+        // The same theatre with the third side folded into the second one: two sides, and only the presets
+        // whose turn order still fits.
+        val catalogText = documents.catalogs.single()
+        val third = Side.USSR.name.lowercase()
+        val second = Side.WESTERN_ALLIES.name.lowercase()
+        val twoSideCatalog = catalogText.replace("\"side\": \"$third\"", "\"side\": \"$second\"")
+        val twoSideRules =
+            documents.rulesets.map {
+                it.replace("\"sides\": [\"axis\", \"$third\", \"$second\"]", "\"sides\": [\"axis\", \"$second\"]")
+            }
+        val twoSideSetups = documents.setups.map { it.replace("\"side\": \"$third\"", "\"side\": \"$second\"") }
+        val twoSides =
+            GameLibrary.of(
+                documents.copy(catalogs = listOf(twoSideCatalog), setups = twoSideSetups, rulesets = twoSideRules),
+            )
+        val setup = twoSides.setups.single()
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), setup.sides)
+        assertTrue(setup.presets.isNotEmpty())
+        val model = NewGameModel.initial(twoSides)
+        assertEquals(mapOf(Side.AXIS to Seat.YOU, Side.WESTERN_ALLIES to Seat.AI), model.seats)
+        assertEquals(setOf(Side.AXIS), model.start(seed = 3).yourSides)
+    }
+
+    @Test
+    fun dataWithoutAFittingPresetOfferNothing() {
+        assertTrue(GameLibrary.of(documents.copy(rulesets = emptyList())).setups.isEmpty())
+        assertTrue(GameLibrary.of(documents.copy(maps = emptyList())).setups.isEmpty())
+    }
+
+    @Test
+    fun initialChoices() {
+        val model = NewGameModel.initial(library)
+        val setup = library.setups.first()
+        assertEquals(setup.presets.first().id, model.presetId)
+        assertEquals(
+            setup.presets
+                .first()
+                .config.victory.afterLastTurn,
+            model.afterLastTurn,
+        )
+        assertEquals(Seat.YOU, model.seats.getValue(setup.sides.first()))
+        assertTrue(setup.sides.drop(1).all { model.seats[it] == Seat.AI })
+        assertEquals(AiDifficulty.NORMAL, model.difficulty)
+        assertFalse(model.optionsExpanded)
+        assertTrue(model.rulesDescription.isPlainPreset)
+    }
+
+    @Test
+    fun startBuildsTheConfigOfTheChosenOptions() {
+        val (base, other) = library.setups.first().presets
+        val model =
+            NewGameModel
+                .initial(library)
+                .selectPreset(base.id)
+                .selectBlockSource(RuleBlock.COMBAT, other.id)
+                .selectBlockSource(RuleBlock.TRANSPORT, other.id)
+                .selectAfterLastTurn(AfterLastTurn.KEEP_PLAYING)
+                .selectDifficulty(AiDifficulty.HARD)
+        val expected =
+            base.build(
+                blocks = mapOf(RuleBlock.COMBAT to other, RuleBlock.TRANSPORT to other),
+                afterLastTurn = AfterLastTurn.KEEP_PLAYING,
+            )
+        val session = model.start(seed = 42)
+        assertEquals(expected, session.context.ruleset.config)
+        assertEquals(expected, session.initialState.rules)
+        assertEquals(GameEngine(session.context).start(42), session.initialState)
+        assertEquals("hard", session.aiProfileId)
+        assertEquals(base, session.rules.base)
+        assertEquals(setOf(RuleBlock.COMBAT, RuleBlock.TRANSPORT), session.rules.changedBlocks.keys)
+        assertEquals(AfterLastTurn.KEEP_PLAYING, session.rules.afterLastTurn)
+    }
+
+    @Test
+    fun seatsGoToTheirPlayers() {
+        val sides = library.setups.first().sides
+        val model =
+            NewGameModel
+                .initial(library)
+                .selectSeat(sides[1], Seat.YOU)
+        val session = model.start(seed = 7)
+        assertEquals(setOf(sides[0], sides[1]), session.seats.sidesOf(GameSession.YOU))
+        assertEquals(sides.drop(2).toSet(), session.seats.sidesOf(GameSession.AI))
+        assertEquals(sides, session.sides)
+    }
+
+    @Test
+    fun aGameNeedsOneSideOfYours() {
+        val sides = library.setups.first().sides
+        val allAi = sides.fold(NewGameModel.initial(library)) { model, side -> model.selectSeat(side, Seat.AI) }
+        assertFalse(allAi.canStart)
+        assertTrue(allAi.showsDifficulty)
+        assertFailsWith<IllegalStateException> { allAi.start(seed = 1) }
+
+        val allYours = sides.fold(allAi) { model, side -> model.selectSeat(side, Seat.YOU) }
+        assertTrue(allYours.canStart)
+        assertFalse(allYours.showsDifficulty)
+        val session = allYours.start(seed = 1)
+        assertNull(session.seats.seats[GameSession.AI])
+        assertEquals("normal", session.aiProfileId)
+    }
+
+    @Test
+    fun changingTheBasePresetDropsBlocksThatNowComeFromIt() {
+        val (first, second) = library.setups.first().presets
+        val model =
+            NewGameModel
+                .initial(library)
+                .selectBlockSource(RuleBlock.COMBAT, second.id)
+                .selectPreset(second.id)
+        assertTrue(model.blockSources.isEmpty())
+        assertEquals(second, model.sourceOf(RuleBlock.COMBAT))
+        val back =
+            model
+                .selectBlockSource(
+                    RuleBlock.MOUNTAIN,
+                    first.id,
+                ).selectBlockSource(RuleBlock.MOUNTAIN, second.id)
+        assertTrue(back.blockSources.isEmpty())
+    }
+
+    @Test
+    fun difficultyIdsAreTheAiProfileIds() {
+        assertEquals(listOf("easy", "normal", "hard"), AiDifficulty.entries.map { it.profileId })
+    }
+}

@@ -1,0 +1,133 @@
+package com.jesuslcorominas.wwii.ui.newgame
+
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.PlayerSeats
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
+import com.jesuslcorominas.wwii.core.ruleset.RulesDescription
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+
+/**
+ * What the new game screen has chosen, as plain data. Every option comes from [library]; the
+ * choices are ids and sides of those data, never fixed lists.
+ */
+data class NewGameModel(
+    val library: GameLibrary,
+    val setupId: String,
+    val presetId: String,
+    /** Blocks taken from another preset than [presetId], by preset id. */
+    val blockSources: Map<RuleBlock, String> = emptyMap(),
+    val afterLastTurn: AfterLastTurn,
+    val seats: Map<Side, Seat>,
+    val difficulty: AiDifficulty = AiDifficulty.NORMAL,
+    val optionsExpanded: Boolean = false,
+) {
+    val setup: PlayableSetup get() = library.setups.first { it.setup.id == setupId }
+
+    val preset: RulesPreset get() = setup.preset(presetId)
+
+    /** The preset each block comes from: [blockSources] or, by default, the chosen preset. */
+    fun sourceOf(block: RuleBlock): RulesPreset = blockSources[block]?.let(setup::preset) ?: preset
+
+    /** At least one side has to be yours. */
+    val canStart: Boolean get() = seats.values.any { it == Seat.YOU }
+
+    /** The difficulty only matters when the AI plays some side. */
+    val showsDifficulty: Boolean get() = seats.values.any { it == Seat.AI }
+
+    /** The config the game will be played with. */
+    val rulesConfig: RulesConfig
+        get() = preset.build(blocks = blockSources.mapValues { setup.preset(it.value) }, afterLastTurn = afterLastTurn)
+
+    /** Where [rulesConfig] comes from among the presets of the setup. */
+    val rulesDescription: RulesDescription get() = RulesDescription.of(rulesConfig, setup.presets)
+
+    /** Another campaign or scenario: its first preset, its own default end and seats. */
+    fun selectSetup(id: String): NewGameModel = initial(library, id).copy(difficulty = difficulty)
+
+    /** Another base preset; blocks that now come from it stop being changes. */
+    fun selectPreset(id: String): NewGameModel {
+        val next = setup.preset(id)
+        return copy(
+            presetId = next.id,
+            blockSources = blockSources.filterValues { it != next.id },
+            afterLastTurn = next.config.victory.afterLastTurn,
+        )
+    }
+
+    fun selectBlockSource(
+        block: RuleBlock,
+        presetId: String,
+    ): NewGameModel {
+        setup.preset(presetId)
+        val fromBase = presetId == this.presetId
+        return copy(
+            blockSources = if (fromBase) blockSources - block else blockSources + (block to presetId),
+        )
+    }
+
+    fun selectAfterLastTurn(rule: AfterLastTurn): NewGameModel = copy(afterLastTurn = rule)
+
+    fun selectSeat(
+        side: Side,
+        seat: Seat,
+    ): NewGameModel {
+        require(side in seats) { "Side $side does not play in ${setup.setup.id}" }
+        return copy(seats = seats + (side to seat))
+    }
+
+    fun selectDifficulty(difficulty: AiDifficulty): NewGameModel = copy(difficulty = difficulty)
+
+    fun toggleOptions(): NewGameModel = copy(optionsExpanded = !optionsExpanded)
+
+    /** Starts the game with [seed]: the engine's initial state, the seats and the difficulty. */
+    fun start(seed: Long): GameSession {
+        check(canStart) { "A game needs at least one side of yours" }
+        val chosen = setup
+        val config = rulesConfig
+        val context = GameContext(chosen.map, chosen.catalog, chosen.setup, StandardRuleset(config))
+        val bySeat = seats.entries.groupBy({ it.value }, { it.key })
+        return GameSession(
+            context = context,
+            initialState = GameEngine(context).start(seed),
+            seats =
+                PlayerSeats(
+                    buildMap {
+                        put(GameSession.YOU, bySeat.getValue(Seat.YOU).toSet())
+                        bySeat[Seat.AI]?.let { put(GameSession.AI, it.toSet()) }
+                    },
+                ),
+            aiProfileId = difficulty.profileId,
+            rules = RulesDescription.of(config, chosen.presets),
+            sides = chosen.sides,
+        )
+    }
+
+    companion object {
+        /**
+         * The screen as it opens: [setupId] (by default the first setup of the data), its first preset with
+         * its own end of campaign rule, the first side yours and the rest for the AI.
+         */
+        fun initial(
+            library: GameLibrary,
+            setupId: String =
+                library.setups
+                    .first()
+                    .setup.id,
+        ): NewGameModel {
+            val setup = library.setups.first { it.setup.id == setupId }
+            val preset = setup.presets.first()
+            return NewGameModel(
+                library = library,
+                setupId = setup.setup.id,
+                presetId = preset.id,
+                afterLastTurn = preset.config.victory.afterLastTurn,
+                seats = setup.sides.mapIndexed { index, side -> side to if (index == 0) Seat.YOU else Seat.AI }.toMap(),
+            )
+        }
+    }
+}
