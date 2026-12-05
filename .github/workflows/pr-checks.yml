@@ -142,9 +142,9 @@ jobs:
 
       # core's commonTest runs on JVM and Wasm (headless Chrome) here; the iOS
       # simulator run happens in ios-build. Coverage comes from the JVM run.
-      # mapeditor's tests are JVM only and do not count towards coverage.
+      # mapeditor's and ui's tests are JVM only and do not count towards coverage.
       - name: Run tests & coverage
-        run: ./gradlew :core:allTests :mapeditor:test koverXmlReport --no-daemon --stacktrace
+        run: ./gradlew :core:allTests :mapeditor:test :ui:jvmTest koverXmlReport --no-daemon --stacktrace
 
       - name: Upload test results
         if: always()
