@@ -5,12 +5,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -18,20 +20,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
+/** A counter look at one size in pixels. */
+private data class CounterKey(
+    val mark: CounterMark,
+    val size: Int,
+)
+
 /**
  * Draws provisional counters (DESIGN, «Fichas»): body with the shape and colours of the side, type
- * silhouette and nation code. Bodies and code layouts are cached by size, so a frame only draws.
+ * silhouette and nation code. Each look is rendered once per size into an image.
  */
 class CounterArt(
     private val style: BoardStyle,
     private val measurer: TextMeasurer,
     private val screen: Density,
 ) {
-    private val bodies = HashMap<Pair<String, Int>, Path>()
-    private val codes = HashMap<Triple<String, String, Int>, TextLayoutResult>()
+    private val images = LinkedHashMap<CounterKey, ImageBitmap>()
     private val counts = HashMap<Pair<Int, Int>, TextLayoutResult>()
 
     /** Counter size in screen pixels for a hex [hexPx] wide. */
@@ -42,73 +50,66 @@ class CounterArt(
         centre: Offset,
         sizePx: Float,
     ) {
-        val mark = stack.top
-        val sideKey = BoardStyle.keyOf(mark.side)
-        val side = style.side(mark.side)
-        val unit = sizePx / style.counterGrid
-        val detail = CounterDetail.of(sizePx / screen.density)
-        val bucket = sizePx.roundToInt()
-        val body = bodies.getOrPut(sideKey to bucket) { bodyPath(side, bucket.toFloat()) }
-        translate(centre.x - bucket / 2f, centre.y - bucket / 2f) {
-            drawPath(body, side.body)
-            drawPath(body, side.border, style = Stroke(width = style.counterBorder * unit))
-            if (side.shape == CounterShape.DASHED_INNER) {
-                val inset = INNER_INSET * unit
-                drawRect(
-                    color = side.border,
-                    topLeft = Offset(inset, inset),
-                    size = Size(bucket - 2 * inset, bucket - 2 * inset),
-                    style =
-                        Stroke(
-                            width = INNER_STROKE * unit,
-                            pathEffect =
-                                PathEffect.dashPathEffect(
-                                    floatArrayOf(
-                                        3 * unit,
-                                        2 * unit,
-                                    ),
-                                ),
-                        ),
-                )
-            }
-            val silhouette = style.silhouette(mark.type)
-            // Without the code there is room to centre the symbol in the body.
-            val lift = if (detail == CounterDetail.FULL) 0f else SYMBOL_LIFT * unit
-            withTransform({
-                translate(0f, -lift)
-                scale(unit, unit, pivot = Offset.Zero)
-            }) {
-                drawPath(silhouette.solid, side.ink)
-                drawPath(silhouette.holes, side.body)
-            }
-            if (detail == CounterDetail.FULL) {
-                val code =
-                    codes.getOrPut(Triple(mark.nation.value, sideKey, bucket)) {
-                        measurer.measure(
-                            text = mark.nation.value,
-                            style =
-                                TextStyle(
-                                    color = side.ink,
-                                    fontSize =
-                                        with(screen) {
-                                            (style.counterCode * unit).toSp()
-                                        },
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                        )
-                    }
-                drawText(
-                    code,
-                    topLeft =
-                        Offset(
-                            CODE_X * unit - code.size.width / 2f,
-                            CODE_Y * unit - code.size.height / 2f,
-                        ),
-                    drawStyle = Fill,
-                )
-            }
-        }
+        // Sizes go in steps of 2 dp, so a zoom gesture renders each look a handful of times at most.
+        val step = SIZE_STEP * screen.density
+        val bucket = ((sizePx / step).roundToInt() * step).roundToInt().coerceAtLeast(MIN_SIZE)
+        val key = CounterKey(stack.top, bucket)
+        val image = images.remove(key) ?: render(stack.top, bucket)
+        images[key] = image
+        while (images.size > CACHE_SIZE) images.remove(images.keys.first())
+        drawImage(image, topLeft = Offset(centre.x - bucket / 2f, centre.y - bucket / 2f))
         if (stack.count > 1) drawCount(stack.count, centre, bucket.toFloat())
+    }
+
+    /** One counter drawn once into an image: a frame only stamps it, with no paths to tessellate. */
+    private fun render(
+        mark: CounterMark,
+        bucket: Int,
+    ): ImageBitmap {
+        val image = ImageBitmap(bucket, bucket)
+        CanvasDrawScope().draw(screen, LayoutDirection.Ltr, Canvas(image), Size(bucket.toFloat(), bucket.toFloat())) {
+            drawCounter(mark, bucket)
+        }
+        return image
+    }
+
+    private fun DrawScope.drawCounter(
+        mark: CounterMark,
+        bucket: Int,
+    ) {
+        val side = style.side(mark.side)
+        val unit = bucket / style.counterGrid
+        val detail = CounterDetail.of(bucket / screen.density)
+        val body = bodyPath(side, bucket.toFloat())
+        drawPath(body, side.body)
+        drawPath(body, side.border, style = Stroke(width = style.counterBorder * unit))
+        if (side.shape == CounterShape.DASHED_INNER) {
+            val inset = INNER_INSET * unit
+            drawRect(
+                color = side.border,
+                topLeft = Offset(inset, inset),
+                size = Size(bucket - 2 * inset, bucket - 2 * inset),
+                style = Stroke(width = INNER_STROKE * unit, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * unit, 2 * unit))),
+            )
+        }
+        val silhouette = style.silhouette(mark.type)
+        // Without the code there is room to centre the symbol in the body.
+        val lift = if (detail == CounterDetail.FULL) 0f else SYMBOL_LIFT * unit
+        withTransform({
+            translate(0f, -lift)
+            scale(unit, unit, pivot = Offset.Zero)
+        }) {
+            drawPath(silhouette.solid, side.ink)
+            drawPath(silhouette.holes, side.body)
+        }
+        if (detail == CounterDetail.FULL) {
+            val code =
+                measurer.measure(
+                    text = mark.nation.value,
+                    style = TextStyle(color = side.ink, fontSize = with(screen) { (style.counterCode * unit).toSp() }, fontWeight = FontWeight.Bold),
+                )
+            drawText(code, topLeft = Offset(CODE_X * unit - code.size.width / 2f, CODE_Y * unit - code.size.height / 2f), drawStyle = Fill)
+        }
     }
 
     /** A dot of the side's colour: how counters look in the strategic view. */
@@ -176,5 +177,8 @@ class CounterArt(
         const val INNER_STROKE = 1.5f
         const val BADGE_RADIUS = 7f
         const val BADGE_TEXT = 10f
+        const val SIZE_STEP = 2f
+        const val MIN_SIZE = 8
+        const val CACHE_SIZE = 256
     }
 }
