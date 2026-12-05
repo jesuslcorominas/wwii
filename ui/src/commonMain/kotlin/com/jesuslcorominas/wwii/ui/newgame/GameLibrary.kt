@@ -1,0 +1,104 @@
+package com.jesuslcorominas.wwii.ui.newgame
+
+import com.jesuslcorominas.wwii.core.catalog.NationCatalog
+import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.map.HexMap
+import com.jesuslcorominas.wwii.core.map.json.MapJson
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
+import com.jesuslcorominas.wwii.core.setup.GameSetup
+import com.jesuslcorominas.wwii.core.setup.InvalidSetupException
+import com.jesuslcorominas.wwii.core.setup.SetupIssue
+import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
+import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+
+/**
+ * A campaign or scenario that can be played: its setup with the catalog and map it fits and the rule
+ * presets that fit all three. Everything comes from the data; the interface lists what is here.
+ */
+class PlayableSetup(
+    val setup: GameSetup,
+    val catalog: NationCatalog,
+    val map: HexMap,
+    /** Presets that fit these data, in the order of the data; never empty. */
+    val presets: List<RulesPreset>,
+) {
+    init {
+        require(presets.isNotEmpty()) { "Setup ${setup.id} has no preset that fits it" }
+    }
+
+    /** Sides that play: the starting sides of the catalog but neutral, in the order of the catalog. */
+    val sides: List<Side> =
+        catalog.nations
+            .map { it.initialSide }
+            .filter { it != Side.NEUTRAL }
+            .distinct()
+
+    fun preset(id: String): RulesPreset = presets.first { it.id == id }
+}
+
+/** Every [PlayableSetup] of the game data, in the order of the setup files. */
+class GameLibrary(
+    val setups: List<PlayableSetup>,
+) {
+    companion object {
+        /**
+         * Pairs the documents of the data: each setup with the catalog it names, the first map it fits and the
+         * presets that build a valid [GameContext] with them. A setup with no catalog, map or preset is left out.
+         * Throws if a document is malformed: the data ship with the app, so that is a build error.
+         */
+        fun of(documents: GameDocuments): GameLibrary {
+            val catalogs = documents.catalogs.map(CatalogJson::decode)
+            val maps = documents.maps.map(MapJson::decode)
+            val presets = documents.rulesets.map(RulesJson::decode)
+            val setups =
+                documents.setups.mapNotNull { text ->
+                    // A setup only decodes against the catalog it was written for.
+                    val (catalog, setup) =
+                        catalogs.firstNotNullOfOrNull { catalog ->
+                            decodeOrNull(text, catalog)?.let { catalog to it }
+                        } ?: return@mapNotNull null
+                    val map =
+                        maps.firstOrNull { SetupMapValidator.validate(setup, catalog, it).isEmpty() }
+                            ?: return@mapNotNull null
+                    val fitting = presets.filter { fits(map, catalog, setup, it) }
+                    if (fitting.isEmpty()) null else PlayableSetup(setup, catalog, map, fitting)
+                }
+            return GameLibrary(setups)
+        }
+
+        private fun decodeOrNull(
+            text: String,
+            catalog: NationCatalog,
+        ): GameSetup? =
+            try {
+                SetupJson.decode(text, catalog)
+            } catch (e: InvalidSetupException) {
+                if (e.issues.any { it is SetupIssue.CatalogMismatch }) null else throw e
+            }
+
+        private fun fits(
+            map: HexMap,
+            catalog: NationCatalog,
+            setup: GameSetup,
+            preset: RulesPreset,
+        ): Boolean =
+            try {
+                GameContext(map, catalog, setup, StandardRuleset(preset.config))
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+    }
+}
+
+/** Texts of the data files, by kind, in the order of the data index. */
+data class GameDocuments(
+    val maps: List<String>,
+    val catalogs: List<String>,
+    val setups: List<String>,
+    val rulesets: List<String>,
+)

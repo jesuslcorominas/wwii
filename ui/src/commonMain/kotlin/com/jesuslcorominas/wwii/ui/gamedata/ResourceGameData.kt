@@ -1,0 +1,43 @@
+package com.jesuslcorominas.wwii.ui.gamedata
+
+import com.jesuslcorominas.wwii.ui.newgame.GameDocuments
+import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
+import com.jesuslcorominas.wwii.ui.resources.Res
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** `files/data/index.json`, written by the build: the files of each folder of `data/`, by name. */
+@Serializable
+internal data class DataIndex(
+    val maps: List<String> = emptyList(),
+    val catalogs: List<String> = emptyList(),
+    val setup: List<String> = emptyList(),
+    val rulesets: List<String> = emptyList(),
+)
+
+/** Reads the game data the build copies into the Compose resources (`files/data/`). */
+internal object ResourceGameData {
+    private const val ROOT = "files/data"
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private suspend fun text(path: String): String = Res.readBytes("$ROOT/$path").decodeToString()
+
+    suspend fun index(): DataIndex = json.decodeFromString(text("index.json"))
+
+    suspend fun documents(): GameDocuments {
+        val index = index()
+
+        suspend fun read(
+            folder: String,
+            names: List<String>,
+        ) = names.map { text("$folder/$it") }
+        return GameDocuments(
+            maps = read("maps", index.maps),
+            catalogs = read("catalogs", index.catalogs),
+            setups = read("setup", index.setup),
+            rulesets = read("rulesets", index.rulesets),
+        )
+    }
+
+    suspend fun library(): GameLibrary = GameLibrary.of(documents())
+}

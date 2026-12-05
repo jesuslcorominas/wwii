@@ -16,3 +16,7 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 
 [*.{yml,yaml,json,md}]
 indent_size = 2
+
+# Sources generated in the build (Compose resources' Res and collectors) follow their generator's style.
+[**/build/generated/**.kt]
+ktlint_standard = disabled

@@ -36,6 +36,7 @@ se descartaron y sus consecuencias.
 | 0026 | Número sin usar | — |
 | [0027](0027-topes-y-copias-en-los-datos.md) | Topes numéricos en los datos y copias propias de lo validado | Aceptada |
 | [0028](0028-render-del-tablero.md) | Render del tablero: un lienzo con cámara propia, geometría precalculada y estilo como dato | Aceptada |
+| [0029](0029-navegacion-propia-y-ajustes-persistentes.md) | Navegación propia y ajustes persistentes por plataforma | Aceptada |
 | [0030](0030-jugador-ia-como-interfaz.md) | Jugador IA como interfaz que juega fases sobre el motor | Aceptada |
 
 ## Cómo añadir un ADR

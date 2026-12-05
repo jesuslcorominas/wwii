@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">WWII</string>
+    <string name="app_working_title">Working title</string>
+    <string name="app_subtitle">Europe and North Africa · 1939–1945</string>
+    <string name="app_version">v%1$s · prototype</string>
+    <string name="back">Back</string>
+    <string name="loading">Loading…</string>
+    <string name="load_error">The game data could not be loaded.</string>
+    <string name="retry">Retry</string>
+
+    <!-- Main menu -->
+    <string name="menu_new_game">New game</string>
+    <string name="menu_settings">Settings</string>
+
+    <!-- Sides -->
+    <string name="side_axis">Axis</string>
+    <string name="side_western_allies">Western Allies</string>
+    <string name="side_ussr">USSR</string>
+    <string name="side_neutral">Neutrals</string>
+    <string name="list_separator">, </string>
+    <string name="list_last_separator"> and </string>
+
+    <!-- New game -->
+    <string name="new_game_title">New game</string>
+    <string name="section_campaign">Campaign</string>
+    <plurals name="turns">
+        <item quantity="one">%1$d turn</item>
+        <item quantity="other">%1$d turns</item>
+    </plurals>
+    <string name="years_range">%1$d–%2$d</string>
+    <string name="section_rules">Rules</string>
+    <string name="section_options">Options</string>
+    <string name="options_show">Show options</string>
+    <string name="options_hide">Hide options</string>
+    <string name="options_hint">Each block of rules is taken whole from the ruleset you pick.</string>
+    <string name="rules_changed">Changed: %1$s</string>
+    <string name="after_last_turn">When turn %1$d ends with no winner</string>
+    <string name="after_last_turn_draw">Draw</string>
+    <string name="after_last_turn_keep_playing">Keep playing</string>
+    <string name="block_combat">Combat</string>
+    <string name="block_mountain">Mountains</string>
+    <string name="block_pass_over">Moving through own counters</string>
+    <string name="block_transport">Transport</string>
+    <string name="block_turn_order">Turn order</string>
+    <string name="block_city_capture">City capture</string>
+    <string name="block_city_victory">City victory</string>
+    <string name="block_special_reinforcements">Special reinforcements</string>
+    <string name="block_war_entry">Entry into the war</string>
+    <string name="section_sides">Sides</string>
+    <string name="seat_you">You</string>
+    <string name="seat_ai">AI</string>
+    <string name="seat_ai_difficulty">AI · %1$s</string>
+    <string name="sides_hint">Tap a side to switch between You and AI.</string>
+    <string name="sides_need_yours">Pick at least one side for yourself.</string>
+    <string name="section_difficulty">AI difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_normal">Normal</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="start_game">Start game</string>
+
+
+    <!-- Game over -->
+    <string name="game_over_eyebrow">Game over · turn %1$d</string>
+    <string name="game_over_victory">Victory: %1$s</string>
+    <string name="game_over_draw">Draw</string>
+    <string name="game_over_you_won">You won.</string>
+    <string name="game_over_you_lost">You lost.</string>
+    <string name="reason_surrender">Every major power of the enemy has been conquered.</string>
+    <string name="reason_annihilation">The enemy has no counters in play and none to come.</string>
+    <string name="reason_force_ratio">The winners have at least %1$d times the enemy's counters in play.</string>
+    <string name="reason_hold_all_cities">The winners hold every city of a victory condition.</string>
+    <string name="reason_hold_cities_at_end">The winners hold the objective cities the rules require.</string>
+    <string name="reason_campaign_over">The last turn ended with no winner.</string>
+    <string name="reason_simultaneous_victory">Both coalitions met the same condition at the same time.</string>
+    <string name="breakdown">Breakdown</string>
+    <string name="breakdown_side">Side</string>
+    <string name="breakdown_counters">Counters</string>
+    <string name="breakdown_cities">Cities</string>
+    <string name="breakdown_objectives">%1$d objective cities in play.</string>
+    <string name="heaviest_winner">Weighed most in the victory: %1$s (%2$d cities).</string>
+    <string name="menu">Menu</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_sound">Sound</string>
+    <string name="sound_effects">Sound effects</string>
+    <string name="volume">Volume</string>
+    <string name="percent">%1$d %</string>
+    <string name="music">Music</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_hint">When confirming actions and rolling the dice</string>
+    <string name="sound_pending">The game has no sound yet: these settings will apply once it does.</string>
+    <string name="section_animations">Animations</string>
+    <string name="animations_full">Full</string>
+    <string name="animations_fast">Fast</string>
+    <string name="animations_none">None</string>
+    <string name="section_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">Names of nations, campaigns and rulesets are shown in Spanish.</string>
+    <string name="section_accessibility">Accessibility</string>
+    <string name="text_size">Text size</string>
+    <string name="side_hatching">Side hatching on the map</string>
+    <string name="side_hatching_hint">Adds a hatch to each side's tint, so sides do not depend on color alone</string>
+    <string name="section_app">App</string>
+    <string name="credits">Credits and licenses</string>
+
+    <!-- Credits -->
+    <string name="credits_title">Credits and licenses</string>
+    <string name="credits_fonts">Fonts</string>
+    <string name="credits_font_license">SIL Open Font License 1.1</string>
+    <string name="credits_geography">Geography and relief</string>
+    <string name="credits_geography_source">Natural Earth · public domain</string>
+    <string name="credits_show_license">Show the license</string>
+    <string name="credits_hide_license">Hide the license</string>
+
+    <!-- Board -->
+    <string name="board_loading">Loading the board…</string>
+    <string name="board_error">The board could not be loaded.</string>
+    <string name="board_zoom_in">Zoom in</string>
+    <string name="board_zoom_out">Zoom out</string>
+    <string name="board_benchmark_running">Measuring…</string>
+</resources>
