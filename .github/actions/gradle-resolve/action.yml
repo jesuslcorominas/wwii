@@ -1,0 +1,39 @@
+name: Resolve Gradle build
+description: >-
+  Configures every project (`./gradlew help`), which resolves the Gradle plugins and the build's
+  classpath, and tries again if it fails. With an empty cache a transient network error used to fail
+  the plugin resolution; retrying only this step costs seconds instead of repeating tests or builds.
+  It uses the job's Gradle home, so whatever it downloads is in place for the next step.
+
+inputs:
+  attempts:
+    description: Tries before failing.
+    default: '3'
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Gradle plugins and configure the build
+      shell: bash
+      env:
+        ATTEMPTS: ${{ inputs.attempts }}
+      run: |
+        log="$RUNNER_TEMP/gradle-resolve.log"
+        for attempt in $(seq 1 "$ATTEMPTS"); do
+          # Retries log at info level: Gradle's own retry messages say which repository failed and how.
+          level=""
+          if [ "$attempt" -gt 1 ]; then level="--info"; fi
+          if ./gradlew help --no-daemon $level > "$log" 2>&1; then
+            echo "Gradle configurado (intento $attempt de $ATTEMPTS)."
+            exit 0
+          fi
+          # Gradle's plugin error hides the cause; the repository lines usually show it.
+          echo "::warning::Fallo al configurar Gradle (intento $attempt de $ATTEMPTS)."
+          grep -E "Could not (GET|HEAD|resolve)|status code|timed out|Connection|retries left|disabled due to" "$log" | head -30 || true
+          tail -n 40 "$log"
+          if [ "$attempt" -lt "$ATTEMPTS" ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        echo "::error::Gradle no ha podido configurar el build tras $ATTEMPTS intentos."
+        exit 1
