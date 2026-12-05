@@ -137,7 +137,9 @@ Sirve la app en <http://localhost:8080>.
 ```
 
 Pasa los tests del motor en JVM, simulador de iOS y Wasm. `./gradlew :core:jvmTest` es lo más rápido
-para iterar. Los del editor del mapa: `./gradlew :mapeditor:test`.
+para iterar. Los del editor del mapa: `./gradlew :mapeditor:test`. Los de la interfaz, que prueban la
+lógica del tablero (geometría, baldosas, cámara, capas y estilo) con los datos reales:
+`./gradlew :ui:jvmTest`.
 
 ```bash
 ./gradlew ktlintCheck
@@ -151,6 +153,15 @@ Es el mismo lint que la CI; `./gradlew ktlintFormat` corrige lo que puede.
 
 Genera la cobertura del motor en `build/reports/kover/html/index.html` (`koverXmlReport` genera el XML
 que lee la CI).
+
+### Rendimiento del tablero
+
+En el tablero, la tecla `F` muestra los fps y la `B` lanza un recorrido fijo de cámara que mide fps
+medios, p95 y fotogramas perdidos. Para lanzarlo al abrir la app: `env WWII_BENCHMARK=1 ./gradlew
+:desktopApp:run` en escritorio, `?benchmark` en la URL de la web, el extra `benchmark` del intent en
+Android (con el tipo de build `benchmark`, el release firmado con la clave de debug, que no se publica)
+y la variable `WWII_BENCHMARK=1` en iOS. Procedimiento completo y resultados en
+[Rendimiento del tablero](docs/rendimiento-tablero.md).
 
 ## Estructura
 
@@ -186,6 +197,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 - [Diseño de la tabla de refuerzos](docs/diseno-refuerzos.md): el porqué de cada cifra y cómo
   reequilibrarlas.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
+- [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
 - [Registro de decisiones](docs/decisiones/README.md): una nota (ADR) por cada decisión vigente.
 - [Cómo contribuir](CONTRIBUTING.md): ramas, pull requests, commits, lint y tests.
 - [CHANGELOG](CHANGELOG.md): cambios por versión.
@@ -194,8 +206,8 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 
 GitHub Actions:
 
-- **PR a `develop`** ([`pr-checks.yml`](.github/workflows/pr-checks.yml)): ktlint, tests del motor y
-  del editor con comentario de cobertura, compilación de Android, escritorio y web, y build de iOS en
+- **PR a `develop`** ([`pr-checks.yml`](.github/workflows/pr-checks.yml)): ktlint, tests del motor, del
+  editor y de la interfaz con comentario de cobertura, compilación de Android, escritorio y web, y build de iOS en
   simulador y build completo en macOS cuando la PR toca código que lo necesita. El job **`CI Gate`**
   resume el resultado y es el check obligatorio para mergear.
 - **PR a `main`** ([`release.yml`](.github/workflows/release.yml)): job **`Tests & Lint`**, obligatorio

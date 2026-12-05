@@ -67,7 +67,7 @@ debería dar lo mismo o algo mejor.
 | Web (Wasm) | Sin medir | — | — | — | — |
 | Móvil real de gama media | Sin medir | — | — | — | — |
 
-Lo que sigue pendiente:
+Lo que sigue pendiente, en [#101](https://github.com/jesuslcorominas/wwii/issues/101):
 
 - **Móvil real de gama media.** Es el objetivo de la issue y no se ha medido: el emulador y el
   simulador corren sobre la CPU y la GPU del portátil y no representan un móvil. Para medirlo, instalar
