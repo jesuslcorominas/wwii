@@ -1,0 +1,68 @@
+{
+  "formatVersion": 1,
+  "sides": {
+    "axis": {
+      "body": "side-axis",
+      "border": "side-axis-border",
+      "ink": "on-side-axis",
+      "tint": "side-axis",
+      "tintOpacity": 0.24,
+      "shape": { "kind": "rounded", "radius": "counter-axis" }
+    },
+    "western_allies": {
+      "body": "side-western",
+      "border": "side-western-border",
+      "ink": "on-side-western",
+      "tint": "side-western",
+      "tintOpacity": 0.34,
+      "shape": { "kind": "rounded", "radius": "counter-western" }
+    },
+    "ussr": {
+      "body": "side-soviet",
+      "border": "side-soviet-border",
+      "ink": "on-side-soviet",
+      "tint": "side-soviet",
+      "tintOpacity": 0.32,
+      "shape": { "kind": "chamfered", "radius": "counter-soviet-chamfer" }
+    },
+    "neutral": {
+      "body": "side-neutral",
+      "border": "side-neutral-border",
+      "ink": "on-side-neutral",
+      "tint": "#c9a23f",
+      "tintOpacity": 0.30,
+      "shape": { "kind": "dashed-inner", "radius": "counter-axis" }
+    }
+  },
+  "counterTypes": {
+    "land": "tank",
+    "naval": "ship",
+    "air": "plane"
+  },
+  "strokes": {
+    "seaGrid": { "color": "#ffffff", "opacity": 0.28, "width": 0.6 },
+    "landGrid": { "color": "map-ink", "opacity": 0.22, "width": 0.7 },
+    "coast": { "color": "map-coast", "opacity": 1.0, "width": 1.1 },
+    "river": { "color": "map-river", "opacity": 1.0, "width": 1.6 },
+    "riverWide": { "color": "map-river", "opacity": 1.0, "width": 3.0 },
+    "nationBorder": { "color": "map-ink", "opacity": 0.55, "width": 1.3, "dash": [4, 3] },
+    "front": { "color": "map-ink", "opacity": 0.85, "width": 2.4 },
+    "labelHalo": { "color": "map-land", "opacity": 1.0, "width": 3.0 }
+  },
+  "offPlay": { "background": "map-offplay", "hatch": "map-offplay-hatch", "spacing": 6.0, "width": 2.0 },
+  "attackTintOpacity": 0.30,
+  "highlightBorder": 1.5,
+  "glyphs": {
+    "mountain": { "width": 18.0, "height": 10.0, "stroke": 1.6 },
+    "strait": { "diameter": 14.0, "background": "#ffffff", "arrow": "map-river" },
+    "nationalCapital": 12.0,
+    "territoryCapital": 8.0,
+    "city": 7.0,
+    "objectiveRing": { "radius": 8.5, "width": 2.0 }
+  },
+  "counter": {
+    "hexRatio": 0.82,
+    "maxSize": 48.0,
+    "dotRadius": 3.0
+  }
+}
