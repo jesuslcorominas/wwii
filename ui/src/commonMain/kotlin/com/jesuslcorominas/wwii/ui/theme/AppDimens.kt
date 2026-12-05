@@ -14,6 +14,7 @@ internal object AppRadii {
             "md" to 10.dp,
             "lg" to 12.dp,
             "xl" to 16.dp,
+            "full" to 9999.dp,
         )
 
     val xs get() = tokens.getValue("xs")
@@ -21,6 +22,7 @@ internal object AppRadii {
     val md get() = tokens.getValue("md")
     val lg get() = tokens.getValue("lg")
     val xl get() = tokens.getValue("xl")
+    val full get() = tokens.getValue("full")
 
     val shapes: Shapes =
         Shapes(

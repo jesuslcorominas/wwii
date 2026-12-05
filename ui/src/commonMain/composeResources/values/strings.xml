@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">WWII</string>
+    <string name="app_working_title">Nombre provisional</string>
+    <string name="app_subtitle">Europa y norte de África · 1939–1945</string>
+    <string name="app_version">v%1$s · prototipo</string>
+    <string name="back">Atrás</string>
+    <string name="loading">Cargando…</string>
+    <string name="load_error">No se han podido cargar los datos del juego.</string>
+    <string name="retry">Reintentar</string>
+
+    <!-- Main menu -->
+    <string name="menu_new_game">Nueva partida</string>
+    <string name="menu_settings">Ajustes</string>
+
+    <!-- Sides -->
+    <string name="side_axis">Eje</string>
+    <string name="side_western_allies">Aliados occidentales</string>
+    <string name="side_ussr">URSS</string>
+    <string name="side_neutral">Neutrales</string>
+    <string name="list_separator">, </string>
+    <string name="list_last_separator"> y </string>
+
+    <!-- New game -->
+    <string name="new_game_title">Nueva partida</string>
+    <string name="section_campaign">Campaña</string>
+    <plurals name="turns">
+        <item quantity="one">%1$d turno</item>
+        <item quantity="other">%1$d turnos</item>
+    </plurals>
+    <string name="years_range">%1$d–%2$d</string>
+    <string name="section_rules">Reglamento</string>
+    <string name="section_options">Opciones</string>
+    <string name="options_show">Mostrar opciones</string>
+    <string name="options_hide">Ocultar opciones</string>
+    <string name="options_hint">Cada bloque de reglas se toma entero del reglamento que elijas.</string>
+    <string name="rules_changed">Con cambios: %1$s</string>
+    <string name="after_last_turn">Al acabar el turno %1$d sin ganador</string>
+    <string name="after_last_turn_draw">Empate</string>
+    <string name="after_last_turn_keep_playing">Seguir jugando</string>
+    <string name="block_combat">Combate</string>
+    <string name="block_mountain">Montaña</string>
+    <string name="block_pass_over">Paso sobre fichas propias</string>
+    <string name="block_transport">Transporte</string>
+    <string name="block_turn_order">Orden de turno</string>
+    <string name="block_city_capture">Captura de ciudades</string>
+    <string name="block_city_victory">Victoria por ciudades</string>
+    <string name="block_special_reinforcements">Refuerzos especiales</string>
+    <string name="block_war_entry">Entrada en guerra</string>
+    <string name="section_sides">Bandos</string>
+    <string name="seat_you">Tú</string>
+    <string name="seat_ai">IA</string>
+    <string name="seat_ai_difficulty">IA · %1$s</string>
+    <string name="sides_hint">Toca un bando para cambiar entre Tú e IA.</string>
+    <string name="sides_need_yours">Elige al menos un bando para ti.</string>
+    <string name="section_difficulty">Dificultad de la IA</string>
+    <string name="difficulty_easy">Fácil</string>
+    <string name="difficulty_normal">Normal</string>
+    <string name="difficulty_hard">Difícil</string>
+    <string name="start_game">Empezar partida</string>
+
+    <!-- Game (placeholder until the board) -->
+    <string name="game_placeholder_title">Partida preparada</string>
+    <string name="game_placeholder_body">El tablero llegará en breve. Esta es la partida que has configurado.</string>
+    <string name="game_you_play">Juegas con: %1$s</string>
+    <string name="game_ai_plays">La IA juega con: %1$s</string>
+    <string name="game_ai_difficulty">Dificultad de la IA: %1$s</string>
+    <string name="leave_to_menu">Salir al menú</string>
+
+    <!-- Game over -->
+    <string name="game_over_eyebrow">Fin de la partida · turno %1$d</string>
+    <string name="game_over_victory">Victoria: %1$s</string>
+    <string name="game_over_draw">Empate</string>
+    <string name="game_over_you_won">Has ganado.</string>
+    <string name="game_over_you_lost">Has perdido.</string>
+    <string name="reason_surrender">Todas las potencias principales del enemigo están conquistadas.</string>
+    <string name="reason_annihilation">El enemigo no tiene fichas en juego ni por llegar.</string>
+    <string name="reason_force_ratio">Los ganadores tienen al menos %1$d veces las fichas en juego del enemigo.</string>
+    <string name="reason_hold_all_cities">Los ganadores controlan todas las ciudades de una condición de victoria.</string>
+    <string name="reason_hold_cities_at_end">Los ganadores controlan las ciudades objetivo que exige el reglamento.</string>
+    <string name="reason_campaign_over">Ha terminado el último turno sin ganador.</string>
+    <string name="reason_simultaneous_victory">Las dos coaliciones han cumplido la misma condición a la vez.</string>
+    <string name="breakdown">Desglose</string>
+    <string name="breakdown_side">Bando</string>
+    <string name="breakdown_counters">Fichas</string>
+    <string name="breakdown_cities">Ciudades</string>
+    <string name="breakdown_objectives">%1$d ciudades objetivo en juego.</string>
+    <string name="heaviest_winner">Mayor peso en la victoria: %1$s (%2$d ciudades).</string>
+    <string name="menu">Menú</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="section_sound">Sonido</string>
+    <string name="sound_effects">Efectos de sonido</string>
+    <string name="volume">Volumen</string>
+    <string name="percent">%1$d %</string>
+    <string name="music">Música</string>
+    <string name="vibration">Vibración</string>
+    <string name="vibration_hint">Al confirmar acciones y al tirar los dados</string>
+    <string name="sound_pending">El juego aún no tiene sonido: estos ajustes se aplicarán cuando lo tenga.</string>
+    <string name="section_animations">Animaciones</string>
+    <string name="animations_full">Completas</string>
+    <string name="animations_fast">Rápidas</string>
+    <string name="animations_none">Ninguna</string>
+    <string name="section_language">Idioma</string>
+    <string name="language_system">Sistema</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">Los nombres de naciones, campañas y reglamentos se muestran en español.</string>
+    <string name="section_accessibility">Accesibilidad</string>
+    <string name="text_size">Tamaño del texto</string>
+    <string name="side_hatching">Tramas de bando en el mapa</string>
+    <string name="side_hatching_hint">Añade rayado al tinte de cada bando: no depende solo del color</string>
+    <string name="section_app">App</string>
+    <string name="credits">Créditos y licencias</string>
+
+    <!-- Credits -->
+    <string name="credits_title">Créditos y licencias</string>
+    <string name="credits_fonts">Fuentes</string>
+    <string name="credits_font_license">SIL Open Font License 1.1</string>
+    <string name="credits_geography">Geografía y relieve</string>
+    <string name="credits_geography_source">Natural Earth · dominio público</string>
+    <string name="credits_show_license">Ver la licencia</string>
+    <string name="credits_hide_license">Ocultar la licencia</string>
+</resources>

@@ -1,0 +1,64 @@
+package com.jesuslcorominas.wwii.ui.components
+
+import androidx.compose.runtime.Composable
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.setup.GameSetup
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.block_city_capture
+import com.jesuslcorominas.wwii.ui.resources.block_city_victory
+import com.jesuslcorominas.wwii.ui.resources.block_combat
+import com.jesuslcorominas.wwii.ui.resources.block_mountain
+import com.jesuslcorominas.wwii.ui.resources.block_pass_over
+import com.jesuslcorominas.wwii.ui.resources.block_special_reinforcements
+import com.jesuslcorominas.wwii.ui.resources.block_transport
+import com.jesuslcorominas.wwii.ui.resources.block_turn_order
+import com.jesuslcorominas.wwii.ui.resources.block_war_entry
+import com.jesuslcorominas.wwii.ui.resources.list_last_separator
+import com.jesuslcorominas.wwii.ui.resources.list_separator
+import com.jesuslcorominas.wwii.ui.resources.turns
+import com.jesuslcorominas.wwii.ui.resources.years_range
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** «A, B y C» in the language of the interface. */
+@Composable
+internal fun joinedList(items: List<String>): String {
+    if (items.size <= 1) return items.firstOrNull().orEmpty()
+    val separator = stringResource(Res.string.list_separator)
+    val last = stringResource(Res.string.list_last_separator)
+    return items.dropLast(1).joinToString(separator) + last + items.last()
+}
+
+/** Names of [sides] joined as a list. */
+@Composable
+internal fun sideNames(sides: Collection<Side>): String = joinedList(sides.map { sideName(it) })
+
+/** Name of a block of rules, the unit of the loose options. */
+internal fun RuleBlock.label(): StringResource =
+    when (this) {
+        RuleBlock.COMBAT -> Res.string.block_combat
+        RuleBlock.MOUNTAIN -> Res.string.block_mountain
+        RuleBlock.PASS_OVER -> Res.string.block_pass_over
+        RuleBlock.TRANSPORT -> Res.string.block_transport
+        RuleBlock.TURN_ORDER -> Res.string.block_turn_order
+        RuleBlock.CITY_CAPTURE -> Res.string.block_city_capture
+        RuleBlock.CITY_VICTORY -> Res.string.block_city_victory
+        RuleBlock.SPECIAL_REINFORCEMENTS -> Res.string.block_special_reinforcements
+        RuleBlock.WAR_ENTRY -> Res.string.block_war_entry
+    }
+
+/** «18 turnos · 1939–1945»: length and years of a campaign or scenario, from its data. */
+@Composable
+internal fun setupFacts(setup: GameSetup): String {
+    val turns = pluralStringResource(Res.plurals.turns, setup.turns, setup.turns)
+    val calendar = setup.calendar ?: return turns
+    val years =
+        stringResource(
+            Res.string.years_range,
+            calendar.periodOf(1).first.year,
+            calendar.periodOf(setup.turns).last.year,
+        )
+    return "$turns · $years"
+}
