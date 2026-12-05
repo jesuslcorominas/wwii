@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -47,8 +48,30 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources)
+            implementation(libs.compose.ui.backhandler)
+            implementation(libs.kotlinx.serialization.json)
+        }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.jesuslcorominas.wwii.ui.resources"
+    publicResClass = false
+}
+
+// The JVM tests read the real data (data/) and design tokens (docs/diseno/tokens/) from the repo.
+val gameDataDir = rootProject.layout.projectDirectory.dir("data")
+val designTokensFile = rootProject.layout.projectDirectory.file("docs/diseno/tokens/tokens.json")
+
+tasks.named<Test>("jvmTest") {
+    inputs.dir(gameDataDir).withPropertyName("gameData")
+    inputs.file(designTokensFile).withPropertyName("designTokens")
+    systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
+    systemProperty("wwii.tokensFile", designTokensFile.asFile.absolutePath)
 }
 
 // ui has no Wasm UI tests yet, and the Compose guard fails `build` when a wasmJs library
