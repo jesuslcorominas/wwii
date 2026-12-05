@@ -60,13 +60,6 @@
     <string name="difficulty_hard">Difícil</string>
     <string name="start_game">Empezar partida</string>
 
-    <!-- Game (placeholder until the board) -->
-    <string name="game_placeholder_title">Partida preparada</string>
-    <string name="game_placeholder_body">El tablero llegará en breve. Esta es la partida que has configurado.</string>
-    <string name="game_you_play">Juegas con: %1$s</string>
-    <string name="game_ai_plays">La IA juega con: %1$s</string>
-    <string name="game_ai_difficulty">Dificultad de la IA: %1$s</string>
-    <string name="leave_to_menu">Salir al menú</string>
 
     <!-- Game over -->
     <string name="game_over_eyebrow">Fin de la partida · turno %1$d</string>
@@ -123,4 +116,11 @@
     <string name="credits_geography_source">Natural Earth · dominio público</string>
     <string name="credits_show_license">Ver la licencia</string>
     <string name="credits_hide_license">Ocultar la licencia</string>
+
+    <!-- Board -->
+    <string name="board_loading">Cargando el tablero…</string>
+    <string name="board_error">No se ha podido cargar el tablero.</string>
+    <string name="board_zoom_in">Acercar</string>
+    <string name="board_zoom_out">Alejar</string>
+    <string name="board_benchmark_running">Midiendo…</string>
 </resources>

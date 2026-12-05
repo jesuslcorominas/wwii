@@ -20,9 +20,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.jesuslcorominas.wwii.ui.board.SampleBoard
+import com.jesuslcorominas.wwii.ui.game.GameScreen
 import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.wwii.ui.gameover.GameOverScreen
-import com.jesuslcorominas.wwii.ui.gameover.GamePlaceholderScreen
 import com.jesuslcorominas.wwii.ui.menu.MainMenuScreen
 import com.jesuslcorominas.wwii.ui.menu.SplashScreen
 import com.jesuslcorominas.wwii.ui.navigation.Destination
@@ -38,11 +39,23 @@ import com.jesuslcorominas.wwii.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 
-/** Root composable shared by every launcher: settings, theme, the game data and the navigation of the app. */
+/**
+ * Root composable shared by every launcher: settings, theme, the game data and the navigation of the app.
+ * With [measureOnStart] it opens the sample board straight away and runs its measuring tour
+ * (`docs/rendimiento-tablero.md`), without the menus.
+ */
 @Composable
-fun App() {
+fun App(measureOnStart: Boolean = false) {
     val store = rememberKeyValueStore()
     val settings = remember(store) { SettingsRepository(store) }
+    if (measureOnStart) {
+        SettingsHost(settings) {
+            WwiiTheme {
+                Box(Modifier.fillMaxSize().background(AppColors.background)) { SampleBoard(measureOnStart = true) }
+            }
+        }
+        return
+    }
     val navigator = remember { Navigator() }
     var library by remember { mutableStateOf<GameLibrary?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
@@ -110,7 +123,8 @@ private fun AppNavHost(
                 )
             Destination.NewGame ->
                 library?.let { NewGameScreen(it, onBack = { navigator.back() }, onStart = navigator::startGame) }
-            is Destination.Game -> GamePlaceholderScreen(destination.session, onLeave = navigator::backToMainMenu)
+            is Destination.Game ->
+                GameScreen(destination.session, onGameOver = { navigator.gameOver(destination.session, it) })
             is Destination.GameOver ->
                 GameOverScreen(
                     destination.session,

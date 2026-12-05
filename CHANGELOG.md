@@ -113,11 +113,27 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   de Natural Earth a la rejilla del mapa y lo trocea en baldosas PNG a tres niveles de zoom, con un
   manifiesto para la interfaz (`docs/formato-relieve.md`, ADR 0025). Ocupa unos 14 MB en los recursos
   del módulo `ui`, que ahora se empaquetan también en Android.
+- IA heurística en `core` (paquete `ai`, ADR 0030): juega cualquier bando con cualquier reglamento, fase a
+  fase y solo con acciones del motor. Coloca refuerzos en ciudades amenazadas y frentes, mueve para defender
+  ciudades, formar líneas y avanzar a objetivos, reúne fichas para atacar, usa el transporte naval básico y
+  ataca solo con probabilidad favorable, prefiriendo ciudades. No invade neutrales sin motivo ni adelanta
+  entradas programadas. Tres niveles (`easy`, `normal`, `hard`) como datos, determinista con la semilla y
+  con un presupuesto de trabajo por fase (`docs/ia.md`). El formato de la partida no cambia.
+- Tablero en Compose (`ui/.../board`): relieve en baldosas cargadas bajo demanda y, encima, tintes de
+  control, rejilla, costa y fronteras por lado de hex, frente entre bandos, ríos, lagos, zonas fuera de
+  juego, montañas, estrechos, ciudades con su etiqueta, resaltados y fichas provisionales. Zoom y
+  desplazamiento con gestos, rueda y teclado, niveles de detalle de la vista estratégica al detalle, y
+  medición de rendimiento con un recorrido fijo y un tipo de build Android `benchmark` para medir el
+  release (`docs/rendimiento-tablero.md`, ADR 0028). Colores y medidas salen de los tokens de diseño,
+  y el estilo por bando y tipo de ficha de un fichero de datos.
+- Regla de lados en la ADR 0007: en horizontal y en dos paneles, el mapa a la izquierda y los
+  controles a la derecha.
 - Flujo de la app fuera del tablero en las cuatro plataformas: splash, menú principal, nueva partida,
   ajustes, créditos y fin de partida, con navegación propia y «Atrás» del sistema, por gesto o con
   `Esc`. Nueva partida ofrece las campañas y los reglamentos de los datos, las opciones sueltas por
-  bloque, el final tras el último turno, el bando de cada jugador (tú o la IA) y la dificultad de la IA;
-  mientras no llega el tablero, la partida se abre en una pantalla provisional.
+  bloque, el final tras el último turno, el bando de cada jugador (tú o la IA) y la dificultad de la IA.
+  La partida elegida se abre en el tablero, con el despliegue inicial colocado de forma automática
+  mientras no hay pantalla de despliegue.
 - Tema de la app desde los tokens de diseño, con Barlow Condensed e Inter embebidas (SIL OFL 1.1).
 - Ajustes persistentes en cada plataforma: sonido (se aplicará cuando haya audio), animaciones, idioma
   (español o inglés, con cambio al momento), tamaño del texto del 85 al 130 % y tramas de bando.

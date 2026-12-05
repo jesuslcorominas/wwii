@@ -27,6 +27,9 @@ Hay dos tipos de pantalla con necesidades distintas:
   - **Horizontal es el diseño principal:** mapa a la mayor parte de la pantalla e información al lado.
   - **Vertical es la alternativa:** mapa arriba y panel de información abajo.
   - En web y escritorio se adapta a la forma de la ventana.
+- **Regla de lados:** en horizontal y en cualquier pantalla de dos paneles, el mapa (o su vista
+  previa) va a la izquierda y los controles a la derecha, con la acción principal abajo, al alcance
+  del pulgar derecho. Vale para el tablero y para el menú en tablet.
 
 ## Alternativas consideradas
 
@@ -35,6 +38,8 @@ Hay dos tipos de pantalla con necesidades distintas:
 - **Todo fijado en vertical en móvil:** el tablero hexagonal se juega mucho mejor en horizontal.
 - **Tablero solo en horizontal:** obliga a girar el móvil para jugar una partida rápida.
 - **Menús a todo el ancho:** en pantallas grandes quedan líneas larguísimas y controles dispersos.
+- **Lados según la pantalla** (mapa a la derecha en unas, controles a la izquierda en otras): obliga a
+  reaprender dónde está cada cosa al cambiar de pantalla y aleja la acción principal del pulgar.
 
 ## Consecuencias
 
@@ -44,3 +49,4 @@ Hay dos tipos de pantalla con necesidades distintas:
   las dos.
 - En móvil, la app tiene que bloquear la rotación en los menús y permitirla en el tablero.
 - El mismo código sirve para ventanas de cualquier forma en web y escritorio.
+- Toda pantalla nueva de dos paneles pone el mapa a la izquierda y los controles a la derecha.

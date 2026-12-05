@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.newgame
 
+import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
@@ -160,6 +161,10 @@ class NewGameModelTest {
 
     @Test
     fun difficultyIdsAreTheAiProfileIds() {
-        assertEquals(listOf("easy", "normal", "hard"), AiDifficulty.entries.map { it.profileId })
+        // Every difficulty selects an AI profile of core, and the default one is a real profile too.
+        AiDifficulty.entries.forEach { difficulty ->
+            assertEquals(difficulty.profileId, AiProfiles.byId(difficulty.profileId)?.id, "Profile of $difficulty")
+        }
+        assertEquals(AiProfiles.byIdOrDefault(null).id, AiDifficulty.NORMAL.profileId)
     }
 }

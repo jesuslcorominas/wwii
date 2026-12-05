@@ -82,7 +82,13 @@ class ScreensRenderTest {
             AppContent(settings, Navigator(destination), library)
         }.use { scene ->
             scene.render(0)
-            val image = scene.render(1_000_000_000L)
+            // The board loads its data and relief off the frame: give it time before the last frame.
+            val frames = if (destination is Destination.Game) BOARD_FRAMES else 1
+            repeat(frames) { frame ->
+                scene.render(frame * FRAME_NANOS)
+                if (frames > 1) Thread.sleep(FRAME_MILLIS)
+            }
+            val image = scene.render(frames * FRAME_NANOS + 1_000_000_000L)
             val pixels =
                 image.peekPixels()?.let { map ->
                     (0 until 64).map {
@@ -113,5 +119,11 @@ class ScreensRenderTest {
             .forEach { (name, destination) ->
                 render("$name-es-phone-130", destination, phone, AppLanguage.SPANISH, 130)
             }
+    }
+
+    private companion object {
+        const val BOARD_FRAMES = 40
+        const val FRAME_MILLIS = 100L
+        const val FRAME_NANOS = FRAME_MILLIS * 1_000_000L
     }
 }

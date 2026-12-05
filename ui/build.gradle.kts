@@ -1,9 +1,9 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -82,7 +82,7 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir(generateAppVersion)
 }
 
-// The app reads the game data as Compose resources. data/ stays the only source: the build copies it
+// The app reads the game data and the design tokens as Compose resources. data/ stays the only source: the build copies it
 // into a generated resource directory, so no copy is checked in. A custom directory replaces the
 // source set's own composeResources, so ui's resources (fonts, strings, relief tiles) go in too.
 // Compose resources cannot be listed, so the build also writes files/data/index.json with the files
@@ -129,6 +129,9 @@ val syncWwiiData by tasks.registering(Sync::class) {
     from(generateDataIndex) {
         into("files/data")
     }
+    from(designTokensFile) {
+        into("files/tokens")
+    }
 }
 
 compose.resources {
@@ -141,7 +144,6 @@ compose.resources {
 }
 
 // The JVM tests read the real data (data/) and design tokens (docs/diseno/tokens/) from the repo.
-
 tasks.named<Test>("jvmTest") {
     inputs.dir(gameDataDir).withPropertyName("gameData")
     inputs.file(designTokensFile).withPropertyName("designTokens")

@@ -7,6 +7,6 @@ import com.jesuslcorominas.wwii.ui.App
 fun main() =
     application {
         Window(onCloseRequest = ::exitApplication, title = "WWII") {
-            App()
+            App(measureOnStart = System.getenv("WWII_BENCHMARK") == "1")
         }
     }

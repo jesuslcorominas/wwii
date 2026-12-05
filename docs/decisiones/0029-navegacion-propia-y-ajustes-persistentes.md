@@ -49,6 +49,8 @@ entre sesiones en las cuatro plataformas y aplicarse al momento, incluido el cam
   interfaz.
 - El destino de la partida recibe la partida arrancada (contexto, estado, asientos y dificultad de la
   IA) y avisa con el estado final para ir al fin de partida.
+- El tablero todavía no lee `LocalSideHatching` ni `LocalAnimationLevel`: no dibuja tramas ni tiene
+  animaciones. Quien las añada tiene que respetar esos dos ajustes.
 - Un ajuste nuevo es un campo de `AppSettings` con su valor por defecto, su clave y, si tiene rango, su
   comprobación al leer.
 - En web, el cambio de idioma depende del script de `webApp/.../index.html` que redefine

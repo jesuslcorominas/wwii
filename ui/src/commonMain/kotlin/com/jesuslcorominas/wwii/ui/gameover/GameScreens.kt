@@ -30,37 +30,25 @@ import com.jesuslcorominas.wwii.core.game.VictoryReason
 import com.jesuslcorominas.wwii.ui.components.Hint
 import com.jesuslcorominas.wwii.ui.components.PrimaryButton
 import com.jesuslcorominas.wwii.ui.components.RowDivider
-import com.jesuslcorominas.wwii.ui.components.ScreenHeader
 import com.jesuslcorominas.wwii.ui.components.SecondaryButton
 import com.jesuslcorominas.wwii.ui.components.SectionLabel
 import com.jesuslcorominas.wwii.ui.components.SideSwatch
-import com.jesuslcorominas.wwii.ui.components.joinedList
-import com.jesuslcorominas.wwii.ui.components.label
-import com.jesuslcorominas.wwii.ui.components.setupFacts
 import com.jesuslcorominas.wwii.ui.components.sideName
 import com.jesuslcorominas.wwii.ui.components.sideNames
 import com.jesuslcorominas.wwii.ui.navigation.MenuFrame
-import com.jesuslcorominas.wwii.ui.newgame.AiDifficulty
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.newgame.label
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.breakdown
 import com.jesuslcorominas.wwii.ui.resources.breakdown_cities
 import com.jesuslcorominas.wwii.ui.resources.breakdown_counters
 import com.jesuslcorominas.wwii.ui.resources.breakdown_objectives
 import com.jesuslcorominas.wwii.ui.resources.breakdown_side
-import com.jesuslcorominas.wwii.ui.resources.game_ai_difficulty
-import com.jesuslcorominas.wwii.ui.resources.game_ai_plays
 import com.jesuslcorominas.wwii.ui.resources.game_over_draw
 import com.jesuslcorominas.wwii.ui.resources.game_over_eyebrow
 import com.jesuslcorominas.wwii.ui.resources.game_over_victory
 import com.jesuslcorominas.wwii.ui.resources.game_over_you_lost
 import com.jesuslcorominas.wwii.ui.resources.game_over_you_won
-import com.jesuslcorominas.wwii.ui.resources.game_placeholder_body
-import com.jesuslcorominas.wwii.ui.resources.game_placeholder_title
-import com.jesuslcorominas.wwii.ui.resources.game_you_play
 import com.jesuslcorominas.wwii.ui.resources.heaviest_winner
-import com.jesuslcorominas.wwii.ui.resources.leave_to_menu
 import com.jesuslcorominas.wwii.ui.resources.menu
 import com.jesuslcorominas.wwii.ui.resources.menu_new_game
 import com.jesuslcorominas.wwii.ui.resources.reason_annihilation
@@ -70,69 +58,11 @@ import com.jesuslcorominas.wwii.ui.resources.reason_hold_all_cities
 import com.jesuslcorominas.wwii.ui.resources.reason_hold_cities_at_end
 import com.jesuslcorominas.wwii.ui.resources.reason_simultaneous_victory
 import com.jesuslcorominas.wwii.ui.resources.reason_surrender
-import com.jesuslcorominas.wwii.ui.resources.rules_changed
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppRadii
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * The game destination until the board is in: what was set up, and the way back to the menu. The board
- * takes its place and calls the game over with the final state.
- */
-@Composable
-internal fun GamePlaceholderScreen(
-    session: GameSession,
-    onLeave: () -> Unit,
-) {
-    val difficulty = stringResource(AiDifficulty.ofProfile(session.aiProfileId).label())
-    val aiSides = session.sides.filter { it !in session.yourSides }
-    // The game destination rotates (ADR 0007); only the menus stay in portrait on phones.
-    MenuFrame(lockPortrait = false) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppSpacing.xxl),
-        ) {
-            ScreenHeader(stringResource(Res.string.game_placeholder_title), onLeave)
-            Hint(stringResource(Res.string.game_placeholder_body))
-            SectionLabel(session.context.setup.name)
-            Text(setupFacts(session.context.setup), style = AppTheme.type.bodyLg, color = AppColors.onSurface)
-            Text(session.rules.base.name, style = AppTheme.type.titleLg, color = AppColors.onSurface)
-            if (session.rules.changedBlocks.isNotEmpty()) {
-                val changes =
-                    joinedList(
-                        session.rules.changedBlocks.keys
-                            .map { stringResource(it.label()) },
-                    )
-                Hint(stringResource(Res.string.rules_changed, changes), color = AppColors.warning)
-            }
-            Spacer(Modifier.height(AppSpacing.lg))
-            Text(
-                stringResource(Res.string.game_you_play, sideNames(session.sides.filter { it in session.yourSides })),
-                style = AppTheme.type.bodyLg,
-                color = AppColors.onSurface,
-            )
-            if (aiSides.isNotEmpty()) {
-                Text(
-                    stringResource(Res.string.game_ai_plays, sideNames(aiSides)),
-                    style = AppTheme.type.bodyLg,
-                    color = AppColors.onSurface,
-                )
-                Text(
-                    stringResource(Res.string.game_ai_difficulty, difficulty),
-                    style = AppTheme.type.bodyLg,
-                    color = AppColors.onSurface,
-                )
-            }
-            Spacer(Modifier.height(AppSpacing.xxxl))
-            PrimaryButton(stringResource(Res.string.leave_to_menu), onLeave)
-        }
-    }
-}
 
 @Composable
 private fun reasonText(
