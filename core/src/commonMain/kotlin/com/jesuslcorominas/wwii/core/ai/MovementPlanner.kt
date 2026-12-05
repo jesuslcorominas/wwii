@@ -127,6 +127,10 @@ internal class MovementPlanner(
     /**
      * Moves land counters next to [target], nearest first, on a copy of the state until the attack on it
      * reaches the profile's chance of winning; then makes those moves for real. Nothing moves otherwise.
+     *
+     * The whole sequence has been applied, in order, to the current state on the copy, and the engine is
+     * deterministic, so applying it for real cannot be refused halfway. What could stop it halfway is the
+     * budget of actions running out; so the plan is dropped unless the budget has room for every move.
      */
     private fun planAttack(
         runner: PhaseRunner,
@@ -142,6 +146,7 @@ internal class MovementPlanner(
             scratch = runner.simulateFrom(scratch, move) ?: continue
             moves += move
             if (attackOdds(scratch, target) >= profile.minAttackOdds) {
+                if (runner.remaining < moves.size) return
                 for (planned in moves) if (!runner.tryApply(planned)) return
                 return
             }

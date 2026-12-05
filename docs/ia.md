@@ -90,19 +90,31 @@ El tiempo se acota con un presupuesto de trabajo (`AiBudget`), no con el reloj:
 | `maxPlanMovers` | 4 | Fichas que un plan acerca a un objetivo |
 
 Medida con los datos reales (`Europe1939AiGameTest`, partida completa de 18 turnos, IA en los tres bandos,
-JVM en un portátil Apple Silicon):
+semilla 1939). Condiciones: portátil Apple M3 Pro, JVM 17 de los tests de Gradle, ejecución aislada (solo
+`./gradlew :core:jvmTest --tests '*Europe1939AiGameTest*'`, sin otras tareas en paralelo), dos ejecuciones.
 
-| Partida | Mediana por turno de bando | Máximo |
-|---|---|---|
-| Clásico, Normal | ≈ 20 ms | ≈ 70 ms |
-| Avanzado, Normal | ≈ 20 ms | ≈ 45 ms |
-| Clásico, Fácil / Difícil | ≈ 30 ms / ≈ 12 ms | ≈ 130 ms / ≈ 30 ms |
+La primera partida de cada JVM paga el calentamiento del JIT: su turno más lento es uno de los primeros, y
+ese máximo varía mucho de una ejecución a otra. Por eso la tabla separa el máximo con la JVM ya caliente (la
+partida no es la primera de la JVM o, en Fácil, sin sus primeros turnos) del máximo de una partida que se
+juega la primera en una JVM recién arrancada:
+
+| Partida | Mediana por turno de bando | Máximo, JVM caliente | Máximo, primera partida de la JVM |
+|---|---|---|---|
+| Clásico, Normal | ≈ 15 ms | ≈ 65 ms | ≈ 130-150 ms |
+| Avanzado, Normal | ≈ 20-30 ms | ≈ 70 ms | ≈ 170-300 ms |
+| Clásico, Fácil / Difícil | ≈ 20-35 ms / ≈ 12-20 ms | ≈ 95 ms / ≈ 40 ms | ≈ 190 ms (Fácil) |
+
+Con otras tareas de Gradle en paralelo los tiempos crecen: en una medida así, el máximo del Avanzado llegó a
+unos 250 ms.
 
 **Extrapolación a móvil de gama media.** Un núcleo de un móvil de gama media rinde del orden de 3 a 5 veces
 menos que este portátil, y Kotlin/Native o el JIT de Android sin calentar pueden sumar otro factor de 2.
-Con un factor 10 en el peor caso, el turno más lento queda por debajo de 1,5 s y la mediana en torno a 0,2 s,
-dentro del objetivo de 2 s. El test registra mediana y máximo y solo falla por encima de 10 s por turno
-(cinco veces el objetivo), porque las máquinas de CI varían; el límite real es el presupuesto.
+Con un factor 10 sobre el máximo con la JVM caliente, el turno más lento queda por debajo de 1 s y la mediana
+en torno a 0,3 s, dentro del objetivo de 2 s. El peor turno medido en frío (≈ 300 ms) no se multiplica por
+ese factor completo, porque el factor 2 del JIT sin calentar ya está en él; con el factor 5 del procesador
+queda en torno a 1,5 s, también dentro del objetivo. El test registra mediana y máximo y solo falla por
+encima de 10 s por turno (cinco veces el objetivo), porque las máquinas de CI varían; el límite real es el
+presupuesto.
 
 ## Con los datos de Europa 1939
 

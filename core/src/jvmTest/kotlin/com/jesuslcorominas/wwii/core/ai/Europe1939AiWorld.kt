@@ -26,10 +26,14 @@ object Europe1939AiWorld {
 
     fun context(preset: RulesPreset) = GameContext(map, catalog, setup, StandardRuleset(preset.config))
 
-    /** A game played by one player for every side, with the time of each side's turn in nanoseconds. */
+    /**
+     * A game played by one player for every side, with the turn each action was played in and the time of each
+     * side's turn in nanoseconds.
+     */
     class Played(
         val start: GameState,
         val actions: List<GameAction>,
+        val actionTurns: List<Int>,
         val events: List<GameEvent>,
         val end: GameState,
         val turnNanos: List<Long>,
@@ -59,6 +63,7 @@ object Europe1939AiWorld {
     ): Played {
         val start = GameEngine(context).start(seed)
         val actions = ArrayList<GameAction>()
+        val actionTurns = ArrayList<Int>()
         val events = ArrayList<GameEvent>()
         val times = ArrayList<Long>()
         var state = start
@@ -68,13 +73,14 @@ object Europe1939AiWorld {
             val turn = AiTurn.playTurn(player, context, state)
             times += System.nanoTime() - began
             actions += turn.actions
+            repeat(turn.actions.size) { actionTurns += before.turn }
             events += turn.events
             check(turn.state.isOver || turn.state.activeSide != before.side || turn.state.turn != before.turn) {
                 "The AI stopped in ${turn.state.position}"
             }
             state = turn.state
         }
-        return Played(start, actions, events, state, times)
+        return Played(start, actions, actionTurns, events, state, times)
     }
 
     /** The state after every side has deployed with the AI: turn 1, the first side's reinforcements. */
