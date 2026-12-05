@@ -1,0 +1,128 @@
+# Jugador IA
+
+Cómo juega la IA de `core`, cómo se elige su nivel y cuánto tarda. El código está en
+`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ai/`; la decisión de fondo, en la
+[ADR 0030](decisiones/0030-jugador-ia-como-interfaz.md).
+
+## Uso
+
+```kotlin
+val player: AiPlayer = HeuristicAi(AiProfiles.byIdOrDefault(config.aiLevel))
+val turn = AiTurn.playTurn(player, context, state)   // fases seguidas del bando activo
+// turn.actions: lo que se guarda en la partida; turn.events: para mostrarlo; turn.state: el estado nuevo
+```
+
+- `AiPlayer.playPhase(contexto, estado)` juega la fase actual del bando activo y devuelve `AiPhase(acciones,
+  eventos, estado)`. Las acciones ya están aplicadas por el motor, en orden, y la última es `EndPhase` (o la
+  partida acabó). Con la partida terminada devuelve una fase vacía.
+- `AiTurn.playTurn` juega fases mientras siga el mismo bando en el mismo turno: su despliegue en el turno 0,
+  sus cuatro fases después.
+- Las acciones se guardan como las de cualquier jugador. El replay no llama a la IA.
+
+## Niveles
+
+Un nivel es un `AiProfile`: datos, no código. La configuración de partida guarda su `id` (lo elige la
+pantalla de nueva partida, #23) y la partida lo recupera con `AiProfiles.byIdOrDefault(id)`, que da el nivel
+Normal si el id no existe. `AiProfiles.byId(id)` devuelve `null` en ese caso.
+
+| Parámetro | Fácil (`easy`) | Normal (`normal`) | Difícil (`hard`) | Qué hace |
+|---|---|---|---|---|
+| `minAttackOdds` | 0,40 | 0,55 | 0,60 | Probabilidad mínima de ganar para atacar por iniciativa propia |
+| `lossAversion` | 0,8 | 1,0 | 1,2 | Cuánto pesa una ficha propia perdida frente a una enemiga |
+| `cityAttackBonus` | 0,5 | 1,0 | 1,5 | Valor de tomar o vaciar un hex con ciudad, por el valor de la ciudad |
+| `defenseWeight` | 0,6 | 1,0 | 1,3 | Peso de guardar una ciudad propia amenazada |
+| `advanceWeight` | 1,0 | 1,0 | 1,1 | Peso de acercarse a ciudades enemigas y objetivo |
+| `neutralInvasionRatio` | 3 | 3 | 2,5 | Fichas propias cerca por ficha del neutral para invadirlo |
+| `hostileNeutralRatio` | 4 | 4 | 3,5 | Lo mismo si el neutral pasaría a un bando enemigo |
+| `blunderPermille` | 250 | 0 | 0 | Decisiones por mil en las que toma una de las siguientes mejores |
+| Presupuesto | menor | por defecto | mayor | Ver [Tiempo por turno](#tiempo-por-turno) |
+
+## Cómo juega
+
+Cada fase empieza con una evaluación del tablero (`Assessment`) para el bando activo:
+
+- **Valor de las ciudades.** 1, más 2 si es objetivo, más 1 si es clave (`hold_all`), más 1 si es capital
+  nacional. Las objetivo son las de las condiciones de victoria por ciudades del reglamento; sin ellas (el
+  Clásico), las capitales nacionales del mapa.
+- **Amenaza.** Cuántas fichas terrestres enemigas en guerra pueden llegar a cada hex o a uno vecino en su
+  próximo movimiento (el alcance real del motor).
+- **Ciudades deseadas y distancias.** Ciudades de enemigos en guerra o de neutrales que puede invadir, y la
+  distancia por tierra de cada hex a la más cercana y a la objetivo más cercana.
+
+Después, por fase:
+
+| Fase | Qué hace |
+|---|---|
+| Despliegue y refuerzos | Coloca todo lo colocable, primero las terrestres, en el hex legal que puntúa mejor: ciudad propia amenazada sin guarnición, frente (en línea con fichas propias), camino a las ciudades deseadas. Evita apilar y quedarse solo frente a muchos |
+| Movimiento | 1) Baja la carga que ya viaja embarcada. 2) Planes de ataque: para los hexes enemigos que más valen, acerca fichas terrestres (en una copia del estado) hasta que el ataque llegue al umbral del nivel, y solo entonces mueve de verdad. 3) Cada terrestre, de la más cercana al frente a la más lejana, va al destino que puntúa mejor si mejora quedarse; en zona de control enemiga solo si el ataque obligado llega al umbral. 4) Transporte naval: las terrestres sin camino por tierra a ninguna ciudad deseada (islas, colonias aisladas) suben a una naval vecina; las navales cargadas navegan junto a la costa con mejor camino y descargan; las vacías van hacia las que esperan. 5) Aéreas: donde guardan ciudades amenazadas o apoyan el frente |
+| Combate | Primero los combates obligados por zona de control, el mejor posible para cada ficha. Después, uno a uno, el ataque de mayor valor esperado (bajas enemigas esperadas, menos bajas propias por `lossAversion`, más ciudad) entre los que llegan a `minAttackOdds`, con la probabilidad exacta de `Combat.preview`. Tras ganar, avanza a una ciudad vaciada o a un hex que acerca a las ciudades deseadas |
+| Fin | Cierra la fase |
+
+### Diplomacia
+
+- **Neutrales.** Solo los invade (entrar en su territorio o atacar sus fichas) con motivo y superioridad.
+  Motivo: su territorio tiene una ciudad objetivo, o es el único camino por tierra hacia una ciudad objetivo
+  de un enemigo en guerra. Superioridad: fichas terrestres propias a dos hexes o menos de su territorio, al
+  menos `neutralInvasionRatio` por ficha del neutral en el tablero, o `hostileNeutralRatio` si el catálogo
+  (`joinsWhenAttacked`) dice que pasaría a un bando enemigo.
+- **Entrada programada.** Una nación fuera de la guerra que no es neutral (la que espera su turno de
+  entrada) no se ataca ni se pisa nunca: la IA no adelanta su entrada.
+- Todo sale del estado y de los datos; ninguna nación se nombra en el código.
+
+## Determinismo
+
+Mismo contexto, estado y nivel dan las mismas acciones en cualquier plataforma: el orden de recorrido es
+siempre por id o por coordenada, y el azar del nivel Fácil sale de `AiRandom`, sembrado con la semilla de la
+partida, el bando, el turno y la fase. `AiRandom` nunca lee ni avanza `GameState.rng`, así que los dados de la
+partida no dependen del nivel.
+
+## Tiempo por turno
+
+El tiempo se acota con un presupuesto de trabajo (`AiBudget`), no con el reloj:
+
+| Tope | Normal | Qué limita |
+|---|---|---|
+| `maxActionsPerPhase` | 600 | Acciones intentadas por fase (aplicadas o rechazadas) |
+| `maxMoveCandidates` | 8 | Destinos comprobados del todo por ficha |
+| `maxAttackSets` | 24 | Grupos de atacantes evaluados por objetivo |
+| `maxZoneChecks` | 2 | Entradas en zona de control simuladas por ficha |
+| `maxAttackPlans` | 12 | Objetivos con plan de ataque por fase de movimiento |
+| `maxPlanMovers` | 4 | Fichas que un plan acerca a un objetivo |
+
+Medida con los datos reales (`Europe1939AiGameTest`, partida completa de 18 turnos, IA en los tres bandos,
+JVM en un portátil Apple Silicon):
+
+| Partida | Mediana por turno de bando | Máximo |
+|---|---|---|
+| Clásico, Normal | ≈ 20 ms | ≈ 70 ms |
+| Avanzado, Normal | ≈ 20 ms | ≈ 45 ms |
+| Clásico, Fácil / Difícil | ≈ 30 ms / ≈ 12 ms | ≈ 130 ms / ≈ 30 ms |
+
+**Extrapolación a móvil de gama media.** Un núcleo de un móvil de gama media rinde del orden de 3 a 5 veces
+menos que este portátil, y Kotlin/Native o el JIT de Android sin calentar pueden sumar otro factor de 2.
+Con un factor 10 en el peor caso, el turno más lento queda por debajo de 1,5 s y la mediana en torno a 0,2 s,
+dentro del objetivo de 2 s. El test registra mediana y máximo y solo falla por encima de 10 s por turno
+(cinco veces el objetivo), porque las máquinas de CI varían; el límite real es el presupuesto.
+
+## Con los datos de Europa 1939
+
+Resultados de la IA contra sí misma con semilla 1939 y nivel Normal:
+
+- **Clásico:** empate al acabar el turno 18 (el reglamento no tiene victoria por ciudades).
+- **Avanzado:** ganan los Occidentales con la URSS en el turno 18 por mayoría de ciudades objetivo. Es el
+  desequilibrio conocido del preset (los Aliados empiezan con la mayoría de las 36), que se trata en el
+  equilibrio de la campaña (#30).
+
+## Tests
+
+- `jvmTest/.../ai/Europe1939AiGameTest`: partida completa en Clásico y Avanzado y con los tres niveles; cada
+  una acaba, se rehace por JSON con el mismo estado byte a byte y no adelanta ninguna entrada programada; la
+  misma semilla da las mismas acciones y otra, otras; Fácil juega distinto de Normal; el azar del nivel no
+  toca los dados (las fases sin combate dejan el generador igual y, cuando dos niveles eligen el mismo
+  ataque, tiran los mismos dados); tiempo por turno registrado.
+- `jvmTest/.../ai/NeutralPolicyTest`: neutral con ciudad objetivo y superioridad, sin superioridad, ratio
+  hostil, neutral sin objetivo, entrada programada y capitales como objetivos del Clásico.
+- `jvmTest/.../ai/AiCombatTest`: umbral de probabilidad, preferencia por la ciudad y combate obligado por
+  zona de control.
+- `jvmTest/.../ai/AiPlacementTest`: todo el despliegue colocado con los dos presets y refuerzo a la ciudad
+  propia amenazada.
