@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -62,6 +63,9 @@ class BoardPainter(
     private val diamondOutline = Stroke(width = dp(2f) / diamondRadius)
     private val haloStroke = Stroke(width = dp(style.labelHalo.width), join = StrokeJoin.Round)
     private val dashes = HashMap<List<Float>, Pair<Float, PathEffect>>()
+    private val strokes = ArrayList<StrokeEntry>()
+    private val selectionStroke = Stroke(width = dp(style.selectionRingWidth))
+    private val selectionCorner = CornerRadius(dp(SELECTION_CORNER))
     private val placed = ArrayList<Rect>()
     private var orderedFor: Pair<GameLayers, List<CityMark>>? = null
     private val linePaint =
@@ -79,6 +83,7 @@ class BoardPainter(
         game: GameLayers,
         gamePaths: GamePaths,
         highlights: HighlightPaths?,
+        preview: PreviewPaths? = null,
     ) {
         val hexPx = geometry.hexWidth * camera.scale
         val level = DetailLevel.of(hexPx / screen.density)
@@ -109,16 +114,21 @@ class BoardPainter(
         if (level.showsGlyphs) drawGlyphs(camera, visible)
         drawCities(camera, visible, level, game)
 
-        if (highlights != null) {
+        if (highlights != null || preview != null) {
             withTransform({
                 translate(camera.offset.x, camera.offset.y)
                 scale(camera.scale, camera.scale, pivot = Offset.Zero)
             }) {
-                drawHighlights(highlights, toWorld)
+                if (highlights != null) drawHighlights(highlights, toWorld)
+                if (preview != null) drawRoute(preview, toWorld)
             }
         }
 
         drawCounters(camera, visible, level, game, hexPx)
+        if (level.showsCounters) {
+            if (preview != null) drawGhost(camera, preview, hexPx)
+            if (highlights != null) drawSelectionRings(camera, highlights, hexPx)
+        }
         drawLabels(camera, visible, level, game)
     }
 
@@ -170,13 +180,69 @@ class BoardPainter(
         return effect
     }
 
-    // Highlights only: a stroke whose width is in world pixels, so it changes with the zoom. Drawn only
-    // while there are highlights, which are few hexes.
+    /**
+     * A stroke whose width is in world pixels, for highlights and the route: it changes with the zoom.
+     * Kept per width and dash while the scale does not change, like [dashEffect], so a still frame
+     * allocates nothing.
+     */
     private fun stroke(
         widthDp: Float,
         toWorld: Float,
         dash: List<Float> = emptyList(),
-    ): Stroke = Stroke(width = dp(widthDp) * toWorld, pathEffect = dashEffect(dash, toWorld))
+    ): Stroke {
+        // A handful of looks: a list walked by index, so the lookup itself allocates nothing.
+        var entry: StrokeEntry? = null
+        for (i in strokes.indices) {
+            val candidate = strokes[i]
+            if (candidate.widthDp == widthDp && candidate.dash == dash) entry = candidate
+        }
+        if (entry == null) entry = StrokeEntry(widthDp, dash).also { strokes += it }
+        if (entry.toWorld != toWorld || entry.stroke == null) {
+            entry.toWorld = toWorld
+            entry.stroke =
+                Stroke(width = dp(widthDp) * toWorld, pathEffect = dashEffect(dash, toWorld), cap = StrokeCap.Round)
+        }
+        return entry.stroke!!
+    }
+
+    /** The arrow of a previewed move: the dashed line in ink and its head. */
+    private fun DrawScope.drawRoute(
+        preview: PreviewPaths,
+        toWorld: Float,
+    ) {
+        val look = style.route
+        drawPath(preview.line, look.color, style = stroke(look.width, toWorld, look.dash))
+        drawPath(preview.head, look.color)
+    }
+
+    private fun DrawScope.drawGhost(
+        camera: CameraState,
+        preview: PreviewPaths,
+        hexPx: Float,
+    ) {
+        val mark = preview.ghost ?: return
+        val world = preview.ghostAt ?: return
+        with(counters) { drawGhost(mark, camera.toScreen(world), sizeFor(hexPx)) }
+    }
+
+    /** The brass ring around the selected counter (DESIGN, «Fichas», «Estados»). */
+    private fun DrawScope.drawSelectionRings(
+        camera: CameraState,
+        highlights: HighlightPaths,
+        hexPx: Float,
+    ) {
+        val half = counters.bucketOf(counters.sizeFor(hexPx)) / 2f + selectionStroke.width / 2f
+        for (world in highlights.selectedCentres) {
+            val at = camera.toScreen(world)
+            drawRoundRect(
+                color = style.selectionRing,
+                topLeft = Offset(at.x - half, at.y - half),
+                size = Size(half * 2f, half * 2f),
+                cornerRadius = selectionCorner,
+                style = selectionStroke,
+            )
+        }
+    }
 
     private fun DrawScope.drawRelief(
         tiles: TileLoader,
@@ -231,6 +297,7 @@ class BoardPainter(
         highlight(paths.reach, style.reach)
         highlight(paths.zoneOfControl, style.zoc)
         highlight(paths.deployment, style.deploy)
+        highlight(paths.landing, style.deploy)
         for ((side, path) in paths.attacked) {
             val look = style.side(side)
             drawPath(path, look.body.copy(alpha = style.attackTintOpacity))
@@ -468,5 +535,15 @@ class BoardPainter(
     private companion object {
         const val STAR_RATIO = 0.72f
         const val LABEL_GAP = 7f
+        const val SELECTION_CORNER = 6f
     }
+}
+
+/** A world-space stroke of [widthDp] and [dash], made for the scale [toWorld]. */
+private class StrokeEntry(
+    val widthDp: Float,
+    val dash: List<Float>,
+) {
+    var toWorld: Float = Float.NaN
+    var stroke: Stroke? = null
 }

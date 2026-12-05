@@ -14,13 +14,16 @@ import kotlin.math.round
 
 /**
  * Hexes the game wants highlighted. The board only draws them; which hexes they are is decided
- * elsewhere (#19 computes reach and zones of control).
+ * elsewhere (the movement interaction gives reach, zones of control and landing coasts).
  */
 data class BoardHighlights(
     val reach: Set<HexCoord> = emptySet(),
+    /** Hexes in reach where an enemy zone of control stops the counter. */
     val zoneOfControl: Set<HexCoord> = emptySet(),
     val selected: Set<HexCoord> = emptySet(),
     val deployment: Set<HexCoord> = emptySet(),
+    /** Coasts the selected counter can get off its carrier onto. */
+    val landing: Set<HexCoord> = emptySet(),
     /** Hexes under attack, with the side that defends each, whose colour tints it. */
     val attacked: Map<HexCoord, Side> = emptyMap(),
 ) {
@@ -30,6 +33,7 @@ data class BoardHighlights(
                 zoneOfControl.isEmpty() &&
                 selected.isEmpty() &&
                 deployment.isEmpty() &&
+                landing.isEmpty() &&
                 attacked.isEmpty()
 
     companion object {
@@ -90,7 +94,10 @@ class HighlightPaths(
     val zoneOfControl: Path,
     val selected: Path,
     val deployment: Path,
+    val landing: Path,
     val attacked: List<Pair<Side, Path>>,
+    /** Centres in world space of the selected hexes, for the ring around their counter. */
+    val selectedCentres: List<Offset>,
 ) {
     companion object {
         fun of(
@@ -102,11 +109,71 @@ class HighlightPaths(
                 zoneOfControl = hexesPath(highlights.zoneOfControl, geometry),
                 selected = hexesPath(highlights.selected, geometry),
                 deployment = hexesPath(highlights.deployment, geometry),
+                landing = hexesPath(highlights.landing, geometry),
                 attacked =
                     highlights.attacked.entries
                         .groupBy({ it.value }, { it.key })
                         .map { (side, coords) -> side to hexesPath(coords, geometry) },
+                selectedCentres = highlights.selected.map(geometry::center),
             )
+    }
+}
+
+/**
+ * A move shown before it is played: the [route] from the hex the counter stands on to its destination
+ * (both included) and the counter drawn faint at the end ([ghost]), if it is a move of its own.
+ */
+data class MovePreview(
+    val route: List<HexCoord>,
+    val ghost: CounterMark? = null,
+)
+
+/**
+ * The paths in world space of a [MovePreview]: the line through the centres of the route, stopped short
+ * of the last one, and the head of the arrow at its end. Built once per preview.
+ */
+class PreviewPaths(
+    val line: Path,
+    val head: Path,
+    val ghostAt: Offset?,
+    val ghost: CounterMark?,
+) {
+    companion object {
+        fun of(
+            preview: MovePreview,
+            geometry: BoardGeometry,
+        ): PreviewPaths? {
+            if (preview.route.size < 2) return null
+            val points = preview.route.map(geometry::center)
+            val last = points.last()
+            val before = points[points.size - 2]
+            val direction = (last - before) / (last - before).getDistance()
+            val tip = last - direction * (geometry.hexWidth * TIP_GAP)
+            val line =
+                Path().apply {
+                    moveTo(points.first().x, points.first().y)
+                    for (i in 1 until points.size - 1) lineTo(points[i].x, points[i].y)
+                    lineTo(tip.x, tip.y)
+                }
+            val size = geometry.hexWidth * HEAD_SIZE
+            val normal = Offset(-direction.y, direction.x)
+            val back = tip - direction * size
+            val head =
+                Path().apply {
+                    moveTo(tip.x, tip.y)
+                    val left = back + normal * (size * HEAD_WIDTH)
+                    val right = back - normal * (size * HEAD_WIDTH)
+                    lineTo(left.x, left.y)
+                    lineTo(right.x, right.y)
+                    close()
+                }
+            return PreviewPaths(line, head, if (preview.ghost != null) last else null, preview.ghost)
+        }
+
+        /** Where the arrow stops before the centre of the last hex, in hex widths. */
+        private const val TIP_GAP = 0.45f
+        private const val HEAD_SIZE = 0.22f
+        private const val HEAD_WIDTH = 0.55f
     }
 }
 

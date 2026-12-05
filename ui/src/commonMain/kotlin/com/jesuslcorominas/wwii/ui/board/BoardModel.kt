@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board
 
+import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
@@ -144,11 +145,17 @@ data class CounterMark(
     val type: CounterType,
 )
 
-/** The counters of one hex: the one on top and how many there are. */
+/**
+ * The counters of one hex: the one on top and how many there are, with the states DESIGN marks on it
+ * («Fichas», «Estados»): it has [moved] this turn, it carries [aboard] counters, or it [mustFight].
+ */
 data class CounterStack(
     val coord: HexCoord,
     val top: CounterMark,
     val count: Int,
+    val moved: Boolean = false,
+    val aboard: Int = 0,
+    val mustFight: Boolean = false,
 )
 
 /**
@@ -247,14 +254,28 @@ class GameLayers(
             context: GameContext,
             state: GameState,
         ): List<CounterStack> {
-            val byHex = LinkedHashMap<HexCoord, MutableList<CounterMark>>()
+            val byHex = LinkedHashMap<HexCoord, MutableList<CounterId>>()
             for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
                 val onMap = location as? CounterLocation.OnMap ?: continue
-                val counter = context.counter(id) ?: continue
-                val side = state.sideOfOrNull(counter.nation) ?: continue
-                byHex.getOrPut(onMap.hex) { ArrayList() } += CounterMark(counter.nation, side, counter.type)
+                byHex.getOrPut(onMap.hex) { ArrayList() } += id
             }
-            return byHex.map { (coord, marks) -> CounterStack(coord, marks.first(), marks.size) }
+            val aboard = HashMap<CounterId, Int>()
+            for (location in state.counters.values) {
+                if (location is CounterLocation.Aboard) aboard[location.carrier] = (aboard[location.carrier] ?: 0) + 1
+            }
+            return byHex.mapNotNull { (coord, ids) ->
+                val top = ids.first()
+                val counter = context.counter(top) ?: return@mapNotNull null
+                val side = state.sideOfOrNull(counter.nation) ?: return@mapNotNull null
+                CounterStack(
+                    coord = coord,
+                    top = CounterMark(counter.nation, side, counter.type),
+                    count = ids.size,
+                    moved = state.movement.hasMoved(top),
+                    aboard = aboard[top] ?: 0,
+                    mustFight = top in state.movement.mustAttack && top !in state.combat.fought,
+                )
+            }
         }
     }
 }
