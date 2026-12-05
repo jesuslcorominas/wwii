@@ -1,6 +1,9 @@
 package com.jesuslcorominas.wwii.ui.board
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -100,5 +103,42 @@ class TilePlanTest {
                 assertTrue(file.isFile, "missing $path")
             }
         }
+    }
+
+    @Test
+    fun theCacheHoldsEveryTileAnyViewCanShow() {
+        val geometry = RealData.board.geometry
+        val world = Size(geometry.width, geometry.height)
+        // Desktop full HD and 1440p, a phone in both orientations and a tablet.
+        val viewports =
+            listOf(Size(1920f, 1080f), Size(2560f, 1440f), Size(1080f, 2400f), Size(2400f, 1080f), Size(2048f, 1536f))
+        for (viewport in viewports) {
+            val capacity = plan.cacheCapacity(viewport)
+            val limits = CameraLimits(viewport, world, geometry.hexWidth, maxHexPx = 96f * 3f)
+            var largest = 0
+            val steps = 120
+            for (step in 0..steps) {
+                val scale = limits.minScale * (limits.maxScale / limits.minScale).pow(step / steps.toFloat())
+                val hexPx = geometry.hexWidth * scale
+                val level = plan.levelFor(hexPx)
+                for (gx in 0..8) {
+                    for (gy in 0..8) {
+                        val centre = Offset(world.width * gx / 8f, world.height * gy / 8f)
+                        val view = limits.centreOn(centre, hexPx).worldViewport(viewport)
+                        if (level != plan.coarsest) largest = maxOf(largest, plan.visibleTiles(level, view).size)
+                    }
+                }
+            }
+            assertTrue(largest <= capacity, "$viewport shows up to $largest tiles, cache holds $capacity")
+        }
+    }
+
+    @Test
+    fun theCacheCoversTheFinestLevelOfALargeScreen() {
+        val finest = levels.last()
+        // Full HD at the farthest zoom that still uses the finest level sees most of it.
+        val capacity = plan.cacheCapacity(Size(1920f, 1080f))
+        assertTrue(capacity >= plan.maxVisibleTiles(finest, Size(1920f, 1080f)))
+        assertTrue(capacity <= levels.drop(1).maxOf { it.columns * it.rows }, "never more than a whole level")
     }
 }

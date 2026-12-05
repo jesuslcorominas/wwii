@@ -52,6 +52,16 @@ class BoardPainter(
     private val labels = HashMap<CityId, Pair<TextLayoutResult, TextLayoutResult>>()
     private val mountainGlyph = mountainPath()
     private val starPath = starPath()
+    private val diamondPath = diamondPath()
+    private val mountainStroke = Stroke(width = dp(style.mountainStroke), cap = StrokeCap.Round)
+    private val hairline = Stroke(width = dp(1f))
+    private val objectiveStroke = Stroke(width = dp(style.objectiveRingWidth))
+    private val diamondRadius = dp(style.territoryCapitalSize) / 2f * sqrt(2f)
+
+    // In the units of the diamond path, which is drawn scaled by its radius.
+    private val diamondOutline = Stroke(width = dp(2f) / diamondRadius)
+    private val haloStroke = Stroke(width = dp(style.labelHalo.width), join = StrokeJoin.Round)
+    private val dashes = HashMap<List<Float>, Pair<Float, PathEffect>>()
     private val placed = ArrayList<Rect>()
     private var orderedFor: Pair<GameLayers, List<CityMark>>? = null
     private val linePaint =
@@ -127,18 +137,7 @@ class BoardPainter(
         look: StrokeStyle,
         toWorld: Float,
     ) {
-        val dash =
-            if (look.dash.isEmpty()) {
-                null
-            } else {
-                PathEffect.dashPathEffect(
-                    look.dash
-                        .map {
-                            dp(it) * toWorld
-                        }.toFloatArray(),
-                )
-            }
-        drawLines(lines, view, look.color, dp(look.width) * toWorld, dash)
+        drawLines(lines, view, look.color, dp(look.width) * toWorld, dashEffect(look.dash, toWorld))
     }
 
     // One native call per block: DrawScope.drawPoints with a list draws its segments one by one.
@@ -155,22 +154,29 @@ class BoardPainter(
         drawIntoCanvas { canvas -> lines.forEachVisible(view) { canvas.drawRawPoints(PointMode.Lines, it, linePaint) } }
     }
 
+    /**
+     * The dash of [dash] (in dp) at the current scale. Kept while the scale does not change; during a
+     * zoom the intervals in world pixels change every frame, so a new effect per frame is unavoidable.
+     */
+    private fun dashEffect(
+        dash: List<Float>,
+        toWorld: Float,
+    ): PathEffect? {
+        if (dash.isEmpty()) return null
+        val cached = dashes[dash]
+        if (cached != null && cached.first == toWorld) return cached.second
+        val effect = PathEffect.dashPathEffect(FloatArray(dash.size) { dp(dash[it]) * toWorld })
+        dashes[dash] = toWorld to effect
+        return effect
+    }
+
+    // Highlights only: a stroke whose width is in world pixels, so it changes with the zoom. Drawn only
+    // while there are highlights, which are few hexes.
     private fun stroke(
         widthDp: Float,
         toWorld: Float,
         dash: List<Float> = emptyList(),
-    ): Stroke =
-        Stroke(
-            width = dp(widthDp) * toWorld,
-            pathEffect =
-                if (dash.isEmpty()) {
-                    null
-                } else {
-                    PathEffect.dashPathEffect(
-                        dash.map { dp(it) * toWorld }.toFloatArray(),
-                    )
-                },
-        )
+    ): Stroke = Stroke(width = dp(widthDp) * toWorld, pathEffect = dashEffect(dash, toWorld))
 
     private fun DrawScope.drawRelief(
         tiles: TileLoader,
@@ -246,7 +252,7 @@ class BoardPainter(
                 drawPath(
                     mountainGlyph,
                     style.mountain,
-                    style = Stroke(width = dp(style.mountainStroke), cap = StrokeCap.Round),
+                    style = mountainStroke,
                 )
             }
         }
@@ -256,7 +262,7 @@ class BoardPainter(
             if (!visible.contains(world)) continue
             val at = camera.toScreen(world)
             drawCircle(style.straitBackground, radius, at)
-            drawCircle(style.straitArrow, radius, at, style = Stroke(width = dp(1f)))
+            drawCircle(style.straitArrow, radius, at, style = hairline)
             val a = geometry.center(strait.shoreA)
             val b = geometry.center(strait.shoreB)
             val d = b - a
@@ -277,10 +283,20 @@ class BoardPainter(
         drawLine(color, q, p, width, StrokeCap.Round)
         val normal = Offset(-direction.y, direction.x)
         val head = half * 0.5f
-        for ((tip, dir) in listOf(p to direction, q to -direction)) {
-            drawLine(color, tip, tip - dir * head + normal * head * 0.6f, width, StrokeCap.Round)
-            drawLine(color, tip, tip - dir * head - normal * head * 0.6f, width, StrokeCap.Round)
-        }
+        arrowHead(p, direction, normal, head, color, width)
+        arrowHead(q, -direction, normal, head, color, width)
+    }
+
+    private fun DrawScope.arrowHead(
+        tip: Offset,
+        dir: Offset,
+        normal: Offset,
+        head: Float,
+        color: Color,
+        width: Float,
+    ) {
+        drawLine(color, tip, tip - dir * head + normal * head * 0.6f, width, StrokeCap.Round)
+        drawLine(color, tip, tip - dir * head - normal * head * 0.6f, width, StrokeCap.Round)
     }
 
     private fun isShown(
@@ -312,7 +328,7 @@ class BoardPainter(
                     style.objective,
                     dp(style.objectiveRingRadius),
                     at,
-                    style = Stroke(width = dp(style.objectiveRingWidth)),
+                    style = objectiveStroke,
                 )
             }
             when (city.kind) {
@@ -327,17 +343,12 @@ class BoardPainter(
                     }
                 }
                 CityKind.TERRITORY_CAPITAL -> {
-                    val r = dp(style.territoryCapitalSize) / 2f * sqrt(2f)
-                    val diamond =
-                        Path().apply {
-                            moveTo(at.x, at.y - r)
-                            lineTo(at.x + r, at.y)
-                            lineTo(at.x, at.y + r)
-                            lineTo(at.x - r, at.y)
-                            close()
+                    translate(at.x, at.y) {
+                        withTransform({ scale(diamondRadius, diamondRadius, pivot = Offset.Zero) }) {
+                            drawPath(diamondPath, style.paper, style = diamondOutline)
+                            drawPath(diamondPath, style.ink)
                         }
-                    drawPath(diamond, style.paper, style = Stroke(width = dp(2f)))
-                    drawPath(diamond, style.ink)
+                    }
                 }
                 CityKind.CITY -> {
                     val r = dp(style.citySize) / 2f
@@ -387,7 +398,7 @@ class BoardPainter(
             drawText(
                 halo,
                 topLeft = topLeft,
-                drawStyle = Stroke(width = dp(style.labelHalo.width), join = StrokeJoin.Round),
+                drawStyle = haloStroke,
             )
             // The stroke of the halo stays on the shared paint on some platforms: fill explicitly.
             drawText(text, topLeft = topLeft, drawStyle = Fill)
@@ -431,6 +442,16 @@ class BoardPainter(
             lineTo(dp(w), dp(h))
         }
     }
+
+    /** A square standing on a corner, of half-diagonal 1 around the origin. */
+    private fun diamondPath(): Path =
+        Path().apply {
+            moveTo(0f, -1f)
+            lineTo(1f, 0f)
+            lineTo(0f, 1f)
+            lineTo(-1f, 0f)
+            close()
+        }
 
     /** A five-pointed star of radius 1 around the origin. */
     private fun starPath(): Path =

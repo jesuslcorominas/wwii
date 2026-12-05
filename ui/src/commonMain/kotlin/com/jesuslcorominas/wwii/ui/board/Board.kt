@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -77,6 +78,8 @@ fun Board(
     measureOnStart: Boolean = false,
 ) {
     val density = LocalDensity.current
+    // The tap handler outlives recompositions: it must call the latest callback, not the first one.
+    val currentOnHexTap by rememberUpdatedState(onHexTap)
     val camera = remember(data) { BoardCamera(Size(data.geometry.width, data.geometry.height), data.geometry.hexWidth) }
     val scope = rememberCoroutineScope()
     val tiles =
@@ -90,9 +93,9 @@ fun Board(
             )
         }
     var reliefReady by remember { mutableStateOf(false) }
+    val tilePlan = remember(data) { TilePlan(data.manifest) }
     LaunchedEffect(tiles) {
-        val plan = TilePlan(data.manifest)
-        tiles.pin(plan.allTiles(plan.coarsest))
+        tiles.pin(tilePlan.allTiles(tilePlan.coarsest))
         reliefReady = true
     }
     val measurer = rememberTextMeasurer()
@@ -121,7 +124,9 @@ fun Board(
     Box(
         modifier
             .onSizeChanged {
-                camera.setViewport(Size(it.width.toFloat(), it.height.toFloat()), with(density) { MAX_HEX.dp.toPx() })
+                val viewport = Size(it.width.toFloat(), it.height.toFloat())
+                tiles.capacity = tilePlan.cacheCapacity(viewport)
+                camera.setViewport(viewport, with(density) { MAX_HEX.dp.toPx() })
             }.focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
@@ -155,7 +160,7 @@ fun Board(
                         onDoubleTap = { camera.zoomAround(it, DOUBLE_TAP_ZOOM) },
                         onTap = { position ->
                             val hex = data.geometry.hexAt(camera.state.toWorld(position))
-                            if (hex in data.context.map) onHexTap(hex)
+                            if (hex in data.context.map) currentOnHexTap(hex)
                         },
                     )
                 }.pointerInput(camera) {

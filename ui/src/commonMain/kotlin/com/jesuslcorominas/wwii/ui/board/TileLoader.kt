@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -13,6 +14,8 @@ import kotlinx.coroutines.withContext
 /**
  * Loads relief tiles on demand and keeps the last [capacity] of them. The coarsest level is loaded
  * whole at the start and never evicted: it is what the board shows under a tile that is still loading.
+ * The capacity must cover every tile a view can show ([TilePlan.cacheCapacity]); with less, tiles in
+ * view would evict each other and be loaded again on every frame.
  *
  * [read] gives the bytes of a resource path and [decode] turns them into an image; both come from the
  * caller so this class does not depend on how resources are packed.
@@ -24,8 +27,21 @@ class TileLoader(
     private val scope: CoroutineScope,
     private val read: suspend (String) -> ByteArray,
     private val decode: (ByteArray) -> ImageBitmap,
-    private val capacity: Int = DEFAULT_CAPACITY,
 ) {
+    /**
+     * How many tiles are kept besides the pinned ones. Set from the viewport by the board; until then,
+     * every tile of every level but the coarsest.
+     */
+    var capacity: Int =
+        manifest.levels
+            .sortedBy { it.hexWidth }
+            .drop(1)
+            .sumOf { it.columns * it.rows }
+        set(value) {
+            field = value
+            trim()
+        }
+
     private val pinned = HashMap<TileKey, ImageBitmap>()
     private val cache = LinkedHashMap<TileKey, ImageBitmap>()
     private val loading = HashSet<TileKey>()
@@ -35,10 +51,13 @@ class TileLoader(
     var version by mutableIntStateOf(0)
         private set
 
-    /** Loads [tiles] and keeps them for good. */
+    /**
+     * Loads [tiles] and keeps them for good. A tile that cannot be read is left out, as in [get]: the board
+     * then shows the tiles of the level it draws, and nothing under them.
+     */
     suspend fun pin(tiles: List<PlacedTile>) {
         for (tile in tiles) {
-            pinned[tile.key] = decode(read(pathOf(tile.key)))
+            load(tile.key)?.let { pinned[tile.key] = it }
         }
         version++
     }
@@ -58,23 +77,32 @@ class TileLoader(
     private fun request(key: TileKey) {
         loading += key
         scope.launch {
-            // Decoding a PNG takes milliseconds: off the UI thread where the platform has others.
-            val image = runCatching { withContext(Dispatchers.Default) { decode(read(pathOf(key))) } }.getOrNull()
+            val image = load(key)
             loading -= key
             if (image == null) {
                 failed += key
                 return@launch
             }
             cache[key] = image
-            while (cache.size > capacity) cache.remove(cache.keys.first())
+            trim()
             version++
         }
     }
 
-    private fun pathOf(key: TileKey): String = "$reliefDir/${manifest.tilePath(key.z, key.x, key.y)}"
+    // Decoding a PNG takes milliseconds: off the UI thread where the platform has others. A tile that
+    // cannot be read or decoded gives null; cancelling the board still cancels the load.
+    private suspend fun load(key: TileKey): ImageBitmap? =
+        try {
+            withContext(Dispatchers.Default) { decode(read(pathOf(key))) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 
-    private companion object {
-        // Enough for a large desktop window at the finest level plus a margin for panning.
-        const val DEFAULT_CAPACITY = 96
+    private fun trim() {
+        while (cache.size > capacity) cache.remove(cache.keys.first())
     }
+
+    private fun pathOf(key: TileKey): String = "$reliefDir/${manifest.tilePath(key.z, key.x, key.y)}"
 }

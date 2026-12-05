@@ -1,8 +1,10 @@
 package com.jesuslcorominas.wwii.ui.board
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -61,6 +63,51 @@ class TilePlan(
             }
         }
         return tiles
+    }
+
+    /**
+     * How many tiles a cache needs for a viewport of [viewport] screen pixels never to evict one in view:
+     * for each level but the coarsest (kept apart, see [TileLoader.pin]), the tiles it can show at the
+     * farthest zoom that still uses it, plus a ring of one tile around them for panning, never more than
+     * the level has. The largest of those.
+     */
+    fun cacheCapacity(viewport: Size): Int =
+        levels.drop(1).maxOfOrNull { level -> maxVisibleTiles(level, viewport) + ringAround(level, viewport) } ?: 0
+
+    /**
+     * The most tiles of [level] a viewport of [viewport] screen pixels can show. A level is used while a
+     * hex is wider on screen than in the next coarser level, so at most that zoom out: each screen pixel
+     * covers up to `level.hexWidth / coarser.hexWidth` pixels of the level.
+     */
+    fun maxVisibleTiles(
+        level: ReliefLevel,
+        viewport: Size,
+    ): Int {
+        val (columns, rows) = maxTileSpan(level, viewport)
+        return columns * rows
+    }
+
+    private fun ringAround(
+        level: ReliefLevel,
+        viewport: Size,
+    ): Int {
+        val (columns, rows) = maxTileSpan(level, viewport)
+        val withRing = minOf(columns + 2, level.columns) * minOf(rows + 2, level.rows)
+        return withRing - columns * rows
+    }
+
+    private fun maxTileSpan(
+        level: ReliefLevel,
+        viewport: Size,
+    ): Pair<Int, Int> {
+        val index = levels.indexOf(level)
+        val coarser = levels.getOrNull(index - 1)
+        val zoomOut = if (coarser == null) 1.0 else level.hexWidth / coarser.hexWidth
+        val ts = manifest.tileSize
+        // A span of n pixels can touch up to n / tileSize + 1 tiles, plus one more if it starts mid-tile.
+        val columns = (ceil(viewport.width * zoomOut / ts).toInt() + 1).coerceAtMost(level.columns)
+        val rows = (ceil(viewport.height * zoomOut / ts).toInt() + 1).coerceAtMost(level.rows)
+        return columns to rows
     }
 
     /** Every tile of [level]. */
