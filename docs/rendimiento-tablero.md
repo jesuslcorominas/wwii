@@ -38,9 +38,10 @@ teclado, cada lanzador lo arranca solo al abrir:
 | iOS | Compilar `iosApp` en Release y lanzar con la variable `WWII_BENCHMARK=1` (en el simulador: `env SIMCTL_CHILD_WWII_BENCHMARK=1 xcrun simctl launch --console-pty <dispositivo> com.jesuslcorominas.wwii`) |
 | Web | Abrir la página con `?benchmark` en la URL; el resultado sale en la consola del navegador |
 
-En Android se mide el tipo de build `benchmark`: es el release, firmado con la clave local de debug para
-poder instalarlo, y no se publica. Un build debug de Compose es varias veces más lento y no dice nada del
-rendimiento real.
+En Android se mide el tipo de build `benchmark`: copia la configuración del release y solo cambia la
+firma, que es la clave local de debug, para poder instalarlo. La firma y la configuración de `release`
+no se tocan, y el APK `benchmark` no se publica nunca: es solo para medir. Un build debug de Compose es
+varias veces más lento y no dice nada del rendimiento real.
 
 La ventana o la pestaña tiene que estar en primer plano y a la vista: el navegador y los sistemas
 operativos estrangulan los fotogramas de lo que está en segundo plano. La máquina debería estar en
@@ -50,6 +51,13 @@ reposo; con otras compilaciones en marcha, las cifras del emulador varían mucho
 
 Medido el 5 de diciembre de 2026 sobre la rama del tablero, con un portátil Apple M3 Pro (18 GB) como
 anfitrión.
+
+Condiciones: la máquina no estaba en reposo. La carga media era de 5 a 6, con Android Studio abierto
+(en torno al 100 % de una CPU) y un segundo emulador en marcha. Con esa carga, las tres pasadas de
+Android dieron entre 56,8 y 57,7 fps, y las de escritorio e iOS, una pasada cada una, cifras parecidas a
+las de pasadas anteriores. Antes, con la carga por encima de 16 por otras compilaciones, el mismo APK
+del emulador daba entre 16 y 45 fps según la pasada: esas cifras no se usan. Una medición en reposo
+debería dar lo mismo o algo mejor.
 
 | Plataforma | Equipo | avgFps | p95Ms | worstMs | over25ms |
 |---|---|---|---|---|---|
