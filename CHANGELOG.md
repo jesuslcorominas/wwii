@@ -113,6 +113,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   de Natural Earth a la rejilla del mapa y lo trocea en baldosas PNG a tres niveles de zoom, con un
   manifiesto para la interfaz (`docs/formato-relieve.md`, ADR 0025). Ocupa unos 14 MB en los recursos
   del módulo `ui`, que ahora se empaquetan también en Android.
+- IA heurística en `core` (paquete `ai`, ADR 0030): juega cualquier bando con cualquier reglamento, fase a
+  fase y solo con acciones del motor. Coloca refuerzos en ciudades amenazadas y frentes, mueve para defender
+  ciudades, formar líneas y avanzar a objetivos, reúne fichas para atacar, usa el transporte naval básico y
+  ataca solo con probabilidad favorable, prefiriendo ciudades. No invade neutrales sin motivo ni adelanta
+  entradas programadas. Tres niveles (`easy`, `normal`, `hard`) como datos, determinista con la semilla y
+  con un presupuesto de trabajo por fase (`docs/ia.md`). El formato de la partida no cambia.
 - Tablero en Compose (`ui/.../board`): relieve en baldosas cargadas bajo demanda y, encima, tintes de
   control, rejilla, costa y fronteras por lado de hex, frente entre bandos, ríos, lagos, zonas fuera de
   juego, montañas, estrechos, ciudades con su etiqueta, resaltados y fichas provisionales. Zoom y
