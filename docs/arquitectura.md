@@ -8,7 +8,7 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 > mapa, el catálogo de naciones, el despliegue y los refuerzos, el estado de partida y el motor, el
 > reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate, la
 > conquista y el transporte naval y aéreo, con los datos de Europa en `data/` y el formato de guardado
-> de partidas (`GameJson`). Faltan la victoria, la IA, el almacenamiento de partidas en el dispositivo
+> de partidas (`GameJson`). Faltan la victoria, el almacenamiento de partidas en el dispositivo
 > y online, y la interfaz del juego: este documento se completa a medida que entran.
 
 ## Módulos
@@ -69,6 +69,10 @@ estado inicial + reglamento + semilla
   y cargar, de deshacer y de validar las partidas online.
 
 Ver [0002. Motor del juego en Kotlin puro y determinista](decisiones/0002-motor-puro-y-determinista.md).
+
+La IA (`core/.../ai`) es un jugador más: juega cada fase con acciones que aplica el motor y devuelve esas
+acciones, así que el replay no la necesita. Ver [Jugador IA](ia.md) y
+[0030. Jugador IA como interfaz que juega fases sobre el motor](decisiones/0030-jugador-ia-como-interfaz.md).
 
 ### Mapa
 
