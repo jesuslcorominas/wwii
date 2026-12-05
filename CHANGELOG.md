@@ -113,6 +113,14 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   de Natural Earth a la rejilla del mapa y lo trocea en baldosas PNG a tres niveles de zoom, con un
   manifiesto para la interfaz (`docs/formato-relieve.md`, ADR 0025). Ocupa unos 14 MB en los recursos
   del módulo `ui`, que ahora se empaquetan también en Android.
+- Flujo de la app fuera del tablero en las cuatro plataformas: splash, menú principal, nueva partida,
+  ajustes, créditos y fin de partida, con navegación propia y «Atrás» del sistema, por gesto o con
+  `Esc`. Nueva partida ofrece las campañas y los reglamentos de los datos, las opciones sueltas por
+  bloque, el final tras el último turno, el bando de cada jugador (tú o la IA) y la dificultad de la IA;
+  mientras no llega el tablero, la partida se abre en una pantalla provisional.
+- Tema de la app desde los tokens de diseño, con Barlow Condensed e Inter embebidas (SIL OFL 1.1).
+- Ajustes persistentes en cada plataforma: sonido (se aplicará cuando haya audio), animaciones, idioma
+  (español o inglés, con cambio al momento), tamaño del texto del 85 al 130 % y tramas de bando.
 
 ### Cambiado
 

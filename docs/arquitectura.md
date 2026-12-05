@@ -183,6 +183,23 @@ Ver [0006. Escenarios cortos como modo rápido](decisiones/0006-escenarios-como-
 
 Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-ventana.md).
 
+- Paquetes de `ui` fuera del tablero:
+  - `theme`: tema oscuro de Material 3 con colores, tipografías (Barlow Condensed e Inter), radios y
+    espaciados reflejados de `docs/diseno/tokens/tokens.json`.
+  - `navigation`: pila de destinos propia (`Navigator`), tamaño de ventana y marco de los menús.
+  - `settings`: ajustes persistentes por plataforma (`KeyValueStore`) y su aplicación a toda la interfaz
+    (idioma, tamaño del texto, animaciones y tramas de bando).
+  - `newgame`: campañas jugables y reglamentos compatibles salidos de los datos (`GameLibrary`), modelo de
+    la pantalla de nueva partida y partida arrancada (`GameSession`).
+  - `gameover`: resumen del fin de partida con las reglas de victoria de `core`.
+  - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
+    ficheros generado (`files/data/index.json`).
+- Las opciones de nueva partida (campañas, reglamentos, bloques, bandos y turnos) salen siempre de los
+  datos. El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
+- Los textos están en recursos de cadenas, en español (por defecto) e inglés.
+
+Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md).
+
 El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`](diseno/HANDOFF.md).
 
 ## Datos y servicios externos
@@ -208,7 +225,10 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
 - **Cobertura:** se mide solo sobre `core`, con Kover.
-- **`ui` y lanzadores:** sus tests son opcionales mientras la lógica viva en `core`.
+- **`ui`:** tests JVM (`:ui:jvmTest`) de los modelos de pantalla, la navegación, los ajustes, el tema contra
+  los tokens, las traducciones y los datos leídos como recursos, con los datos reales de `data/`. Un test
+  renderiza todas las pantallas fuera de pantalla y deja las imágenes en `ui/build/reports/screenshots/`.
+- **Lanzadores:** sin tests propios; no tienen lógica.
 
 Comandos en el [README](../README.md#tests-lint-y-cobertura) y normas en
 [CONTRIBUTING](../CONTRIBUTING.md#tests).

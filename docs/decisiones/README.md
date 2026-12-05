@@ -35,6 +35,7 @@ se descartaron y sus consecuencias.
 | [0025](0025-relieve-en-baldosas-generadas.md) | Relieve del tablero en baldosas generadas desde Natural Earth | Aceptada |
 | 0026 | Número sin usar | — |
 | [0027](0027-topes-y-copias-en-los-datos.md) | Topes numéricos en los datos y copias propias de lo validado | Aceptada |
+| [0029](0029-navegacion-propia-y-ajustes-persistentes.md) | Navegación propia y ajustes persistentes por plataforma | Aceptada |
 
 ## Cómo añadir un ADR
 
