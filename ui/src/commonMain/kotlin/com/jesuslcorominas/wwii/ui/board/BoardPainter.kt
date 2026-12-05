@@ -1,0 +1,426 @@
+package com.jesuslcorominas.wwii.ui.board
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.CityKind
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Paints a board frame in the layer order of DESIGN («Mapa (capas de abajo arriba)»). Map layers go in
+ * world space under the camera transform, with stroke widths divided by the scale so they stay
+ * constant in dp; markers, counters and labels go in screen space, only those inside the view.
+ */
+class BoardPainter(
+    private val data: BoardData,
+    private val measurer: TextMeasurer,
+    private val screen: Density,
+) {
+    private val style = data.style
+    private val geometry = data.geometry
+    private val layers = data.mapLayers
+    private val tilePlan = TilePlan(data.manifest)
+    private val static = StaticPaths.of(layers, geometry)
+    private val counters = CounterArt(style, measurer, screen)
+    private val labels = HashMap<CityId, Pair<TextLayoutResult, TextLayoutResult>>()
+    private val mountainGlyph = mountainPath()
+    private val starPath = starPath()
+    private val linePaint =
+        Paint().apply {
+            style = PaintingStyle.Stroke
+            strokeCap = StrokeCap.Butt
+            isAntiAlias = true
+        }
+
+    private fun dp(value: Float): Float = value * screen.density
+
+    fun DrawScope.paint(
+        camera: CameraState,
+        tiles: TileLoader,
+        game: GameLayers,
+        gamePaths: GamePaths,
+        highlights: HighlightPaths?,
+    ) {
+        val hexPx = geometry.hexWidth * camera.scale
+        val level = DetailLevel.of(hexPx / screen.density)
+        val view = camera.worldViewport(size)
+        val toWorld = 1f / camera.scale
+
+        withTransform({
+            translate(camera.offset.x, camera.offset.y)
+            scale(camera.scale, camera.scale, pivot = Offset.Zero)
+        }) {
+            drawRelief(tiles, view, hexPx)
+            if (level.showsGrid) drawLines(static.seaGrid, view, style.seaGrid, toWorld)
+            for ((tint, path) in gamePaths.tints) drawChunks(path, view, tint, Fill)
+            drawOffPlay(view, toWorld)
+            if (level.showsGrid) drawLines(static.landGrid, view, style.landGrid, toWorld)
+            drawPath(static.lakes, style.lake)
+            drawLines(static.coast, view, style.coast, toWorld)
+            if (level.showsRivers) {
+                val river = if (level.widensRivers) style.riverWide else style.river
+                drawLines(static.rivers, view, river, toWorld)
+                drawLines(static.nationBorders, view, style.nationBorder, toWorld)
+            }
+            drawLines(gamePaths.front, view, style.front, toWorld)
+        }
+
+        val margin = geometry.hexWidth
+        val visible = Rect(view.left - margin, view.top - margin, view.right + margin, view.bottom + margin)
+        if (level.showsGlyphs) drawGlyphs(camera, visible)
+        drawCities(camera, visible, level, game)
+
+        if (highlights != null) {
+            withTransform({
+                translate(camera.offset.x, camera.offset.y)
+                scale(camera.scale, camera.scale, pivot = Offset.Zero)
+            }) {
+                drawHighlights(highlights, toWorld)
+            }
+        }
+
+        drawCounters(camera, visible, level, game, hexPx)
+        drawLabels(camera, visible, level, game)
+    }
+
+    private fun DrawScope.drawChunks(
+        path: ChunkedPath,
+        view: Rect,
+        color: Color,
+        drawStyle: DrawStyle,
+    ) {
+        path.forEachVisible(view) { drawPath(it, color, style = drawStyle) }
+    }
+
+    private fun DrawScope.drawLines(
+        lines: ChunkedLines,
+        view: Rect,
+        look: StrokeStyle,
+        toWorld: Float,
+    ) {
+        val dash =
+            if (look.dash.isEmpty()) {
+                null
+            } else {
+                PathEffect.dashPathEffect(
+                    look.dash
+                        .map {
+                            dp(it) * toWorld
+                        }.toFloatArray(),
+                )
+            }
+        drawLines(lines, view, look.color, dp(look.width) * toWorld, dash)
+    }
+
+    // One native call per block: DrawScope.drawPoints with a list draws its segments one by one.
+    private fun DrawScope.drawLines(
+        lines: ChunkedLines,
+        view: Rect,
+        color: Color,
+        width: Float,
+        dash: PathEffect?,
+    ) {
+        linePaint.color = color
+        linePaint.strokeWidth = width
+        linePaint.pathEffect = dash
+        drawIntoCanvas { canvas -> lines.forEachVisible(view) { canvas.drawRawPoints(PointMode.Lines, it, linePaint) } }
+    }
+
+    private fun stroke(
+        widthDp: Float,
+        toWorld: Float,
+        dash: List<Float> = emptyList(),
+    ): Stroke =
+        Stroke(
+            width = dp(widthDp) * toWorld,
+            pathEffect =
+                if (dash.isEmpty()) {
+                    null
+                } else {
+                    PathEffect.dashPathEffect(
+                        dash.map { dp(it) * toWorld }.toFloatArray(),
+                    )
+                },
+        )
+
+    private fun DrawScope.drawRelief(
+        tiles: TileLoader,
+        view: Rect,
+        hexPx: Float,
+    ) {
+        tiles.version // Read so a tile that arrives redraws the board.
+        val coarsest = tilePlan.coarsest
+        val target = tilePlan.levelFor(hexPx)
+        val wanted = tilePlan.visibleTiles(target, view)
+        val images = wanted.map { it to tiles.get(it.key) }
+        if (target.z != coarsest.z && images.any { it.second == null }) {
+            for (tile in tilePlan.visibleTiles(coarsest, view)) tiles.get(tile.key)?.let { drawTile(it, tile) }
+        }
+        for ((tile, image) in images) if (image != null) drawTile(image, tile)
+    }
+
+    private fun DrawScope.drawTile(
+        image: ImageBitmap,
+        tile: PlacedTile,
+    ) {
+        drawImage(
+            image = image,
+            srcSize = tile.size,
+            dstOffset = tile.worldOffset,
+            dstSize = tile.worldSize,
+            filterQuality = FilterQuality.Low,
+        )
+    }
+
+    /** Hatch at 45° over the cells of the frame that are not on the map. */
+    private fun DrawScope.drawOffPlay(
+        view: Rect,
+        toWorld: Float,
+    ) {
+        drawChunks(static.offPlay, view, style.offPlayBackground, Fill)
+        val hatch = static.offPlayHatch.forSpacing(dp(style.offPlaySpacing) * toWorld)
+        drawLines(hatch, view, style.offPlayHatch, dp(style.offPlayWidth) * toWorld, null)
+    }
+
+    private fun DrawScope.drawHighlights(
+        paths: HighlightPaths,
+        toWorld: Float,
+    ) {
+        fun DrawScope.highlight(
+            path: Path,
+            look: HexHighlightStyle,
+        ) {
+            drawPath(path, look.fill)
+            drawPath(path, look.border, style = stroke(look.borderWidth, toWorld, look.dash))
+        }
+        highlight(paths.reach, style.reach)
+        highlight(paths.zoneOfControl, style.zoc)
+        highlight(paths.deployment, style.deploy)
+        for ((side, path) in paths.attacked) {
+            val look = style.side(side)
+            drawPath(path, look.body.copy(alpha = style.attackTintOpacity))
+            drawPath(path, look.border, style = stroke(style.selected.borderWidth, toWorld))
+        }
+        highlight(paths.selected, style.selected)
+    }
+
+    private fun DrawScope.drawGlyphs(
+        camera: CameraState,
+        visible: Rect,
+    ) {
+        val (w, h) = style.mountainSize
+        for (coord in layers.mountains) {
+            val world = geometry.center(coord)
+            if (!visible.contains(world)) continue
+            val at = camera.toScreen(world)
+            translate(at.x - dp(w) / 2f, at.y - dp(h) / 2f) {
+                drawPath(
+                    mountainGlyph,
+                    style.mountain,
+                    style = Stroke(width = dp(style.mountainStroke), cap = StrokeCap.Round),
+                )
+            }
+        }
+        val radius = dp(style.straitDiameter) / 2f
+        for (strait in layers.straits) {
+            val world = geometry.center(strait.coord)
+            if (!visible.contains(world)) continue
+            val at = camera.toScreen(world)
+            drawCircle(style.straitBackground, radius, at)
+            drawCircle(style.straitArrow, radius, at, style = Stroke(width = dp(1f)))
+            val a = geometry.center(strait.shoreA)
+            val b = geometry.center(strait.shoreB)
+            val d = b - a
+            val unit = d / d.getDistance()
+            drawDoubleArrow(at, unit, radius * 0.7f)
+        }
+    }
+
+    private fun DrawScope.drawDoubleArrow(
+        centre: Offset,
+        direction: Offset,
+        half: Float,
+    ) {
+        val color = style.straitArrow
+        val width = dp(1.5f)
+        val p = centre + direction * half
+        val q = centre - direction * half
+        drawLine(color, q, p, width, StrokeCap.Round)
+        val normal = Offset(-direction.y, direction.x)
+        val head = half * 0.5f
+        for ((tip, dir) in listOf(p to direction, q to -direction)) {
+            drawLine(color, tip, tip - dir * head + normal * head * 0.6f, width, StrokeCap.Round)
+            drawLine(color, tip, tip - dir * head - normal * head * 0.6f, width, StrokeCap.Round)
+        }
+    }
+
+    private fun isShown(
+        city: CityMark,
+        level: DetailLevel,
+        objective: Boolean,
+    ): Boolean =
+        when {
+            level.showsAllCities -> true
+            city.kind == CityKind.NATIONAL_CAPITAL -> true
+            level.showsGrid -> city.kind == CityKind.TERRITORY_CAPITAL || objective
+            else -> false
+        }
+
+    private fun DrawScope.drawCities(
+        camera: CameraState,
+        visible: Rect,
+        level: DetailLevel,
+        game: GameLayers,
+    ) {
+        for (city in layers.cities) {
+            val world = geometry.center(city.coord)
+            if (!visible.contains(world)) continue
+            val objective = city.id in game.objectives
+            if (!isShown(city, level, objective)) continue
+            val at = camera.toScreen(world)
+            if (objective && level.showsGrid) {
+                drawCircle(
+                    style.objective,
+                    dp(style.objectiveRingRadius),
+                    at,
+                    style = Stroke(width = dp(style.objectiveRingWidth)),
+                )
+            }
+            when (city.kind) {
+                CityKind.NATIONAL_CAPITAL -> {
+                    val r = dp(style.nationalCapitalSize) / 2f
+                    drawCircle(style.paper, r + dp(1f), at)
+                    drawCircle(style.ink, r, at)
+                    translate(at.x, at.y) {
+                        withTransform(
+                            { scale(r * STAR_RATIO, r * STAR_RATIO, pivot = Offset.Zero) },
+                        ) { drawPath(starPath, style.paper) }
+                    }
+                }
+                CityKind.TERRITORY_CAPITAL -> {
+                    val r = dp(style.territoryCapitalSize) / 2f * sqrt(2f)
+                    val diamond =
+                        Path().apply {
+                            moveTo(at.x, at.y - r)
+                            lineTo(at.x + r, at.y)
+                            lineTo(at.x, at.y + r)
+                            lineTo(at.x - r, at.y)
+                            close()
+                        }
+                    drawPath(diamond, style.paper, style = Stroke(width = dp(2f)))
+                    drawPath(diamond, style.ink)
+                }
+                CityKind.CITY -> {
+                    val r = dp(style.citySize) / 2f
+                    drawCircle(style.paper, r + dp(1f), at)
+                    drawCircle(style.ink, r, at)
+                }
+            }
+        }
+    }
+
+    private fun DrawScope.drawCounters(
+        camera: CameraState,
+        visible: Rect,
+        level: DetailLevel,
+        game: GameLayers,
+        hexPx: Float,
+    ) {
+        val sizePx = counters.sizeFor(hexPx)
+        with(counters) {
+            for (stack in game.stacks) {
+                val world = geometry.center(stack.coord)
+                if (!visible.contains(world)) continue
+                val at = camera.toScreen(world)
+                if (level.showsCounters) drawStack(stack, at, sizePx) else drawDot(stack, at)
+            }
+        }
+    }
+
+    private fun DrawScope.drawLabels(
+        camera: CameraState,
+        visible: Rect,
+        level: DetailLevel,
+        game: GameLayers,
+    ) {
+        for (city in layers.cities) {
+            val world = geometry.center(city.coord)
+            if (!visible.contains(world)) continue
+            if (!isShown(city, level, city.id in game.objectives)) continue
+            val (halo, text) = labels.getOrPut(city.id) { measureLabel(city) }
+            val at = camera.toScreen(world)
+            val topLeft = Offset(at.x - text.size.width / 2f, at.y + dp(LABEL_GAP))
+            drawText(
+                halo,
+                topLeft = topLeft,
+                drawStyle = Stroke(width = dp(style.labelHalo.width), join = StrokeJoin.Round),
+            )
+            // The stroke of the halo stays on the shared paint on some platforms: fill explicitly.
+            drawText(text, topLeft = topLeft, drawStyle = Fill)
+        }
+    }
+
+    private fun measureLabel(city: CityMark): Pair<TextLayoutResult, TextLayoutResult> {
+        val token = if (city.kind == CityKind.NATIONAL_CAPITAL) style.labelCapital else style.labelCity
+        val text = if (token.uppercase) city.name.uppercase() else city.name
+
+        fun measure(color: Color) =
+            measurer.measure(text, TextStyle(color = color, fontSize = token.sizeSp.sp, fontWeight = token.weight))
+        return measure(style.labelHalo.color) to measure(style.ink)
+    }
+
+    /** Two peaks, in dp, inside the glyph's box. */
+    private fun mountainPath(): Path {
+        val (w, h) = style.mountainSize
+        return Path().apply {
+            moveTo(0f, dp(h))
+            lineTo(dp(w * 0.35f), 0f)
+            lineTo(dp(w * 0.55f), dp(h * 0.55f))
+            lineTo(dp(w * 0.72f), dp(h * 0.2f))
+            lineTo(dp(w), dp(h))
+        }
+    }
+
+    /** A five-pointed star of radius 1 around the origin. */
+    private fun starPath(): Path =
+        Path().apply {
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) 1f else 0.45f
+                val a = (-PI / 2 + i * PI / 5).toFloat()
+                val p = Offset(r * cos(a), r * sin(a))
+                if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+            }
+            close()
+        }
+
+    private companion object {
+        const val STAR_RATIO = 0.72f
+        const val LABEL_GAP = 7f
+    }
+}

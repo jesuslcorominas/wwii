@@ -32,6 +32,13 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // The release build signed with the local debug key, to measure the board as shipped
+        // (docs/rendimiento-tablero.md). Never published.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     buildFeatures {
