@@ -1,0 +1,119 @@
+package com.jesuslcorominas.wwii.core.ai
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.GameEvent
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.map.json.MapJson
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import java.io.File
+
+/** The real Europe 1939 data, whole games played by the AI on them and small scenes built on top. */
+object Europe1939AiWorld {
+    private val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")) { "wwii.dataDir is not set" })
+    val map by lazy { MapJson.decode(File(dataDir, "maps/europe-1939.json").readText()) }
+    val catalog by lazy { CatalogJson.decode(File(dataDir, "catalogs/europe-1939.json").readText()) }
+    val setup by lazy { SetupJson.decode(File(dataDir, "setup/europe-1939.json").readText(), catalog) }
+
+    fun context(preset: RulesPreset) = GameContext(map, catalog, setup, StandardRuleset(preset.config))
+
+    /** A game played by one player for every side, with the time of each side's turn in nanoseconds. */
+    class Played(
+        val start: GameState,
+        val actions: List<GameAction>,
+        val events: List<GameEvent>,
+        val end: GameState,
+        val turnNanos: List<Long>,
+    )
+
+    private val games = HashMap<String, Played>()
+
+    /** The whole game of [preset] with [seed] and [profile], played once per test run. */
+    fun game(
+        preset: RulesPreset,
+        seed: Long,
+        profile: AiProfile,
+    ): Played =
+        synchronized(games) {
+            games.getOrPut("${preset.id}/$seed/${profile.id}") { play(context(preset), seed, HeuristicAi(profile)) }
+        }
+
+    /**
+     * Plays from the start with [player] for every side until the game ends or turn [maxTurns] is over. Fails
+     * if a turn of the player does not move the game on.
+     */
+    fun play(
+        context: GameContext,
+        seed: Long,
+        player: AiPlayer,
+        maxTurns: Int = Int.MAX_VALUE,
+    ): Played {
+        val start = GameEngine(context).start(seed)
+        val actions = ArrayList<GameAction>()
+        val events = ArrayList<GameEvent>()
+        val times = ArrayList<Long>()
+        var state = start
+        while (!state.isOver && state.turn <= maxTurns) {
+            val before = state.position
+            val began = System.nanoTime()
+            val turn = AiTurn.playTurn(player, context, state)
+            times += System.nanoTime() - began
+            actions += turn.actions
+            events += turn.events
+            check(turn.state.isOver || turn.state.activeSide != before.side || turn.state.turn != before.turn) {
+                "The AI stopped in ${turn.state.position}"
+            }
+            state = turn.state
+        }
+        return Played(start, actions, events, state, times)
+    }
+
+    /** The state after every side has deployed with the AI: turn 1, the first side's reinforcements. */
+    fun afterDeployment(context: GameContext): GameState {
+        var state = GameEngine(context).start(SCENE_SEED)
+        val player = HeuristicAi()
+        while (state.turn == 0) state = player.playPhase(context, state).state
+        return state
+    }
+
+    /** [this] with every counter on the board within [radius] of [center] sent back to the reserve. */
+    fun GameState.cleared(
+        center: HexCoord,
+        radius: Int,
+    ): GameState {
+        var state = this
+        for ((id, location) in counters.entries.sortedBy { it.key.value }) {
+            val hex = (location as? CounterLocation.OnMap)?.hex ?: continue
+            if (hex.distanceTo(center) <= radius) state = state.withCounter(id, CounterLocation.Reserve)
+        }
+        return state
+    }
+
+    /** Counters of [nation] and [type] in the reserve of [state], by id. */
+    fun GameState.reserveOf(
+        nation: String,
+        type: CounterType = CounterType.LAND,
+    ): List<CounterId> =
+        counters.entries
+            .filter { (id, location) ->
+                val counter = catalog.counters.first { it.id == id }
+                location == CounterLocation.Reserve && counter.nation == NationId(nation) && counter.type == type
+            }.map { it.key }
+            .sortedBy { it.value }
+
+    fun GameState.placed(
+        counter: CounterId,
+        hex: HexCoord,
+    ): GameState = withCounter(counter, CounterLocation.OnMap(hex))
+
+    private const val SCENE_SEED = 1939L
+}
