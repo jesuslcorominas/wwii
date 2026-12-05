@@ -88,7 +88,8 @@ internal fun GamePlaceholderScreen(
 ) {
     val difficulty = stringResource(AiDifficulty.ofProfile(session.aiProfileId).label())
     val aiSides = session.sides.filter { it !in session.yourSides }
-    MenuFrame {
+    // The game destination rotates (ADR 0007); only the menus stay in portrait on phones.
+    MenuFrame(lockPortrait = false) {
         Column(
             Modifier
                 .fillMaxSize()

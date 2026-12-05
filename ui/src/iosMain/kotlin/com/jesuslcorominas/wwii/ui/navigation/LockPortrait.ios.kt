@@ -11,11 +11,16 @@ import platform.UIKit.UIWindowSceneGeometryPreferencesIOS
 
 /**
  * Orientations the app allows now. `iosApp`'s app delegate reads [portraitOnly] in
- * `application(_:supportedInterfaceOrientationsFor:)`.
+ * `application(_:supportedInterfaceOrientationsFor:)` and sets [onChange] to tell its view controllers
+ * that the orientations changed (`setNeedsUpdateOfSupportedInterfaceOrientations`, which Kotlin/Native
+ * does not expose).
  */
 object OrientationPolicy {
     var portraitOnly: Boolean = false
         private set
+
+    /** Called each time [portraitOnly] changes, before the geometry request. */
+    var onChange: (() -> Unit)? = null
 
     internal fun mask(): UIInterfaceOrientationMask =
         if (portraitOnly) UIInterfaceOrientationMaskPortrait else UIInterfaceOrientationMaskAllButUpsideDown
@@ -23,8 +28,9 @@ object OrientationPolicy {
     internal fun update(portraitOnly: Boolean) {
         if (this.portraitOnly == portraitOnly) return
         this.portraitOnly = portraitOnly
+        onChange?.invoke()
         UIApplication.sharedApplication.connectedScenes.forEach { scene ->
-            // The geometry request makes UIKit ask the app delegate for the orientations again.
+            // The geometry request turns the screen to an allowed orientation when the current one is not.
             val windowScene = scene as? UIWindowScene ?: return@forEach
             windowScene.requestGeometryUpdateWithPreferences(
                 UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = mask()),
