@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.board
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -51,6 +52,8 @@ class BoardPainter(
     private val labels = HashMap<CityId, Pair<TextLayoutResult, TextLayoutResult>>()
     private val mountainGlyph = mountainPath()
     private val starPath = starPath()
+    private val placed = ArrayList<Rect>()
+    private var orderedFor: Pair<GameLayers, List<CityMark>>? = null
     private val linePaint =
         Paint().apply {
             style = PaintingStyle.Stroke
@@ -369,13 +372,18 @@ class BoardPainter(
         level: DetailLevel,
         game: GameLayers,
     ) {
-        for (city in layers.cities) {
+        placed.clear()
+        for (city in labelOrder(game)) {
             val world = geometry.center(city.coord)
             if (!visible.contains(world)) continue
             if (!isShown(city, level, city.id in game.objectives)) continue
             val (halo, text) = labels.getOrPut(city.id) { measureLabel(city) }
             val at = camera.toScreen(world)
             val topLeft = Offset(at.x - text.size.width / 2f, at.y + dp(LABEL_GAP))
+            // A label that would cover one already drawn is left out: the more important go first.
+            val box = Rect(topLeft, Size(text.size.width.toFloat(), text.size.height.toFloat()))
+            if (placed.any { it.overlaps(box) }) continue
+            placed += box
             drawText(
                 halo,
                 topLeft = topLeft,
@@ -384,6 +392,23 @@ class BoardPainter(
             // The stroke of the halo stays on the shared paint on some platforms: fill explicitly.
             drawText(text, topLeft = topLeft, drawStyle = Fill)
         }
+    }
+
+    /** Cities by label priority: national capitals, territory capitals, objectives, the rest. */
+    private fun labelOrder(game: GameLayers): List<CityMark> {
+        val cached = orderedFor
+        if (cached != null && cached.first === game) return cached.second
+        val ordered =
+            layers.cities.sortedBy { city ->
+                when {
+                    city.kind == CityKind.NATIONAL_CAPITAL -> 0
+                    city.kind == CityKind.TERRITORY_CAPITAL -> 1
+                    city.id in game.objectives -> 2
+                    else -> 3
+                }
+            }
+        orderedFor = game to ordered
+        return ordered
     }
 
     private fun measureLabel(city: CityMark): Pair<TextLayoutResult, TextLayoutResult> {
