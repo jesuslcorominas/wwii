@@ -28,6 +28,18 @@ class Reach internal constructor(
 ) {
     operator fun contains(hex: HexCoord): Boolean = hex in destinations
 
+    /** This reach with only the destinations that pass [keep]; the paths to them do not change. */
+    internal fun onlyAt(keep: (HexCoord) -> Boolean): Reach =
+        Reach(
+            counter = counter,
+            from = from,
+            allowance = allowance,
+            destinations = destinations.filterKeys(keep),
+            coords = coords,
+            endState = endState.filterKeys(keep),
+            previous = previous,
+        )
+
     /** The cheapest path from [from] to [hex], without [from], or null if the counter cannot end there. */
     fun pathTo(hex: HexCoord): List<HexCoord>? {
         var state = endState[hex] ?: return null
