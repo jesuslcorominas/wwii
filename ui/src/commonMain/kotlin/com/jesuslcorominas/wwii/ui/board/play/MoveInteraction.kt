@@ -1,0 +1,199 @@
+package com.jesuslcorominas.wwii.ui.board.play
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.PhaseId
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+
+/** What the player has chosen on the board during the movement phase. */
+sealed interface Selection {
+    data object None : Selection
+
+    /**
+     * [counter] is selected with what it can do ([options]). When it belongs to a stack (a carrier and its
+     * cargo), [carrier] is the carrier and [cargo] what it carries, so the panel can list them.
+     */
+    data class Picked(
+        val counter: CounterId,
+        val options: MoveOptions,
+        val carrier: CounterId? = null,
+        val cargo: List<CounterId> = emptyList(),
+    ) : Selection
+
+    /**
+     * [target] of [picked] is shown before it is played: its route and the engine's [result] of playing it
+     * now, and the nations it would bring into the war ([newWars]).
+     */
+    data class Preview(
+        val picked: Picked,
+        val target: MoveTarget,
+        val result: ActionResult.Applied,
+        val newWars: List<NationId>,
+    ) : Selection
+
+    /** [preview] brings nations into the war: the player has to confirm it in a dialog. */
+    data class ConfirmWar(
+        val preview: Preview,
+    ) : Selection
+}
+
+/** What the screen has to do after an interaction, besides showing the new selection. */
+sealed interface Effect {
+    data object Nothing : Effect
+
+    /** Apply [action] to the game (through [PlayLog.apply]) and clear the selection. */
+    data class Apply(
+        val action: GameAction,
+    ) : Effect
+
+    /** Zoom the camera in to the play level, centred on [hex]. */
+    data class ZoomTo(
+        val hex: HexCoord,
+    ) : Effect
+}
+
+/** A new selection and what to do with it. */
+data class Outcome(
+    val selection: Selection,
+    val effect: Effect = Effect.Nothing,
+)
+
+/**
+ * The rules of the board's taps in the movement phase, as a pure function of the game and the current
+ * selection; the screen keeps the selection and carries out the effects. It decides no game rule: what a
+ * counter can do comes from [MoveOptions] and what an action does, from the engine ([PlayLog.preview]).
+ *
+ * Only the sides in [humanSides] are played here, and only in [movementPhase].
+ */
+class MoveInteraction(
+    private val humanSides: Set<Side>,
+    private val movementPhase: PhaseId = StandardRuleset.MOVEMENT,
+) {
+    /** Whether the active side of [state] moves its counters on this screen now. */
+    fun canPlay(state: GameState): Boolean =
+        !state.isOver && state.phase == movementPhase && state.activeSide in humanSides
+
+    /**
+     * A tap on [hex]. Below the play zoom ([closeEnough] false) nothing is selected or moved: a tap on a
+     * counter of the playing side, or on a target, only asks to zoom in on it.
+     */
+    fun tap(
+        log: PlayLog,
+        selection: Selection,
+        hex: HexCoord,
+        closeEnough: Boolean,
+    ): Outcome {
+        val state = log.state
+        if (!canPlay(state)) return Outcome(Selection.None)
+        val picked = selection.picked()
+        if (!closeEnough) {
+            val worthZooming = picked?.options?.get(hex) != null || ownCounterAt(log, hex) != null
+            return Outcome(selection, if (worthZooming) Effect.ZoomTo(hex) else Effect.Nothing)
+        }
+        if (selection is Selection.Preview && selection.target.hex == hex) return confirm(selection)
+        if (selection is Selection.ConfirmWar) return Outcome(selection)
+        picked?.options?.get(hex)?.let { return preview(log, picked, it) }
+        val counter = ownCounterAt(log, hex)
+        if (counter == null || (picked != null && hexOf(state, picked.counter) == hex)) return Outcome(Selection.None)
+        return Outcome(pick(log, counter) ?: Selection.None)
+    }
+
+    /** The player chose [cargo] in the list of the selected stack: it is selected to get off. */
+    fun pickCargo(
+        log: PlayLog,
+        selection: Selection,
+        cargo: CounterId,
+    ): Outcome {
+        val picked = selection.picked() ?: return Outcome(selection)
+        if (!canPlay(log.state) || cargo !in picked.cargo) return Outcome(selection)
+        val options = MoveOptions.of(log.context, log.state, cargo) ?: return Outcome(selection)
+        return Outcome(picked.copy(counter = cargo, options = options))
+    }
+
+    /** The «Move» button: plays the previewed target, after the dialog if it brings nations into the war. */
+    fun confirm(selection: Selection): Outcome =
+        when (selection) {
+            is Selection.Preview ->
+                if (selection.newWars.isEmpty()) {
+                    Outcome(Selection.None, Effect.Apply(selection.target.action))
+                } else {
+                    Outcome(Selection.ConfirmWar(selection))
+                }
+            is Selection.ConfirmWar -> Outcome(Selection.None, Effect.Apply(selection.preview.target.action))
+            else -> Outcome(selection)
+        }
+
+    /** Back one step: the dialog to the preview, the preview to the selected counter, that to nothing. */
+    fun cancel(selection: Selection): Outcome =
+        Outcome(
+            when (selection) {
+                is Selection.ConfirmWar -> selection.preview
+                is Selection.Preview -> selection.picked
+                else -> Selection.None
+            },
+        )
+
+    private fun preview(
+        log: PlayLog,
+        picked: Selection.Picked,
+        target: MoveTarget,
+    ): Outcome {
+        val result = log.preview(target.action) as? ActionResult.Applied ?: return Outcome(picked)
+        val newWars = result.events.filterIsInstance<DiplomacyEvent.NationEnteredWar>().map { it.nation }
+        return Outcome(Selection.Preview(picked, target, result, newWars))
+    }
+
+    /**
+     * [counter] selected, or null if it can do nothing: no target of its own and, for a carrier, no cargo
+     * that can get off.
+     */
+    private fun pick(
+        log: PlayLog,
+        counter: CounterId,
+    ): Selection.Picked? {
+        val state = log.state
+        val options = MoveOptions.of(log.context, state, counter) ?: return null
+        val cargo = state.countersAboard(counter)
+        val canLand = cargo.any { MoveOptions.of(log.context, state, it)?.isEmpty == false }
+        if (options.isEmpty && !canLand) return null
+        return if (cargo.isEmpty()) {
+            Selection.Picked(counter, options)
+        } else {
+            Selection.Picked(counter, options, carrier = counter, cargo = cargo)
+        }
+    }
+
+    /** The counter of the active side on [hex], if any (one counter per hex: the carrier of a stack). */
+    private fun ownCounterAt(
+        log: PlayLog,
+        hex: HexCoord,
+    ): CounterId? {
+        val state = log.state
+        return state.countersAt(hex).firstOrNull { id ->
+            log.context
+                .counter(id)
+                ?.nation
+                ?.let(state::sideOfOrNull) == state.activeSide
+        }
+    }
+
+    private fun hexOf(
+        state: GameState,
+        counter: CounterId,
+    ): HexCoord? = (state.locationOf(counter) as? CounterLocation.OnMap)?.hex
+
+    private fun Selection.picked(): Selection.Picked? =
+        when (this) {
+            is Selection.Picked -> this
+            is Selection.Preview -> picked
+            is Selection.ConfirmWar -> preview.picked
+            Selection.None -> null
+        }
+}
