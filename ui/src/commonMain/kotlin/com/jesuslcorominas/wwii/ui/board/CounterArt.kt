@@ -89,7 +89,17 @@ class CounterArt(
                 color = side.border,
                 topLeft = Offset(inset, inset),
                 size = Size(bucket - 2 * inset, bucket - 2 * inset),
-                style = Stroke(width = INNER_STROKE * unit, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * unit, 2 * unit))),
+                style =
+                    Stroke(
+                        width = INNER_STROKE * unit,
+                        pathEffect =
+                            PathEffect.dashPathEffect(
+                                floatArrayOf(
+                                    3 * unit,
+                                    2 * unit,
+                                ),
+                            ),
+                    ),
             )
         }
         val silhouette = style.silhouette(mark.type)
@@ -106,9 +116,21 @@ class CounterArt(
             val code =
                 measurer.measure(
                     text = mark.nation.value,
-                    style = TextStyle(color = side.ink, fontSize = with(screen) { (style.counterCode * unit).toSp() }, fontWeight = FontWeight.Bold),
+                    style =
+                        TextStyle(
+                            color = side.ink,
+                            fontSize =
+                                with(screen) {
+                                    (style.counterCode * unit).toSp()
+                                },
+                            fontWeight = FontWeight.Bold,
+                        ),
                 )
-            drawText(code, topLeft = Offset(CODE_X * unit - code.size.width / 2f, CODE_Y * unit - code.size.height / 2f), drawStyle = Fill)
+            drawText(
+                code,
+                topLeft = Offset(CODE_X * unit - code.size.width / 2f, CODE_Y * unit - code.size.height / 2f),
+                drawStyle = Fill,
+            )
         }
     }
 
