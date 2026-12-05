@@ -8,8 +8,9 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 > mapa, el catálogo de naciones, el despliegue y los refuerzos, el estado de partida y el motor, el
 > reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate, la
 > conquista y el transporte naval y aéreo, con los datos de Europa en `data/` y el formato de guardado
-> de partidas (`GameJson`). Faltan la victoria, la IA, el almacenamiento de partidas en el dispositivo
-> y online, y la interfaz del juego: este documento se completa a medida que entran.
+> de partidas (`GameJson`). En `ui` está el tablero. Faltan la victoria, la IA, el almacenamiento de
+> partidas en el dispositivo y online, y el resto de la interfaz del juego: este documento se completa
+> a medida que entran.
 
 ## Módulos
 
@@ -183,6 +184,22 @@ Ver [0006. Escenarios cortos como modo rápido](decisiones/0006-escenarios-como-
 
 Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-ventana.md).
 
+### Tablero
+
+- Paquete `ui/.../board`: el composable `Board` dibuja un `GameState` con su `GameContext` en un solo
+  `Canvas`, con cámara propia (zoom y desplazamiento por gestos, rueda y teclado) y niveles de detalle
+  por tamaño del hex.
+- Fondo de relieve en baldosas ([formato](formato-relieve.md)) y capas vectoriales encima desde los
+  datos. La geometría fija se precalcula; el control y el frente se derivan del estado con consultas de
+  `core`.
+- El build copia a los recursos de Compose los ficheros de `data/` que usa el tablero y los tokens de
+  diseño. Colores y medidas salen de los tokens, y lo que va por bando y por tipo de ficha, de
+  `files/board/board-style.json`.
+- Mientras no hay menús, la app abre una campaña de muestra (`SampleBoard`).
+
+Ver [0028. Render del tablero](decisiones/0028-render-del-tablero.md) y
+[Rendimiento del tablero](rendimiento-tablero.md).
+
 El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`](diseno/HANDOFF.md).
 
 ## Datos y servicios externos
@@ -208,7 +225,9 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
 - **Cobertura:** se mide solo sobre `core`, con Kover.
-- **`ui` y lanzadores:** sus tests son opcionales mientras la lógica viva en `core`.
+- **`ui` y lanzadores:** sus tests son opcionales mientras la lógica viva en `core`. La lógica del
+  tablero (geometría, baldosas, cámara, capas y estilo) tiene tests JVM con los datos reales
+  (`./gradlew :ui:jvmTest`).
 
 Comandos en el [README](../README.md#tests-lint-y-cobertura) y normas en
 [CONTRIBUTING](../CONTRIBUTING.md#tests).
