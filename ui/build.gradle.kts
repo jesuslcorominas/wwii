@@ -119,8 +119,8 @@ val generateDataIndex by tasks.registering {
     }
 }
 
-val syncBoardResources by tasks.registering(Sync::class) {
-    into(layout.buildDirectory.dir("generated/boardResources"))
+val syncWwiiData by tasks.registering(Sync::class) {
+    into(layout.buildDirectory.dir("generated/wwiiData"))
     from(ownResources)
     from(gameDataDir) {
         include("*/*.json")
@@ -136,7 +136,7 @@ compose.resources {
     publicResClass = false
     customDirectory(
         sourceSetName = "commonMain",
-        directoryProvider = layout.dir(syncBoardResources.map { it.destinationDir }),
+        directoryProvider = layout.dir(syncWwiiData.map { it.destinationDir }),
     )
 }
 
