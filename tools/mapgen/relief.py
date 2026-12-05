@@ -162,20 +162,23 @@ class Frame:
         """lon/lat ranges covered by the frame, from points along its edges.
 
         Assumes `unproject` gives longitudes in -180..180. A frame that crosses the antimeridian
-        (or holds a pole) has no continuous longitude range and raises RasterError. A frame that
-        only reaches ±180° is fine."""
+        (or holds a pole inside) has no continuous longitude range and raises RasterError. A frame
+        that only reaches ±180° is fine. A point on a pole has every longitude, so whatever
+        longitude `unproject` gives it says nothing: it counts for the latitudes only. A frame with
+        the pole on a corner, or on an edge, gets the range of the rest of its edges."""
         x0, x1 = self.x_min, self.x_min + self.width_km
         y0, y1 = self.y_max - self.height_km, self.y_max
         edges = [
             [self.unproject(ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps) for k in range(steps + 1)]
             for (ax, ay), (bx, by) in (((x0, y1), (x1, y1)), ((x0, y0), (x1, y0)), ((x0, y1), (x0, y0)), ((x1, y1), (x1, y0)))
         ]
+        lats = [lat for edge in edges for _, lat in edge]
+        edges = [[(lon, lat) for lon, lat in edge if not _on_pole(lat)] for edge in edges]
         # An edge lying wholly on the antimeridian takes the side of the rest of the frame.
         off_seam = [lon for edge in edges for lon, _ in edge if not _on_seam(lon)]
         side = off_seam[0] if off_seam else 180.0
-        lons, lats = [], []
+        lons = []
         for edge in edges:
-            lats += [lat for _, lat in edge]
             edge_lons = _snap_seam([lon for lon, _ in edge], side)
             if any(abs(b - a) > 180 for a, b in zip(edge_lons, edge_lons[1:])):
                 raise RasterError("the frame crosses the antimeridian, which is not supported")
@@ -191,6 +194,10 @@ class Frame:
 
 def _on_seam(lon):
     return abs(abs(lon) - 180) <= 1e-9
+
+
+def _on_pole(lat):
+    return abs(abs(lat) - 90) <= 1e-9
 
 
 def _snap_seam(lons, side):
