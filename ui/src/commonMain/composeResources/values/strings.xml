@@ -1,0 +1,7 @@
+<resources>
+    <string name="board_loading">Cargando el tablero…</string>
+    <string name="board_error">No se ha podido cargar el tablero.</string>
+    <string name="board_zoom_in">Acercar</string>
+    <string name="board_zoom_out">Alejar</string>
+    <string name="board_benchmark_running">Midiendo…</string>
+</resources>

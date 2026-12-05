@@ -35,13 +35,14 @@ en ellas sin PR.
 
 | Rama destino | Check obligatorio | Qué comprueba |
 |---|---|---|
-| `develop` | `CI Gate` | Resume [`pr-checks.yml`](.github/workflows/pr-checks.yml): lint, tests del motor y del editor, compilación de las apps y build de iOS en simulador |
+| `develop` | `CI Gate` | Resume [`pr-checks.yml`](.github/workflows/pr-checks.yml): lint, tests del motor, del editor y de la interfaz, compilación de las apps y build de iOS en simulador |
 | `main` | `Tests & Lint` | [`release.yml`](.github/workflows/release.yml): lint y tests del motor y del editor. No se puede saltar |
 
 En las PR a `develop`, estos jobs corren siempre y bloquean:
 
 - **Lint (ktlint)**, que antes valida `gradle-wrapper.jar` contra los checksums que publica Gradle.
-- **Tests & Coverage**: `:core:allTests` y `:mapeditor:test`.
+- **Tests & Coverage**: `:core:allTests`, `:mapeditor:test` y `:ui:jvmTest` (la lógica del tablero, con los
+  datos reales de `data/`).
 - **Build apps (Linux)**: compila Android (`assembleDebug`), escritorio y web.
 
 Los jobs de macOS solo corren si hacen falta. Lo decide el job **Detect change scope** según los
