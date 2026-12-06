@@ -23,8 +23,8 @@ import org.jetbrains.compose.resources.stringResource
 suspend fun loadBoardData(ids: GameDataIds): BoardData = BoardData.load(ids) { Res.readBytes(it).decodeToString() }
 
 /**
- * Entry point while there are no menus (#23): the board of the sample campaign with its deployment
- * placed. The navigation replaces this with the game it opens.
+ * The board of the sample campaign with its deployment placed, for the measuring tour
+ * (`docs/rendimiento-tablero.md`); the app opens the games the menus start instead.
  */
 @Composable
 fun SampleBoard(
@@ -36,7 +36,7 @@ fun SampleBoard(
     LaunchedEffect(Unit) {
         runCatching {
             val data = loadBoardData(SampleCampaign.ids)
-            data to SampleDeployment.start(data.context, SampleCampaign.SEED)
+            data to AutoDeployment.start(data.context, SampleCampaign.SEED)
         }.onSuccess { loaded = it }
             .onFailure {
                 println("Board failed to load: $it")

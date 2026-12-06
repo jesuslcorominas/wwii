@@ -188,6 +188,23 @@ Ver [0006. Escenarios cortos como modo rápido](decisiones/0006-escenarios-como-
 
 Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-ventana.md).
 
+- Paquetes de `ui` fuera del tablero:
+  - `theme`: tema oscuro de Material 3 con colores, tipografías (Barlow Condensed e Inter), radios y
+    espaciados reflejados de `docs/diseno/tokens/tokens.json`.
+  - `navigation`: pila de destinos propia (`Navigator`), tamaño de ventana y marco de los menús.
+  - `settings`: ajustes persistentes por plataforma (`KeyValueStore`) y su aplicación a toda la interfaz
+    (idioma, tamaño del texto, animaciones y tramas de bando).
+  - `newgame`: campañas jugables y reglamentos compatibles salidos de los datos (`GameLibrary`), modelo de
+    la pantalla de nueva partida y partida arrancada (`GameSession`).
+  - `gameover`: resumen del fin de partida con las reglas de victoria de `core`.
+  - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
+    ficheros generado (`files/data/index.json`).
+- Las opciones de nueva partida (campañas, reglamentos, bloques, bandos y turnos) salen siempre de los
+  datos. El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
+- Los textos están en recursos de cadenas, en español (por defecto) e inglés.
+
+Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md).
+
 ### Tablero
 
 - Paquete `ui/.../board`: el composable `Board` dibuja un `GameState` con su `GameContext` en un solo
@@ -199,7 +216,8 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
 - El build copia a los recursos de Compose los ficheros de `data/` que usa el tablero y los tokens de
   diseño. Colores y medidas salen de los tokens, y lo que va por bando y por tipo de ficha, de
   `files/board/board-style.json`.
-- Mientras no hay menús, la app abre una campaña de muestra (`SampleBoard`).
+- El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida. La
+  campaña de muestra (`SampleBoard`) solo se abre para medir el rendimiento.
 
 Ver [0028. Render del tablero](decisiones/0028-render-del-tablero.md) y
 [Rendimiento del tablero](rendimiento-tablero.md).
@@ -229,9 +247,11 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
 - **Cobertura:** se mide solo sobre `core`, con Kover.
-- **`ui` y lanzadores:** sus tests son opcionales mientras la lógica viva en `core`. La lógica del
-  tablero (geometría, baldosas, cámara, capas y estilo) tiene tests JVM con los datos reales
-  (`./gradlew :ui:jvmTest`).
+- **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/`: geometría, baldosas, cámara, capas
+  y estilo del tablero; modelos de pantalla, navegación, ajustes, tema contra los tokens, traducciones y
+  datos leídos como recursos. Un test renderiza todas las pantallas fuera de pantalla y deja las
+  imágenes en `ui/build/reports/screenshots/`.
+- **Lanzadores:** sin tests propios; no tienen lógica.
 
 Comandos en el [README](../README.md#tests-lint-y-cobertura) y normas en
 [CONTRIBUTING](../CONTRIBUTING.md#tests).

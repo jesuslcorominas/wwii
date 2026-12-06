@@ -79,17 +79,34 @@ class BoardData(
             val setup = SetupJson.decode(read(ids.setupPath), catalog)
             val rules = RulesJson.decode(read(ids.rulesetPath))
             val context = GameContext(map, catalog, setup, StandardRuleset(rules.config))
-            val manifest = ReliefManifest.parse(read("${ids.reliefDir}/manifest.json"))
-            require(manifest.map == map.id) { "Relief ${manifest.map} is not for map ${map.id}" }
+            return forGame(context, read)
+        }
+
+        /**
+         * The board data of a game already set up, such as the one the new game screen starts: the relief
+         * of its map (`files/relief/<map id>/`) and the board style, read by [read].
+         */
+        suspend fun forGame(
+            context: GameContext,
+            read: suspend (String) -> String,
+        ): BoardData {
+            val reliefDir = "$RELIEF/${context.map.id}"
+            val manifest = ReliefManifest.parse(read("$reliefDir/manifest.json"))
+            require(manifest.map == context.map.id) { "Relief ${manifest.map} is not for map ${context.map.id}" }
             val tokens = DesignTokens.parse(read(BoardResources.TOKENS))
             val style = BoardStyle.parse(read(BoardResources.STYLE), tokens)
-            return BoardData(context, manifest, ids.reliefDir, style)
+            return BoardData(context, manifest, reliefDir, style)
         }
+
+        private const val RELIEF = "files/relief"
     }
 }
 
-/** Starting positions for a game that nobody has deployed yet. */
-object SampleDeployment {
+/**
+ * Starting positions for a game that nobody has deployed yet, placed automatically until the deployment
+ * screen (#21).
+ */
+object AutoDeployment {
     /**
      * [state] with every counter waiting to be deployed by a playing side put, in counter id order, on
      * the hex where `core` lets that side place it that holds the fewest counters so far (the first of
@@ -124,9 +141,18 @@ object SampleDeployment {
     fun start(
         context: GameContext,
         seed: Long,
+    ): GameState = deploy(context, GameEngine(context).start(seed))
+
+    /**
+     * [initial], a game still in its initial deployment, with the deployment placed as in [place] and closed
+     * by every side in turn. It stands in for the deployment screen (#21) for the games the menus start.
+     */
+    fun deploy(
+        context: GameContext,
+        initial: GameState,
     ): GameState {
         val engine = GameEngine(context)
-        var state = place(context, engine.start(seed))
+        var state = place(context, initial)
         val deploymentTurn = state.turn
         repeat(state.turnOrder.size) {
             if (state.turn != deploymentTurn) return state
