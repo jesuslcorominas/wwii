@@ -62,12 +62,12 @@ class SavedGamesTest {
             val resumed = assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game
 
             assertEquals(id, resumed.id)
-            assertEquals(log.actions, resumed.actions)
+            assertEquals(log.actions, resumed.log.actions)
             assertEquals(session.seats, resumed.session.seats)
             assertEquals(session.aiProfileId, resumed.session.aiProfileId)
             assertEquals(session.rules, resumed.session.rules)
             assertEquals(session.sides, resumed.session.sides)
-            val replayed = PlayLog.of(resumed.session.context, resumed.session.initialState, resumed.actions)
+            val replayed = resumed.log
             assertEquals(GameJson.encodeState(log.state), GameJson.encodeState(replayed.state), preset.id)
             assertEquals(
                 GameJson.encodeSavedGame(log.saved.copy(seats = session.seats, aiProfile = session.aiProfileId)),
@@ -233,13 +233,13 @@ class SavedGamesTest {
 
         assertEquals(resumed.session.sides.toSet(), resumed.session.yourSides)
         assertEquals(AiDifficulty.NORMAL.profileId, resumed.session.aiProfileId)
-        assertEquals(4, resumed.actions.size)
+        assertEquals(4, resumed.log.actions.size)
         val read = GameJson.decodeSavedGame(game)
         assertEquals(
             GameJson.encodeState(
                 assertIs<ReplayResult.Completed>(GameEngine(resumed.session.context).replay(read)).state,
             ),
-            GameJson.encodeState(PlayLog.of(resumed.session.context, read.initial, resumed.actions).state),
+            GameJson.encodeState(resumed.log.state),
         )
     }
 

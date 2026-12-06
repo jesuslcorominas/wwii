@@ -1,0 +1,138 @@
+package com.jesuslcorominas.wwii.ui.saves
+
+import com.jesuslcorominas.wwii.core.game.DrawReason
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameResult
+import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
+import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class GameSaverTest {
+    private val library = GameLibrary.of(TestData.documents())
+    private val session = NewGameModel.initial(library).start(seed = 44)
+    private val storage = InMemorySaveStorage()
+    private val saves = SavedGames(storage)
+    private val scope = CoroutineScope(Dispatchers.Default + Job())
+    private val id = saves.newId()
+
+    /** The game deployed: the movement phase of the first side is next to come. */
+    private val deployed =
+        PlayLog.of(session.context, session.initialState, AutoDeployment.actions(session.context, session.initialState))
+
+    private fun endPhase(log: PlayLog): PlayLog =
+        assertIs<PlayLog.Step.Applied>(log.apply(GameAction.EndPhase(log.state.activeSide))).log
+
+    @AfterTest
+    fun stop() = scope.cancel()
+
+    @Test
+    fun aPhaseEndSavesAStepInsideItDoesNotAndTheEndDeletes() {
+        val next = endPhase(deployed)
+
+        assertEquals(AutoSaveAction.SAVE, AutoSaveAction.of(deployed.state, next.state))
+        assertEquals(AutoSaveAction.NOTHING, AutoSaveAction.of(next.state, next.state.copy(rng = next.state.rng)))
+        val over = next.state.copy(result = GameResult.Drawn(next.state.turn, DrawReason.CAMPAIGN_OVER))
+        assertEquals(AutoSaveAction.DELETE, AutoSaveAction.of(next.state, over))
+    }
+
+    @Test
+    fun theEntryFollowsTheGamePhaseByPhase() =
+        runBlocking<Unit> {
+            val saver = GameSaver(saves, id, session, scope)
+            saver.save(deployed.saved, deployed.state).await()
+            var log = deployed
+            repeat(3) {
+                val next = endPhase(log)
+                saver.onStep(log.state, next.state, next.saved)
+                log = next
+            }
+            saver.save(log.saved, log.state).await()
+
+            val summary = assertIs<SaveEntry.Loadable>(saves.list(library).single()).summary
+            assertEquals(log.state.turn, summary.turn)
+            val resumed = assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game
+            assertEquals(log.actions, resumed.log.actions)
+            assertEquals(log.state, resumed.log.state)
+            assertIs<SaveStatus.Saved>(saver.status.value)
+        }
+
+    @Test
+    fun writesLandInTheOrderAsked() =
+        runBlocking<Unit> {
+            val saver = GameSaver(saves, id, session, scope)
+            val later = endPhase(deployed)
+            saver.save(deployed.saved, deployed.state)
+            saver.save(later.saved, later.state)
+            saver.save(deployed.saved, deployed.state)
+            saver.save(later.saved, later.state).await()
+
+            val resumed = assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game
+            assertEquals(later.actions, resumed.log.actions)
+        }
+
+    @Test
+    fun theEndOfTheGameDeletesItsEntry() =
+        runBlocking<Unit> {
+            val saver = GameSaver(saves, id, session, scope)
+            saver.save(deployed.saved, deployed.state).await()
+            val over = deployed.state.copy(result = GameResult.Drawn(1, DrawReason.CAMPAIGN_OVER))
+
+            saver.onStep(deployed.state, over, deployed.saved)
+            saver.delete().await()
+
+            assertTrue(saves.list(library).isEmpty())
+        }
+
+    @Test
+    fun aFailedWriteShowsInTheStatusAndTheGameGoesOn() =
+        runBlocking<Unit> {
+            val full =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> = StorageResult.Failed("quota exceeded")
+                }
+            val saver = GameSaver(SavedGames(full), id, session, scope)
+
+            saver.save(deployed.saved, deployed.state).await()
+            assertEquals(SaveStatus.Failed, saver.status.value)
+
+            // The next save still runs: a failure does not stop the queue.
+            saver.save(deployed.saved, deployed.state).await()
+            assertEquals(SaveStatus.Failed, saver.status.value)
+        }
+
+    @Test
+    fun aBadIdFailsWithoutStoppingTheQueue() =
+        runBlocking<Unit> {
+            val saver = GameSaver(saves, "not an id", session, scope)
+
+            saver.save(deployed.saved, deployed.state).await()
+
+            assertEquals(SaveStatus.Failed, saver.status.value)
+        }
+
+    @Test
+    fun savedAgoUsesTheUnitShown() {
+        val minute = 60_000L
+        assertEquals(SavedAgo.JustNow, SavedAgo.of(now = 59_000, at = 0))
+        assertEquals(SavedAgo.JustNow, SavedAgo.of(now = 0, at = 10 * minute))
+        assertEquals(SavedAgo.Minutes(1), SavedAgo.of(now = minute, at = 0))
+        assertEquals(SavedAgo.Minutes(59), SavedAgo.of(now = 60 * minute - 1, at = 0))
+        assertEquals(SavedAgo.Hours(2), SavedAgo.of(now = 125 * minute, at = 0))
+        assertEquals(SavedAgo.Days(3), SavedAgo.of(now = 3 * 24 * 60 * minute + 5, at = 0))
+    }
+}

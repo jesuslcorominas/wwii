@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.navigation
 
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.navigation.Destination.Credits
 import com.jesuslcorominas.wwii.ui.navigation.Destination.MainMenu
 import com.jesuslcorominas.wwii.ui.navigation.Destination.NewGame
@@ -9,6 +10,7 @@ import com.jesuslcorominas.wwii.ui.navigation.Destination.Settings
 import com.jesuslcorominas.wwii.ui.navigation.Destination.Splash
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.wwii.ui.saves.ResumedGame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,14 +49,43 @@ class NavigatorTest {
     fun theGameAndItsEndGoBackToTheMainMenu() {
         val navigator = Navigator(MainMenu)
         navigator.openNewGame()
-        navigator.startGame(session)
-        assertEquals(listOf(MainMenu, Destination.Game(session)), navigator.backStack)
+        navigator.startGame(session, SAVE_ID)
+        assertEquals(listOf(MainMenu, Destination.Game(session, SAVE_ID)), navigator.backStack)
         navigator.gameOver(session, session.initialState)
         assertEquals(listOf(MainMenu, Destination.GameOver(session, session.initialState)), navigator.backStack)
         assertTrue(navigator.back())
         assertEquals(listOf(MainMenu), navigator.backStack)
-        navigator.startGame(session)
+        navigator.startGame(session, SAVE_ID)
         navigator.backToMainMenu()
+        assertEquals(listOf(MainMenu), navigator.backStack)
+    }
+
+    @Test
+    fun savedGamesAreLoadedFromTheMenuOrTheList() {
+        val navigator = Navigator(MainMenu)
+        navigator.openSavedGames()
+        navigator.openSavedGames()
+        assertEquals(listOf(MainMenu, Destination.SavedGames), navigator.backStack)
+        navigator.loadGame(SAVE_ID)
+        assertEquals(listOf(MainMenu, Destination.SavedGames, Destination.LoadGame(SAVE_ID)), navigator.backStack)
+        assertTrue(navigator.back())
+        assertEquals(Destination.SavedGames, navigator.current)
+        navigator.backToMainMenu()
+        navigator.loadGame(SAVE_ID)
+        assertEquals(listOf(MainMenu, Destination.LoadGame(SAVE_ID)), navigator.backStack)
+    }
+
+    @Test
+    fun aLoadedGameSitsOnTheMainMenuSoBackNeverReturnsToTheList() {
+        val navigator = Navigator(MainMenu)
+        navigator.openSavedGames()
+        navigator.loadGame(SAVE_ID)
+        val log = PlayLog.of(session.context, session.initialState)
+
+        navigator.resumeGame(ResumedGame(SAVE_ID, session, log))
+
+        assertEquals(listOf(MainMenu, Destination.Game(session, SAVE_ID, log)), navigator.backStack)
+        assertTrue(navigator.back())
         assertEquals(listOf(MainMenu), navigator.backStack)
     }
 
@@ -65,5 +96,9 @@ class NavigatorTest {
         assertEquals(WindowWidthClass.MEDIUM, WindowWidthClass.of(600.dp))
         assertEquals(WindowWidthClass.MEDIUM, WindowWidthClass.of(839.dp))
         assertEquals(WindowWidthClass.EXPANDED, WindowWidthClass.of(840.dp))
+    }
+
+    private companion object {
+        const val SAVE_ID = "abcdefghijklmnop"
     }
 }

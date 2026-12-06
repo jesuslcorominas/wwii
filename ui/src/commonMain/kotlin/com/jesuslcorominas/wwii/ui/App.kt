@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,11 +27,20 @@ import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.wwii.ui.gameover.GameOverScreen
 import com.jesuslcorominas.wwii.ui.menu.MainMenuScreen
 import com.jesuslcorominas.wwii.ui.menu.SplashScreen
+import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
 import com.jesuslcorominas.wwii.ui.navigation.Destination
+import com.jesuslcorominas.wwii.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.wwii.ui.navigation.Navigator
 import com.jesuslcorominas.wwii.ui.navigation.WindowWidthClassProvider
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameScreen
+import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
+import com.jesuslcorominas.wwii.ui.saves.LoadGameScreen
+import com.jesuslcorominas.wwii.ui.saves.SaveEntry
+import com.jesuslcorominas.wwii.ui.saves.SavedGames
+import com.jesuslcorominas.wwii.ui.saves.SavedGamesScreen
+import com.jesuslcorominas.wwii.ui.saves.rememberNow
+import com.jesuslcorominas.wwii.ui.saves.rememberSaveStorage
 import com.jesuslcorominas.wwii.ui.settings.CreditsScreen
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
@@ -38,6 +48,8 @@ import com.jesuslcorominas.wwii.ui.settings.SettingsScreen
 import com.jesuslcorominas.wwii.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Root composable shared by every launcher: settings, theme, the game data and the navigation of the app.
@@ -48,6 +60,8 @@ import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 fun App(measureOnStart: Boolean = false) {
     val store = rememberKeyValueStore()
     val settings = remember(store) { SettingsRepository(store) }
+    val saveStorage = rememberSaveStorage()
+    val saves = remember(saveStorage) { SavedGames(saveStorage) }
     if (measureOnStart) {
         SettingsHost(settings) {
             WwiiTheme {
@@ -71,7 +85,7 @@ fun App(measureOnStart: Boolean = false) {
             }
         if (library != null && navigator.current == Destination.Splash) navigator.splashFinished()
     }
-    AppContent(settings, navigator, library, loadFailed, onRetry = { attempt++ })
+    AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ })
 }
 
 /** The app around [navigator]'s current destination, with the data already loaded (or not yet). */
@@ -80,13 +94,17 @@ internal fun AppContent(
     settings: SettingsRepository,
     navigator: Navigator,
     library: GameLibrary?,
+    saves: SavedGames = SavedGames(InMemorySaveStorage()),
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
 ) {
+    val back = remember { BackDispatcher() }
     SettingsHost(settings) {
         WwiiTheme {
             WindowWidthClassProvider {
-                AppNavHost(navigator, library, loadFailed, onRetry)
+                CompositionLocalProvider(LocalBackDispatcher provides back) {
+                    AppNavHost(navigator, library, saves, back, loadFailed, onRetry)
+                }
             }
         }
     }
@@ -98,10 +116,21 @@ internal fun AppContent(
 private fun AppNavHost(
     navigator: Navigator,
     library: GameLibrary?,
+    saves: SavedGames,
+    back: BackDispatcher,
     loadFailed: Boolean,
     onRetry: () -> Unit,
 ) {
-    BackHandler(enabled = navigator.canGoBack) { navigator.back() }
+    fun goBack(): Boolean = back.dispatch() || navigator.back()
+    BackHandler(enabled = navigator.canGoBack || back.intercepts) { goBack() }
+    // The saved games, read again each time a menu that shows them opens (null while reading).
+    var savedGames by remember { mutableStateOf<List<SaveEntry>?>(null) }
+    var listVersion by remember { mutableIntStateOf(0) }
+    val current = navigator.current
+    val showsSaves = current == Destination.MainMenu || current == Destination.SavedGames
+    LaunchedEffect(showsSaves, library, listVersion) {
+        if (showsSaves && library != null) savedGames = withContext(Dispatchers.Default) { saves.list(library) }
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Box(
@@ -111,20 +140,66 @@ private fun AppNavHost(
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { event ->
-                event.type == KeyEventType.KeyUp && event.key == Key.Escape && navigator.back()
+                event.type == KeyEventType.KeyUp && event.key == Key.Escape && goBack()
             },
     ) {
-        when (val destination = navigator.current) {
+        val now = rememberNow()
+        when (val destination = current) {
             Destination.Splash -> SplashScreen(failed = loadFailed, onRetry = onRetry)
-            Destination.MainMenu ->
+            Destination.MainMenu -> {
+                val entries = savedGames.orEmpty()
                 MainMenuScreen(
                     onNewGame = navigator::openNewGame,
                     onSettings = navigator::openSettings,
+                    continueGame = entries.firstNotNullOfOrNull { (it as? SaveEntry.Loadable)?.summary },
+                    hasSavedGames = entries.isNotEmpty(),
+                    now = now,
+                    onContinue = navigator::loadGame,
+                    onLoadGame = navigator::openSavedGames,
                 )
+            }
             Destination.NewGame ->
-                library?.let { NewGameScreen(it, onBack = { navigator.back() }, onStart = navigator::startGame) }
+                library?.let {
+                    NewGameScreen(
+                        it,
+                        onBack = { navigator.back() },
+                        onStart = { session -> navigator.startGame(session, saves.newId()) },
+                    )
+                }
+            Destination.SavedGames ->
+                SavedGamesScreen(
+                    entries = savedGames,
+                    now = now,
+                    onOpen = navigator::loadGame,
+                    onDelete = { id ->
+                        saves.delete(id)
+                        listVersion++
+                    },
+                    onBack = { navigator.back() },
+                )
+            is Destination.LoadGame ->
+                library?.let {
+                    LoadGameScreen(
+                        id = destination.id,
+                        saves = saves,
+                        library = it,
+                        summary =
+                            savedGames?.firstNotNullOfOrNull { entry ->
+                                (entry as? SaveEntry.Loadable)?.summary?.takeIf { s -> s.id == destination.id }
+                            },
+                        onLoaded = navigator::resumeGame,
+                        onBack = { navigator.back() },
+                    )
+                }
             is Destination.Game ->
-                GameScreen(destination.session, onGameOver = { navigator.gameOver(destination.session, it) })
+                GameScreen(
+                    session = destination.session,
+                    saveId = destination.saveId,
+                    loaded = destination.log,
+                    saves = saves,
+                    onGameOver = { navigator.gameOver(destination.session, it) },
+                    onExit = navigator::backToMainMenu,
+                )
             is Destination.GameOver ->
                 GameOverScreen(
                     destination.session,

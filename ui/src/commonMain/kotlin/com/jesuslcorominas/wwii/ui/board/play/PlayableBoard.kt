@@ -25,6 +25,7 @@ import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
 
 /**
  * The board of a game being played, with the movement of the sides in [humanSides]: taps select, preview
@@ -65,6 +66,9 @@ fun PlayableBoard(
                 }
         }
     }
+
+    // «Back» drops the selection or the preview first; only with nothing selected does it reach the game.
+    BackInterceptor(enabled = selection != Selection.None) { handle(interaction.cancel(selection)) }
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // The canvas draws past its bounds while panning: clipped so it never shows under the panel.

@@ -1,6 +1,5 @@
 package com.jesuslcorominas.wwii.ui.saves
 
-import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameState
@@ -14,6 +13,7 @@ import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.game.json.SavedGameReading
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.RulesDescription
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.newgame.AiDifficulty
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
@@ -51,11 +51,11 @@ sealed interface SaveEntry {
     ) : SaveEntry
 }
 
-/** A saved game ready to be played again: its entry, the session and every action played so far. */
-data class ResumedGame(
+/** A saved game ready to be played again: its entry, the session and the game replayed up to where it was. */
+class ResumedGame(
     val id: String,
     val session: GameSession,
-    val actions: List<GameAction>,
+    val log: PlayLog,
 )
 
 /** Outcome of [SavedGames.load]. */
@@ -177,7 +177,9 @@ class SavedGames(
                 is Restored.Problem -> return LoadOutcome.Failed(restored.problem)
             }
         return when (val replay = GameEngine(session.context).replay(game)) {
-            is ReplayResult.Completed -> LoadOutcome.Loaded(ResumedGame(id, session, game.actions))
+            // The log replays the game again from the start; the engine is pure, so it gets the same state.
+            is ReplayResult.Completed ->
+                LoadOutcome.Loaded(ResumedGame(id, session, PlayLog.of(session.context, game.initial, game.actions)))
             is ReplayResult.Failed -> LoadOutcome.Failed(SaveProblem.ReplayRejected(replay.index))
         }
     }

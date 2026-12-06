@@ -1,0 +1,51 @@
+package com.jesuslcorominas.wwii.ui.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.use
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class BackDispatcherTest {
+    @Test
+    fun withNoInterceptorBackGoesToTheNavigator() {
+        assertFalse(BackDispatcher().dispatch())
+    }
+
+    @Test
+    fun whatIsInsideTakesBackFirstAndTheScreenAfter() {
+        val dispatcher = BackDispatcher()
+        val calls = mutableListOf<String>()
+        var selected by mutableStateOf(true)
+        var shown by mutableStateOf(true)
+        ImageComposeScene(100, 100) {
+            CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
+                if (shown) {
+                    // As the game screen: its interceptor first, then its content.
+                    BackInterceptor { calls += "menu" }
+                    Box { BackInterceptor(enabled = selected) { calls += "selection" } }
+                }
+            }
+        }.use { scene ->
+            scene.render()
+            assertTrue(dispatcher.intercepts)
+            assertTrue(dispatcher.dispatch())
+
+            selected = false
+            scene.render()
+            assertTrue(dispatcher.dispatch())
+
+            shown = false
+            scene.render()
+            assertFalse(dispatcher.intercepts)
+            assertFalse(dispatcher.dispatch())
+        }
+        assertEquals(listOf("selection", "menu"), calls)
+    }
+}
