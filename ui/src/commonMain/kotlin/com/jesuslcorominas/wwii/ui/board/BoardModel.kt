@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.board
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
 import com.jesuslcorominas.wwii.core.game.CounterLocation
@@ -259,6 +260,8 @@ class GameLayers(
                 val onMap = location as? CounterLocation.OnMap ?: continue
                 byHex.getOrPut(onMap.hex) { ArrayList() } += id
             }
+            // Obliged while the engine says so: on the board, not fought and with an open target.
+            val obliged = Combat.openObligations(context, state).keys
             val aboard = HashMap<CounterId, Int>()
             for (location in state.counters.values) {
                 if (location is CounterLocation.Aboard) aboard[location.carrier] = (aboard[location.carrier] ?: 0) + 1
@@ -273,7 +276,7 @@ class GameLayers(
                     count = ids.size,
                     moved = state.movement.hasMoved(top),
                     aboard = aboard[top] ?: 0,
-                    mustFight = top in state.movement.mustAttack && top !in state.combat.fought,
+                    mustFight = top in obliged,
                 )
             }
         }

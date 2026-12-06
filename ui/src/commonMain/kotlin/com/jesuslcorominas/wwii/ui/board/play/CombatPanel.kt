@@ -1,0 +1,462 @@
+package com.jesuslcorominas.wwii.ui.board.play
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.BattleKind
+import com.jesuslcorominas.wwii.core.combat.CombatRejection
+import com.jesuslcorominas.wwii.core.combat.CombatWinner
+import com.jesuslcorominas.wwii.core.combat.Fighter
+import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyRejection
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.Rejection
+import com.jesuslcorominas.wwii.ui.board.BoardStyle
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.combat_advance
+import com.jesuslcorominas.wwii.ui.resources.combat_advance_change
+import com.jesuslcorominas.wwii.ui.resources.combat_advance_text
+import com.jesuslcorominas.wwii.ui.resources.combat_attacker_wins
+import com.jesuslcorominas.wwii.ui.resources.combat_attackers
+import com.jesuslcorominas.wwii.ui.resources.combat_cancel
+import com.jesuslcorominas.wwii.ui.resources.combat_casualty_rolls
+import com.jesuslcorominas.wwii.ui.resources.combat_combined
+import com.jesuslcorominas.wwii.ui.resources.combat_continue
+import com.jesuslcorominas.wwii.ui.resources.combat_defender_wins
+import com.jesuslcorominas.wwii.ui.resources.combat_defenders
+import com.jesuslcorominas.wwii.ui.resources.combat_eliminated
+import com.jesuslcorominas.wwii.ui.resources.combat_expected
+import com.jesuslcorominas.wwii.ui.resources.combat_face
+import com.jesuslcorominas.wwii.ui.resources.combat_fighter
+import com.jesuslcorominas.wwii.ui.resources.combat_fighter_bonus
+import com.jesuslcorominas.wwii.ui.resources.combat_hint_declaring
+import com.jesuslcorominas.wwii.ui.resources.combat_hint_idle
+import com.jesuslcorominas.wwii.ui.resources.combat_lose
+import com.jesuslcorominas.wwii.ui.resources.combat_no_advance
+import com.jesuslcorominas.wwii.ui.resources.combat_no_effect
+import com.jesuslcorominas.wwii.ui.resources.combat_no_losses
+import com.jesuslcorominas.wwii.ui.resources.combat_obligations
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_already_fought
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_cannot_be_attacked
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_empty_target
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_mixed_sides
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_mixed_types
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_mountain
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_no_attacker_next
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_not_adjacent
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_not_at_war
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_not_enemy
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_obligation
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_other
+import com.jesuslcorominas.wwii.ui.resources.combat_reject_too_many
+import com.jesuslcorominas.wwii.ui.resources.combat_retreated
+import com.jesuslcorominas.wwii.ui.resources.combat_roll
+import com.jesuslcorominas.wwii.ui.resources.combat_rolling
+import com.jesuslcorominas.wwii.ui.resources.combat_round
+import com.jesuslcorominas.wwii.ui.resources.combat_tie
+import com.jesuslcorominas.wwii.ui.resources.combat_title
+import com.jesuslcorominas.wwii.ui.resources.combat_title_declare
+import com.jesuslcorominas.wwii.ui.resources.combat_win
+import com.jesuslcorominas.wwii.ui.resources.combat_win_probability
+import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
+
+/**
+ * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the same place as the
+ * movement panel until the HUD of #22 takes them over: the pending obligations, the combat being put
+ * together with the engine's odds, the dice rolling for [animation], the result and the advance. Buttons
+ * of 44 dp at least, the main action last and under the thumb.
+ */
+@Composable
+fun CombatPanel(
+    context: GameContext,
+    style: BoardStyle,
+    model: CombatPanelModel,
+    animation: AnimationLevel,
+    onObligation: () -> Unit,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    onRolled: () -> Unit,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val content = style.floatingContent
+    Column(
+        modifier
+            .background(style.floatingSurface.copy(alpha = 1f))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val stage = model.stage
+            val title =
+                if (stage is CombatPanelModel.Stage.Idle || stage is CombatPanelModel.Stage.Declaring) {
+                    Res.string.combat_title_declare
+                } else {
+                    Res.string.combat_title
+                }
+            Text(stringResource(title), color = content, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            if (model.obligations > 0 && stage is CombatPanelModel.Stage.Idle) {
+                Text(
+                    stringResource(Res.string.combat_obligations, model.obligations),
+                    color = AppColors["warning"],
+                    fontSize = 15.sp,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clickable(role = Role.Button, onClick = onObligation)
+                            .padding(vertical = 12.dp),
+                )
+            }
+            when (stage) {
+                CombatPanelModel.Stage.Idle -> Hint(Res.string.combat_hint_idle, content)
+                is CombatPanelModel.Stage.Declaring -> Declaring(context, stage, content)
+                is CombatPanelModel.Stage.Rolling ->
+                    RollingDice(animation, onRolled) { progress -> Rolling(context, stage, progress, content) }
+                is CombatPanelModel.Stage.Played -> Played(context, stage.outcome, content)
+                is CombatPanelModel.Stage.Advancing -> {
+                    Text(
+                        stringResource(Res.string.combat_advance_text, counterName(context, stage.counter)),
+                        color = content,
+                        fontSize = 15.sp,
+                    )
+                    if (stage.others > 0) Hint(Res.string.combat_advance_change, content)
+                }
+            }
+        }
+        Buttons(model.stage, onCancel, onConfirm, onContinue)
+    }
+}
+
+@Composable
+private fun Buttons(
+    stage: CombatPanelModel.Stage,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    onContinue: () -> Unit,
+) {
+    val (secondary, primary) =
+        when (stage) {
+            CombatPanelModel.Stage.Idle -> return
+            is CombatPanelModel.Stage.Declaring -> Res.string.combat_cancel to Res.string.combat_roll
+            is CombatPanelModel.Stage.Rolling -> null to Res.string.combat_continue
+            is CombatPanelModel.Stage.Played -> null to Res.string.combat_continue
+            is CombatPanelModel.Stage.Advancing -> Res.string.combat_no_advance to Res.string.combat_advance
+        }
+    val enabled =
+        when (stage) {
+            is CombatPanelModel.Stage.Declaring -> stage.odds != null
+            is CombatPanelModel.Stage.Rolling -> false
+            else -> true
+        }
+    val onPrimary = if (stage is CombatPanelModel.Stage.Played) onContinue else onConfirm
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (secondary != null) {
+            OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 44.dp)) {
+                Text(stringResource(secondary), maxLines = 1)
+            }
+        }
+        // The main action last, under the thumb (ADR 0007).
+        Button(onPrimary, Modifier.weight(1f).heightIn(min = 44.dp), enabled = enabled) {
+            Text(stringResource(primary), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Declaring(
+    context: GameContext,
+    stage: CombatPanelModel.Stage.Declaring,
+    content: Color,
+) {
+    if (stage.kind == BattleKind.COMBINED) {
+        Text(stringResource(Res.string.combat_combined), color = AppColors["warning"], fontSize = 15.sp)
+    }
+    if (stage.attackers.isNotEmpty()) Fighters(context, Res.string.combat_attackers, stage.attackers, content)
+    if (stage.defenders.isNotEmpty()) Fighters(context, Res.string.combat_defenders, stage.defenders, content)
+    val odds = stage.odds
+    if (odds != null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.combat_win_probability), color = content, fontSize = 15.sp)
+            Text(
+                percent(odds.win),
+                color = content,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.End,
+                style = TextStyle(fontFeatureSettings = "tnum"),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        ProbabilityBar(odds)
+        Text(
+            listOf(
+                stringResource(Res.string.combat_win, percent(odds.win)),
+                stringResource(Res.string.combat_tie, percent(odds.noEffect)),
+                stringResource(Res.string.combat_lose, percent(odds.lose)),
+            ).joinToString("   ") { it.replace(' ', '\u00A0') },
+            color = AppColors["on-surface-variant"],
+            fontSize = 13.sp,
+            style = TextStyle(fontFeatureSettings = "tnum"),
+        )
+        Text(
+            stringResource(
+                Res.string.combat_expected,
+                decimal(odds.expectedAttackerLosses),
+                decimal(odds.expectedDefenderLosses),
+            ),
+            color = content,
+            fontSize = 14.sp,
+        )
+    } else {
+        stage.rejection?.let { Text(stringResource(rejectionText(it)), color = AppColors["error"], fontSize = 14.sp) }
+    }
+    Hint(Res.string.combat_hint_declaring, content)
+}
+
+/** Win in brass, no effect and lose in the greys of DESIGN («Barra de probabilidad»). */
+@Composable
+private fun ProbabilityBar(odds: CombatPanelModel.Odds) {
+    Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp))) {
+        for ((share, color) in listOf(odds.win to AppColors.primary, odds.noEffect to TIE, odds.lose to LOSE)) {
+            if (share > 0) Box(Modifier.weight(share.toFloat()).fillMaxHeight().background(color))
+        }
+    }
+}
+
+@Composable
+private fun Fighters(
+    context: GameContext,
+    label: org.jetbrains.compose.resources.StringResource,
+    fighters: List<Fighter>,
+    content: Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(label).uppercase(), color = AppColors["on-surface-variant"], fontSize = 12.sp)
+        for (fighter in fighters) {
+            val name = counterName(context, fighter.id)
+            val text =
+                if (fighter.rollBonus > 0) {
+                    stringResource(Res.string.combat_fighter_bonus, name, fighter.factor, fighter.rollBonus)
+                } else {
+                    stringResource(Res.string.combat_fighter, name, fighter.factor)
+                }
+            Text(text, color = content, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun Rolling(
+    context: GameContext,
+    stage: CombatPanelModel.Stage.Rolling,
+    progress: Float,
+    content: Color,
+) {
+    Text(stringResource(Res.string.combat_rolling), color = content, fontSize = 15.sp)
+    val outcome = stage.outcome
+    val attackers =
+        outcome.rounds
+            .firstOrNull()
+            ?.attackerFaces
+            ?.size ?: 0
+    val defenders =
+        outcome.rounds
+            .firstOrNull()
+            ?.defenderFaces
+            ?.size ?: 0
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (seat in 0 until attackers + defenders) {
+            Die(DiceRoll.faceAt(stage.faces, progress, seat), if (seat < attackers) AppColors.primary else TIE)
+        }
+    }
+    Fighters(context, Res.string.combat_attackers, outcome.attackers, content)
+    Fighters(context, Res.string.combat_defenders, outcome.defenders, content)
+}
+
+@Composable
+private fun Die(
+    face: Int,
+    color: Color,
+) {
+    Text(
+        face.toString(),
+        color = AppColors.onPrimary,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        style = TextStyle(fontFeatureSettings = "tnum"),
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(color)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun Played(
+    context: GameContext,
+    outcome: CombatPanelModel.Outcome,
+    content: Color,
+) {
+    val several = outcome.rounds.size > 1
+    outcome.rounds.forEachIndexed { index, round ->
+        if (several) Text(stringResource(Res.string.combat_round, index + 1), color = content, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.combat_attackers).uppercase(),
+                    color = AppColors["on-surface-variant"],
+                    fontSize = 12.sp,
+                )
+                round.attackerFaces.forEachIndexed { i, face ->
+                    Text(
+                        stringResource(Res.string.combat_face, face, round.attacker[i]),
+                        color = content,
+                        fontSize = 15.sp,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.combat_defenders).uppercase(),
+                    color = AppColors["on-surface-variant"],
+                    fontSize = 12.sp,
+                )
+                round.defenderFaces.forEachIndexed { i, face ->
+                    Text(
+                        stringResource(Res.string.combat_face, face, round.defender[i]),
+                        color = content,
+                        fontSize = 15.sp,
+                    )
+                }
+            }
+        }
+    }
+    val verdict =
+        when (outcome.winner) {
+            CombatWinner.ATTACKER -> Res.string.combat_attacker_wins
+            CombatWinner.DEFENDER -> Res.string.combat_defender_wins
+            null -> Res.string.combat_no_effect
+        }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppColors["primary-container"])
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(verdict),
+            color = AppColors["on-primary-container"],
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (outcome.casualtyRolls.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.combat_casualty_rolls, outcome.casualtyRolls.joinToString(" · ")),
+                color = content,
+                fontSize = 14.sp,
+            )
+        }
+        val eliminated = outcome.attackersEliminated + outcome.defendersEliminated
+        val retreated = outcome.attackersRetreated + outcome.defendersRetreated
+        if (eliminated.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.combat_eliminated, names(context, eliminated)),
+                color = content,
+                fontSize = 14.sp,
+            )
+        }
+        if (retreated.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.combat_retreated, names(context, retreated)),
+                color = content,
+                fontSize = 14.sp,
+            )
+        }
+        if (eliminated.isEmpty() && retreated.isEmpty()) {
+            Text(stringResource(Res.string.combat_no_losses), color = content, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun names(
+    context: GameContext,
+    counters: List<CounterId>,
+): String {
+    val list = counters.map { counterName(context, it) }
+    return list.joinToString(", ")
+}
+
+@Composable
+private fun Hint(
+    text: org.jetbrains.compose.resources.StringResource,
+    content: Color,
+) = Text(stringResource(text), color = content, fontSize = 14.sp)
+
+/** A probability as a whole percentage, the way the panel shows it. */
+fun percent(share: Double): String = "${(share * 100).roundToInt()}\u00A0%"
+
+private fun decimal(value: Double): String {
+    val tenths = (value * 10).roundToInt()
+    return "${tenths / 10},${tenths % 10}"
+}
+
+/** The text of a rejection of the engine, with a general one for the rest. */
+internal fun rejectionText(reason: Rejection): org.jetbrains.compose.resources.StringResource =
+    when (reason) {
+        is CombatRejection.AlreadyFought -> Res.string.combat_reject_already_fought
+        is CombatRejection.EmptyTarget -> Res.string.combat_reject_empty_target
+        CombatRejection.MixedTypes -> Res.string.combat_reject_mixed_types
+        is CombatRejection.CombinedAgainstMountain -> Res.string.combat_reject_mountain
+        is CombatRejection.TooManyCounters -> Res.string.combat_reject_too_many
+        is CombatRejection.NotAdjacent -> Res.string.combat_reject_not_adjacent
+        is CombatRejection.NoAttackerNextTo -> Res.string.combat_reject_no_attacker_next
+        CombatRejection.MixedDefenderSides -> Res.string.combat_reject_mixed_sides
+        is CombatRejection.ObligationIgnored -> Res.string.combat_reject_obligation
+        is DiplomacyRejection.NotAnEnemy -> Res.string.combat_reject_not_enemy
+        is DiplomacyRejection.CannotBeAttacked -> Res.string.combat_reject_cannot_be_attacked
+        is DiplomacyRejection.AggressorNotAtWar -> Res.string.combat_reject_not_at_war
+        else -> Res.string.combat_reject_other
+    }
+
+/** No effect: `secondary` (#9aa3ad), as DESIGN asks. */
+private val TIE = AppColors["secondary"]
+
+/** Lose: #4d5866 of DESIGN («Barra de probabilidad»), not a token of the palette. */
+private val LOSE = Color(0xFF4D5866)

@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
+import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
@@ -12,7 +13,7 @@ import com.jesuslcorominas.wwii.ui.board.RealData
 import com.jesuslcorominas.wwii.ui.board.SampleCampaign
 import kotlinx.coroutines.runBlocking
 
-/** Real games of Europe 1939 with both presets, at the movement phase of the first side of turn 1. */
+/** Real games of Europe 1939 with both presets, at the movement or combat phase of the first side of turn 1. */
 object RealGames {
     const val CLASSIC = "europe-1939-classic"
     const val ADVANCED = "europe-1939-advanced"
@@ -37,5 +38,38 @@ object RealGames {
             state = (result as ActionResult.Applied).state
         }
         return context to state
+    }
+
+    /**
+     * The game of [atMovement] played into the combat phase of the same side: up to [moves] counters of
+     * the side, in id order, move into an enemy zone of control without bringing a nation into the war, so
+     * there are combats to declare and obligations to fulfil.
+     */
+    fun atCombat(
+        ruleset: String,
+        seed: Long = SampleCampaign.SEED,
+        moves: Int = 6,
+    ): PlayLog {
+        val (context, start) = atMovement(ruleset, seed)
+        var log = PlayLog.of(context, start)
+        var moved = 0
+        val own =
+            start.counters.keys
+                .filter { start.sideOfOrNull(context.counter(it)!!.nation) == start.activeSide }
+                .sortedBy { it.value }
+        for (id in own) {
+            if (moved == moves) break
+            val options = MoveOptions.of(context, log.state, id) ?: continue
+            for (target in options.targets.values.filter { it.kind == TargetKind.MOVE && it.stopsInEnemyZone }) {
+                val result = log.preview(target.action) as? ActionResult.Applied ?: continue
+                if (result.events.any { it is DiplomacyEvent.NationEnteredWar }) continue
+                log = (log.apply(target.action) as PlayLog.Step.Applied).log
+                moved++
+                break
+            }
+        }
+        val step = log.apply(GameAction.EndPhase(log.state.activeSide)) as PlayLog.Step.Applied
+        check(step.log.state.phase == StandardRuleset.COMBAT) { "Not at the combat phase" }
+        return step.log
     }
 }

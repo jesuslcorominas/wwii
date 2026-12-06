@@ -6,8 +6,6 @@ import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
@@ -70,15 +68,19 @@ data class Outcome(
  * selection; the screen keeps the selection and carries out the effects. It decides no game rule: what a
  * counter can do comes from [MoveOptions] and what an action does, from the engine ([PlayLog.preview]).
  *
- * Only the sides in [humanSides] are played here, and only in [movementPhase].
+ * Only the sides in [humanSides] are played here, and only in the phase whose actions include
+ * [GameAction.MoveCounter] (as the ruleset says, never by its id).
  */
 class MoveInteraction(
     private val humanSides: Set<Side>,
-    private val movementPhase: PhaseId = StandardRuleset.MOVEMENT,
 ) {
-    /** Whether the active side of [state] moves its counters on this screen now. */
-    fun canPlay(state: GameState): Boolean =
-        !state.isOver && state.phase == movementPhase && state.activeSide in humanSides
+    /** Whether the active side of [log] moves its counters on this screen now. */
+    fun canPlay(log: PlayLog): Boolean {
+        val state = log.state
+        return !state.isOver &&
+            state.activeSide in humanSides &&
+            GameAction.MoveCounter::class in log.context.ruleset.actionsIn(state.phase)
+    }
 
     /**
      * A tap on [hex]. Below the play zoom ([closeEnough] false) nothing is selected or moved: a tap on a
@@ -91,7 +93,7 @@ class MoveInteraction(
         closeEnough: Boolean,
     ): Outcome {
         val state = log.state
-        if (!canPlay(state)) return Outcome(Selection.None)
+        if (!canPlay(log)) return Outcome(Selection.None)
         val picked = selection.picked()
         if (!closeEnough) {
             val worthZooming = picked?.options?.get(hex) != null || ownCounterAt(log, hex) != null
@@ -112,7 +114,7 @@ class MoveInteraction(
         cargo: CounterId,
     ): Outcome {
         val picked = selection.picked() ?: return Outcome(selection)
-        if (!canPlay(log.state) || cargo !in picked.cargo) return Outcome(selection)
+        if (!canPlay(log) || cargo !in picked.cargo) return Outcome(selection)
         val options = MoveOptions.of(log.context, log.state, cargo) ?: return Outcome(selection)
         return Outcome(picked.copy(counter = cargo, options = options))
     }
@@ -124,7 +126,7 @@ class MoveInteraction(
     ): Outcome {
         val picked = selection.picked() ?: return Outcome(selection)
         val carrier = picked.carrier ?: return Outcome(selection)
-        if (!canPlay(log.state)) return Outcome(selection)
+        if (!canPlay(log)) return Outcome(selection)
         val options = MoveOptions.of(log.context, log.state, carrier) ?: return Outcome(selection)
         return Outcome(picked.copy(counter = carrier, options = options))
     }
