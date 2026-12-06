@@ -60,6 +60,7 @@ class SettingsRepository(
             textScalePercent =
                 int(TEXT_SCALE)?.takeIf { it in AppSettings.TEXT_SCALE_RANGE } ?: defaults.textScalePercent,
             sideHatching = bool(SIDE_HATCHING) ?: defaults.sideHatching,
+            confirmPhaseWithPending = bool(CONFIRM_PHASE) ?: defaults.confirmPhaseWithPending,
         )
     }
 
@@ -72,6 +73,7 @@ class SettingsRepository(
         store.putString(LANGUAGE, settings.language.name)
         store.putString(TEXT_SCALE, settings.textScalePercent.toString())
         store.putString(SIDE_HATCHING, settings.sideHatching.toString())
+        store.putString(CONFIRM_PHASE, settings.confirmPhaseWithPending.toString())
     }
 
     private fun bool(key: String): Boolean? = store.getString(key)?.toBooleanStrictOrNull()
@@ -91,5 +93,6 @@ class SettingsRepository(
         const val LANGUAGE = PREFIX + "language"
         const val TEXT_SCALE = PREFIX + "textScale"
         const val SIDE_HATCHING = PREFIX + "sideHatching"
+        const val CONFIRM_PHASE = PREFIX + "confirmPhaseWithPending"
     }
 }
