@@ -94,7 +94,7 @@ internal fun AppContent(
     settings: SettingsRepository,
     navigator: Navigator,
     library: GameLibrary?,
-    saves: SavedGames = SavedGames(InMemorySaveStorage()),
+    saves: SavedGames = remember { SavedGames(InMemorySaveStorage()) },
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
 ) {
