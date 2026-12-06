@@ -82,9 +82,11 @@ Las reglas que vienen (#9-#17) añaden lo que necesiten (producción, suministro
 cobradas…) como campos tipados nuevos de `GameState`, con valor por defecto,
 su DTO en `GameJson` y su test de ida y vuelta. El reglamento también va tipado (`rules`, un
 `RulesConfig` completo, ver [Reglamento configurable](reglamento.md)), no como un saco genérico: cualquiera
-(motor, IA, interfaz) lee el estado sin conocer el reglamento que lo escribió. Mientras no haya
-partidas guardadas en producción, cambiar el formato solo exige subir `formatVersion`. Ver la
-[ADR 0014](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md).
+(motor, IA, interfaz) lee el estado sin conocer el reglamento que lo escribió. Como ya hay
+partidas guardadas en los dispositivos, cambiar el formato exige subir `formatVersion` y decidir si la
+versión anterior se migra o se rechaza con su motivo. Ver la
+[ADR 0014](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md) y la
+[ADR 0034](decisiones/0034-formato-de-partida-guardada.md).
 
 ### Estado inicial
 
@@ -371,7 +373,7 @@ Antes de cualquier acción, el motor pasa `check` y rechaza con `EngineRejection
 **Un jugador con varios bandos.** `PlayerSeats(Map<PlayerId, Set<Side>>)` dice qué bandos lleva cada
 jugador (un bando, un jugador como mucho; los neutrales no se juegan). La secuencia nunca junta bandos:
 quien lleva los Aliados y la URSS juega cada uno en su momento y manda las acciones con el bando activo
-(`activePlayer(state)`). Todavía no se guarda con la partida; lo harán las partidas en línea (#26, #45).
+(`activePlayer(state)`). Se guarda con la partida (`SavedGame.seats`, ver [Formato JSON](#formato-json)).
 
 **Entrada en guerra al cambiar de turno.** `StandardRuleset.onPhaseEnd` mira qué viene
 (`turnSequence.next`): si es `TurnStep.NewTurn`, llama a `Diplomacy.startOfTurn` y las naciones con
@@ -528,14 +530,21 @@ Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); de
 
 `GameJson.encodeState` / `decodeState` para un estado y `encodeSavedGame` / `decodeSavedGame` para una
 partida guardada. La codificación es estable (listas ordenadas por id) y las claves desconocidas se
-rechazan. Un documento de otra versión o mal formado lanza `InvalidGameDocumentException` con la lista
-de problemas; decodificar no comprueba las reglas, eso lo hace el replay.
+rechazan. Un documento de una versión que no se lee o mal formado lanza `InvalidGameDocumentException`
+con la lista de problemas; decodificar no comprueba las reglas, eso lo hace el replay.
+`readSavedGame` lee una partida guardada sin lanzar: devuelve `SavedGameReading.Read` (con
+`migratedFrom` si venía de una versión anterior) o `SavedGameReading.Unreadable` con los problemas.
+
+`SavedGame` es el estado inicial, las acciones y, si se conocen, los asientos (`seats`, `PlayerSeats`) y el
+perfil de la IA (`aiProfile`). El replay no usa ninguno de los dos: la IA juega con acciones normales.
+Cómo guarda la interfaz las partidas en cada plataforma está en la
+[ADR 0034](decisiones/0034-formato-de-partida-guardada.md).
 
 Partida guardada:
 
 ```json
 {
-  "formatVersion": 8,
+  "formatVersion": 9,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -558,11 +567,16 @@ Partida guardada:
   "actions": [
     { "type": "place_counter", "side": "axis", "counter": "DEU-L01", "hex": { "q": 20, "r": 18 } },
     { "type": "end_phase", "side": "axis" }
-  ]
+  ],
+  "seats": [
+    { "player": "ai", "sides": ["western_allies", "ussr"] },
+    { "player": "local", "sides": ["axis"] }
+  ],
+  "aiProfile": "normal"
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 9, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -576,13 +590,16 @@ Un estado suelto es `{ "formatVersion": 8, "state": { … } }`, con los mismos c
 | `transportSpent`, `bridgeCrossings` | Registro de transporte del turno (`GameState.transport`); se omiten si están vacíos. Listas `[{ "counter": id, "amount": n }]` sin ids repetidos ni cantidades negativas |
 | `result` | Se omite mientras se juega. `{ "type": "won", "sides": [bando, …], "reason": …, "turn": n }`, con `reason` `surrender`, `annihilation`, `force_ratio`, `hold_all_cities` o `hold_cities_at_end`, bandos sin repetir ni `neutral`; o `{ "type": "drawn", "reason": "campaign_over" \| "simultaneous_victory", "turn": n }`. `turn` es al menos 1 y coincide con el de la posición: la partida acaba en la fase que la cerró |
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
+| `seats` | Opcional. Bandos de cada jugador, ordenados por id de jugador; cada bando con un jugador como mucho, sin `neutral` ni listas vacías |
+| `aiProfile` | Opcional. Id del perfil de la IA (`easy`, `normal`, `hard`…), no vacío |
 | `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la 4,
 `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6, `transportSpent`,
-`bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, y la 8, `pendingAdvance` y
-`advance_after_combat`; los documentos de las versiones 1 a 7 se rechazan sin migración (ver [Reglamento
-configurable](reglamento.md#versiones-anteriores-del-formato)).
+`bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, la 8, `pendingAdvance` y
+`advance_after_combat`, y la 9, `seats` y `aiProfile` en la partida guardada. La versión 8 se sigue leyendo
+(sin asientos ni perfil); los documentos de las versiones 1 a 7 se rechazan sin migración (ver
+[Reglamento configurable](reglamento.md#versiones-anteriores-del-formato)).
 
 ## Tests
 
