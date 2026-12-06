@@ -123,4 +123,24 @@
     <string name="board_zoom_in">Zoom in</string>
     <string name="board_zoom_out">Zoom out</string>
     <string name="board_benchmark_running">Measuring…</string>
+
+    <!-- Movement -->
+    <string name="move_type_land">Land</string>
+    <string name="move_type_naval">Naval</string>
+    <string name="move_type_air">Air</string>
+    <string name="move_hint_select">Tap one of your counters to see where it can go.</string>
+    <string name="move_hint_target">Tap a highlighted hex to see the route. Tap it again or press «Move» to confirm.</string>
+    <string name="move_hint_stack">Loaded transport: tap it on the map to move it with its cargo, or choose a counter aboard to land it.</string>
+    <string name="move_hint_nothing">This counter can do nothing more this turn.</string>
+    <string name="move_hint_zone">Entering an enemy zone of control forces a stop and a combat.</string>
+    <string name="move_hint_embark">Boards the transport.</string>
+    <string name="move_hint_disembark">Lands on the chosen coast.</string>
+    <string name="move_aboard">Aboard · %1$d</string>
+    <string name="move_carrier_row">Move the transport with its cargo</string>
+    <string name="move_confirm">Move</string>
+    <string name="move_cancel">Cancel</string>
+    <string name="move_undo">Undo</string>
+    <string name="move_war_title">Go to war?</string>
+    <string name="move_war_text">This move brings into the war: %1$s.</string>
+    <string name="move_provisional_end_phase">End phase (provisional)</string>
 </resources>

@@ -172,6 +172,8 @@ class BoardStyle(
     val nationBorder: StrokeStyle,
     val front: StrokeStyle,
     val labelHalo: StrokeStyle,
+    /** Arrow of a planned move (DESIGN, «flechas de orden»). */
+    val route: StrokeStyle,
     val lake: Color,
     val offPlayBackground: Color,
     val offPlayHatch: Color,
@@ -203,6 +205,15 @@ class BoardStyle(
     val counterDotRadius: Float,
     val counterCode: Float,
     val selectionRing: Color,
+    val selectionRingWidth: Float,
+    /** Opacity of a counter that has moved this turn. */
+    val movedOpacity: Float,
+    /** Opacity of the counter drawn at the end of a previewed move. */
+    val ghostOpacity: Float,
+    /** Badge of a carrier with cargo: body and number. */
+    val loadedBadge: Pair<Color, Color>,
+    /** Badge of a counter that must fight: body and arrow. */
+    val mustFightBadge: Pair<Color, Color>,
     val labelCapital: TextToken,
     val labelCity: TextToken,
     /** Hex width in dp at the play zoom, from `spacing.hex-play`. */
@@ -314,6 +325,11 @@ class BoardStyle(
             val strait = obj(glyphs, "strait")
             val ring = obj(glyphs, "objectiveRing")
             val counter = obj(style, "counter")
+
+            fun badge(key: String): Pair<Color, Color> {
+                val b = obj(obj(counter, "badges"), key)
+                return colorOf(str(b, "body")) to colorOf(str(b, "content"))
+            }
             return BoardStyle(
                 sides = sides,
                 silhouettes = silhouettes,
@@ -325,6 +341,7 @@ class BoardStyle(
                 nationBorder = stroke("nationBorder"),
                 front = stroke("front"),
                 labelHalo = stroke("labelHalo"),
+                route = stroke("route"),
                 lake = tokens.color("map-sea"),
                 offPlayBackground = colorOf(str(offPlay, "background")),
                 offPlayHatch = colorOf(str(offPlay, "hatch")),
@@ -356,6 +373,11 @@ class BoardStyle(
                 counterDotRadius = num(counter, "dotRadius"),
                 counterCode = tokens.text("counter-code").sizeSp,
                 selectionRing = tokens.componentColor("components.counter.selectionRing"),
+                selectionRingWidth = num(counter, "selectionRingWidth"),
+                movedOpacity = tokens.number("components.counter.movedOpacity"),
+                ghostOpacity = num(counter, "ghostOpacity"),
+                loadedBadge = badge("loaded"),
+                mustFightBadge = badge("mustFight"),
                 labelCapital = tokens.text("map-label-capital"),
                 labelCity = tokens.text("map-label-city"),
                 hexPlay = tokens.dimension("spacing.hex-play"),

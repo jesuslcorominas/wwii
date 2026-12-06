@@ -218,6 +218,10 @@ Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/
   `files/board/board-style.json`.
 - El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida. La
   campaña de muestra (`SampleBoard`) solo se abre para medir el rendimiento.
+- Paquete `ui/.../board/play`: movimiento de fichas. `PlayableBoard` une el tablero, la interacción
+  (`MoveInteraction`, pura) y el panel; las opciones salen de consultas de `core` (`MoveOptions`) y la
+  partida vive en `PlayLog`, que deshace dentro de la fase de movimiento rehaciendo desde su inicio. Ver
+  [0031. Interacción de movimiento](decisiones/0031-interaccion-de-movimiento.md).
 
 Ver [0028. Render del tablero](decisiones/0028-render-del-tablero.md) y
 [Rendimiento del tablero](rendimiento-tablero.md).

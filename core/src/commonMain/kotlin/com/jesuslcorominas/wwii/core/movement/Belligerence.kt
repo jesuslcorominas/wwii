@@ -40,6 +40,32 @@ interface Belligerence {
         mover: NationId,
         hex: HexCoord,
     ): ActionResult
+
+    /**
+     * This belligerence, but a counter may not enter the territory of a nation that is out of the war:
+     * the moves it allows never bring a nation into the war. Meant for queries (a path that commits no new
+     * aggression); a move is always applied with the belligerence of the rules.
+     */
+    fun withoutNewWars(): Belligerence = WithoutNewWars(this)
+}
+
+private class WithoutNewWars(
+    private val base: Belligerence,
+) : Belligerence by base {
+    override fun mayEnterTerritoryOf(
+        context: GameContext,
+        state: GameState,
+        mover: NationId,
+        owner: NationId,
+    ): Boolean {
+        if (!base.mayEnterTerritoryOf(context, state, mover, owner)) return false
+        if (owner == mover || state.isAtWar(owner)) return true
+        val moving = state.sideOfOrNull(mover) ?: return false
+        val owning = state.sideOfOrNull(owner) ?: return false
+        return moving.isAlliedWith(owning)
+    }
+
+    override fun withoutNewWars(): Belligerence = this
 }
 
 /**

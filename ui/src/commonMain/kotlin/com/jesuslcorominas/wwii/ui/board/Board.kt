@@ -74,13 +74,14 @@ fun Board(
     state: GameState,
     modifier: Modifier = Modifier,
     highlights: BoardHighlights = BoardHighlights.NONE,
+    preview: MovePreview? = null,
     onHexTap: (HexCoord) -> Unit = {},
+    camera: BoardCamera = rememberBoardCamera(data),
     measureOnStart: Boolean = false,
 ) {
     val density = LocalDensity.current
     // The tap handler outlives recompositions: it must call the latest callback, not the first one.
     val currentOnHexTap by rememberUpdatedState(onHexTap)
-    val camera = remember(data) { BoardCamera(Size(data.geometry.width, data.geometry.height), data.geometry.hexWidth) }
     val scope = rememberCoroutineScope()
     val tiles =
         remember(data) {
@@ -104,6 +105,7 @@ fun Board(
     val gamePaths = remember(game) { GamePaths.of(game, data.geometry, data.style) }
     val highlightPaths =
         remember(highlights) { if (highlights.isEmpty) null else HighlightPaths.of(highlights, data.geometry) }
+    val previewPaths = remember(preview) { preview?.let { PreviewPaths.of(it, data.geometry) } }
 
     val focus = remember { FocusRequester() }
     var showStats by remember { mutableStateOf(false) }
@@ -177,7 +179,7 @@ fun Board(
                     }
                 },
         ) {
-            with(painter) { paint(camera.state, tiles, game, gamePaths, highlightPaths) }
+            with(painter) { paint(camera.state, tiles, game, gamePaths, highlightPaths, previewPaths) }
         }
 
         ZoomButtons(
@@ -241,6 +243,24 @@ fun Board(
         touring = false
         if (summary != null) println("Board benchmark: ${summary.describe()}")
     }
+}
+
+/** The camera of a board of [data], kept across recompositions; pass it to [Board] to drive it from outside. */
+@Composable
+fun rememberBoardCamera(data: BoardData): BoardCamera =
+    remember(data) { BoardCamera(Size(data.geometry.width, data.geometry.height), data.geometry.hexWidth) }
+
+/** Whether the camera shows hexes big enough to play on (DESIGN: no playing below the play zoom). */
+fun BoardCamera.isAtPlayZoom(density: Float): Boolean = hexPx / density >= DetailLevel.PLAY_FROM_DP
+
+/** Zooms in to the play level (`spacing.hex-play`) centred on [hex], or only centres it if already closer. */
+fun BoardCamera.zoomToPlay(
+    data: BoardData,
+    hex: HexCoord,
+    density: Float,
+) {
+    val target = maxOf(hexPx, data.style.hexPlay * density)
+    centreOn(data.geometry.center(hex), target)
 }
 
 /** One line with the figures of a run. */

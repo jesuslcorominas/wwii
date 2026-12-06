@@ -38,6 +38,7 @@ se descartaron y sus consecuencias.
 | [0028](0028-render-del-tablero.md) | Render del tablero: un lienzo con cámara propia, geometría precalculada y estilo como dato | Aceptada |
 | [0029](0029-navegacion-propia-y-ajustes-persistentes.md) | Navegación propia y ajustes persistentes por plataforma | Aceptada |
 | [0030](0030-jugador-ia-como-interfaz.md) | Jugador IA como interfaz que juega fases sobre el motor | Aceptada |
+| [0031](0031-interaccion-de-movimiento.md) | Interacción de movimiento: opciones del motor, vista previa en seco y deshacer por replay | Aceptada |
 
 ## Cómo añadir un ADR
 

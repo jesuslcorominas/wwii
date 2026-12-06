@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.Board
 import com.jesuslcorominas.wwii.ui.board.BoardData
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.wwii.ui.board.play.PlayableBoard
+import com.jesuslcorominas.wwii.ui.board.play.ProvisionalPhaseButton
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.board_error
@@ -32,6 +36,10 @@ import org.jetbrains.compose.resources.stringResource
  * portrait). Until the deployment screen exists (#21) the initial deployment is placed automatically. When
  * the state has a result, [onGameOver] takes it to the end of the game; the HUD and the game menu come
  * with #22 and #24, and «back» leaves to the main menu meanwhile.
+ *
+ * The sides the person plays ([GameSession.yourSides]) move their counters on the board
+ * ([PlayableBoard]); the game lives in a [PlayLog]. Until the HUD (#22), a provisional button closes the
+ * current phase of whoever is playing.
  */
 @Composable
 internal fun GameScreen(
@@ -40,7 +48,10 @@ internal fun GameScreen(
 ) {
     var data by remember(session) { mutableStateOf<BoardData?>(null) }
     var failed by remember(session) { mutableStateOf(false) }
-    val state = remember(session) { AutoDeployment.deploy(session.context, session.initialState) }
+    var log by remember(session) {
+        mutableStateOf(PlayLog.of(session.context, AutoDeployment.deploy(session.context, session.initialState)))
+    }
+    val state = log.state
     LaunchedEffect(session) {
         runCatching { BoardData.forGame(session.context) { Res.readBytes(it).decodeToString() } }
             .onSuccess { data = it }
@@ -50,7 +61,21 @@ internal fun GameScreen(
 
     val ready = data
     when {
-        ready != null -> Board(ready, state, Modifier.fillMaxSize())
+        ready != null ->
+            PlayableBoard(
+                data = ready,
+                log = log,
+                onLog = { log = it },
+                humanSides = session.yourSides,
+                modifier = Modifier.fillMaxSize(),
+                overlay = {
+                    ProvisionalPhaseButton(
+                        log,
+                        { log = it },
+                        Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(AppSpacing.md),
+                    )
+                },
+            )
         failed -> Message { Text(stringResource(Res.string.board_error), color = AppColors["error"]) }
         else ->
             Message {

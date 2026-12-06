@@ -137,6 +137,16 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Tema de la app desde los tokens de diseño, con Barlow Condensed e Inter embebidas (SIL OFL 1.1).
 - Ajustes persistentes en cada plataforma: sonido (se aplicará cuando haya audio), animaciones, idioma
   (español o inglés, con cambio al momento), tamaño del texto del 85 al 130 % y tramas de bando.
+- Movimiento de fichas en el tablero (`ui/.../board/play`). Al tocar una ficha se resaltan sus
+  destinos, con borde discontinuo los que la detienen en zona de control enemiga. Al tocar un destino
+  se ven la ruta y la ficha fantasma; otro toque o «Mover» confirma. Se embarca tocando un transporte
+  propio, y la carga se elige en el panel para desembarcarla en la costa resaltada. «Deshacer»
+  funciona dentro de la fase de movimiento (ADR 0031). Mover que mete a una nación en la guerra pide
+  confirmación. Por debajo del zoom de juego un toque solo acerca la cámara. Las fichas muestran si ya
+  se movieron, su carga y si deben combatir. La partida trae un botón provisional para pasar de
+  fase hasta que llegue el HUD.
+- En `core`, `Transport.reachable` (alcance con la regla del aéreo con carga) y
+  `Belligerence.withoutNewWars()` (rutas que no meten a ninguna nación en la guerra).
 
 ### Cambiado
 

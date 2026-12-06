@@ -20,6 +20,7 @@ import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.movement.MovementBoard
 import com.jesuslcorominas.wwii.core.movement.MovementEvent
 import com.jesuslcorominas.wwii.core.movement.Mover
+import com.jesuslcorominas.wwii.core.movement.Reach
 import com.jesuslcorominas.wwii.core.movement.ReachSearch
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.EmbarkCost
@@ -178,6 +179,26 @@ object Transport {
             return reject(TransportRejection.NotAtControlledAirport(action.counter, end))
         }
         return Movement.resolve(context, state, action, movementPhase, belligerence)
+    }
+
+    /**
+     * Where [counter] can end a `MoveCounter` this turn: the reach of the movement rules
+     * ([Movement.reachable]) and, for an air counter with cargo, only the airports its side controls,
+     * the one rule of a move that [resolveMove] adds. Every path of the result is accepted by
+     * `MoveCounter`, and no hex outside it is. Null if the counter cannot move, as for [Movement.reachable].
+     */
+    fun reachable(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        belligerence: Belligerence = DiplomaticBelligerence,
+    ): Reach? {
+        val reach = Movement.reachable(context, state, counter, belligerence) ?: return null
+        val loadedAircraft =
+            context.counter(counter)?.type == CounterType.AIR && state.countersAboard(counter).isNotEmpty()
+        if (!loadedAircraft) return reach
+        val side = state.sideOfOrNull(context.counter(counter)?.nation ?: return reach) ?: return reach
+        return reach.onlyAt { Airfields.isControlledBy(context, state, it, side) }
     }
 
     /**
