@@ -5,6 +5,9 @@ sealed interface SaveProblem {
     /** The storage of the platform refused to read or write. */
     data object StorageFailed : SaveProblem
 
+    /** The device or the browser has no room left for the game. */
+    data object StorageFull : SaveProblem
+
     /** The entry is gone (deleted meanwhile). */
     data object Missing : SaveProblem
 

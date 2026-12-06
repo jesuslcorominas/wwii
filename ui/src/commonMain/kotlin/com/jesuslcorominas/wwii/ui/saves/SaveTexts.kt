@@ -10,6 +10,7 @@ import com.jesuslcorominas.wwii.ui.components.sideNames
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.save_deployment
 import com.jesuslcorominas.wwii.ui.resources.save_problem_damaged
+import com.jesuslcorominas.wwii.ui.resources.save_problem_full
 import com.jesuslcorominas.wwii.ui.resources.save_problem_invalid
 import com.jesuslcorominas.wwii.ui.resources.save_problem_missing
 import com.jesuslcorominas.wwii.ui.resources.save_problem_replay
@@ -117,6 +118,7 @@ internal fun summaryYourSides(summary: SaveSummary): String =
 internal fun problemText(problem: SaveProblem): String =
     when (problem) {
         SaveProblem.StorageFailed -> stringResource(Res.string.save_problem_storage)
+        SaveProblem.StorageFull -> stringResource(Res.string.save_problem_full)
         SaveProblem.Missing -> stringResource(Res.string.save_problem_missing)
         SaveProblem.UnreadableHeader, SaveProblem.MalformedGame -> stringResource(Res.string.save_problem_damaged)
         is SaveProblem.UnsupportedVersion -> stringResource(Res.string.save_problem_version, problem.found)

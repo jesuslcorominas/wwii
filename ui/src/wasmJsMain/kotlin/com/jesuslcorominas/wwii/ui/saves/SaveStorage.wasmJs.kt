@@ -32,7 +32,7 @@ private class LocalStorageSaveStorage : SaveStorage {
         try {
             StorageResult.Ok(block())
         } catch (e: Throwable) {
-            StorageResult.Failed(e.message ?: "localStorage error")
+            StorageResult.failed(e)
         }
 
     private companion object {

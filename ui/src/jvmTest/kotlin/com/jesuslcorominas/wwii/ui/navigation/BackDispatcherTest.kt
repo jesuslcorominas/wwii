@@ -48,4 +48,27 @@ class BackDispatcherTest {
         }
         assertEquals(listOf("selection", "menu"), calls)
     }
+
+    @Test
+    fun withTheMenuOpenBackClosesItBeforeDroppingTheSelection() {
+        val dispatcher = BackDispatcher()
+        var menuOpen by mutableStateOf(true)
+        var dropped = 0
+        ImageComposeScene(100, 100) {
+            CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
+                // As the game screen: the board lets «back» through while the menu is open.
+                BackInterceptor { menuOpen = !menuOpen }
+                Box { BackInterceptor(enabled = !menuOpen) { dropped++ } }
+            }
+        }.use { scene ->
+            scene.render()
+            assertTrue(dispatcher.dispatch())
+            assertFalse(menuOpen)
+            assertEquals(0, dropped)
+
+            scene.render()
+            assertTrue(dispatcher.dispatch())
+            assertEquals(1, dropped)
+        }
+    }
 }

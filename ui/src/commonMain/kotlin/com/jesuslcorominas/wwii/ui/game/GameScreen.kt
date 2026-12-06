@@ -94,7 +94,8 @@ internal fun GameScreen(
             onGameOver(state)
         }
     }
-    // Registered before the board, so a selection on the board takes «back» first.
+    // Registered before the board, so a selection on the board takes «back» first; with the menu open the
+    // board lets it through, so «back» closes the menu first.
     BackInterceptor { menuOpen = !menuOpen }
 
     Box(Modifier.fillMaxSize()) {
@@ -106,6 +107,7 @@ internal fun GameScreen(
                     log = log,
                     onLog = ::onLog,
                     humanSides = session.yourSides,
+                    backEnabled = !menuOpen,
                     modifier = Modifier.fillMaxSize(),
                     overlay = {
                         GameMenuButton(

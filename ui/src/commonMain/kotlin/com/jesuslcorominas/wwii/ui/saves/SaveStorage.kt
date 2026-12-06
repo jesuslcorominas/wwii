@@ -33,10 +33,27 @@ sealed interface StorageResult<out T> {
         val value: T,
     ) : StorageResult<T>
 
-    /** The platform refused: [detail] says why, for logs; it is not shown to players. */
+    /**
+     * The platform refused: [detail] says why, for logs; it is not shown to players. [full] when the
+     * device or the browser has no room left.
+     */
     data class Failed(
         val detail: String,
+        val full: Boolean = false,
     ) : StorageResult<Nothing>
+
+    companion object {
+        /** A failure for [error], [Failed.full] when its message says there is no room left. */
+        fun failed(error: Throwable): Failed {
+            val detail = error.message ?: error::class.simpleName ?: "storage error"
+            val text = detail.lowercase()
+            return Failed(detail, full = NO_ROOM.any { it in text })
+        }
+
+        // What the platforms say when they are full: errno ENOSPC on Android, desktop and macOS, Windows'
+        // own message, and the QuotaExceededError of the browsers.
+        private val NO_ROOM = listOf("no space left", "enospc", "not enough space", "disk full", "quota")
+    }
 }
 
 /** Runs [block], turning anything the platform throws into [StorageResult.Failed]. */
@@ -44,7 +61,7 @@ internal inline fun <T> storageCall(block: () -> T): StorageResult<T> =
     try {
         StorageResult.Ok(block())
     } catch (e: Exception) {
-        StorageResult.Failed(e.message ?: e::class.simpleName ?: "storage error")
+        StorageResult.failed(e)
     }
 
 /** A [SaveStorage] in memory, for tests and previews. */

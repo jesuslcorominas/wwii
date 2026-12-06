@@ -42,7 +42,9 @@ import com.jesuslcorominas.wwii.ui.resources.game_menu_title
 import com.jesuslcorominas.wwii.ui.resources.game_not_saved
 import com.jesuslcorominas.wwii.ui.resources.game_save
 import com.jesuslcorominas.wwii.ui.resources.game_save_failed
+import com.jesuslcorominas.wwii.ui.resources.game_save_failed_full
 import com.jesuslcorominas.wwii.ui.resources.save_vs_ai
+import com.jesuslcorominas.wwii.ui.saves.SaveProblem
 import com.jesuslcorominas.wwii.ui.saves.SaveStatus
 import com.jesuslcorominas.wwii.ui.saves.SavedAgo
 import com.jesuslcorominas.wwii.ui.saves.savedAgoText
@@ -165,7 +167,12 @@ private fun statusText(
     when (status) {
         SaveStatus.NotYet -> stringResource(Res.string.game_not_saved)
         is SaveStatus.Saved -> savedAgoText(SavedAgo.of(now, status.at))
-        SaveStatus.Failed -> stringResource(Res.string.game_save_failed)
+        is SaveStatus.Failed ->
+            if (status.problem == SaveProblem.StorageFull) {
+                stringResource(Res.string.game_save_failed_full)
+            } else {
+                stringResource(Res.string.game_save_failed)
+            }
     }
 
 @Composable

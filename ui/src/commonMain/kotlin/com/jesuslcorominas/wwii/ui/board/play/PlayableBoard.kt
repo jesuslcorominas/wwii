@@ -43,6 +43,8 @@ fun PlayableBoard(
     onLog: (PlayLog) -> Unit,
     humanSides: Set<Side>,
     modifier: Modifier = Modifier,
+    /** Whether «back» may drop the selection; off while something above the board (a menu) takes it. */
+    backEnabled: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val context = data.context
@@ -68,7 +70,7 @@ fun PlayableBoard(
     }
 
     // «Back» drops the selection or the preview first; only with nothing selected does it reach the game.
-    BackInterceptor(enabled = selection != Selection.None) { handle(interaction.cancel(selection)) }
+    BackInterceptor(enabled = backEnabled && selection != Selection.None) { handle(interaction.cancel(selection)) }
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // The canvas draws past its bounds while panning: clipped so it never shows under the panel.

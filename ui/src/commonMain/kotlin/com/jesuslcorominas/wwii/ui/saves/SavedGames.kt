@@ -137,7 +137,8 @@ class SavedGames(
         val body = GameJson.encodeSavedGame(game.copy(seats = session.seats, aiProfile = session.aiProfileId))
         return when (val written = storage.write(id + SaveFile.EXTENSION, SaveFile.encode(header, body))) {
             is StorageResult.Ok -> SaveOutcome.Saved(at)
-            is StorageResult.Failed -> SaveOutcome.Failed(SaveProblem.StorageFailed)
+            is StorageResult.Failed ->
+                SaveOutcome.Failed(if (written.full) SaveProblem.StorageFull else SaveProblem.StorageFailed)
         }
     }
 

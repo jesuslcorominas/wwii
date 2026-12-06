@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.ui.saves
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.SavedGame
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +50,9 @@ sealed interface SaveStatus {
         val at: Long,
     ) : SaveStatus
 
-    data object Failed : SaveStatus
+    data class Failed(
+        val problem: SaveProblem,
+    ) : SaveStatus
 }
 
 /**
@@ -89,9 +92,12 @@ class GameSaver(
             for (task in queue) {
                 try {
                     run(task)
-                } catch (_: IllegalArgumentException) {
-                    // Saving is never worth a crash: the menu shows that the game was not saved.
-                    state.value = SaveStatus.Failed
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Saving is never worth a crash nor a dead queue: the menu shows that the game was not
+                    // saved, and the next saves still run.
+                    state.value = SaveStatus.Failed(SaveProblem.StorageFailed)
                 } finally {
                     task.done.complete(Unit)
                 }
@@ -105,7 +111,7 @@ class GameSaver(
                 state.value =
                     when (val outcome = saves.save(id, session, task.game, task.state)) {
                         is SaveOutcome.Saved -> SaveStatus.Saved(outcome.at)
-                        is SaveOutcome.Failed -> SaveStatus.Failed
+                        is SaveOutcome.Failed -> SaveStatus.Failed(outcome.problem)
                     }
             is Task.Delete -> saves.delete(id)
         }

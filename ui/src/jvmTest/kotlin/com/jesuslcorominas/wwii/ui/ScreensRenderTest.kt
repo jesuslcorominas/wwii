@@ -18,6 +18,7 @@ import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
 import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
 import com.jesuslcorominas.wwii.ui.saves.LoadGameContent
+import com.jesuslcorominas.wwii.ui.saves.SaveProblem
 import com.jesuslcorominas.wwii.ui.saves.SaveStatus
 import com.jesuslcorominas.wwii.ui.saves.SaveSummary
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
@@ -184,7 +185,14 @@ class ScreensRenderTest {
                 },
                 "game-menu-failed" to {
                     Box(Modifier.fillMaxSize()) {
-                        GameMenu(session, SaveStatus.Failed, 0, onSave = {}, onExit = {}, onClose = {})
+                        GameMenu(
+                            session,
+                            SaveStatus.Failed(SaveProblem.StorageFull),
+                            0,
+                            onSave = {},
+                            onExit = {},
+                            onClose = {},
+                        )
                     }
                 },
                 "load-game" to { LoadGameContent(summary, problem = null, onBack = {}) },

@@ -108,11 +108,11 @@ class GameSaverTest {
             val saver = GameSaver(SavedGames(full), id, session, scope)
 
             saver.save(deployed.saved, deployed.state).await()
-            assertEquals(SaveStatus.Failed, saver.status.value)
+            assertEquals(SaveStatus.Failed(SaveProblem.StorageFailed), saver.status.value)
 
             // The next save still runs: a failure does not stop the queue.
             saver.save(deployed.saved, deployed.state).await()
-            assertEquals(SaveStatus.Failed, saver.status.value)
+            assertEquals(SaveStatus.Failed(SaveProblem.StorageFailed), saver.status.value)
         }
 
     @Test
@@ -122,8 +122,58 @@ class GameSaverTest {
 
             saver.save(deployed.saved, deployed.state).await()
 
-            assertEquals(SaveStatus.Failed, saver.status.value)
+            assertEquals(SaveStatus.Failed(SaveProblem.StorageFailed), saver.status.value)
         }
+
+    @Test
+    fun aFullStorageSaysSo() =
+        runBlocking<Unit> {
+            val full =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> = StorageResult.failed(java.io.IOException("No space left on device"))
+                }
+            val saver = GameSaver(SavedGames(full), id, session, scope)
+
+            saver.save(deployed.saved, deployed.state).await()
+
+            assertEquals(SaveStatus.Failed(SaveProblem.StorageFull), saver.status.value)
+        }
+
+    @Test
+    fun anythingThrownWhileSavingLeavesTheQueueAlive() =
+        runBlocking<Unit> {
+            var calls = 0
+            val flaky =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> {
+                        calls++
+                        if (calls == 1) throw IllegalStateException("unexpected")
+                        return storage.write(name, text)
+                    }
+                }
+            val saver = GameSaver(SavedGames(flaky), id, session, scope)
+
+            saver.save(deployed.saved, deployed.state).await()
+            assertEquals(SaveStatus.Failed(SaveProblem.StorageFailed), saver.status.value)
+
+            saver.save(deployed.saved, deployed.state).await()
+            assertIs<SaveStatus.Saved>(saver.status.value)
+        }
+
+    @Test
+    fun aFailureIsFullWhenThePlatformSaysThereIsNoRoom() {
+        assertTrue(StorageResult.failed(java.io.IOException("No space left on device")).full)
+        assertTrue(StorageResult.failed(java.io.IOException("There is not enough space on the disk")).full)
+        assertTrue(StorageResult.failed(IllegalStateException("QuotaExceededError: the quota has been exceeded")).full)
+        assertTrue(!StorageResult.failed(java.io.IOException("Permission denied")).full)
+        assertTrue(!StorageResult.failed(IllegalStateException()).full)
+    }
 
     @Test
     fun savedAgoUsesTheUnitShown() {
