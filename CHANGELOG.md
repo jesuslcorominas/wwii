@@ -147,6 +147,14 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   fase hasta que llegue el HUD.
 - En `core`, `Transport.reachable` (alcance con la regla del aéreo con carga) y
   `Belligerence.withoutNewWars()` (rutas que no meten a ninguna nación en la guerra).
+- HUD de partida (`ui/.../game/hud`). La barra superior muestra el turno, los meses del calendario, el
+  bando activo y quién lo juega, las fases del turno y las fichas en juego de cada bando. El botón de
+  siguiente fase avisa de las fichas sin mover y cierra solas las fases en las que nadie actúa. El
+  panel muestra un resumen con las ciudades objetivo y un registro de toda la partida. Al tocar un hex
+  se abre su detalle, y desde el resumen se abren los objetivos. En Ajustes se puede desactivar la
+  confirmación al pasar de fase (ADR 0033). Sustituye al botón provisional de fase.
+- En `core`, `TurnSequence.phasesOf` (fases de cada turno) y `Ruleset.closesItself` (fases que se
+  cierran solas, la de fin en el reglamento estándar).
 
 ### Cambiado
 
