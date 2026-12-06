@@ -132,6 +132,46 @@ class PlayLogTest {
         assertTrue(log.actions.isEmpty())
     }
 
+    @Test
+    fun eachActionKeepsWhatTheEngineToldOfIt() {
+        val played = play(PlayLog.of(context, start), 3)
+        val closed = (played.apply(GameAction.EndPhase(played.state.activeSide)) as PlayLog.Step.Applied).log
+
+        assertEquals(closed.actions.size, closed.events.size)
+        var state = start
+        val engine = GameEngine(context)
+        closed.actions.forEachIndexed { index, action ->
+            val result = engine.apply(state, action) as ActionResult.Applied
+            assertEquals(result.events, closed.events[index], "action $index")
+            state = result.state
+        }
+    }
+
+    @Test
+    fun undoingTakesOutTheEventsOfTheUndoneAction() {
+        val (action, nation) = assertNotNull(invasion(context, start))
+        val invaded = (PlayLog.of(context, start).apply(action) as PlayLog.Step.Applied).log
+        assertTrue(
+            invaded.events
+                .single()
+                .filterIsInstance<DiplomacyEvent.NationEnteredWar>()
+                .any { it.nation == nation },
+        )
+
+        val undone = invaded.undo()
+
+        assertTrue(undone.events.isEmpty())
+    }
+
+    @Test
+    fun aLogBuiltFromPlayedActionsHasTheirEvents() {
+        val played = play(PlayLog.of(context, start), 4)
+
+        val rebuilt = PlayLog.of(context, start, played.actions)
+
+        assertEquals(played.events, rebuilt.events)
+    }
+
     private fun CounterLocation?.hex() = (this as CounterLocation.OnMap).hex
 
     companion object {
