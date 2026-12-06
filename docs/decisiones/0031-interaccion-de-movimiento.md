@@ -75,3 +75,40 @@ valida por replay. El tablero dibuja sin asignaciones por fotograma
   motor rechaza. No es un error, porque la IA descarta el rechazo, pero puede pasar a
   `Transport.reachable`.
 - El panel de movimiento es provisional hasta el HUD (#22), que lo integrará en su panel lateral.
+
+## Combate
+
+La fase de combate (#20) sigue el mismo patrón: candidatos baratos, el motor decide y la interfaz solo
+guarda la selección y ejecuta efectos.
+
+- **Objetivo primero.** Tocar un hex enemigo atacable lo hace objetivo y propone los atacantes propios
+  vecinos que pueden combatir: los obligados a atacarlo primero y, después, el resto por id. Cada uno se
+  queda solo si `Combat.preview` sigue aceptando el combate y su tipo no cambia, así que la propuesta se
+  para en el máximo del sistema y nunca se vuelve un ataque combinado por su cuenta. Tocar fichas propias
+  y otros hexes enemigos los añade o quita. El ataque combinado sale de la composición: una de superficie
+  y una aérea contra un solo defensor.
+- **Vista previa sin dados.** La probabilidad es la de `Combat.preview`. Un `DeclareCombat` nunca se
+  aplica en seco: `GameEngine.apply` tiraría los dados del estado y la vista previa revelaría el
+  resultado. Por eso `CombatPreview.Legal` trae los eventos de la agresión, para avisar de una entrada en
+  guerra con el mismo diálogo que el movimiento.
+- **Resultado desde los eventos.** El panel muestra la cara y el resultado de cada tirada
+  (`CombatRound`), el ganador, las tiradas de eliminación y las fichas eliminadas y retiradas, sin saber
+  qué sistema de combate se juega: hay una fila por elemento de las listas del evento.
+- **Dados como presentación.** La tirada ya está aplicada cuando los dados empiezan a girar. Giran 600 ms
+  con animaciones completas, 300 ms con rápidas y nada sin animaciones, pasando por las caras del sistema
+  sin usar el generador de la partida.
+- **Avance propuesto.** Si queda un avance abierto, se propone el primer superviviente que el motor deja
+  entrar en el primer hex vaciado. Tocar otro superviviente u otro hex lo cambia, y «No avanzar» lo deja
+  abierto hasta el siguiente combate o el cierre de la fase.
+- **Obligaciones.** `Combat.openObligations` da las fichas obligadas con objetivos abiertos, con el mismo
+  criterio que usa el motor para no cerrar la fase. Llevan la insignia «debe combatir» y el panel las
+  cuenta; tocar el recuento propone el combate de la primera.
+- **Fase por lo que admite.** La interfaz elige panel e interacción con `Ruleset.actionsIn(fase)`: la
+  fase que admite `MoveCounter` es la de movimiento y la que admite `DeclareCombat`, la de combate.
+- **Sin deshacer.** `PlayLog` solo deshace dentro de la fase de movimiento. Un combate tira dados y un
+  avance depende de él, así que ninguno de los dos se deshace.
+
+Alternativas descartadas: deshacer el avance, que no tira dados pero obligaría a abrir otra ventana en
+`PlayLog`; deducir la cara del dado desde el total, que repetiría en la interfaz la fórmula de cada
+sistema; y explicar las reglas en el panel («si pierdes, retirada»), que exigiría ramificar por la
+configuración: el panel muestra datos del motor.
