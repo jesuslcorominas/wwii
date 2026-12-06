@@ -43,6 +43,7 @@ class Europe1939AiGameTest {
             val played = Europe1939AiWorld.game(Europe1939Rulesets.classic, seed, profile)
             println("europe-1939-classic/${profile.id}: ${played.summary()}")
             assertNotNull(played.end.result, profile.id)
+            assertPlays(played, profile.id)
             assertReplays(Europe1939Rulesets.classic, played)
         }
     }
@@ -111,6 +112,7 @@ class Europe1939AiGameTest {
         val played = Europe1939AiWorld.game(preset, seed, AiProfiles.NORMAL)
         println("${preset.id}: ${played.summary()}")
         assertNotNull(played.end.result)
+        assertPlays(played, preset.id)
         assertReplays(preset, played)
         val context = Europe1939AiWorld.context(preset)
         val scheduled =
@@ -127,6 +129,28 @@ class Europe1939AiGameTest {
         assertTrue(slowest < TURN_GUARD_NANOS, "slowest turn: ${slowest / NANOS_PER_MS} ms")
     }
 
+    /**
+     * The AI really plays: it moves, attacks and places reinforcements, not just closes phases. A player that
+     * only closed phases would still reach the end and replay.
+     */
+    private fun assertPlays(
+        played: Europe1939AiWorld.Played,
+        label: String,
+    ) {
+        val moves = played.actions.count { it is GameAction.MoveCounter }
+        val attacks = played.actions.count { it is GameAction.DeclareCombat }
+        val reinforcements =
+            played.actions.indices.count { i ->
+                played.actions[i] is GameAction.PlaceCounter && played.actionTurns[i] >= 1
+            }
+        assertTrue(moves >= MIN_MOVES, "$label: $moves moves, at least $MIN_MOVES expected")
+        assertTrue(attacks >= MIN_ATTACKS, "$label: $attacks attacks, at least $MIN_ATTACKS expected")
+        assertTrue(
+            reinforcements >= MIN_REINFORCEMENTS,
+            "$label: $reinforcements counters placed from turn 1, at least $MIN_REINFORCEMENTS expected",
+        )
+    }
+
     private fun assertReplays(
         preset: RulesPreset,
         played: Europe1939AiWorld.Played,
@@ -141,5 +165,13 @@ class Europe1939AiGameTest {
     private companion object {
         const val NANOS_PER_MS = 1_000_000L
         const val TURN_GUARD_NANOS = 10_000L * NANOS_PER_MS
+
+        // Floors for a whole game with seed 1939, well below what the AI does so that tuning it does not break
+        // them, and far above zero so that a passive player fails. Observed when they were set, from the
+        // lowest to the highest of the classic levels and the advanced normal game: 438 to 850 moves, 69 to 112
+        // attacks and about 60 counters placed from turn 1 (the rest of the placements are the deployment).
+        const val MIN_MOVES = 150
+        const val MIN_ATTACKS = 25
+        const val MIN_REINFORCEMENTS = 20
     }
 }

@@ -147,6 +147,8 @@ class Validator(unittest.TestCase):
                 self.assertError(doc(a=tok('strokeStyle', {'dashArray': [PX], 'lineCap': bad})),
                                  'g.a: strokeStyle: lineCap no admitido')
                 self.assertError(doc(a=tok('fontWeight', bad)), 'g.a: fontWeight: valor no admitido')
+                self.assertError(doc(a=tok('strokeStyle', bad)),
+                                 'g.a: strokeStyle: $value debe ser una palabra clave o {dashArray, lineCap}')
                 self.assertError(doc(a=tok(bad, RED)), 'g.a: $type desconocido')
 
     def test_main_reports_a_bad_keyword_without_a_traceback(self):

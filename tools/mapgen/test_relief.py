@@ -5,6 +5,7 @@ root:
 """
 
 import json
+import math
 import os
 import struct
 import sys
@@ -160,6 +161,33 @@ class AntimeridianTest(unittest.TestCase):
     def test_frames_across_the_antimeridian_are_rejected(self):
         with self.assertRaises(relief.RasterError):
             self.frame(170.0, 190.0).lonlat_bounds()
+
+
+def polar(x, y):
+    """A north polar projection in km: the pole at (0, 0), longitude 0 towards -y and 90 towards +x.
+    On the pole it gives atan2(0, -0.0) = 180, a longitude that means nothing there."""
+    lon = math.degrees(math.atan2(x, -y))
+    return lon, 90.0 - math.hypot(x, y) / 111.0
+
+
+class PoleTest(unittest.TestCase):
+    def test_a_pole_on_a_corner_counts_only_for_the_latitude(self):
+        lons, lats = relief.Frame(0.0, 0.0, 1000.0, 1000.0, polar).lonlat_bounds()
+        self.assertEqual(lons, (0.0, 90.0))
+        self.assertEqual(lats[1], 90.0)
+
+    def test_a_pole_on_an_edge_gives_the_range_of_the_rest_when_it_does_not_cross_the_antimeridian(self):
+        lons, lats = relief.Frame(-1000.0, 0.0, 2000.0, 1000.0, polar).lonlat_bounds()
+        self.assertEqual(lons, (-90.0, 90.0))
+        self.assertEqual(lats[1], 90.0)
+
+    def test_a_pole_on_an_edge_whose_half_crosses_the_antimeridian_is_rejected(self):
+        with self.assertRaises(relief.RasterError):
+            relief.Frame(-1000.0, 1000.0, 2000.0, 1000.0, polar).lonlat_bounds()
+
+    def test_a_pole_inside_the_frame_is_rejected(self):
+        with self.assertRaises(relief.RasterError):
+            relief.Frame(-1000.0, 1000.0, 2000.0, 2000.0, polar).lonlat_bounds()
 
 
 class ImageTest(unittest.TestCase):

@@ -33,22 +33,23 @@ class HeuristicAi(
             StandardRuleset.COMBAT -> CombatPlanner(assessment, random).play(runner)
             else -> Unit
         }
-        close(runner) { assessment }
+        close(runner, random) { assessment }
         return runner.result()
     }
 
     /**
      * Closes the phase. When the engine refuses because something is still owed (counters to deploy, attacks a
-     * zone of control obliges), does it and tries again, a bounded number of times.
+     * zone of control obliges), does it and tries again, a bounded number of times. It goes on drawing from
+     * the phase's [random], so these draws do not repeat those made while playing the phase.
      */
     private fun close(
         runner: PhaseRunner,
+        random: AiRandom,
         assessment: () -> Assessment,
     ) {
         repeat(CLOSE_ATTEMPTS) {
             val closed = runner.endPhase()
             if (closed !is ActionResult.Rejected) return
-            val random = AiRandom.forPhase(runner.state)
             when (closed.reason) {
                 is ReinforcementRejection.DeploymentNotFinished ->
                     PlacementPlanner(

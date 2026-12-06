@@ -3,6 +3,9 @@ package com.jesuslcorominas.wwii.core.ai
 import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.cleared
 import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.placed
 import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.reserveOf
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.Combat
+import com.jesuslcorominas.wwii.core.combat.CombatPreview
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
@@ -14,6 +17,7 @@ import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -43,6 +47,30 @@ class AiMovementTest {
         val profile = AiProfiles.NORMAL.copy(minAttackOdds = 1.0, budget = AiBudget(maxAttackPlans = 0))
         val end = finalHex(scene, profile)
         assertFalse(end.isAdjacentTo(enemyHex), "ended at $end next to $enemyHex")
+    }
+
+    @Test
+    fun `an attack plan moves all its counters or none`() {
+        // Alone on the board, so no other plan or move takes the budget first.
+        val empty = base.cleared(city, Int.MAX_VALUE)
+        val enemyHex = plainLandAt(empty, city, 1)
+        val enemy = empty.reserveOf("POL").first()
+        val (first, second) = empty.reserveOf("DEU").take(2)
+        val near = enemyHex.ring(PLAN_DISTANCE).sorted().filter { isPlainLand(empty, it) }
+        val scene = empty.placed(enemy, enemyHex).placed(first, near[0]).placed(second, near.last())
+        // A threshold one attacker does not reach and two do: the plan needs both counters.
+        val spots = enemyHex.neighbors().sorted().filter { isPlainLand(scene, it) }
+        val alone = odds(scene.placed(first, spots[0]), enemyHex, listOf(first))
+        val together = odds(scene.placed(first, spots[0]).placed(second, spots[1]), enemyHex, listOf(first, second))
+        assertTrue(together > alone, "odds alone $alone, together $together")
+        val profile = AiProfiles.NORMAL.copy(minAttackOdds = (alone + together) / 2)
+
+        val planned = HeuristicAi(profile).playPhase(context, scene).state
+        assertTrue(listOf(first, second).all { hexOf(planned, it).isAdjacentTo(enemyHex) }, "both join the attack")
+
+        val short = profile.copy(budget = profile.budget.copy(maxActionsPerPhase = 1))
+        val cut = HeuristicAi(short).playPhase(context, scene).state
+        assertTrue(listOf(first, second).none { hexOf(cut, it).isAdjacentTo(enemyHex) }, "none is left halfway")
     }
 
     @Test
@@ -76,6 +104,28 @@ class AiMovementTest {
         return assertNotNull((phase.state.locationOf(mover) as? CounterLocation.OnMap)?.hex)
     }
 
+    private fun odds(
+        state: GameState,
+        target: HexCoord,
+        attackers: List<CounterId>,
+    ): Double {
+        val preview = Combat.preview(context, state, GameAction.DeclareCombat(Side.AXIS, listOf(target), attackers))
+        return assertIs<CombatPreview.Legal>(preview).odds.attackerWins
+    }
+
+    private fun hexOf(
+        state: GameState,
+        counter: CounterId,
+    ): HexCoord = assertNotNull((state.locationOf(counter) as? CounterLocation.OnMap)?.hex)
+
+    private fun isPlainLand(
+        state: GameState,
+        hex: HexCoord,
+    ): Boolean {
+        val found = context.map.hex(hex)
+        return found != null && found.isLand && !found.mountain && found.city == null && state.countersAt(hex).isEmpty()
+    }
+
     /** The first free land hex without city or mountain at [distance] from [center]. */
     private fun plainLandAt(
         state: GameState,
@@ -89,6 +139,7 @@ class AiMovementTest {
 
     private companion object {
         const val CLEAR_RADIUS = 5
+        const val PLAN_DISTANCE = 3
         const val SEED = 1939L
     }
 }
