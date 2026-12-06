@@ -154,9 +154,9 @@
     <string name="combat_fighter">%1$s · factor %2$d</string>
     <string name="combat_fighter_bonus">%1$s · factor %2$d · +%3$d to the roll</string>
     <string name="combat_win_probability">Chance of winning</string>
-    <string name="combat_win">Win %1$s</string>
-    <string name="combat_tie">No effect %1$s</string>
-    <string name="combat_lose">Lose %1$s</string>
+    <string name="combat_win">Win %1$s</string>
+    <string name="combat_tie">No effect %1$s</string>
+    <string name="combat_lose">Lose %1$s</string>
     <string name="combat_expected">Expected losses: yours %1$s · enemy %2$s</string>
     <string name="combat_roll">Roll the dice</string>
     <string name="combat_cancel">Cancel</string>
@@ -189,4 +189,6 @@
     <string name="combat_reject_cannot_be_attacked">That nation cannot be attacked before it enters the war.</string>
     <string name="combat_reject_not_at_war">A nation that is not at war cannot attack.</string>
     <string name="combat_reject_other">This combat is not allowed.</string>
+    <string name="combat_percent">%1$d%</string>
+    <string name="combat_decimal">%1$d.%2$d</string>
 </resources>

@@ -177,7 +177,11 @@ class CombatInteractionTest {
 
     @Test
     fun aCombinedAttackIsTheEnginesBattleOfOneSurfaceCounterAndOneAircraft() {
-        val (log, target, surface, air) = combinedSetUp()
+        val setup = RealCombats.combined(RealGames.CLASSIC)
+        val log = setup.log
+        val target = setup.target
+        val surface = setup.surface!!
+        val air = setup.air!!
         val interaction = interactionFor(log)
         val surfaceOnly =
             assertIs<CombatSelection.Declaring>(interaction.tap(log, CombatSelection.None, target, true).selection)
@@ -216,54 +220,6 @@ class CombatInteractionTest {
         val tapped =
             assertIs<CombatSelection.Declaring>(interaction.tap(log, alone, hexOf(log.state, air), true).selection)
         assertEquals(pair, tapped)
-    }
-
-    /**
-     * A real game at its combat phase with an aircraft of the active side put next to a single enemy land
-     * counter that a land counter of the side already touches, and that target.
-     */
-    private data class Combined(
-        val log: PlayLog,
-        val target: HexCoord,
-        val surface: CounterId,
-        val air: CounterId,
-    )
-
-    private fun combinedSetUp(): Combined {
-        val base = RealGames.atCombat(RealGames.CLASSIC)
-        val context = base.context
-        val state = base.state
-        val air =
-            state.counters.keys.sortedBy { it.value }.first { id ->
-                val counter = context.counter(id)!!
-                counter.type == CounterType.AIR &&
-                    state.sideOfOrNull(counter.nation) == state.activeSide &&
-                    state.locationOf(id) is CounterLocation.OnMap
-            }
-        for (target in CombatOptions.targets(context, state).sortedBy { it.q * 1000 + it.r }) {
-            if (state.countersAt(target).size != 1) continue
-            if (context.map.hex(target)?.mountain == true) continue
-            val surface =
-                CombatOptions.attackers(context, state, listOf(target)).firstOrNull {
-                    context.counter(it)!!.type == CounterType.LAND
-                } ?: continue
-            val spot =
-                context.map.hexes.firstOrNull {
-                    it.coord.isAdjacentTo(target) && it.terrain == Terrain.LAND && state.countersAt(it.coord).isEmpty()
-                } ?: continue
-            val placed = state.withCounter(air, CounterLocation.OnMap(spot.coord))
-            val log = PlayLog.of(context, placed)
-            val action = GameAction.DeclareCombat(placed.activeSide, listOf(target), listOf(surface, air))
-            if (Combat.preview(
-                    context,
-                    placed,
-                    action,
-                ) is CombatPreview.Legal
-            ) {
-                return Combined(log, target, surface, air)
-            }
-        }
-        fail("No combined attack on the real board")
     }
 
     @Test

@@ -33,12 +33,16 @@ object DiceRoll {
     /** Deceleration curve of DESIGN: `cubic-bezier(0, 0, 0, 1)`. */
     val DECELERATE = CubicBezierEasing(0f, 0f, 0f, 1f)
 
-    /** The face shown at [progress] (0 to 1) of the roll, offset by [seat] so that each die shows its own. */
+    /**
+     * The face shown at [progress] (0 to 1) of the roll, offset by [seat] so that each die shows its own;
+     * at the end of the roll, the face the engine threw ([final]).
+     */
     fun faceAt(
         faces: List<Int>,
         progress: Float,
         seat: Int,
-    ): Int = faces[((progress * STEPS).toInt() + seat * 3) % faces.size]
+        final: Int,
+    ): Int = if (progress >= 1f) final else faces[((progress * STEPS).toInt() + seat * 3) % faces.size]
 }
 
 /**

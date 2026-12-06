@@ -47,6 +47,7 @@ import com.jesuslcorominas.wwii.ui.resources.combat_cancel
 import com.jesuslcorominas.wwii.ui.resources.combat_casualty_rolls
 import com.jesuslcorominas.wwii.ui.resources.combat_combined
 import com.jesuslcorominas.wwii.ui.resources.combat_continue
+import com.jesuslcorominas.wwii.ui.resources.combat_decimal
 import com.jesuslcorominas.wwii.ui.resources.combat_defender_wins
 import com.jesuslcorominas.wwii.ui.resources.combat_defenders
 import com.jesuslcorominas.wwii.ui.resources.combat_eliminated
@@ -61,6 +62,7 @@ import com.jesuslcorominas.wwii.ui.resources.combat_no_advance
 import com.jesuslcorominas.wwii.ui.resources.combat_no_effect
 import com.jesuslcorominas.wwii.ui.resources.combat_no_losses
 import com.jesuslcorominas.wwii.ui.resources.combat_obligations
+import com.jesuslcorominas.wwii.ui.resources.combat_percent
 import com.jesuslcorominas.wwii.ui.resources.combat_reject_already_fought
 import com.jesuslcorominas.wwii.ui.resources.combat_reject_cannot_be_attacked
 import com.jesuslcorominas.wwii.ui.resources.combat_reject_empty_target
@@ -225,7 +227,7 @@ private fun Declaring(
                 stringResource(Res.string.combat_win, percent(odds.win)),
                 stringResource(Res.string.combat_tie, percent(odds.noEffect)),
                 stringResource(Res.string.combat_lose, percent(odds.lose)),
-            ).joinToString("   ") { it.replace(' ', '\u00A0') },
+            ).joinToString("   "),
             color = AppColors["on-surface-variant"],
             fontSize = 13.sp,
             style = TextStyle(fontFeatureSettings = "tnum"),
@@ -298,7 +300,8 @@ private fun Rolling(
             ?.size ?: 0
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (seat in 0 until attackers + defenders) {
-            Die(DiceRoll.faceAt(stage.faces, progress, seat), if (seat < attackers) AppColors.primary else TIE)
+            val face = DiceRoll.faceAt(stage.faces, progress, seat, stage.finalFaces[seat])
+            Die(face, if (seat < attackers) AppColors.primary else TIE)
         }
     }
     Fighters(context, Res.string.combat_attackers, outcome.attackers, content)
@@ -429,12 +432,18 @@ private fun Hint(
     content: Color,
 ) = Text(stringResource(text), color = content, fontSize = 14.sp)
 
-/** A probability as a whole percentage, the way the panel shows it. */
-fun percent(share: Double): String = "${(share * 100).roundToInt()}\u00A0%"
+/** A probability as the whole percentage the panel shows. */
+fun wholePercent(share: Double): Int = (share * 100).roundToInt()
 
+/** A probability as a whole percentage, written as the language writes it. */
+@Composable
+private fun percent(share: Double): String = stringResource(Res.string.combat_percent, wholePercent(share))
+
+/** A number with one decimal, with the decimal separator of the language. */
+@Composable
 private fun decimal(value: Double): String {
     val tenths = (value * 10).roundToInt()
-    return "${tenths / 10},${tenths % 10}"
+    return stringResource(Res.string.combat_decimal, tenths / 10, tenths % 10)
 }
 
 /** The text of a rejection of the engine, with a general one for the rest. */

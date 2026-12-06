@@ -152,9 +152,9 @@
     <string name="combat_fighter">%1$s · factor %2$d</string>
     <string name="combat_fighter_bonus">%1$s · factor %2$d · +%3$d a la tirada</string>
     <string name="combat_win_probability">Probabilidad de ganar</string>
-    <string name="combat_win">Ganar %1$s</string>
-    <string name="combat_tie">Sin efecto %1$s</string>
-    <string name="combat_lose">Perder %1$s</string>
+    <string name="combat_win">Ganar %1$s</string>
+    <string name="combat_tie">Sin efecto %1$s</string>
+    <string name="combat_lose">Perder %1$s</string>
     <string name="combat_expected">Bajas esperadas: tuyas %1$s · del rival %2$s</string>
     <string name="combat_roll">Tirar dados</string>
     <string name="combat_cancel">Cancelar</string>
@@ -187,4 +187,6 @@
     <string name="combat_reject_cannot_be_attacked">Esa nación no puede ser atacada antes de entrar en la guerra.</string>
     <string name="combat_reject_not_at_war">Una nación que no está en guerra no puede atacar.</string>
     <string name="combat_reject_other">Este combate no está permitido.</string>
+    <string name="combat_percent">%1$d %</string>
+    <string name="combat_decimal">%1$d,%2$d</string>
 </resources>

@@ -155,11 +155,21 @@ data class CombatPanelModel(
             val targetCount: Int,
         ) : Stage
 
-        /** The dice are rolling: the faces of the system to cycle through. */
+        /**
+         * The dice are rolling: the faces of the system to cycle through, and the faces the engine threw in
+         * the first round, attackers then defenders, where they stop.
+         */
         data class Rolling(
             val faces: List<Int>,
             val outcome: Outcome,
-        ) : Stage
+        ) : Stage {
+            val finalFaces: List<Int>
+                get() =
+                    outcome.rounds
+                        .firstOrNull()
+                        ?.let { it.attackerFaces + it.defenderFaces }
+                        .orEmpty()
+        }
 
         /** The combat played. */
         data class Played(

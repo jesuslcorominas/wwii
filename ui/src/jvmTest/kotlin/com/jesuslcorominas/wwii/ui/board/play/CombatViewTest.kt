@@ -1,11 +1,13 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
+import com.jesuslcorominas.wwii.core.combat.BattleKind
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatEvent
 import com.jesuslcorominas.wwii.core.combat.CombatPreview
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.RngState
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import java.io.File
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,12 +30,24 @@ class CombatViewTest {
     fun theProbabilityShownIsTheEngines() {
         for (preset in presets) {
             val log = RealGames.atCombat(preset)
-            var checked = 0
-            for (selection in declarations(log)) {
-                val engine = Combat.preview(log.context, log.state, selection.action)
+            // The combats the real game offers (surface on turn 1), plus a combined attack and an air combat.
+            val cases =
+                declarations(log).map { log to it } +
+                    listOf(RealCombats.combined(preset), RealCombats.air(preset)).map { setup ->
+                        setup.log to
+                            CombatSelection.Declaring(
+                                setup.action.side,
+                                setup.action.targets,
+                                setup.action.attackers,
+                                Combat.preview(setup.log.context, setup.log.state, setup.action),
+                            )
+                    }
+            val kinds = mutableSetOf<BattleKind>()
+            for ((on, selection) in cases) {
+                val engine = Combat.preview(on.context, on.state, selection.action)
                 val stage =
                     assertIs<CombatPanelModel.Stage.Declaring>(
-                        CombatView.of(log.context, log.state, selection).panel.stage,
+                        CombatView.of(on.context, on.state, selection).panel.stage,
                     )
                 when (engine) {
                     is CombatPreview.Legal -> {
@@ -43,12 +57,12 @@ class CombatViewTest {
                         assertEquals(engine.odds.defenderWins, odds.lose)
                         assertEquals(engine.odds.expectedAttackerLosses, odds.expectedAttackerLosses)
                         assertEquals(engine.odds.expectedDefenderLosses, odds.expectedDefenderLosses)
-                        assertEquals("${(engine.odds.attackerWins * 100).roundToInt()}\u00A0%", percent(odds.win))
+                        assertEquals((engine.odds.attackerWins * 100).roundToInt(), wholePercent(odds.win))
                         assertEquals(engine.battle.attackers, stage.attackers)
                         assertEquals(engine.battle.defenders, stage.defenders)
                         assertEquals(engine.battle.kind, stage.kind)
                         assertNull(stage.rejection)
-                        checked++
+                        kinds += engine.battle.kind
                     }
                     is CombatPreview.Illegal -> {
                         assertNull(stage.odds)
@@ -56,8 +70,27 @@ class CombatViewTest {
                     }
                 }
             }
-            assertTrue(checked > 0, preset)
+            // Fails if the real game stops giving any kind of combat.
+            assertEquals(BattleKind.entries.toSet(), kinds, preset)
         }
+    }
+
+    @Test
+    fun numbersAreWrittenAsEachLanguageWritesThem() {
+        val dir = File(System.getProperty("wwii.uiResourcesDir") ?: error("wwii.uiResourcesDir is not set"))
+
+        fun text(
+            folder: String,
+            name: String,
+        ): String =
+            Regex("<string name=\"$name\">(.*?)</string>")
+                .find(dir.resolve("$folder/strings.xml").readText())!!
+                .groupValues[1]
+
+        assertEquals("%1\$d\u00A0%", text("values", "combat_percent"))
+        assertEquals("%1\$d,%2\$d", text("values", "combat_decimal"))
+        assertEquals("%1\$d%", text("values-en", "combat_percent"))
+        assertEquals("%1\$d.%2\$d", text("values-en", "combat_decimal"))
     }
 
     @Test
@@ -97,6 +130,13 @@ class CombatViewTest {
                         CombatView.of(step.log.context, step.log.state, rolling).panel.stage,
                     )
                 assertEquals(log.context.ruleset.config.combat.system.faces, stage.faces)
+                val first =
+                    step.events
+                        .filterIsInstance<CombatEvent.CombatResolved>()
+                        .single()
+                        .rounds
+                        .first()
+                assertEquals(first.attackerFaces + first.defenderFaces, stage.finalFaces)
                 val outcome = stage.outcome
                 val resolved = step.events.filterIsInstance<CombatEvent.CombatResolved>().single()
                 assertEquals(resolved.rounds, outcome.rounds)
@@ -129,8 +169,10 @@ class CombatViewTest {
             RealGames
                 .context(RealGames.ADVANCED)
                 .ruleset.config.combat.system.faces
-        for (step in 0..20) {
-            for (seat in 0..3) assertTrue(DiceRoll.faceAt(faces, step / 20f, seat) in faces)
+        for (step in 0..19) {
+            for (seat in 0..3) assertTrue(DiceRoll.faceAt(faces, step / 20f, seat, final = faces.last()) in faces)
         }
+        // At the end of the roll every die shows the face the engine threw.
+        assertEquals(faces.first(), DiceRoll.faceAt(faces, 1f, seat = 2, final = faces.first()))
     }
 }
