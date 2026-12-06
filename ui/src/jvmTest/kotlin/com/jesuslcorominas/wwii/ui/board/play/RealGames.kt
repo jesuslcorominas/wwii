@@ -6,10 +6,10 @@ import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.RealData
 import com.jesuslcorominas.wwii.ui.board.SampleCampaign
-import com.jesuslcorominas.wwii.ui.board.SampleDeployment
 import kotlinx.coroutines.runBlocking
 
 /** Real games of Europe 1939 with both presets, at the movement phase of the first side of turn 1. */
@@ -30,7 +30,7 @@ object RealGames {
         seed: Long = SampleCampaign.SEED,
     ): Pair<GameContext, GameState> {
         val context = context(ruleset)
-        var state = SampleDeployment.start(context, seed)
+        var state = AutoDeployment.start(context, seed)
         val engine = GameEngine(context)
         while (state.phase != StandardRuleset.MOVEMENT) {
             val result = engine.apply(state, GameAction.EndPhase(state.activeSide))

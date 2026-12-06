@@ -19,7 +19,7 @@ class BoardModelTest {
     private val board = RealData.board
     private val map = board.context.map
     private val layers = board.mapLayers
-    private val start: GameState by lazy { SampleDeployment.start(board.context, SampleCampaign.SEED) }
+    private val start: GameState by lazy { AutoDeployment.start(board.context, SampleCampaign.SEED) }
 
     /** Every side of the map once, with the hex on the other side if it is on the map. */
     private val allSides: List<Pair<HexCoord, HexCoord>> by lazy {
@@ -149,14 +149,14 @@ class BoardModelTest {
             kotlinx.coroutines.runBlocking {
                 BoardData.load(SampleCampaign.ids.copy(ruleset = "europe-1939-advanced")) { RealData.read(it) }
             }
-        val advancedStart = SampleDeployment.start(advanced.context, SampleCampaign.SEED)
+        val advancedStart = AutoDeployment.start(advanced.context, SampleCampaign.SEED)
         val objectives = GameLayers.of(advanced.context, advancedStart, advanced.mapLayers).objectives
         assertEquals(36, objectives.size)
         assertTrue(layers.cities.map { it.id }.containsAll(objectives))
     }
 
     @Test
-    fun theSampleDeploymentSpreadsOverEachTerritory() {
+    fun theAutoDeploymentSpreadsOverEachTerritory() {
         val game = GameLayers.of(board.context, start, layers)
         val biggest = game.stacks.maxOf { it.count }
         assertTrue(biggest <= 3, "largest stack has $biggest counters")

@@ -7,6 +7,18 @@
     <style>
         html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
     </style>
+    <script type="application/javascript">
+        // The app's language setting: Compose resources read navigator.languages, so it answers with
+        // the language the app sets in window.__customLocale, or with the browser's own when unset.
+        (function () {
+            var browserLanguages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
+            Object.defineProperty(Navigator.prototype, "languages", Object.assign({}, browserLanguages, {
+                get: function () {
+                    return window.__customLocale ? [window.__customLocale] : browserLanguages.get.apply(this);
+                }
+            }));
+        })();
+    </script>
     <script type="application/javascript" src="webApp.js"></script>
 </head>
 <body>

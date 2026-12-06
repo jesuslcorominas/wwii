@@ -125,18 +125,26 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   desplazamiento con gestos, rueda y teclado, niveles de detalle de la vista estratégica al detalle, y
   medición de rendimiento con un recorrido fijo y un tipo de build Android `benchmark` para medir el
   release (`docs/rendimiento-tablero.md`, ADR 0028). Colores y medidas salen de los tokens de diseño,
-  y el estilo por bando y tipo de ficha de un fichero de datos. Mientras no hay menús, la app abre una
-  campaña de muestra con el despliegue colocado.
+  y el estilo por bando y tipo de ficha de un fichero de datos.
 - Regla de lados en la ADR 0007: en horizontal y en dos paneles, el mapa a la izquierda y los
   controles a la derecha.
+- Flujo de la app fuera del tablero en las cuatro plataformas: splash, menú principal, nueva partida,
+  ajustes, créditos y fin de partida, con navegación propia y «Atrás» del sistema, por gesto o con
+  `Esc`. Nueva partida ofrece las campañas y los reglamentos de los datos, las opciones sueltas por
+  bloque, el final tras el último turno, el bando de cada jugador (tú o la IA) y la dificultad de la IA.
+  La partida elegida se abre en el tablero, con el despliegue inicial colocado de forma automática
+  mientras no hay pantalla de despliegue.
+- Tema de la app desde los tokens de diseño, con Barlow Condensed e Inter embebidas (SIL OFL 1.1).
+- Ajustes persistentes en cada plataforma: sonido (se aplicará cuando haya audio), animaciones, idioma
+  (español o inglés, con cambio al momento), tamaño del texto del 85 al 130 % y tramas de bando.
 - Movimiento de fichas en el tablero (`ui/.../board/play`). Al tocar una ficha se resaltan sus
   destinos, con borde discontinuo los que la detienen en zona de control enemiga. Al tocar un destino
   se ven la ruta y la ficha fantasma; otro toque o «Mover» confirma. Se embarca tocando un transporte
   propio, y la carga se elige en el panel para desembarcarla en la costa resaltada. «Deshacer»
   funciona dentro de la fase de movimiento (ADR 0031). Mover que mete a una nación en la guerra pide
   confirmación. Por debajo del zoom de juego un toque solo acerca la cámara. Las fichas muestran si ya
-  se movieron, su carga y si deben combatir. La partida de muestra trae un botón provisional para
-  pasar de fase hasta que llegue el HUD.
+  se movieron, su carga y si deben combatir. La partida trae un botón provisional para pasar de
+  fase hasta que llegue el HUD.
 - En `core`, `Transport.reachable` (alcance con la regla del aéreo con carga) y
   `Belligerence.withoutNewWars()` (rutas que no meten a ninguna nación en la guerra).
 

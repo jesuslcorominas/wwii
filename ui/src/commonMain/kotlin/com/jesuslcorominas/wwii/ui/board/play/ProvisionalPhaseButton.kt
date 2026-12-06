@@ -26,17 +26,18 @@ fun ProvisionalPhaseButton(
     modifier: Modifier = Modifier,
 ) {
     val position = log.state.position
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Button(
-            onClick = {
-                val step = log.apply(GameAction.EndPhase(log.state.activeSide))
-                if (step is PlayLog.Step.Applied) onLog(step.log)
-            },
-            enabled = !log.state.isOver,
-            modifier = Modifier.heightIn(min = 44.dp),
-        ) {
+    Button(
+        onClick = {
+            val step = log.apply(GameAction.EndPhase(log.state.activeSide))
+            if (step is PlayLog.Step.Applied) onLog(step.log)
+        },
+        enabled = !log.state.isOver,
+        modifier = modifier.heightIn(min = 44.dp),
+    ) {
+        // The position goes inside the button, so it reads over any part of the map.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(Res.string.move_provisional_end_phase))
+            Text("${position.turn} · ${position.side.name.lowercase()} · ${position.phase}", fontSize = 11.sp)
         }
-        Text("${position.turn} · ${position.side.name.lowercase()} · ${position.phase}", fontSize = 12.sp)
     }
 }
