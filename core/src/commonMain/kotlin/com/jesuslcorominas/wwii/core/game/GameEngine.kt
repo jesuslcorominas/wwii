@@ -293,8 +293,18 @@ sealed interface ReplayResult {
     ) : ReplayResult
 }
 
-/** A game as it is saved and shared: its initial state (with the seed) and every action played. */
+/**
+ * A game as it is saved and shared: its initial state (with the seed) and every action played. [seats] (who
+ * plays each side) and [aiProfile] (the id of the profile of the AI of the game) are saved with it when
+ * known; replaying the game needs neither: the AI plays through ordinary actions.
+ */
 data class SavedGame(
     val initial: GameState,
     val actions: List<GameAction>,
-)
+    val seats: PlayerSeats? = null,
+    val aiProfile: String? = null,
+) {
+    init {
+        require(aiProfile == null || aiProfile.isNotBlank()) { "The AI profile id must not be blank" }
+    }
+}

@@ -19,6 +19,14 @@ internal data class SavedGameDocument(
     val formatVersion: Int,
     val initial: StateDto,
     val actions: List<ActionDto> = emptyList(),
+    val seats: List<SeatDto>? = null,
+    val aiProfile: String? = null,
+)
+
+@Serializable
+internal data class SeatDto(
+    val player: String,
+    val sides: List<GameSideDto>,
 )
 
 @Serializable
