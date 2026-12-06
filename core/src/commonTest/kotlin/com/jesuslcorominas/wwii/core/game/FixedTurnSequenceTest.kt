@@ -19,6 +19,20 @@ class FixedTurnSequenceTest {
     }
 
     @Test
+    fun theDeploymentTurnHasOnlyTheDeploymentPhaseAndTheOthersEveryPhase() {
+        assertEquals(listOf(deploy), sequence.phasesOf(0))
+        assertEquals(listOf(move, fight), sequence.phasesOf(1))
+        assertEquals(listOf(move, fight), sequence.phasesOf(7))
+    }
+
+    @Test
+    fun everyPositionOfTheWalkIsAPhaseOfItsTurn() {
+        for (start in sequence.walk(lastTurn = 2)) {
+            assertEquals(true, start.position.phase in sequence.phasesOf(start.position.turn), "${start.position}")
+        }
+    }
+
+    @Test
     fun walksDeploymentThenEveryPhaseOfEverySideOfEveryTurn() {
         val positions = sequence.walk(lastTurn = 2).map { it.position }
 

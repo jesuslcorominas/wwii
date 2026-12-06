@@ -23,6 +23,7 @@ class SettingsRepositoryTest {
                 language = AppLanguage.ENGLISH,
                 textScalePercent = 120,
                 sideHatching = true,
+                confirmPhaseWithPending = false,
             )
         SettingsRepository(store).update { changed }
         assertEquals(changed, SettingsRepository(store).settings.value)
@@ -37,6 +38,7 @@ class SettingsRepositoryTest {
         store.putString("settings.language", "")
         store.putString("settings.textScale", "40")
         store.putString("settings.sideHatching", "true")
+        store.putString("settings.confirmPhaseWithPending", "never")
         assertEquals(AppSettings(sideHatching = true), SettingsRepository(store).settings.value)
     }
 

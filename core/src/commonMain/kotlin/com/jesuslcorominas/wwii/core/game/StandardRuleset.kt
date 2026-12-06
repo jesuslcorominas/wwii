@@ -119,6 +119,9 @@ class StandardRuleset(
         return entered.copy(events = closing.events + entered.events)
     }
 
+    /** The end phase only hooks the end-of-turn effects: nobody acts in it. */
+    override fun closesItself(phase: PhaseId): Boolean = phase == END
+
     override fun resolve(
         context: GameContext,
         state: GameState,

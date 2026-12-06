@@ -36,6 +36,18 @@ class StandardRulesetTest {
     }
 
     @Test
+    fun onlyTheEndPhaseClosesItself() {
+        val ruleset = StandardRuleset(TestRulesets.all().first().config)
+
+        assertEquals(listOf(StandardRuleset.END), (phases + StandardRuleset.DEPLOYMENT).filter(ruleset::closesItself))
+    }
+
+    @Test
+    fun noPhaseClosesItselfByDefault() {
+        assertEquals(emptyList(), (phases + StandardRuleset.DEPLOYMENT).filter(TestRuleset::closesItself))
+    }
+
+    @Test
     fun eachSidePlaysReinforcementsMovementCombatAndEnd() {
         assertEquals(
             listOf("reinforcements", "movement", "combat", "end"),
