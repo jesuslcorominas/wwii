@@ -29,7 +29,7 @@ class CombatResolverTest {
         val outcome = scaled.resolve(battle(listOf(attacker(1, 1)), listOf(defender(1, 1))), faces)
 
         assertEquals(CombatWinner.ATTACKER, outcome.winner)
-        assertEquals(listOf(CombatRound(listOf(4), listOf(3))), outcome.rounds)
+        assertEquals(listOf(CombatRound(listOf(4), listOf(3), listOf(4), listOf(3))), outcome.rounds)
         assertEquals(ids("D-1"), outcome.eliminated)
         assertTrue(faces.allUsed)
     }
@@ -51,7 +51,13 @@ class CombatResolverTest {
         val fight = battle(listOf(attacker(1, 1), attacker(2, 1)), listOf(defender(1, 2)))
         val outcome = scaled.resolve(fight, ScriptedFaces(3, 3, 2, 4))
 
-        assertEquals(listOf(CombatRound(listOf(6), listOf(6)), CombatRound(listOf(4), listOf(8))), outcome.rounds)
+        assertEquals(
+            listOf(
+                CombatRound(listOf(6), listOf(6), listOf(3), listOf(3)),
+                CombatRound(listOf(4), listOf(8), listOf(2), listOf(4)),
+            ),
+            outcome.rounds,
+        )
         assertEquals(ids("A-1", "A-2"), outcome.eliminated)
     }
 
@@ -82,7 +88,7 @@ class CombatResolverTest {
     fun scaledDieCombinedPairRollsOnceWithTheFixedFactor() {
         val outcome = scaled.resolve(combined(3, defender(1, 2)), ScriptedFaces(3, 4))
 
-        assertEquals(listOf(CombatRound(listOf(9), listOf(8))), outcome.rounds)
+        assertEquals(listOf(CombatRound(listOf(9), listOf(8), listOf(3), listOf(4))), outcome.rounds)
         assertEquals(ids("D-1"), outcome.eliminated)
     }
 
@@ -113,7 +119,7 @@ class CombatResolverTest {
         val outcome = unitRetreat.resolve(battle(listOf(attacker(1, 5)), listOf(defender(1, 5))), faces)
 
         assertEquals(CombatWinner.ATTACKER, outcome.winner)
-        assertEquals(listOf(CombatRound(listOf(12), listOf(8))), outcome.rounds)
+        assertEquals(listOf(CombatRound(listOf(12), listOf(8), listOf(7), listOf(3))), outcome.rounds)
         assertEquals(listOf(6), outcome.casualtyRolls)
         assertEquals(ids("D-1"), outcome.eliminated)
         assertTrue(faces.allUsed)
@@ -188,7 +194,7 @@ class CombatResolverTest {
                 ScriptedFaces(6, 4),
             )
 
-        assertEquals(listOf(CombatRound(listOf(11), listOf(11))), outcome.rounds)
+        assertEquals(listOf(CombatRound(listOf(11), listOf(11), listOf(6), listOf(4))), outcome.rounds)
         assertNull(outcome.winner)
     }
 
@@ -208,7 +214,7 @@ class CombatResolverTest {
         // The pair rolls once (0 + 7) against 9 + 5; the defender throws once: 8 reaches the threshold.
         val both = unitRetreat.resolve(combined(7, defender(1, 5)), ScriptedFaces(0, 9, 8))
         assertEquals(CombatWinner.DEFENDER, both.winner)
-        assertEquals(listOf(CombatRound(listOf(7), listOf(14))), both.rounds)
+        assertEquals(listOf(CombatRound(listOf(7), listOf(14), listOf(0), listOf(9))), both.rounds)
         assertEquals(ids("A-1", "A-2"), both.eliminated)
 
         val none = unitRetreat.resolve(combined(7, defender(1, 5)), ScriptedFaces(0, 9, 7))

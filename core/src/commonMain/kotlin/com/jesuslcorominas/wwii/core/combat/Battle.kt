@@ -68,12 +68,21 @@ enum class CombatWinner {
 
 /**
  * One throw of both sides: the result of each roller ([attacker], [defender]) after factors and
- * bonuses. A scaled die has one result per side; unit rolls, one per rolling counter.
+ * bonuses, and the face of the die each one threw ([attackerFaces], [defenderFaces], in the same order).
+ * A scaled die has one result per side; unit rolls, one per rolling counter.
  */
 data class CombatRound(
     val attacker: List<Int>,
     val defender: List<Int>,
-)
+    val attackerFaces: List<Int>,
+    val defenderFaces: List<Int>,
+) {
+    init {
+        require(attacker.size == attackerFaces.size && defender.size == defenderFaces.size) {
+            "Each result of a combat round needs its face"
+        }
+    }
+}
 
 /**
  * How a combat ended: the [winner] (null when it had no effect), every round thrown (more than one when

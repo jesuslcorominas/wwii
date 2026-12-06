@@ -32,9 +32,11 @@ class UnitRollsResolver(
         battle: Battle,
         source: FaceSource,
     ): BattleOutcome {
-        val attacker = battle.attackingRollers.map { source.roll(faces) + it.factor + it.rollBonus }
-        val defender = battle.defenders.map { source.roll(faces) + it.factor + it.rollBonus }
-        val rounds = listOf(CombatRound(attacker, defender))
+        val attackerFaces = battle.attackingRollers.map { source.roll(faces) }
+        val defenderFaces = battle.defenders.map { source.roll(faces) }
+        val attacker = battle.attackingRollers.mapIndexed { i, it -> attackerFaces[i] + it.factor + it.rollBonus }
+        val defender = battle.defenders.mapIndexed { i, it -> defenderFaces[i] + it.factor + it.rollBonus }
+        val rounds = listOf(CombatRound(attacker, defender, attackerFaces, defenderFaces))
         val winner =
             when {
                 attacker.max() > defender.max() -> CombatWinner.ATTACKER

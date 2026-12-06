@@ -11,6 +11,7 @@ import com.jesuslcorominas.wwii.core.game.EngineRejection
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.GameEvent
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.ReplayResult
 import com.jesuslcorominas.wwii.core.game.RngState
@@ -429,6 +430,51 @@ class CombatTest {
         assertEquals(applied(world.apply(legal)).state, applied(world.engine.apply(world.state, legal)).state)
     }
 
+    @Test
+    fun previewCarriesTheAggressionThatComesBeforeTheDice() {
+        val world = world(mapOf(aaNaval to hex(6, 3), nnLand to hex(6, 4)))
+        val action = attack(listOf(hex(6, 4)), aaNaval)
+
+        val preview = assertIs<CombatPreview.Legal>(Combat.preview(world.context, world.state, action))
+        val entered = DiplomacyEvent.NationEnteredWar(NN, Side.WESTERN_ALLIES, WarEntryCause.Attacked(AA))
+        assertEquals(listOf<GameEvent>(entered), preview.events)
+        // The same events open the applied combat, before the dice.
+        assertEquals(preview.events, applied(world.apply(action)).events.take(1))
+
+        val atWar = world(mapOf(aaLand1 to hex(4, 0), bbLand1 to hex(5, 0)))
+        val plain = Combat.preview(atWar.context, atWar.state, attack(listOf(hex(5, 0)), aaLand1))
+        assertEquals(emptyList(), assertIs<CombatPreview.Legal>(plain).events)
+    }
+
+    @Test
+    fun eachRoundCarriesTheFacesBehindItsTotals() {
+        val placed = mapOf(aaLand1 to hex(4, 0), aaLand2 to hex(4, 1), bbLand1 to hex(5, 0))
+        val action = attack(listOf(hex(5, 0)), aaLand1, aaLand2)
+        for (rules in listOf(classic, unit)) {
+            val world = world(placed, rules)
+            val battle = assertIs<CombatPreview.Legal>(Combat.preview(world.context, world.state, action)).battle
+            val faces = rules.combat.system.faces
+            val round = applied(world.apply(action)).resolved().rounds.first()
+            assertEquals(round.attacker.size, round.attackerFaces.size)
+            assertEquals(round.defender.size, round.defenderFaces.size)
+            assertTrue((round.attackerFaces + round.defenderFaces).all { it in faces })
+            if (rules == unit) {
+                val rollers = battle.attackingRollers
+                assertEquals(
+                    rollers.indices.map {
+                        round.attackerFaces[it] + rollers[it].factor + rollers[it].rollBonus
+                    },
+                    round.attacker,
+                )
+            } else {
+                assertEquals(
+                    listOf(round.attackerFaces.single() * battle.attackers.sumOf { it.factor }),
+                    round.attacker,
+                )
+            }
+        }
+    }
+
     // Unit rolls: casualties and retreat
 
     @Test
@@ -525,6 +571,56 @@ class CombatTest {
         applied(world.engine.apply(gone, GameAction.EndPhase(Side.AXIS)))
         val targetGone = world.state.withCounter(bbLand1, CounterLocation.Eliminated)
         applied(world.engine.apply(targetGone, GameAction.EndPhase(Side.AXIS)))
+    }
+
+    @Test
+    fun openObligationsFollowTheCriterionOfClosingThePhase() {
+        val placed =
+            mapOf(
+                aaLand1 to hex(4, 1),
+                aaLand2 to hex(6, 0),
+                aaLand3 to hex(2, 2),
+                bbLand1 to hex(5, 0),
+                bbLand2 to hex(5, 1),
+                bbLand3 to hex(3, 2),
+            )
+        val mustAttack =
+            mapOf(aaLand1 to listOf(hex(5, 0), hex(5, 1)), aaLand2 to listOf(hex(5, 0)), aaLand3 to listOf(hex(3, 2)))
+        val start = world(placed, unit, mustAttack = mustAttack)
+        val afterOne = applied(start.apply(attack(listOf(hex(5, 0)), aaLand2))).state
+        val afterAll =
+            applied(start.engine.apply(afterOne, attack(listOf(hex(5, 1)), aaLand1))).state.let {
+                applied(start.engine.apply(it, attack(listOf(hex(3, 2)), aaLand3))).state
+            }
+        val states =
+            listOf(
+                start.state,
+                afterOne,
+                afterAll,
+                start.state.withCounter(aaLand1, CounterLocation.Eliminated),
+                start.state.withCounter(bbLand3, CounterLocation.Eliminated),
+            )
+        for (state in states) {
+            // The criterion closePhase used before the query existed, written out.
+            val expected =
+                state.movement.mustAttack.entries
+                    .sortedBy { it.key.value }
+                    .filter { state.locationOf(it.key) is CounterLocation.OnMap && !state.combat.hasFought(it.key) }
+                    .map { it.key to BattleSetup.openTargets(start.context, state, it.key, it.value) }
+                    .filter { it.second.isNotEmpty() }
+            val open = Combat.openObligations(start.context, state)
+            assertEquals(expected, open.toList())
+            assertEquals(
+                expected.firstOrNull()?.let { CombatRejection.UnfulfilledObligation(it.first, it.second) },
+                Combat.closePhase(start.context, state),
+            )
+        }
+        assertEquals(
+            listOf(aaLand1, aaLand2, aaLand3),
+            Combat.openObligations(start.context, start.state).keys.toList(),
+        )
+        assertEquals(listOf(aaLand1, aaLand3), Combat.openObligations(start.context, afterOne).keys.toList())
+        assertTrue(Combat.openObligations(start.context, afterAll).isEmpty())
     }
 
     // Preview, JSON and replay

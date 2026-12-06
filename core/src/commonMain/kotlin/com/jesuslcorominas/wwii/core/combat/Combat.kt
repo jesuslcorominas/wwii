@@ -125,7 +125,8 @@ object Combat {
 
     /**
      * What [action] would give, without throwing any die: the rejection it would get (the engine's checks
-     * of the action's shape included), or the combat and its exact odds. It never throws. It does not look
+     * of the action's shape included), or the combat, its exact odds and the events of the aggression it
+     * implies (a nation entering the war), which come before any die. It never throws. It does not look
      * at the phase, so the interface and the AI can plan at any time.
      */
     fun preview(
@@ -135,7 +136,8 @@ object Combat {
     ): CombatPreview =
         when (val declared = BattleSetup.declare(context, state, action)) {
             is BattleSetup.Result.Illegal -> CombatPreview.Illegal(declared.reason)
-            is BattleSetup.Result.Ready -> CombatPreview.Legal(declared.battle, declared.resolver.odds(declared.battle))
+            is BattleSetup.Result.Ready ->
+                CombatPreview.Legal(declared.battle, declared.resolver.odds(declared.battle), declared.events)
         }
 
     /**
@@ -146,14 +148,28 @@ object Combat {
     fun closePhase(
         context: GameContext,
         state: GameState,
-    ): Rejection? {
+    ): Rejection? =
+        openObligations(context, state).entries.firstOrNull()?.let { (counter, open) ->
+            CombatRejection.UnfulfilledObligation(counter, open)
+        }
+
+    /**
+     * The zone of control obligations still open, in counter id order: each counter that stopped in an enemy
+     * zone of control, is still on the board and has not fought, with its open targets (hexes of its list
+     * with an enemy that has not fought). The combat phase closes when it is empty ([closePhase]).
+     */
+    fun openObligations(
+        context: GameContext,
+        state: GameState,
+    ): Map<CounterId, List<HexCoord>> {
+        val open = LinkedHashMap<CounterId, List<HexCoord>>()
         for ((counter, targets) in state.movement.mustAttack.entries
             .sortedBy { it.key.value }) {
             if (state.locationOf(counter) !is CounterLocation.OnMap || state.combat.hasFought(counter)) continue
-            val open = BattleSetup.openTargets(context, state, counter, targets)
-            if (open.isNotEmpty()) return CombatRejection.UnfulfilledObligation(counter, open)
+            val hexes = BattleSetup.openTargets(context, state, counter, targets)
+            if (hexes.isNotEmpty()) open[counter] = hexes
         }
-        return null
+        return open
     }
 
     /**
@@ -186,8 +202,10 @@ sealed interface CombatPreview {
         val reason: Rejection,
     ) : CombatPreview
 
+    /** A legal combat: its [battle], its [odds] and the [events] of the aggression it implies, if any. */
     data class Legal(
         val battle: Battle,
         val odds: CombatOdds,
+        val events: List<GameEvent> = emptyList(),
     ) : CombatPreview
 }

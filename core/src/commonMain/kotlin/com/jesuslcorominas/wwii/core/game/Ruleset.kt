@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import com.jesuslcorominas.wwii.core.setup.GameSetup
+import kotlin.reflect.KClass
 
 /**
  * The rules a game is played with: the extension point of the engine. Every rule that differs between
@@ -49,6 +50,13 @@ interface Ruleset {
         step: TurnStep,
         dice: Dice,
     ): ActionResult = ActionResult.Applied(state)
+
+    /**
+     * The kinds of action, besides [GameAction.EndPhase], that [phase] can accept: what a player may do in
+     * it. A query for the players (the interface and the AI) so that they never compare phase ids; whether
+     * a given action is legal is still up to [resolve]. By default, none.
+     */
+    fun actionsIn(phase: PhaseId): Set<KClass<out GameAction>> = emptySet()
 
     /**
      * Applies every action but [GameAction.EndPhase], which the engine handles. [action] has already
