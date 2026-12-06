@@ -87,4 +87,11 @@ class AfterLastTurnSequenceTest {
             sequence.check(TurnPosition(-1, Side.AXIS, phases.first()), alliesFirst, lastTurn),
         )
     }
+
+    @Test
+    fun turnsAfterTheLastOneHaveTheSamePhases() {
+        val sequence = sequence(fixedLast, keepPlaying = true)
+
+        assertEquals(phases, sequence.phasesOf(lastTurn + 5))
+    }
 }
