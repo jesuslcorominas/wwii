@@ -4,4 +4,22 @@
     <string name="board_zoom_in">Acercar</string>
     <string name="board_zoom_out">Alejar</string>
     <string name="board_benchmark_running">Midiendo…</string>
+    <string name="move_type_land">Terrestre</string>
+    <string name="move_type_naval">Naval</string>
+    <string name="move_type_air">Aérea</string>
+    <string name="move_hint_select">Toca una ficha propia para ver adónde puede ir.</string>
+    <string name="move_hint_target">Toca un hex resaltado para ver la ruta. Vuelve a tocarlo o pulsa «Mover» para confirmar.</string>
+    <string name="move_hint_stack">Transporte con carga: tócalo en el mapa para moverlo con ella, o elige una ficha a bordo para desembarcarla.</string>
+    <string name="move_hint_nothing">Esta ficha no puede hacer nada más este turno.</string>
+    <string name="move_hint_zone">Entrar en zona de control enemiga obliga a detenerse y combatir.</string>
+    <string name="move_hint_embark">Embarca en el transporte.</string>
+    <string name="move_hint_disembark">Desembarca en la costa elegida.</string>
+    <string name="move_aboard">A bordo · %1$d</string>
+    <string name="move_carrier_row">Mover el transporte con la carga</string>
+    <string name="move_confirm">Mover</string>
+    <string name="move_cancel">Cancelar</string>
+    <string name="move_undo">Deshacer</string>
+    <string name="move_war_title">¿Entrar en guerra?</string>
+    <string name="move_war_text">Este movimiento mete en la guerra a: %1$s.</string>
+    <string name="move_provisional_end_phase">Pasar fase (provisional)</string>
 </resources>

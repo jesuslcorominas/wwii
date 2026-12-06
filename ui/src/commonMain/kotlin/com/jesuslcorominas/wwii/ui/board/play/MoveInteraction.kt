@@ -117,6 +117,18 @@ class MoveInteraction(
         return Outcome(picked.copy(counter = cargo, options = options))
     }
 
+    /** The player chose the carrier in the list of the selected stack: it is selected to move with its cargo. */
+    fun pickCarrier(
+        log: PlayLog,
+        selection: Selection,
+    ): Outcome {
+        val picked = selection.picked() ?: return Outcome(selection)
+        val carrier = picked.carrier ?: return Outcome(selection)
+        if (!canPlay(log.state)) return Outcome(selection)
+        val options = MoveOptions.of(log.context, log.state, carrier) ?: return Outcome(selection)
+        return Outcome(picked.copy(counter = carrier, options = options))
+    }
+
     /** The «Move» button: plays the previewed target, after the dialog if it brings nations into the war. */
     fun confirm(selection: Selection): Outcome =
         when (selection) {

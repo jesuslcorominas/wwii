@@ -53,6 +53,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
+            // Renders the board off screen (ImageComposeScene) to check it draws the movement layers.
+            implementation(compose.desktop.currentOs)
         }
     }
 }

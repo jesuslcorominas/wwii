@@ -2,6 +2,8 @@ package com.jesuslcorominas.wwii.ui.board
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,7 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.wwii.ui.board.play.PlayableBoard
+import com.jesuslcorominas.wwii.ui.board.play.ProvisionalPhaseButton
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.board_error
 import com.jesuslcorominas.wwii.ui.resources.board_loading
@@ -45,7 +51,9 @@ fun SampleBoard(
     }
     val ready = loaded
     when {
-        ready != null -> Board(ready.first, ready.second, modifier.fillMaxSize(), measureOnStart = measureOnStart)
+        ready != null && measureOnStart ->
+            Board(ready.first, ready.second, modifier.fillMaxSize(), measureOnStart = true)
+        ready != null -> SampleGame(ready.first, ready.second, modifier)
         failed ->
             Centred(
                 modifier,
@@ -56,6 +64,30 @@ fun SampleBoard(
                 Text(stringResource(Res.string.board_loading))
             }
     }
+}
+
+/** The sample game played on the board: every side that plays is moved here, one after another. */
+@Composable
+private fun SampleGame(
+    data: BoardData,
+    initial: GameState,
+    modifier: Modifier,
+) {
+    var log by remember(data, initial) { mutableStateOf(PlayLog.of(data.context, initial)) }
+    PlayableBoard(
+        data = data,
+        log = log,
+        onLog = { log = it },
+        humanSides = initial.turnOrder.toSet(),
+        modifier = modifier.fillMaxSize(),
+        overlay = {
+            ProvisionalPhaseButton(
+                log,
+                { log = it },
+                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp),
+            )
+        },
+    )
 }
 
 @Composable
