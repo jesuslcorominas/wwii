@@ -200,6 +200,10 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
   diseño. Colores y medidas salen de los tokens, y lo que va por bando y por tipo de ficha, de
   `files/board/board-style.json`.
 - Mientras no hay menús, la app abre una campaña de muestra (`SampleBoard`).
+- Paquete `ui/.../board/play`: movimiento de fichas. `PlayableBoard` une el tablero, la interacción
+  (`MoveInteraction`, pura) y el panel; las opciones salen de consultas de `core` (`MoveOptions`) y la
+  partida vive en `PlayLog`, que deshace dentro de la fase de movimiento rehaciendo desde su inicio. Ver
+  [0031. Interacción de movimiento](decisiones/0031-interaccion-de-movimiento.md).
 
 Ver [0028. Render del tablero](decisiones/0028-render-del-tablero.md) y
 [Rendimiento del tablero](rendimiento-tablero.md).

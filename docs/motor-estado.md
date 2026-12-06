@@ -190,6 +190,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 | `Movement.reachable(contexto, estado, ficha)` | `Reach` de la ficha: hexes donde puede acabar (`destinations`, con coste mínimo y si la deja en zona de control enemiga) y `pathTo(hex)`, la ruta más barata. `null` si no está en el tablero o ya movió |
 | `Movement.reachableForSide(contexto, estado, bando)` | Lo mismo para todas las fichas del bando que pueden mover, por id, calculando una sola vez la ocupación y las zonas de control |
 | `Movement.resolve(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica una `MoveCounter` |
+| `Belligerence.withoutNewWars()` | La misma beligerancia, pero sin entrar en territorio de naciones fuera de la guerra: con ella, el alcance da rutas que no meten a nadie en la guerra. Solo para consultas; la acción se valida con la del reglamento |
 
 - **Puro y sin fase.** El alcance no mira la fase: la interfaz y la IA pueden planificar en cualquier
   momento. `resolve` exige la fase de movimiento.
@@ -299,6 +300,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#trans
 | `Transport.embark(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica un `Embark` |
 | `Transport.disembark(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica un `Disembark` |
 | `Transport.resolveMove(contexto, estado, acción, faseDeMovimiento)` | `MoveCounter`: un avión con carga tiene que acabar en un aeropuerto controlado; lo demás es `Movement.resolve` |
+| `Transport.reachable(contexto, estado, ficha)` | El alcance de `Movement.reachable` con la regla del aéreo con carga: solo aeropuertos que controla su bando. Toda ruta suya se acepta como `MoveCounter`, y ningún otro hex |
 | `Transport.eliminateWithCargo(estado, ficha)` | Elimina la ficha y todo lo que lleva a bordo. El combate la llama en cada eliminación |
 | `Transport.boardingOptions(contexto, estado, ficha)` | Transportes a los que puede subir ahora, cada uno con la ruta más barata por tierra hasta él |
 | `Transport.landingOptions(contexto, estado, ficha)` | Hexes donde puede bajar ahora |

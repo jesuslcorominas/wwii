@@ -37,6 +37,7 @@ se descartaron y sus consecuencias.
 | [0027](0027-topes-y-copias-en-los-datos.md) | Topes numéricos en los datos y copias propias de lo validado | Aceptada |
 | [0028](0028-render-del-tablero.md) | Render del tablero: un lienzo con cámara propia, geometría precalculada y estilo como dato | Aceptada |
 | [0030](0030-jugador-ia-como-interfaz.md) | Jugador IA como interfaz que juega fases sobre el motor | Aceptada |
+| [0031](0031-interaccion-de-movimiento.md) | Interacción de movimiento: opciones del motor, vista previa en seco y deshacer por replay | Aceptada |
 
 ## Cómo añadir un ADR
 
