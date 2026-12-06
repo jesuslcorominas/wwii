@@ -126,7 +126,9 @@ object GameJson {
         require(list.map { it.player }.distinct().size == list.size) { "a player appears more than once in seats" }
         return PlayerSeats(
             list.associate { seat ->
-                require(seat.sides.distinct().size == seat.sides.size) { "a side repeats in the seat of ${seat.player}" }
+                require(
+                    seat.sides.distinct().size == seat.sides.size,
+                ) { "a side repeats in the seat of ${seat.player}" }
                 PlayerId(seat.player) to seat.sides.map { it.toDomain() }.toSet()
             },
         )
