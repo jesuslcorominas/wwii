@@ -1,5 +1,7 @@
 package com.jesuslcorominas.wwii.core.game.json
 
+import com.jesuslcorominas.wwii.core.game.SavedGame
+
 /** A problem found while loading a game state or a saved game. */
 sealed class GameDocumentIssue {
     abstract val message: String
@@ -18,6 +20,20 @@ sealed class GameDocumentIssue {
     ) : GameDocumentIssue() {
         override val message get() = "Malformed game document: $detail"
     }
+}
+
+/** Outcome of [GameJson.readSavedGame], which never throws. */
+sealed interface SavedGameReading {
+    /** The game read; [migratedFrom] is the older format version it was read from, or null for the current one. */
+    data class Read(
+        val game: SavedGame,
+        val migratedFrom: Int?,
+    ) : SavedGameReading
+
+    /** The text is not a saved game of a readable version: every problem found. */
+    data class Unreadable(
+        val issues: List<GameDocumentIssue>,
+    ) : SavedGameReading
 }
 
 /** Thrown when a game document cannot be loaded. Lists every [issues] found. */

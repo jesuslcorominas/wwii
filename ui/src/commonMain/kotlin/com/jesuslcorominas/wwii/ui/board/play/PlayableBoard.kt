@@ -34,6 +34,7 @@ import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.combat_advance
 import com.jesuslcorominas.wwii.ui.resources.combat_roll
@@ -64,6 +65,8 @@ fun PlayableBoard(
     onLog: (PlayLog) -> Unit,
     humanSides: Set<Side>,
     modifier: Modifier = Modifier,
+    /** Whether «back» may drop the selection; off while something above the board (a menu) takes it. */
+    backEnabled: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {},
     camera: BoardCamera = rememberBoardCamera(data),
     topBar: @Composable (compact: Boolean) -> Unit = {},
@@ -125,6 +128,17 @@ fun PlayableBoard(
                     // Only legal combats are offered, and the engine accepted each in the preview.
                     is PlayLog.Step.Rejected -> combat = CombatHolder(log, CombatSelection.None)
                 }
+        }
+    }
+
+    // «Back» drops the selection, the preview or the combat being put together first (a result goes on as
+    // «Continue»); only with nothing selected does it reach the game.
+    val backTakesSelection = if (fighting) combatSelection != CombatSelection.None else selection != Selection.None
+    BackInterceptor(enabled = backEnabled && backTakesSelection) {
+        when {
+            !fighting -> handle(interaction.cancel(selection))
+            combatSelection is CombatSelection.Result -> combat = CombatHolder(log, combatInteraction.next(log))
+            else -> handleCombat(combatInteraction.cancel(combatSelection))
         }
     }
 

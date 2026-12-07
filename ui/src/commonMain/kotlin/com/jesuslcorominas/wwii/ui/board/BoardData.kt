@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.ReplayResult
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.json.MapJson
@@ -104,61 +105,66 @@ class BoardData(
 
 /**
  * Starting positions for a game that nobody has deployed yet, placed automatically until the deployment
- * screen (#21).
+ * screen (#21). The deployment is played with ordinary engine actions, so a game started this way is its
+ * initial state plus actions, like any other, and saves and replays as such.
  */
 object AutoDeployment {
     /**
-     * [state] with every counter waiting to be deployed by a playing side put, in counter id order, on
-     * the hex where `core` lets that side place it that holds the fewest counters so far (the first of
-     * them on a tie), so the sample spreads over each territory. Counters `core` places by itself when
-     * the deployment closes (the neutrals) are left pending, as are those with no legal hex.
+     * The actions that deploy [initial], a game still in its initial deployment: each side, when its
+     * deployment phase comes, places every counter it has waiting, in counter id order, on the hex where
+     * `core` lets it place it that holds the fewest counters so far (the first of them on a tie), so the
+     * counters spread over each territory, and then closes its phase. Counters `core` places by itself
+     * when the deployment closes (the neutrals) are left to it, as are those with no legal hex. If `core`
+     * rejects closing a deployment, the actions stop there.
      */
-    fun place(
+    fun actions(
         context: GameContext,
-        state: GameState,
-    ): GameState {
-        var placed = state
-        val playing = state.turnOrder.toSet()
+        initial: GameState,
+    ): List<GameAction> {
+        val engine = GameEngine(context)
+        val actions = ArrayList<GameAction>()
         val occupancy = HashMap<HexCoord, Int>()
-        for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
-            val pending = location as? CounterLocation.PendingDeployment ?: continue
-            val counter = context.counter(id) ?: continue
-            val side = placed.sideOfOrNull(counter.nation) ?: continue
-            if (side !in playing) continue
-            val hexes = Placement.deploymentHexes(context, placed, pending.territory, counter.type, side)
-            val hex = hexes.minByOrNull { occupancy[it] ?: 0 } ?: continue
-            occupancy[hex] = (occupancy[hex] ?: 0) + 1
-            placed = placed.withCounter(id, CounterLocation.OnMap(hex))
+        var state = initial
+        val deploymentTurn = initial.turn
+        repeat(initial.turnOrder.size) {
+            if (state.turn != deploymentTurn) return actions
+            val side = state.activeSide
+            for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
+                val pending = location as? CounterLocation.PendingDeployment ?: continue
+                val counter = context.counter(id) ?: continue
+                if (state.sideOfOrNull(counter.nation) != side) continue
+                val hexes = Placement.deploymentHexes(context, state, pending.territory, counter.type, side)
+                val hex = hexes.minByOrNull { occupancy[it] ?: 0 } ?: continue
+                val place = GameAction.PlaceCounter(side, id, hex)
+                val placed = engine.apply(state, place) as? ActionResult.Applied ?: continue
+                occupancy[hex] = (occupancy[hex] ?: 0) + 1
+                state = placed.state
+                actions += place
+            }
+            val end = GameAction.EndPhase(side)
+            state = (engine.apply(state, end) as? ActionResult.Applied)?.state ?: return actions
+            actions += end
         }
-        return placed
+        return actions
     }
 
     /**
      * A new game of [context] started with [seed], with the deployment placed and closed by every side
-     * in turn, so `core` places what it places by itself and the first campaign turn begins. If `core`
-     * rejects closing a deployment, the game stays at that point.
+     * in turn ([actions]), so `core` places what it places by itself and the first campaign turn begins.
      */
     fun start(
         context: GameContext,
         seed: Long,
     ): GameState = deploy(context, GameEngine(context).start(seed))
 
-    /**
-     * [initial], a game still in its initial deployment, with the deployment placed as in [place] and closed
-     * by every side in turn. It stands in for the deployment screen (#21) for the games the menus start.
-     */
+    /** [initial] after its [actions]. */
     fun deploy(
         context: GameContext,
         initial: GameState,
-    ): GameState {
-        val engine = GameEngine(context)
-        var state = place(context, initial)
-        val deploymentTurn = state.turn
-        repeat(state.turnOrder.size) {
-            if (state.turn != deploymentTurn) return state
-            val result = engine.apply(state, GameAction.EndPhase(state.activeSide))
-            state = (result as? ActionResult.Applied)?.state ?: return state
+    ): GameState =
+        when (val replay = GameEngine(context).replay(initial, actions(context, initial))) {
+            is ReplayResult.Completed -> replay.state
+            // The engine is pure: the actions it accepted once from the same state are accepted again.
+            is ReplayResult.Failed -> replay.state
         }
-        return state
-    }
 }

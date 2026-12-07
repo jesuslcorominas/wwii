@@ -1,6 +1,9 @@
 package com.jesuslcorominas.wwii.ui.menu
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,19 +16,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.ui.APP_VERSION
+import com.jesuslcorominas.wwii.ui.components.Chevron
+import com.jesuslcorominas.wwii.ui.components.ChevronDirection
 import com.jesuslcorominas.wwii.ui.components.Hint
 import com.jesuslcorominas.wwii.ui.components.MenuEntry
 import com.jesuslcorominas.wwii.ui.components.PrimaryButton
@@ -37,10 +45,18 @@ import com.jesuslcorominas.wwii.ui.resources.app_version
 import com.jesuslcorominas.wwii.ui.resources.app_working_title
 import com.jesuslcorominas.wwii.ui.resources.load_error
 import com.jesuslcorominas.wwii.ui.resources.loading
+import com.jesuslcorominas.wwii.ui.resources.menu_continue
+import com.jesuslcorominas.wwii.ui.resources.menu_load_game
 import com.jesuslcorominas.wwii.ui.resources.menu_new_game
 import com.jesuslcorominas.wwii.ui.resources.menu_settings
 import com.jesuslcorominas.wwii.ui.resources.retry
+import com.jesuslcorominas.wwii.ui.saves.SaveSummary
+import com.jesuslcorominas.wwii.ui.saves.SavedAgo
+import com.jesuslcorominas.wwii.ui.saves.savedAgoText
+import com.jesuslcorominas.wwii.ui.saves.summaryFacts
+import com.jesuslcorominas.wwii.ui.saves.summaryYourSides
 import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.AppRadii
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
@@ -116,13 +132,19 @@ internal fun SplashScreen(
 }
 
 /**
- * Main menu (mock `Main`): only the entries that work today. Continue, online games, scenarios and the
- * tutorial appear with their issues.
+ * Main menu (mock `Main`): only the entries that work today. «Continue» shows the last saved game that can
+ * be loaded ([continueGame]) and «Load game» the list, both only when there are saved games
+ * ([hasSavedGames]). Online games, scenarios and the tutorial appear with their issues.
  */
 @Composable
 internal fun MainMenuScreen(
     onNewGame: () -> Unit,
     onSettings: () -> Unit,
+    continueGame: SaveSummary? = null,
+    hasSavedGames: Boolean = false,
+    now: Long = 0,
+    onContinue: (String) -> Unit = {},
+    onLoadGame: () -> Unit = {},
 ) {
     MenuFrame {
         Column(
@@ -146,7 +168,9 @@ internal fun MainMenuScreen(
             )
             Spacer(Modifier.height(AppSpacing.xxxl))
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-                MenuEntry(stringResource(Res.string.menu_new_game), onNewGame, accent = true)
+                continueGame?.let { ContinueCard(it, now, onClick = { onContinue(it.id) }) }
+                MenuEntry(stringResource(Res.string.menu_new_game), onNewGame, accent = continueGame == null)
+                if (hasSavedGames) MenuEntry(stringResource(Res.string.menu_load_game), onLoadGame)
                 MenuEntry(stringResource(Res.string.menu_settings), onSettings)
             }
             Spacer(Modifier.weight(1f).height(AppSpacing.xxxl))
@@ -157,6 +181,51 @@ internal fun MainMenuScreen(
                     color = AppColors.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/** «Continue» card of the main menu (mock `Main`): the last saved game, when and where it was left. */
+@Composable
+private fun ContinueCard(
+    summary: SaveSummary,
+    now: Long,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(AppRadii.lg)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppColors.surfaceContainerHigh)
+            .border(1.dp, AppColors.primary, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(AppSpacing.xl),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.menu_continue).uppercase(),
+                style = AppTheme.type.labelSm,
+                color = AppColors.primary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                savedAgoText(SavedAgo.of(now, summary.savedAt)),
+                style = AppTheme.type.bodySm,
+                color = AppColors.onSurfaceVariant,
+            )
+        }
+        Text(summary.setupName, style = AppTheme.type.titleMd, color = AppColors.onSurface)
+        Text(summaryFacts(summary), style = AppTheme.type.bodySm, color = AppColors.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                summaryYourSides(summary),
+                style = AppTheme.type.bodySm,
+                color = AppColors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Chevron(ChevronDirection.RIGHT, color = AppColors.primary)
         }
     }
 }

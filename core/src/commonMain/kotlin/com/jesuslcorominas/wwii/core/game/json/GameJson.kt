@@ -10,6 +10,8 @@ import com.jesuslcorominas.wwii.core.game.GameResult
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.NationStatus
 import com.jesuslcorominas.wwii.core.game.PhaseId
+import com.jesuslcorominas.wwii.core.game.PlayerId
+import com.jesuslcorominas.wwii.core.game.PlayerSeats
 import com.jesuslcorominas.wwii.core.game.RngState
 import com.jesuslcorominas.wwii.core.game.RulesetId
 import com.jesuslcorominas.wwii.core.game.SavedGame
@@ -40,8 +42,14 @@ import kotlinx.serialization.json.intOrNull
  * checked by `GameEngine` when actions are applied or replayed.
  */
 object GameJson {
-    /** Version written by the encoders and the only one the decoders accept. */
-    const val FORMAT_VERSION = 8
+    /** Version written by the encoders. */
+    const val FORMAT_VERSION = 9
+
+    /**
+     * Versions the decoders read. Version 8 is version 9 without the seats and the AI profile of a saved game,
+     * so it reads as it is; older versions are rejected.
+     */
+    val READABLE_VERSIONS: IntRange = 8..FORMAT_VERSION
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -72,14 +80,59 @@ object GameJson {
     ): String =
         json(prettyPrint).encodeToString(
             SavedGameDocument.serializer(),
-            SavedGameDocument(FORMAT_VERSION, game.initial.toDto(), game.actions.map { it.toDto() }),
+            SavedGameDocument(
+                formatVersion = FORMAT_VERSION,
+                initial = game.initial.toDto(),
+                actions = game.actions.map { it.toDto() },
+                seats = game.seats?.toDto(),
+                aiProfile = game.aiProfile,
+            ),
         )
 
     /** Throws [InvalidGameDocumentException] when [text] is not a saved game of a supported version. */
-    fun decodeSavedGame(text: String): SavedGame =
-        decode(text, SavedGameDocument.serializer()) { document ->
-            SavedGame(document.initial.toDomain(), document.actions.map { it.toDomain() })
+    fun decodeSavedGame(text: String): SavedGame = decode(text, SavedGameDocument.serializer()) { it.toDomain() }
+
+    /**
+     * Reads a saved game without throwing: the game, with the version it was migrated from when that is not
+     * [FORMAT_VERSION], or every problem found. Like [decodeSavedGame], it checks the format, not the rules.
+     */
+    fun readSavedGame(text: String): SavedGameReading =
+        try {
+            var version = FORMAT_VERSION
+            val game =
+                decode(text, SavedGameDocument.serializer()) { document ->
+                    version = document.formatVersion
+                    document.toDomain()
+                }
+            SavedGameReading.Read(game, migratedFrom = version.takeIf { it != FORMAT_VERSION })
+        } catch (e: InvalidGameDocumentException) {
+            SavedGameReading.Unreadable(e.issues)
         }
+
+    private fun SavedGameDocument.toDomain() =
+        SavedGame(
+            initial = initial.toDomain(),
+            actions = actions.map { it.toDomain() },
+            seats = seats?.let { list -> seatsOf(list) },
+            aiProfile = aiProfile,
+        )
+
+    private fun PlayerSeats.toDto(): List<SeatDto> =
+        seats.entries
+            .sortedBy { it.key.value }
+            .map { (player, sides) -> SeatDto(player.value, sides.sortedBy { it.ordinal }.map { it.toDto() }) }
+
+    private fun seatsOf(list: List<SeatDto>): PlayerSeats {
+        require(list.map { it.player }.distinct().size == list.size) { "a player appears more than once in seats" }
+        return PlayerSeats(
+            list.associate { seat ->
+                require(
+                    seat.sides.distinct().size == seat.sides.size,
+                ) { "a side repeats in the seat of ${seat.player}" }
+                PlayerId(seat.player) to seat.sides.map { it.toDomain() }.toSet()
+            },
+        )
+    }
 
     private fun json(prettyPrint: Boolean) = if (prettyPrint) pretty else compact
 
@@ -95,7 +148,7 @@ object GameJson {
                 val version =
                     (root["formatVersion"] as? JsonPrimitive)?.intOrNull
                         ?: throw malformed("missing integer formatVersion")
-                if (version != FORMAT_VERSION) {
+                if (version !in READABLE_VERSIONS) {
                     throw InvalidGameDocumentException(
                         listOf(GameDocumentIssue.UnsupportedFormatVersion(version, FORMAT_VERSION)),
                     )

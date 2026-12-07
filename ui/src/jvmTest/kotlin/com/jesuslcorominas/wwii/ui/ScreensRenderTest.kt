@@ -1,17 +1,33 @@
 package com.jesuslcorominas.wwii.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.SavedGame
 import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.wwii.ui.game.GameMenu
 import com.jesuslcorominas.wwii.ui.navigation.Destination
 import com.jesuslcorominas.wwii.ui.navigation.Navigator
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
+import com.jesuslcorominas.wwii.ui.saves.LoadGameContent
+import com.jesuslcorominas.wwii.ui.saves.SaveProblem
+import com.jesuslcorominas.wwii.ui.saves.SaveStatus
+import com.jesuslcorominas.wwii.ui.saves.SaveSummary
+import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.settings.AppLanguage
 import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
+import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -63,9 +79,21 @@ class ScreensRenderTest {
             "new-game" to Destination.NewGame,
             "settings" to Destination.Settings,
             "credits" to Destination.Credits,
-            "game" to Destination.Game(session),
+            "game" to Destination.Game(session, SAVE_ID),
             "game-over" to Destination.GameOver(session, finishedState()),
+            "menu-with-saves" to Destination.MainMenu,
+            "saved-games" to Destination.SavedGames,
+            "load-game-failed" to Destination.LoadGame(BROKEN_ID),
         )
+
+    /** Two saved games: one that loads and one that does not, so every kind of row is drawn. */
+    private fun savedGames(): SavedGames {
+        val storage = InMemorySaveStorage()
+        val saves = SavedGames(storage)
+        saves.save(SAVE_ID, session, SavedGame(session.initialState, emptyList()), session.initialState)
+        storage.write(BROKEN_ID + ".save", "damaged")
+        return saves
+    }
 
     private fun render(
         name: String,
@@ -73,17 +101,30 @@ class ScreensRenderTest {
         window: Window,
         language: AppLanguage,
         textScalePercent: Int = 100,
+        withSaves: Boolean = name.contains("saves") || name.contains("saved") || name.contains("load"),
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { it.copy(language = language, textScalePercent = textScalePercent) }
         val width = (window.widthDp * window.density).toInt()
         val height = (window.heightDp * window.density).toInt()
         ImageComposeScene(width, height, Density(window.density)) {
-            AppContent(settings, Navigator(destination), library)
+            AppContent(
+                settings,
+                Navigator(destination),
+                library,
+                if (withSaves) savedGames() else SavedGames(InMemorySaveStorage()),
+            )
         }.use { scene ->
             scene.render(0)
-            // The board loads its data and relief off the frame: give it time before the last frame.
-            val frames = if (destination is Destination.Game) BOARD_FRAMES else 1
+            // The board, the saved games and a saved game load off the frame: give them time before the last.
+            val frames =
+                if (destination == Destination.Credits ||
+                    destination == Destination.Settings
+                ) {
+                    1
+                } else {
+                    BOARD_FRAMES
+                }
             repeat(frames) { frame ->
                 scene.render(frame * FRAME_NANOS)
                 if (frames > 1) Thread.sleep(FRAME_MILLIS)
@@ -121,7 +162,59 @@ class ScreensRenderTest {
             }
     }
 
+    @Test
+    fun theGameMenuAndTheLoadingRender() {
+        val settings = SettingsRepository(InMemoryKeyValueStore())
+        val summary =
+            SaveSummary(
+                SAVE_ID,
+                0,
+                "Europa 1939",
+                "Clásico",
+                3,
+                18,
+                listOf(session.sides.first()),
+                session.sides.drop(1),
+            )
+        val scenes =
+            mapOf<String, @Composable () -> Unit>(
+                "game-menu" to {
+                    Box(Modifier.fillMaxSize()) {
+                        GameMenu(session, SaveStatus.Saved(0), 120_000, onSave = {}, onExit = {}, onClose = {})
+                    }
+                },
+                "game-menu-failed" to {
+                    Box(Modifier.fillMaxSize()) {
+                        GameMenu(
+                            session,
+                            SaveStatus.Failed(SaveProblem.StorageFull),
+                            0,
+                            onSave = {},
+                            onExit = {},
+                            onClose = {},
+                        )
+                    }
+                },
+                "load-game" to { LoadGameContent(summary, problem = null, onBack = {}) },
+            )
+        for ((name, content) in scenes) {
+            val width = (wide.widthDp * wide.density).toInt()
+            val height = (wide.heightDp * wide.density).toInt()
+            ImageComposeScene(width, height, Density(wide.density)) {
+                SettingsHost(
+                    settings,
+                ) { WwiiTheme { Box(Modifier.fillMaxSize().background(AppColors.background)) { content() } } }
+            }.use { scene ->
+                val image = scene.render(0)
+                val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")
+                outputDir.resolve("$name-es-wide.png").writeBytes(png.bytes)
+            }
+        }
+    }
+
     private companion object {
+        const val SAVE_ID = "abcdefghijklmnop"
+        const val BROKEN_ID = "brokenbrokenbrok"
         const val BOARD_FRAMES = 40
         const val FRAME_MILLIS = 100L
         const val FRAME_NANOS = FRAME_MILLIS * 1_000_000L

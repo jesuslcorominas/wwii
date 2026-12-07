@@ -165,13 +165,27 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   puede cambiar de ficha o rechazar. Las obligaciones por zona de control se cuentan en el panel y
   tocarlas propone su combate. Atacar a una nación fuera de la guerra pide confirmación. Ni un combate
   ni un avance se pueden deshacer. Los controles del combate ocupan el panel del HUD, como los del
-  movimiento (ADR 0031).
+  movimiento (ADR 0031). «Atrás» y `Esc` descartan el combate que se está preparando o el avance
+  propuesto, y tras un resultado equivalen a «Continuar».
 - En `core`, `Combat.openObligations` (obligaciones de zona de control abiertas), los eventos de agresión
   en `CombatPreview.Legal`, la cara del dado de cada tirada en `CombatRound` y `Ruleset.actionsIn(fase)`
   (qué acciones admite cada fase, para que la interfaz no compare ids de fase).
+- Partidas guardadas en el dispositivo, en las cuatro plataformas. La partida se guarda al empezar, al
+  final de cada fase y desde el menú de partida, en una sola entrada por partida que se borra al acabar.
+  El menú principal muestra «Continuar», con la última partida, y «Cargar partida», con la lista: fecha,
+  campaña, bandos, turno y reglamento. Cada partida se puede borrar. Una partida dañada o de una versión
+  que no se lee aparece como no cargable, con el motivo, y no cierra la app (ADR 0034).
+- Menú de partida, que se abre desde el botón de la barra del HUD: «Guardar partida», con cuándo se
+  guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
+  selección del tablero si la hay.
+- En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
 
 ### Cambiado
 
+- El formato de partida de `GameJson` pasa a la versión 9: la partida guardada lleva, opcionales, los
+  asientos de los jugadores y el perfil de la IA. La versión 8 se sigue leyendo.
+- El despliegue automático de la partida nueva se juega con acciones del motor, así que la partida
+  guardada es estado inicial más acciones desde el principio.
 - Las montañas del mapa de Europa salen del relieve de Natural Earth: un hex es montaña si su relieve
   es muy abrupto, o si una cordillera lo cubre y el relieve la confirma. Pasa de 151 a 152 hexes de
   montaña (ADR 0025).

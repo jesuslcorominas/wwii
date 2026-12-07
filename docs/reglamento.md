@@ -607,14 +607,14 @@ ciudades y especiales existan lo comprueba `RulesContextValidator` al montar la 
 
 Esta sección habla del formato de la partida guardada (`GameJson`); su versión 3 añadió `turnOrder`, la 4,
 el registro de movimiento del turno, la 5, el de combate con los objetivos en lista, la 6, el de
-transporte con la ruta de `embark` y la acción `disembark`, la 7, el resultado de la partida, y la 8, el
-avance tras combate (ver
+transporte con la ruta de `embark` y la acción `disembark`, la 7, el resultado de la partida, la 8, el
+avance tras combate, y la 9, los asientos y el perfil de la IA (ver
 [Estado de partida y motor](motor-estado.md#formato-json)). La clave `rules` llegó con `formatVersion` 2.
-Los documentos de cualquier versión anterior a la 8 se rechazan con `UnsupportedFormatVersion`, sin
-migración automática. A los de la versión 1, sin reglas guardadas, asignarles un preset inventaría reglas
-que la partida no tenía. Es lo que permite la ADR 0014 mientras
-no haya partidas guardadas en producción. A partir de la primera versión publicada, cada subida de
-`formatVersion` traerá su migración desde la anterior.
+La versión 8 se lee como la 9 sin asientos ni perfil. Los documentos de cualquier versión anterior a la 8
+se rechazan con `UnsupportedFormatVersion`, sin migración automática: no hubo partidas guardadas en los
+dispositivos con esos formatos, y a los de la versión 1, sin reglas guardadas, asignarles un preset
+inventaría reglas que la partida no tenía. Desde la versión 9 las partidas se guardan en el dispositivo
+(ADR 0034): cada subida de `formatVersion` tiene que leer la anterior o rechazarla con su motivo.
 
 ## Tests
 

@@ -8,8 +8,8 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 > mapa, el catálogo de naciones, el despliegue y los refuerzos, el estado de partida y el motor, el
 > reglamento configurable, la secuencia de turnos, la diplomacia, el movimiento, el combate, la
 > conquista y el transporte naval y aéreo, con los datos de Europa en `data/` y el formato de guardado
-> de partidas (`GameJson`). En `ui` está el tablero. Faltan la victoria, el almacenamiento de partidas
-> en el dispositivo y online, y el resto de la interfaz del juego: este documento se completa a medida
+> de partidas (`GameJson`). En `ui` están el tablero y las partidas guardadas en el dispositivo. Faltan
+> el almacenamiento online y el resto de la interfaz del juego: este documento se completa a medida
 > que entran.
 
 ## Módulos
@@ -191,19 +191,25 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
 - Paquetes de `ui` fuera del tablero:
   - `theme`: tema oscuro de Material 3 con colores, tipografías (Barlow Condensed e Inter), radios y
     espaciados reflejados de `docs/diseno/tokens/tokens.json`.
-  - `navigation`: pila de destinos propia (`Navigator`), tamaño de ventana y marco de los menús.
+  - `navigation`: pila de destinos propia (`Navigator`), «Atrás» dentro de un destino antes de la pila
+    (`BackDispatcher`), tamaño de ventana y marco de los menús.
   - `settings`: ajustes persistentes por plataforma (`KeyValueStore`) y su aplicación a toda la interfaz
     (idioma, tamaño del texto, animaciones y tramas de bando).
   - `newgame`: campañas jugables y reglamentos compatibles salidos de los datos (`GameLibrary`), modelo de
     la pantalla de nueva partida y partida arrancada (`GameSession`).
   - `gameover`: resumen del fin de partida con las reglas de victoria de `core`.
+  - `saves`: partidas guardadas. Un almacén por plataforma (`SaveStorage`: ficheros en Android, iOS y
+    escritorio, `localStorage` en web), el repositorio (`SavedGames`: lista por cabeceras, guardado,
+    carga con replay y errores tipados), el autoguardado en segundo plano (`GameSaver`), la lista y la
+    pantalla de carga.
   - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
     ficheros generado (`files/data/index.json`).
 - Las opciones de nueva partida (campañas, reglamentos, bloques, bandos y turnos) salen siempre de los
   datos. El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
 - Los textos están en recursos de cadenas, en español (por defecto) e inglés.
 
-Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md).
+Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md)
+y [0034. Formato de partida guardada, versionado y almacén por plataforma](decisiones/0034-formato-de-partida-guardada.md).
 
 ### Tablero
 
@@ -216,8 +222,10 @@ Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/
 - El build copia a los recursos de Compose los ficheros de `data/` que usa el tablero y los tokens de
   diseño. Colores y medidas salen de los tokens, y lo que va por bando y por tipo de ficha, de
   `files/board/board-style.json`.
-- El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida. La
-  campaña de muestra (`SampleBoard`) solo se abre para medir el rendimiento.
+- El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida o que
+  se carga de las guardadas, con su menú de partida. La partida nueva se despliega con acciones del motor
+  (`AutoDeployment`) hasta que haya pantalla de despliegue. La campaña de muestra (`SampleBoard`) solo se
+  abre para medir el rendimiento.
 - Paquete `ui/.../board/play`: movimiento de fichas. `PlayableBoard` une el tablero, la interacción
   (`MoveInteraction`, pura) y el panel; las opciones salen de consultas de `core` (`MoveOptions`) y la
   partida vive en `PlayLog`, que deshace dentro de la fase de movimiento rehaciendo desde su inicio. Ver
@@ -256,8 +264,9 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
   que dar el estado final esperado.
 - **Cobertura:** se mide solo sobre `core`, con Kover.
 - **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/`: geometría, baldosas, cámara, capas
-  y estilo del tablero; modelos de pantalla, navegación, ajustes, tema contra los tokens, traducciones y
-  datos leídos como recursos. Un test renderiza todas las pantallas fuera de pantalla y deja las
+  y estilo del tablero; modelos de pantalla, navegación, ajustes, tema contra los tokens, traducciones,
+  datos leídos como recursos, y guardar, listar, cargar y rehacer partidas (también dañadas o en formato
+  8), con el almacén de ficheros sobre una carpeta temporal. Un test renderiza todas las pantallas fuera de pantalla y deja las
   imágenes en `ui/build/reports/screenshots/`.
 - **Lanzadores:** sin tests propios; no tienen lógica.
 

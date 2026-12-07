@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.game.json.GameJson
+import com.jesuslcorominas.wwii.core.game.json.SavedGameReading
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
@@ -53,14 +54,17 @@ class Europe1939ReplayTest {
     @Test
     fun replayIsIdenticalByteByByte() {
         val first = assertIs<ReplayResult.Completed>(engine.replay(start, actions)).state
-        val saved = GameJson.encodeSavedGame(SavedGame(start, actions))
+        val seats = PlayerSeats(mapOf(PlayerId("local") to setOf(Side.AXIS), PlayerId("ai") to setOf(Side.USSR)))
+        val saved = GameJson.encodeSavedGame(SavedGame(start, actions, seats, aiProfile = "normal"))
 
-        val loaded = GameJson.decodeSavedGame(saved)
+        val loaded = assertIs<SavedGameReading.Read>(GameJson.readSavedGame(saved)).game
         val second = assertIs<ReplayResult.Completed>(engine.replay(loaded)).state
 
         assertEquals(saved, GameJson.encodeSavedGame(loaded))
         assertEquals(GameJson.encodeState(first), GameJson.encodeState(second))
         assertEquals(first, second)
+        assertEquals(seats, loaded.seats)
+        assertEquals("normal", loaded.aiProfile)
     }
 
     @Test
