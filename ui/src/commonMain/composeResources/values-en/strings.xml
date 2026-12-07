@@ -258,4 +258,53 @@
         <item quantity="one">%1$d counter in play</item>
         <item quantity="other">%1$d counters in play</item>
     </plurals>
+
+    <!-- Saved games -->
+    <string name="menu_continue">Continue</string>
+    <string name="menu_load_game">Load game</string>
+    <string name="saved_just_now">Saved just now</string>
+    <plurals name="saved_minutes_ago">
+        <item quantity="one">Saved %1$d min ago</item>
+        <item quantity="other">Saved %1$d min ago</item>
+    </plurals>
+    <plurals name="saved_hours_ago">
+        <item quantity="one">Saved %1$d h ago</item>
+        <item quantity="other">Saved %1$d h ago</item>
+    </plurals>
+    <plurals name="saved_days_ago">
+        <item quantity="one">Saved %1$d day ago</item>
+        <item quantity="other">Saved %1$d days ago</item>
+    </plurals>
+    <string name="save_turn_of">Turn %1$d of %2$d</string>
+    <string name="save_deployment">Deployment</string>
+    <string name="save_rules">%1$s rules</string>
+    <string name="save_vs_ai">against the AI</string>
+    <string name="save_you_play">You play %1$s</string>
+    <string name="saved_games_title">Load game</string>
+    <string name="saved_games_empty">There are no saved games.</string>
+    <string name="save_delete">Delete</string>
+    <string name="save_delete_title">Delete the game?</string>
+    <string name="save_delete_text">It will be deleted from this device and cannot be recovered.</string>
+    <string name="cancel">Cancel</string>
+    <string name="save_unloadable">Cannot be loaded</string>
+    <string name="save_problem_full">The storage of the device is full.</string>
+    <string name="save_problem_storage">The storage of the device could not be read.</string>
+    <string name="save_problem_missing">The game is no longer saved.</string>
+    <string name="save_problem_damaged">The data of the game are damaged.</string>
+    <string name="save_problem_version">The game is from a version of the game this one cannot read (format %1$d).</string>
+    <string name="save_problem_unknown_setup">The campaign of this game is not in this version of the game.</string>
+    <string name="save_problem_invalid">The data of this game no longer make a valid game.</string>
+    <string name="save_problem_replay">The game cannot be replayed: the engine rejects action %1$d.</string>
+    <string name="load_game_preparing">Preparing the game…</string>
+    <string name="load_game_failed">The game could not be loaded.</string>
+
+    <!-- Game menu -->
+    <string name="game_menu">Game menu</string>
+    <string name="game_menu_title">Game</string>
+    <string name="game_menu_close">Close menu</string>
+    <string name="game_save">Save game</string>
+    <string name="game_not_saved">Not saved yet in this session</string>
+    <string name="game_save_failed">The game could not be saved</string>
+    <string name="game_save_failed_full">The game could not be saved: the storage is full</string>
+    <string name="game_exit">Exit to main menu</string>
 </resources>

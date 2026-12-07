@@ -155,9 +155,22 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   confirmación al pasar de fase (ADR 0033). Sustituye al botón provisional de fase.
 - En `core`, `TurnSequence.phasesOf` (fases de cada turno) y `Ruleset.closesItself` (fases que se
   cierran solas, la de fin en el reglamento estándar).
+- Partidas guardadas en el dispositivo, en las cuatro plataformas. La partida se guarda al empezar, al
+  final de cada fase y desde el menú de partida, en una sola entrada por partida que se borra al acabar.
+  El menú principal muestra «Continuar», con la última partida, y «Cargar partida», con la lista: fecha,
+  campaña, bandos, turno y reglamento. Cada partida se puede borrar. Una partida dañada o de una versión
+  que no se lee aparece como no cargable, con el motivo, y no cierra la app (ADR 0034).
+- Menú de partida, que se abre desde el botón de la barra del HUD: «Guardar partida», con cuándo se
+  guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
+  selección del tablero si la hay.
+- En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
 
 ### Cambiado
 
+- El formato de partida de `GameJson` pasa a la versión 9: la partida guardada lleva, opcionales, los
+  asientos de los jugadores y el perfil de la IA. La versión 8 se sigue leyendo.
+- El despliegue automático de la partida nueva se juega con acciones del motor, así que la partida
+  guardada es estado inicial más acciones desde el principio.
 - Las montañas del mapa de Europa salen del relieve de Natural Earth: un hex es montaña si su relieve
   es muy abrupto, o si una cordillera lo cubre y el relieve la confirma. Pasa de 151 a 152 hexes de
   montaña (ADR 0025).

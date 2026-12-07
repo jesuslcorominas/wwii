@@ -34,6 +34,7 @@ import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
 
 /**
  * The board of a game being played, with the movement of the sides in [humanSides]: taps select, preview
@@ -55,6 +56,8 @@ fun PlayableBoard(
     onLog: (PlayLog) -> Unit,
     humanSides: Set<Side>,
     modifier: Modifier = Modifier,
+    /** Whether «back» may drop the selection; off while something above the board (a menu) takes it. */
+    backEnabled: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {},
     camera: BoardCamera = rememberBoardCamera(data),
     topBar: @Composable (compact: Boolean) -> Unit = {},
@@ -82,6 +85,9 @@ fun PlayableBoard(
                 }
         }
     }
+
+    // «Back» drops the selection or the preview first; only with nothing selected does it reach the game.
+    BackInterceptor(enabled = backEnabled && selection != Selection.None) { handle(interaction.cancel(selection)) }
 
     fun tap(hex: HexCoord) {
         val outcome = interaction.tap(log, selection, hex, camera.isAtPlayZoom(density))

@@ -40,6 +40,7 @@ se descartaron y sus consecuencias.
 | [0030](0030-jugador-ia-como-interfaz.md) | Jugador IA como interfaz que juega fases sobre el motor | Aceptada |
 | [0031](0031-interaccion-de-movimiento.md) | Interacción de movimiento: opciones del motor, vista previa en seco y deshacer por replay | Aceptada |
 | [0033](0033-hud-de-partida.md) | HUD de partida: fases del reglamento, registro derivado del replay y panel por estados | Aceptada |
+| [0034](0034-formato-de-partida-guardada.md) | Formato de partida guardada, versionado y almacén por plataforma | Aceptada |
 
 ## Cómo añadir un ADR
 

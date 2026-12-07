@@ -2,7 +2,9 @@ package com.jesuslcorominas.wwii.ui.navigation
 
 import androidx.compose.runtime.mutableStateListOf
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
+import com.jesuslcorominas.wwii.ui.saves.ResumedGame
 
 /** The screens of the app outside the board's own dialogs. See `docs/diseno/navegacion.md`. */
 sealed interface Destination {
@@ -12,9 +14,22 @@ sealed interface Destination {
 
     data object NewGame : Destination
 
-    /** A game being played: the board once it is in, a placeholder until then. */
+    /** The list of saved games. */
+    data object SavedGames : Destination
+
+    /** The saved game [id] being read and replayed before its board opens (mock `CargaPartida`). */
+    data class LoadGame(
+        val id: String,
+    ) : Destination
+
+    /**
+     * A game being played, saved as the entry [saveId]: [log] is the game as it was loaded, or null for a new
+     * game, which starts with its automatic deployment.
+     */
     data class Game(
         val session: GameSession,
+        val saveId: String,
+        val log: PlayLog? = null,
     ) : Destination
 
     /** The end of [session], with the state it ended in. */
@@ -31,7 +46,8 @@ sealed interface Destination {
 /**
  * Back stack of the app. «Back» goes to the previous destination; the game and its end always go back to
  * the main menu, and nothing goes back from the main menu or the splash (there the system closes the
- * app). The stack is not restored after the process dies: saving games is a later issue.
+ * app). In the game, «back» opens the game menu first ([BackDispatcher]). The stack is not restored after
+ * the process dies: «Continue» on the main menu takes the last saved game back.
  */
 class Navigator(
     start: Destination = Destination.Splash,
@@ -54,8 +70,22 @@ class Navigator(
 
     fun openCredits() = push(Destination.Credits)
 
-    /** A new game starts: it sits right on the main menu, so «back» never returns to its setup. */
-    fun startGame(session: GameSession) = resetTo(Destination.MainMenu, Destination.Game(session))
+    fun openSavedGames() = push(Destination.SavedGames)
+
+    /** Reads the saved game [id]; «back» returns to where it was asked from. */
+    fun loadGame(id: String) = push(Destination.LoadGame(id))
+
+    /**
+     * A new game starts, saved as [saveId]: it sits right on the main menu, so «back» never returns to its
+     * setup.
+     */
+    fun startGame(
+        session: GameSession,
+        saveId: String,
+    ) = resetTo(Destination.MainMenu, Destination.Game(session, saveId))
+
+    /** A saved game, read, goes on: right on the main menu, like a new one. */
+    fun resumeGame(game: ResumedGame) = resetTo(Destination.MainMenu, Destination.Game(game.session, game.id, game.log))
 
     /** The game ended: its end replaces it, on the main menu. */
     fun gameOver(
