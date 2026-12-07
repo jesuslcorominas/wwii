@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.use
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,5 +72,23 @@ class BackDispatcherTest {
             assertTrue(dispatcher.dispatch())
             assertEquals(1, dropped)
         }
+    }
+
+    @Test
+    fun escapeGoesBackOnceOnReleaseAndTakesThePressSoTheWindowDoesNotGoBackAgain() {
+        var backs = 0
+        val goBack = {
+            backs++
+            true
+        }
+        assertTrue(escapeAsBack(Key.Escape, KeyEventType.KeyDown, canGoBack = true, goBack))
+        assertEquals(0, backs)
+        assertTrue(escapeAsBack(Key.Escape, KeyEventType.KeyUp, canGoBack = true, goBack))
+        assertEquals(1, backs)
+
+        // With nowhere to go back to, the press is left to the window.
+        assertFalse(escapeAsBack(Key.Escape, KeyEventType.KeyDown, canGoBack = false, goBack))
+        assertFalse(escapeAsBack(Key.Enter, KeyEventType.KeyUp, canGoBack = true, goBack))
+        assertEquals(1, backs)
     }
 }

@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 
 /**
  * «Back» inside a destination, before the [Navigator] gets it: system back, gesture and `Esc` all come
@@ -65,3 +67,21 @@ internal fun BackInterceptor(
         onDispose { dispatcher.remove(entry) }
     }
 }
+
+/**
+ * `Esc` as «back», for a key event of [key] and [type]: the release goes back through [goBack], and the
+ * press is taken whenever [canGoBack], so the desktop window does not turn it into a second «back» of its
+ * own. True when the event is taken.
+ */
+internal fun escapeAsBack(
+    key: Key,
+    type: KeyEventType,
+    canGoBack: Boolean,
+    goBack: () -> Boolean,
+): Boolean =
+    when {
+        key != Key.Escape -> false
+        type == KeyEventType.KeyDown -> canGoBack
+        type == KeyEventType.KeyUp -> goBack()
+        else -> false
+    }

@@ -16,8 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -32,6 +30,7 @@ import com.jesuslcorominas.wwii.ui.navigation.Destination
 import com.jesuslcorominas.wwii.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.wwii.ui.navigation.Navigator
 import com.jesuslcorominas.wwii.ui.navigation.WindowWidthClassProvider
+import com.jesuslcorominas.wwii.ui.navigation.escapeAsBack
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameScreen
 import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
@@ -140,7 +139,7 @@ private fun AppNavHost(
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { event ->
-                event.type == KeyEventType.KeyUp && event.key == Key.Escape && goBack()
+                escapeAsBack(event.key, event.type, navigator.canGoBack || back.intercepts, ::goBack)
             },
     ) {
         val now = rememberNow()
