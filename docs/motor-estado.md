@@ -170,6 +170,7 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
 | `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
+| `closesItself(fase)` | Si en esa fase nadie actúa, de modo que la interfaz la cierra en cuanto empieza (con `EndPhase`, así que queda en la partida guardada). Por defecto ninguna; en `StandardRuleset`, la de fin |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
 
@@ -350,6 +351,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#trans
 | `next(posición, orden, últimoTurno)` | Pura: `TurnStep.Within(posición)` para otra fase u otro bando del mismo turno, `TurnStep.NewTurn(turno)` al acabar el turno y `TurnStep.CampaignOver` al acabar la última fase del último turno. Nunca lanza: con una posición imposible devuelve `null` |
 | `startTurn(turno, ordenAnterior, dados)` | Decide el orden del turno y su primera posición. En un turno de iniciativa tira con `Dice` y devuelve las tiradas |
 | `check(posición, orden, últimoTurno)` | Por qué la posición no puede darse (`PositionIssue`), o `null` |
+| `phasesOf(turno)` | Fases que juega cada bando en ese turno, en orden: la del despliegue en el turno 0 y las del turno en los demás. Pura; la usa la barra de la partida |
 
 En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del turno 1 al último
 (`setup.turns`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese

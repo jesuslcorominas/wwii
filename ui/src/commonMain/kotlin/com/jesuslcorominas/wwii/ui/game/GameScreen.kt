@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,12 +16,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.PlayableBoard
-import com.jesuslcorominas.wwii.ui.board.play.ProvisionalPhaseButton
+import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
+import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.game.hud.EventLog
+import com.jesuslcorominas.wwii.ui.game.hud.HexDetail
+import com.jesuslcorominas.wwii.ui.game.hud.HexDetailPanel
+import com.jesuslcorominas.wwii.ui.game.hud.HudBar
+import com.jesuslcorominas.wwii.ui.game.hud.HudModel
+import com.jesuslcorominas.wwii.ui.game.hud.HudPanel
+import com.jesuslcorominas.wwii.ui.game.hud.ObjectivesPanel
+import com.jesuslcorominas.wwii.ui.game.hud.ObjectivesSummary
+import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
+import com.jesuslcorominas.wwii.ui.game.hud.PhaseButton
+import com.jesuslcorominas.wwii.ui.game.hud.SummaryPanel
 import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
@@ -32,6 +43,7 @@ import com.jesuslcorominas.wwii.ui.resources.board_loading
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
+import com.jesuslcorominas.wwii.ui.settings.LocalSettings
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
@@ -39,16 +51,18 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The game destination: the board of [session]. The game rotates with the device (only the menus stay in
- * portrait). Until the deployment screen exists (#21) a new game ([loaded] null) is deployed automatically,
- * with engine actions. When the state has a result, the saved entry goes and [onGameOver] takes it to the
- * end of the game.
+ * The game destination: the board of [session] with its HUD. The game rotates with the device (only the
+ * menus stay in portrait). Until the deployment screen exists (#21) a new game ([loaded] null) is deployed
+ * automatically, with engine actions. When the state has a result, the saved entry goes and [onGameOver]
+ * takes it to the end of the game.
  *
  * The sides the person plays ([GameSession.yourSides]) move their counters on the board
  * ([PlayableBoard]); the game lives in a [PlayLog], saved as the entry [saveId] of [saves] when the game
- * starts, at the end of each phase and from the game menu ([GameSaver]). «Back» opens and closes the game
- * menu, once the board has dropped any selection. Until the HUD (#22), a provisional button closes the
- * current phase of whoever is playing.
+ * starts, at the end of each phase and from the game menu ([GameSaver]). The HUD shows where the game
+ * stands ([HudBar], with the game menu button in its slot), closes phases ([PhaseButton]) and, with no
+ * counter selected, shows the summary, a hex or the objectives ([HudPanel]). Until the AI plays its turns in
+ * the game (#105), the button also closes the AI's phases. «Back» opens and closes the game menu, once the
+ * board has dropped any selection.
  */
 @Composable
 internal fun GameScreen(
@@ -102,24 +116,13 @@ internal fun GameScreen(
         val ready = data
         when {
             ready != null ->
-                PlayableBoard(
+                GameHud(
                     data = ready,
+                    session = session,
                     log = log,
-                    onLog = ::onLog,
-                    humanSides = session.yourSides,
                     backEnabled = !menuOpen,
-                    modifier = Modifier.fillMaxSize(),
-                    overlay = {
-                        GameMenuButton(
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(AppSpacing.md),
-                        )
-                        ProvisionalPhaseButton(
-                            log,
-                            ::onLog,
-                            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(AppSpacing.md),
-                        )
-                    },
+                    menu = { GameMenuButton(onClick = { menuOpen = true }) },
+                    onLog = ::onLog,
                 )
             failed -> Message { Text(stringResource(Res.string.board_error), color = AppColors["error"]) }
             else ->
@@ -149,6 +152,86 @@ internal fun GameScreen(
             )
         }
     }
+}
+
+/**
+ * The board of [log] with the bar, the panel (starting at [initialPanel]) and the «next phase» button.
+ * [menu] fills the slot of the bar for the game menu button; [backEnabled] is off while the menu is open, so
+ * «back» reaches it and not the selection of the board.
+ */
+@Composable
+internal fun GameHud(
+    data: BoardData,
+    session: GameSession,
+    log: PlayLog,
+    initialPanel: HudPanel = HudPanel.Summary,
+    backEnabled: Boolean = true,
+    menu: @Composable () -> Unit = {},
+    onLog: (PlayLog) -> Unit,
+) {
+    val context = session.context
+    val state = log.state
+    val settings = LocalSettings.current
+    val confirm by settings.settings.collectAsState()
+    val density = LocalDensity.current.density
+    val camera = rememberBoardCamera(data)
+    var panel by remember(session) { mutableStateOf(initialPanel) }
+    var refused by remember(log) { mutableStateOf(false) }
+
+    val hud = remember(log) { HudModel.of(context, state, session.sides, session.yourSides) }
+    val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
+    val events = remember(log) { EventLog.of(log) }
+    val next = remember(log) { PhaseAdvance.nextStop(context, state) }
+    val pending = remember(log) { PhaseAdvance.unmovedCounters(log) }
+
+    PlayableBoard(
+        data = data,
+        log = log,
+        onLog = onLog,
+        humanSides = session.yourSides,
+        modifier = Modifier.fillMaxSize(),
+        backEnabled = backEnabled,
+        camera = camera,
+        topBar = { compact ->
+            HudBar(hud, compact, onCounters = { panel = HudPanel.Objectives }, menu = menu)
+        },
+        idlePanel = {
+            when (val shown = panel) {
+                HudPanel.Summary -> SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                HudPanel.Objectives ->
+                    ObjectivesPanel(
+                        objectives,
+                        onCity = { camera.zoomToPlay(data, it.hex, density) },
+                        onClose = { panel = HudPanel.Summary },
+                    )
+                is HudPanel.Hex -> {
+                    val detail = remember(log, shown.hex) { HexDetail.of(context, state, shown.hex) }
+                    if (detail == null) {
+                        SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                    } else {
+                        HexDetailPanel(context, detail) { panel = HudPanel.Summary }
+                    }
+                }
+            }
+        },
+        panelFooter = {
+            PhaseButton(
+                next = next,
+                pending = pending,
+                confirm = confirm.confirmPhaseWithPending,
+                enabled = !state.isOver,
+                refused = refused,
+                onAdvance = {
+                    when (val outcome = PhaseAdvance.advance(log)) {
+                        is PhaseAdvance.Outcome.Advanced -> onLog(outcome.log)
+                        is PhaseAdvance.Outcome.Refused -> refused = true
+                    }
+                },
+                onStopAsking = { settings.update { it.copy(confirmPhaseWithPending = false) } },
+            )
+        },
+        onHexInspect = { panel = HudPanel.Hex(it) },
+    )
 }
 
 @Composable

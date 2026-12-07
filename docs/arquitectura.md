@@ -230,6 +230,10 @@ y [0034. Formato de partida guardada, versionado y almacén por plataforma](deci
   (`MoveInteraction`, pura) y el panel; las opciones salen de consultas de `core` (`MoveOptions`) y la
   partida vive en `PlayLog`, que deshace dentro de la fase de movimiento rehaciendo desde su inicio. Ver
   [0031. Interacción de movimiento](decisiones/0031-interaccion-de-movimiento.md).
+- Paquete `ui/.../game/hud`: el HUD de partida. Sus modelos son puros y salen de `PlayLog` y de
+  consultas de `core`: la barra (`HudModel`), el avance de fase (`PhaseAdvance`), el registro
+  (`EventLog`, a partir de los eventos de cada acción), el detalle de hex y los objetivos. Ver
+  [0033. HUD de partida](decisiones/0033-hud-de-partida.md).
 
 Ver [0028. Render del tablero](decisiones/0028-render-del-tablero.md) y
 [Rendimiento del tablero](rendimiento-tablero.md).

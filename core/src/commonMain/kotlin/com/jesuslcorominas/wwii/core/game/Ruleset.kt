@@ -61,6 +61,12 @@ interface Ruleset {
         action: GameAction,
         dice: Dice,
     ): ActionResult = ActionResult.Rejected(EngineRejection.NotSupported(action, id))
+
+    /**
+     * Whether [phase] has nothing for anyone to do, so the interface closes it as soon as it starts (still
+     * with [GameAction.EndPhase], so the saved game holds it). By default, none.
+     */
+    fun closesItself(phase: PhaseId): Boolean = false
 }
 
 /**
@@ -99,6 +105,12 @@ interface TurnSequence {
         order: List<Side>,
         lastTurn: Int,
     ): PositionIssue?
+
+    /**
+     * Phases each side plays in [turn], in order: what the interface lists so the person knows what is done
+     * and what comes. Pure; it does not say whether [turn] is in range ([check] does).
+     */
+    fun phasesOf(turn: Int): List<PhaseId>
 }
 
 /** The start of a turn: its first [position], the [order] of its sides and the initiative rolled, if any. */
@@ -221,7 +233,7 @@ abstract class PhasedTurnSequence(
         lastTurn: Int,
     ): PositionIssue? {
         val turn = position.turn
-        val turnPhases = if (turn == DEPLOYMENT_TURN) listOf(deploymentPhase) else phases
+        val turnPhases = phasesOf(turn)
         return when {
             turn < DEPLOYMENT_TURN || (turn > lastTurn && !keepPlaying) -> PositionIssue.TurnOutOfRange(turn, lastTurn)
             order.distinct().size != order.size || !fits(turn, order) -> PositionIssue.OrderDoesNotFitTurn(order, turn)
@@ -230,6 +242,8 @@ abstract class PhasedTurnSequence(
             else -> null
         }
     }
+
+    override fun phasesOf(turn: Int): List<PhaseId> = if (turn == DEPLOYMENT_TURN) listOf(deploymentPhase) else phases
 
     /** First position of [turn] played in [order]. */
     protected fun startOf(

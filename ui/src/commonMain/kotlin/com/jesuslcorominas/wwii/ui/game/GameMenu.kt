@@ -55,8 +55,7 @@ import com.jesuslcorominas.wwii.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Button that opens the game menu (three lines, 44 dp). It lives on its own so the HUD (#22) can put it in
- * the place it keeps for it by moving one call.
+ * Button that opens the game menu (three lines, 44 dp), in the slot the HUD bar keeps for it.
  */
 @Composable
 internal fun GameMenuButton(

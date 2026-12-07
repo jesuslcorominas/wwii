@@ -1,0 +1,159 @@
+package com.jesuslcorominas.wwii.ui.game.hud
+
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.combat.CombatEvent
+import com.jesuslcorominas.wwii.core.combat.CombatWinner
+import com.jesuslcorominas.wwii.core.conquest.ConquestEvent
+import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.wwii.core.diplomacy.WarEntryCause
+import com.jesuslcorominas.wwii.core.game.EngineEvent
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameEvent
+import com.jesuslcorominas.wwii.core.game.GameResult
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+
+/**
+ * A line of the game log: what happened, with the ids of what it names. The interface turns it into text
+ * with its resources and the names of the map and the catalog.
+ */
+sealed interface LogEntry {
+    /** [turn] starts and its sides play in [order]; [initiative] holds the rolls when it was rolled for. */
+    data class TurnBegan(
+        val turn: Int,
+        val order: List<Side>,
+        val initiative: List<InitiativeRoll>,
+    ) : LogEntry
+
+    /** [nation] went to war on [side]: attacked by [attackedBy], or on its date when that is null. */
+    data class EnteredWar(
+        val nation: NationId,
+        val side: Side,
+        val attackedBy: NationId?,
+    ) : LogEntry
+
+    /** The counters of [attackers] attacked the ones of [defenders] at [targets]; [winner] null is no effect. */
+    data class Combat(
+        val attackers: List<NationId>,
+        val defenders: List<NationId>,
+        val targets: List<HexCoord>,
+        val winner: CombatWinner?,
+    ) : LogEntry
+
+    data class CounterLost(
+        val counter: CounterId,
+        val hex: HexCoord,
+    ) : LogEntry
+
+    data class CounterRetreated(
+        val counter: CounterId,
+        val to: HexCoord,
+    ) : LogEntry
+
+    data class CityTaken(
+        val city: CityId,
+        val from: NationId,
+        val to: NationId,
+    ) : LogEntry
+
+    data class TerritoryConquered(
+        val territory: TerritoryId,
+        val nation: NationId,
+    ) : LogEntry
+
+    data class Surrendered(
+        val territory: TerritoryId,
+        val counters: Int,
+    ) : LogEntry
+
+    data class TerritoryLiberated(
+        val territory: TerritoryId,
+        val nation: NationId,
+    ) : LogEntry
+
+    data class NationConquered(
+        val nation: NationId,
+    ) : LogEntry
+
+    data class NationLiberated(
+        val nation: NationId,
+    ) : LogEntry
+
+    data class GameOver(
+        val result: GameResult,
+    ) : LogEntry
+}
+
+/** The lines of one turn, most recent first. */
+data class LogTurn(
+    val turn: Int,
+    val entries: List<LogEntry>,
+)
+
+/**
+ * The game log: every event of the game the log tells, of every side, grouped by turn, most recent turn and
+ * line first. It is a function of [PlayLog.events], so a loaded game shows its whole log and an undone move
+ * takes its lines out. Events it has no line for (phases, dice, moves) are left out.
+ */
+object EventLog {
+    fun of(log: PlayLog): List<LogTurn> {
+        val turns = ArrayList<LogTurn>()
+        var turn = log.initial.turn
+        var lines = ArrayList<LogEntry>()
+
+        fun close() {
+            if (lines.isNotEmpty()) turns += LogTurn(turn, lines.asReversed().toList())
+            lines = ArrayList()
+        }
+
+        log.actions.forEachIndexed { index, action ->
+            for (event in log.events.getOrNull(index).orEmpty()) {
+                if (event is EngineEvent.TurnStarted) {
+                    close()
+                    turn = event.turn
+                }
+                entryOf(log, action, event)?.let(lines::add)
+            }
+        }
+        close()
+        return turns.asReversed()
+    }
+
+    private fun entryOf(
+        log: PlayLog,
+        action: GameAction,
+        event: GameEvent,
+    ): LogEntry? =
+        when (event) {
+            is EngineEvent.TurnStarted -> LogEntry.TurnBegan(event.turn, event.order, event.initiative)
+            is EngineEvent.GameEnded -> LogEntry.GameOver(event.result)
+            is DiplomacyEvent.NationEnteredWar ->
+                LogEntry.EnteredWar(event.nation, event.side, (event.cause as? WarEntryCause.Attacked)?.aggressor)
+            is CombatEvent.CombatResolved ->
+                LogEntry.Combat(
+                    attackers = nationsOf(log, event.attackers),
+                    defenders = nationsOf(log, event.defenders),
+                    targets = (action as? GameAction.DeclareCombat)?.targets.orEmpty(),
+                    winner = event.winner,
+                )
+            is CombatEvent.CounterEliminated -> LogEntry.CounterLost(event.counter, event.hex)
+            is CombatEvent.CounterRetreated -> LogEntry.CounterRetreated(event.counter, event.to)
+            is ConquestEvent.CityCaptured -> LogEntry.CityTaken(event.city, event.from, event.to)
+            is ConquestEvent.TerritoryConquered -> LogEntry.TerritoryConquered(event.territory, event.nation)
+            is ConquestEvent.CountersSurrendered -> LogEntry.Surrendered(event.territory, event.counters.size)
+            is ConquestEvent.TerritoryLiberated -> LogEntry.TerritoryLiberated(event.territory, event.nation)
+            is ConquestEvent.NationConquered -> LogEntry.NationConquered(event.nation)
+            is ConquestEvent.NationLiberated -> LogEntry.NationLiberated(event.nation)
+            else -> null
+        }
+
+    private fun nationsOf(
+        log: PlayLog,
+        counters: List<CounterId>,
+    ): List<NationId> = counters.mapNotNull { log.context.counter(it)?.nation }.distinct()
+}

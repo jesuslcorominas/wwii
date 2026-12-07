@@ -147,13 +147,22 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   fase hasta que llegue el HUD.
 - En `core`, `Transport.reachable` (alcance con la regla del aéreo con carga) y
   `Belligerence.withoutNewWars()` (rutas que no meten a ninguna nación en la guerra).
+- HUD de partida (`ui/.../game/hud`). La barra superior muestra el turno, los meses del calendario, el
+  bando activo y quién lo juega, las fases del turno y las fichas en juego de cada bando. El botón de
+  siguiente fase avisa de las fichas sin mover y cierra solas las fases en las que nadie actúa. El
+  panel muestra un resumen con las ciudades objetivo y un registro de toda la partida. Al tocar un hex
+  se abre su detalle, y desde el resumen se abren los objetivos. En Ajustes se puede desactivar la
+  confirmación al pasar de fase (ADR 0033). Sustituye al botón provisional de fase.
+- En `core`, `TurnSequence.phasesOf` (fases de cada turno) y `Ruleset.closesItself` (fases que se
+  cierran solas, la de fin en el reglamento estándar).
 - Partidas guardadas en el dispositivo, en las cuatro plataformas. La partida se guarda al empezar, al
   final de cada fase y desde el menú de partida, en una sola entrada por partida que se borra al acabar.
   El menú principal muestra «Continuar», con la última partida, y «Cargar partida», con la lista: fecha,
   campaña, bandos, turno y reglamento. Cada partida se puede borrar. Una partida dañada o de una versión
   que no se lee aparece como no cargable, con el motivo, y no cierra la app (ADR 0034).
-- Menú de partida sobre el tablero: «Guardar partida», con cuándo se guardó, y «Salir al menú principal».
-  «Atrás» y `Esc` lo abren y lo cierran, después de quitar la selección del tablero si la hay.
+- Menú de partida, que se abre desde el botón de la barra del HUD: «Guardar partida», con cuándo se
+  guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
+  selección del tablero si la hay.
 - En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
 
 ### Cambiado
