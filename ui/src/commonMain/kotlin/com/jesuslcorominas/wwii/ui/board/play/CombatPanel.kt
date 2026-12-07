@@ -23,9 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jesuslcorominas.wwii.core.catalog.CounterId
@@ -93,8 +96,9 @@ import kotlin.math.roundToInt
 /**
  * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the body of the HUD panel
  * like the movement panel: the pending obligations, the combat being put together with the engine's odds,
- * the dice rolling for [animation], the result and the advance. Buttons of 44 dp at least, the main action
- * last and under the thumb.
+ * the dice rolling for [animation], the result and the advance. The declaration is laid out across
+ * (attackers and defenders side by side) so that the odds and the expected losses fit with no scroll in a
+ * phone in portrait. Buttons of 44 dp at least, the main action last and under the thumb.
  */
 @Composable
 fun CombatPanel(
@@ -113,12 +117,12 @@ fun CombatPanel(
     Column(
         modifier
             .background(style.floatingSurface.copy(alpha = 1f))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(COMBAT_GAP.dp),
     ) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(COMBAT_GAP.dp),
         ) {
             val stage = model.stage
             val title =
@@ -127,7 +131,7 @@ fun CombatPanel(
                 } else {
                     Res.string.combat_title
                 }
-            Text(stringResource(title), color = content, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(title), color = content, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             when (stage) {
                 CombatPanelModel.Stage.Idle -> CombatPrompt(style, model, onObligation)
                 is CombatPanelModel.Stage.Declaring -> Declaring(context, stage, content)
@@ -140,7 +144,7 @@ fun CombatPanel(
                         color = content,
                         fontSize = 15.sp,
                     )
-                    if (stage.others > 0) Hint(Res.string.combat_advance_change, content)
+                    if (stage.others > 0) CombatHint(Res.string.combat_advance_change, content)
                 }
             }
         }
@@ -172,7 +176,7 @@ fun CombatPrompt(
                         .padding(vertical = 12.dp),
             )
         }
-        Hint(Res.string.combat_hint_idle, style.floatingContent)
+        CombatHint(Res.string.combat_hint_idle, style.floatingContent)
     }
 }
 
@@ -220,8 +224,7 @@ private fun Declaring(
     if (stage.kind == BattleKind.COMBINED) {
         Text(stringResource(Res.string.combat_combined), color = AppColors["warning"], fontSize = 15.sp)
     }
-    if (stage.attackers.isNotEmpty()) Fighters(context, Res.string.combat_attackers, stage.attackers, content)
-    if (stage.defenders.isNotEmpty()) Fighters(context, Res.string.combat_defenders, stage.defenders, content)
+    Sides(context, stage.attackers, stage.defenders, content)
     val odds = stage.odds
     if (odds != null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -229,7 +232,7 @@ private fun Declaring(
             Text(
                 percent(odds.win),
                 color = content,
-                fontSize = 24.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
                 style = TextStyle(fontFeatureSettings = "tnum"),
@@ -259,7 +262,7 @@ private fun Declaring(
     } else {
         stage.rejection?.let { Text(stringResource(rejectionText(it)), color = AppColors["error"], fontSize = 14.sp) }
     }
-    Hint(Res.string.combat_hint_declaring, content)
+    CombatHint(Res.string.combat_hint_declaring, content)
 }
 
 /** Win in brass, no effect and lose in the greys of DESIGN («Barra de probabilidad»). */
@@ -272,14 +275,30 @@ private fun ProbabilityBar(odds: CombatPanelModel.Odds) {
     }
 }
 
+/** Attackers and defenders in two columns, side by side. */
+@Composable
+private fun Sides(
+    context: GameContext,
+    attackers: List<Fighter>,
+    defenders: List<Fighter>,
+    content: Color,
+) {
+    if (attackers.isEmpty() && defenders.isEmpty()) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Fighters(context, Res.string.combat_attackers, attackers, content, Modifier.weight(1f))
+        Fighters(context, Res.string.combat_defenders, defenders, content, Modifier.weight(1f))
+    }
+}
+
 @Composable
 private fun Fighters(
     context: GameContext,
     label: org.jetbrains.compose.resources.StringResource,
     fighters: List<Fighter>,
     content: Color,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(label).uppercase(), color = AppColors["on-surface-variant"], fontSize = 12.sp)
         for (fighter in fighters) {
             val name = counterName(context, fighter.id)
@@ -289,7 +308,29 @@ private fun Fighters(
                 } else {
                     stringResource(Res.string.combat_fighter, name, fighter.factor)
                 }
-            Text(text, color = content, fontSize = 14.sp)
+            // The name (on a second line only if the column is narrow, as in the side panel) and the factor,
+            // with the bonus, at the end. The whole text, for the screen reader.
+            Row(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = text },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    name,
+                    color = content,
+                    fontSize = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(
+                    if (fighter.rollBonus > 0) "${fighter.factor} +${fighter.rollBonus}" else "${fighter.factor}",
+                    color = content,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                )
+            }
         }
     }
 }
@@ -319,8 +360,7 @@ private fun Rolling(
             Die(face, if (seat < attackers) AppColors.primary else TIE)
         }
     }
-    Fighters(context, Res.string.combat_attackers, outcome.attackers, content)
-    Fighters(context, Res.string.combat_defenders, outcome.defenders, content)
+    Sides(context, outcome.attackers, outcome.defenders, content)
 }
 
 @Composable
@@ -441,8 +481,9 @@ private fun names(
     return list.joinToString(", ")
 }
 
+/** A line of help of the panel, as the last block of the declaration. */
 @Composable
-private fun Hint(
+internal fun CombatHint(
     text: org.jetbrains.compose.resources.StringResource,
     content: Color,
 ) = Text(stringResource(text), color = content, fontSize = 14.sp)
@@ -478,6 +519,9 @@ internal fun rejectionText(reason: Rejection): org.jetbrains.compose.resources.S
         is DiplomacyRejection.AggressorNotAtWar -> Res.string.combat_reject_not_at_war
         else -> Res.string.combat_reject_other
     }
+
+/** Space between the blocks of the panel. */
+internal const val COMBAT_GAP = 8
 
 /** No effect: `secondary` (#9aa3ad), as DESIGN asks. */
 private val TIE = AppColors["secondary"]

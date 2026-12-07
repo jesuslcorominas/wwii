@@ -109,6 +109,10 @@ guarda la selección y ejecuta efectos.
 - **En el HUD.** Con un combate en marcha, el panel de combate ocupa el cuerpo del panel del HUD, como
   el de movimiento, y el botón de fase sigue al pie. Sin combate seleccionado, el recuento de
   obligaciones y la pista van encima del resumen.
+- **Declaración en horizontal.** Atacantes y defensores van en dos columnas, cada ficha con su factor
+  al final, para que la probabilidad y las bajas esperadas se vean sin desplazar en un móvil en vertical.
+  El nombre solo pasa a una segunda línea si la columna es estrecha, como en el panel lateral. Solo la
+  pista de cómo cambiar el ataque puede quedar debajo.
 - **Sin deshacer.** `PlayLog` solo deshace dentro de la fase de movimiento. Un combate tira dados y un
   avance depende de él, así que ninguno de los dos se deshace.
 

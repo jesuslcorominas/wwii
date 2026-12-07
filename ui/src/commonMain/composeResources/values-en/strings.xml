@@ -262,7 +262,7 @@
     <string name="combat_title">Combat</string>
     <string name="combat_obligations">Pending obligations: %1$d</string>
     <string name="combat_hint_idle">Tap a highlighted enemy hex to attack it.</string>
-    <string name="combat_hint_declaring">Tap an own counter to add it to the attack or take it out, or an enemy hex to add or remove it as a target.</string>
+    <string name="combat_hint_declaring">Tap own counters or enemy hexes to add them to the attack or take them out.</string>
     <string name="combat_attackers">Attacking</string>
     <string name="combat_defenders">Defending</string>
     <string name="combat_combined">Combined attack</string>

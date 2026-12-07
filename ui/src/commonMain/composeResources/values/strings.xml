@@ -260,7 +260,7 @@
     <string name="combat_title">Combate</string>
     <string name="combat_obligations">Obligaciones pendientes: %1$d</string>
     <string name="combat_hint_idle">Toca un hex enemigo resaltado para atacarlo.</string>
-    <string name="combat_hint_declaring">Toca una ficha propia para añadirla o quitarla del ataque, o un hex enemigo para añadirlo o quitarlo como objetivo.</string>
+    <string name="combat_hint_declaring">Toca fichas propias o hexes enemigos para sumarlos al ataque o quitarlos.</string>
     <string name="combat_attackers">Atacan</string>
     <string name="combat_defenders">Defienden</string>
     <string name="combat_combined">Ataque combinado</string>
