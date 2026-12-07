@@ -166,7 +166,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   tocarlas propone su combate. Atacar a una nación fuera de la guerra pide confirmación. Ni un combate
   ni un avance se pueden deshacer. Los controles del combate ocupan el panel del HUD, como los del
   movimiento (ADR 0031). «Atrás» y `Esc` descartan el combate que se está preparando o el avance
-  propuesto, y tras un resultado equivalen a «Continuar».
+  propuesto, y tras un resultado equivalen a «Continuar». Una partida guardada con un avance pendiente lo
+  vuelve a proponer al cargarla.
 - En `core`, `Combat.openObligations` (obligaciones de zona de control abiertas), los eventos de agresión
   en `CombatPreview.Legal`, la cara del dado de cada tirada en `CombatRound` y `Ruleset.actionsIn(fase)`
   (qué acciones admite cada fase, para que la interfaz no compare ids de fase).

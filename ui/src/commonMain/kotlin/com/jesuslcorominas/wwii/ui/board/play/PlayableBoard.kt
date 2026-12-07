@@ -81,9 +81,11 @@ fun PlayableBoard(
     // A new log (a move played, undone or a phase closed) starts with nothing selected.
     var selection by remember(log) { mutableStateOf<Selection>(Selection.None) }
     // The combat selection is kept with the log it belongs to: a combat played sets it with the new log
-    // (the dice, the result); any other new log starts with nothing selected.
-    var combat by remember { mutableStateOf(CombatHolder(log, CombatSelection.None)) }
-    val combatSelection = if (combat.log === log) combat.selection else CombatSelection.None
+    // (the dice, the result); any other new log (a game loaded, a phase closed) starts with the advance it
+    // left open, if any, or with nothing selected.
+    val fresh = remember(log, combatInteraction) { combatInteraction.next(log) }
+    var combat by remember { mutableStateOf(CombatHolder(log, fresh)) }
+    val combatSelection = if (combat.log === log) combat.selection else fresh
     val moving = interaction.canPlay(log)
     val fighting = combatInteraction.canPlay(log)
     val view = remember(log, selection) { SelectionView.of(context, log.state, selection) }
