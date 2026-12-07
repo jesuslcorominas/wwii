@@ -91,10 +91,10 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the same place as the
- * movement panel until the HUD of #22 takes them over: the pending obligations, the combat being put
- * together with the engine's odds, the dice rolling for [animation], the result and the advance. Buttons
- * of 44 dp at least, the main action last and under the thumb.
+ * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the body of the HUD panel
+ * like the movement panel: the pending obligations, the combat being put together with the engine's odds,
+ * the dice rolling for [animation], the result and the advance. Buttons of 44 dp at least, the main action
+ * last and under the thumb.
  */
 @Composable
 fun CombatPanel(
@@ -128,21 +128,8 @@ fun CombatPanel(
                     Res.string.combat_title
                 }
             Text(stringResource(title), color = content, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            if (model.obligations > 0 && stage is CombatPanelModel.Stage.Idle) {
-                Text(
-                    stringResource(Res.string.combat_obligations, model.obligations),
-                    color = AppColors["warning"],
-                    fontSize = 15.sp,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .clickable(role = Role.Button, onClick = onObligation)
-                            .padding(vertical = 12.dp),
-                )
-            }
             when (stage) {
-                CombatPanelModel.Stage.Idle -> Hint(Res.string.combat_hint_idle, content)
+                CombatPanelModel.Stage.Idle -> CombatPrompt(style, model, onObligation)
                 is CombatPanelModel.Stage.Declaring -> Declaring(context, stage, content)
                 is CombatPanelModel.Stage.Rolling ->
                     RollingDice(animation, onRolled) { progress -> Rolling(context, stage, progress, content) }
@@ -158,6 +145,34 @@ fun CombatPanel(
             }
         }
         Buttons(model.stage, onCancel, onConfirm, onContinue)
+    }
+}
+
+/**
+ * The combat phase with no combat selected: the pending obligations by zone of control (a tap proposes
+ * their combat) and how to start one. Over the idle content of the HUD panel, or in the combat panel.
+ */
+@Composable
+fun CombatPrompt(
+    style: BoardStyle,
+    model: CombatPanelModel,
+    onObligation: () -> Unit,
+) {
+    Column {
+        if (model.obligations > 0) {
+            Text(
+                stringResource(Res.string.combat_obligations, model.obligations),
+                color = AppColors["warning"],
+                fontSize = 15.sp,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clickable(role = Role.Button, onClick = onObligation)
+                        .padding(vertical = 12.dp),
+            )
+        }
+        Hint(Res.string.combat_hint_idle, style.floatingContent)
     }
 }
 

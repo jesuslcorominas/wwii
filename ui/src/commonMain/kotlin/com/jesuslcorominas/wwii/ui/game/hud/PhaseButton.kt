@@ -1,0 +1,147 @@
+package com.jesuslcorominas.wwii.ui.game.hud
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.move_cancel
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_dont_ask
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_ok
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_text
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_title
+import com.jesuslcorominas.wwii.ui.resources.phase_end_turn
+import com.jesuslcorominas.wwii.ui.resources.phase_next
+import com.jesuslcorominas.wwii.ui.resources.phase_pending_unmoved
+import com.jesuslcorominas.wwii.ui.resources.phase_refused
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.AppComponentSizes
+import com.jesuslcorominas.wwii.ui.theme.AppRadii
+import com.jesuslcorominas.wwii.ui.theme.AppSpacing
+import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The «next phase» button (DESIGN: brass outline, `warning` text, «→», with what is pending under it). With
+ * [pending] counters and [confirm] on, it asks first; the dialog's «do not ask again» calls [onStopAsking].
+ * [refused] says the last tap could not close the phase.
+ */
+@Composable
+internal fun PhaseButton(
+    next: NextStop,
+    pending: Int,
+    confirm: Boolean,
+    enabled: Boolean,
+    refused: Boolean,
+    onAdvance: () -> Unit,
+    onStopAsking: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var asking by remember { mutableStateOf(false) }
+    val label =
+        when (next) {
+            is NextStop.Phase -> stringResource(Res.string.phase_next, phaseName(next.phase).lowercase())
+            NextStop.EndOfTurn -> stringResource(Res.string.phase_end_turn)
+        }
+    val shape = RoundedCornerShape(AppRadii.md)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = AppComponentSizes["button-primary.height"])
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .clip(shape)
+                .border(1.5.dp, AppColors.primary, shape)
+                .clickable(enabled = enabled, role = Role.Button) {
+                    if (pending > 0 && confirm) asking = true else onAdvance()
+                }.padding(horizontal = AppSpacing.lg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = AppTheme.type.titleMd, color = AppColors.warning, textAlign = TextAlign.Center)
+        }
+        when {
+            refused ->
+                Text(stringResource(Res.string.phase_refused), style = AppTheme.type.bodySm, color = AppColors["error"])
+            pending > 0 ->
+                Text(
+                    pluralStringResource(Res.plurals.phase_pending_unmoved, pending, pending),
+                    style = AppTheme.type.bodySm,
+                    color = AppColors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+        }
+    }
+    if (asking) {
+        PendingDialog(
+            pending = pending,
+            onConfirm = { stopAsking ->
+                asking = false
+                if (stopAsking) onStopAsking()
+                onAdvance()
+            },
+            onCancel = { asking = false },
+        )
+    }
+}
+
+@Composable
+private fun PendingDialog(
+    pending: Int,
+    onConfirm: (stopAsking: Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var stopAsking by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.phase_confirm_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                Text(pluralStringResource(Res.plurals.phase_confirm_text, pending, pending))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppSpacing.touchTarget)
+                        .toggleable(stopAsking, role = Role.Checkbox) { stopAsking = it },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = stopAsking,
+                        onCheckedChange = null,
+                        colors = CheckboxDefaults.colors(checkedColor = AppColors.primary),
+                    )
+                    Text(stringResource(Res.string.phase_confirm_dont_ask), Modifier.padding(start = AppSpacing.sm))
+                }
+            }
+        },
+        confirmButton = { TextButton({ onConfirm(stopAsking) }) { Text(stringResource(Res.string.phase_confirm_ok)) } },
+        dismissButton = { TextButton(onCancel) { Text(stringResource(Res.string.move_cancel)) } },
+    )
+}
+
+private const val DISABLED_ALPHA = 0.4f

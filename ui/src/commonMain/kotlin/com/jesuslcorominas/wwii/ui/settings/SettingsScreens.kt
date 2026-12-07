@@ -38,6 +38,8 @@ import com.jesuslcorominas.wwii.ui.resources.animations_fast
 import com.jesuslcorominas.wwii.ui.resources.animations_full
 import com.jesuslcorominas.wwii.ui.resources.animations_none
 import com.jesuslcorominas.wwii.ui.resources.app_version
+import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_pending
+import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_pending_hint
 import com.jesuslcorominas.wwii.ui.resources.credits
 import com.jesuslcorominas.wwii.ui.resources.credits_font_license
 import com.jesuslcorominas.wwii.ui.resources.credits_fonts
@@ -55,6 +57,7 @@ import com.jesuslcorominas.wwii.ui.resources.percent
 import com.jesuslcorominas.wwii.ui.resources.section_accessibility
 import com.jesuslcorominas.wwii.ui.resources.section_animations
 import com.jesuslcorominas.wwii.ui.resources.section_app
+import com.jesuslcorominas.wwii.ui.resources.section_game
 import com.jesuslcorominas.wwii.ui.resources.section_language
 import com.jesuslcorominas.wwii.ui.resources.section_sound
 import com.jesuslcorominas.wwii.ui.resources.settings_title
@@ -161,6 +164,16 @@ internal fun SettingsScreen(
                     settings.sideHatching,
                     { on -> update { it.copy(sideHatching = on) } },
                     hint = stringResource(Res.string.side_hatching_hint),
+                )
+            }
+
+            SectionLabel(stringResource(Res.string.section_game))
+            RowGroup {
+                SwitchRow(
+                    stringResource(Res.string.confirm_phase_with_pending),
+                    settings.confirmPhaseWithPending,
+                    { on -> update { it.copy(confirmPhaseWithPending = on) } },
+                    hint = stringResource(Res.string.confirm_phase_with_pending_hint),
                 )
             }
 

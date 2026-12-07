@@ -1,15 +1,22 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,8 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.ui.board.Board
+import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
@@ -39,9 +48,14 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * which, the ruleset says ([com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). The game lives in
  * [log], owned by the caller, which gets every new log through [onLog].
  *
- * Layout by the shape of the window (ADR 0007): the map on the left and the panel on the right when it
- * is wider than tall, the panel below otherwise. A panel shows only while a human side plays one of those
- * phases. [overlay] draws over the map (the caller's own controls).
+ * Layout by the shape of the window (ADR 0007): [topBar] above everything (told whether the window is
+ * taller than wide, for its two-line form); then the map on the left and the panel on the right when it is
+ * wider than tall, the panel below otherwise. The panel shows the movement or combat controls while a
+ * counter or a combat is selected, and [idlePanel] when not (under the pending obligations, in the combat
+ * phase); [panelFooter] stays at its foot in all cases (the main action, under the thumb). Without
+ * [idlePanel], the panel only shows while a human side moves or fights. A tap that neither the movement
+ * nor the combat uses (an empty hex, a hex out of reach, any hex outside one's own turn) goes to
+ * [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
  */
 @Composable
 fun PlayableBoard(
@@ -51,10 +65,14 @@ fun PlayableBoard(
     humanSides: Set<Side>,
     modifier: Modifier = Modifier,
     overlay: @Composable BoxScope.() -> Unit = {},
+    camera: BoardCamera = rememberBoardCamera(data),
+    topBar: @Composable (compact: Boolean) -> Unit = {},
+    idlePanel: (@Composable ColumnScope.() -> Unit)? = null,
+    panelFooter: @Composable ColumnScope.() -> Unit = {},
+    onHexInspect: (HexCoord) -> Unit = {},
 ) {
     val context = data.context
     val density = LocalDensity.current.density
-    val camera = rememberBoardCamera(data)
     val interaction = remember(humanSides) { MoveInteraction(humanSides) }
     val combatInteraction = remember(humanSides) { CombatInteraction(humanSides) }
     // A new log (a move played, undone or a phase closed) starts with nothing selected.
@@ -110,6 +128,19 @@ fun PlayableBoard(
         }
     }
 
+    fun tap(hex: HexCoord) {
+        val close = camera.isAtPlayZoom(density)
+        if (fighting) {
+            val outcome = combatInteraction.tap(log, combatSelection, hex, close)
+            handleCombat(outcome)
+            if (outcome.selection == CombatSelection.None && outcome.effect == CombatEffect.Nothing) onHexInspect(hex)
+        } else {
+            val outcome = interaction.tap(log, selection, hex, close)
+            handle(outcome)
+            if (outcome.selection == Selection.None && outcome.effect == Effect.Nothing) onHexInspect(hex)
+        }
+    }
+
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // The canvas draws past its bounds while panning: clipped so it never shows under the panel.
         Box(boardModifier.clipToBounds()) {
@@ -120,62 +151,86 @@ fun PlayableBoard(
                 highlights = combatView?.highlights ?: view.highlights,
                 preview = if (combatView != null) combatView.preview else view.preview,
                 camera = camera,
-                onHexTap = { hex ->
-                    val close = camera.isAtPlayZoom(density)
-                    if (fighting) {
-                        handleCombat(combatInteraction.tap(log, combatSelection, hex, close))
-                    } else {
-                        handle(interaction.tap(log, selection, hex, close))
-                    }
-                },
+                onHexTap = ::tap,
             )
             overlay()
         }
     }
     val playing = moving || fighting
+    val picking = moving && selection != Selection.None
+    val inCombat = combatView != null && combatSelection != CombatSelection.None
+    val showPanel = playing || idlePanel != null
     val panel: @Composable (Modifier) -> Unit = { panelModifier ->
-        if (combatView != null) {
-            CombatPanel(
-                context = context,
-                style = data.style,
-                model = combatView.panel,
-                animation = animation,
-                onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
-                onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
-                onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
-                onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
-                onContinue = { combat = CombatHolder(log, combatInteraction.next(log)) },
-                modifier = panelModifier.safeDrawingPadding(),
-            )
-        } else {
-            MovementPanel(
-                context = context,
-                style = data.style,
-                selection = selection,
-                canUndo = log.canUndo,
-                onPickCargo = { handle(interaction.pickCargo(log, selection, it)) },
-                onPickCarrier = { handle(interaction.pickCarrier(log, selection)) },
-                onUndo = { onLog(log.undo()) },
-                onCancel = { handle(interaction.cancel(selection)) },
-                onConfirm = { handle(interaction.confirm(selection)) },
-                modifier = panelModifier.safeDrawingPadding(),
-            )
+        Column(panelModifier.background(data.style.floatingSurface.copy(alpha = 1f))) {
+            val bodyModifier = Modifier.weight(1f, fill = idlePanel != null).fillMaxWidth()
+            when {
+                combatView != null && (inCombat || idlePanel == null) ->
+                    CombatPanel(
+                        context = context,
+                        style = data.style,
+                        model = combatView.panel,
+                        animation = animation,
+                        onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                        onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
+                        onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
+                        onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
+                        onContinue = { combat = CombatHolder(log, combatInteraction.next(log)) },
+                        modifier = bodyModifier,
+                    )
+                picking || idlePanel == null ->
+                    MovementPanel(
+                        context = context,
+                        style = data.style,
+                        selection = selection,
+                        canUndo = log.canUndo,
+                        onPickCargo = { handle(interaction.pickCargo(log, selection, it)) },
+                        onPickCarrier = { handle(interaction.pickCarrier(log, selection)) },
+                        onUndo = { onLog(log.undo()) },
+                        onCancel = { handle(interaction.cancel(selection)) },
+                        onConfirm = { handle(interaction.confirm(selection)) },
+                        modifier = bodyModifier,
+                    )
+                else ->
+                    Column(
+                        bodyModifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(PANEL_PADDING.dp),
+                        verticalArrangement = Arrangement.spacedBy(PANEL_GAP.dp),
+                    ) {
+                        if (combatView != null) {
+                            CombatPrompt(
+                                style = data.style,
+                                model = combatView.panel,
+                                onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                            )
+                        }
+                        idlePanel()
+                    }
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = PANEL_PADDING.dp, vertical = PANEL_GAP.dp),
+                verticalArrangement = Arrangement.spacedBy(PANEL_GAP.dp),
+            ) { panelFooter() }
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        when {
-            !playing -> board(Modifier.fillMaxSize())
-            maxWidth > maxHeight ->
-                Row(Modifier.fillMaxSize()) {
-                    board(Modifier.weight(1f).fillMaxHeight())
-                    panel(Modifier.width(PANEL_WIDTH.dp).fillMaxHeight())
-                }
-            else ->
-                Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
+        val wide = maxWidth > maxHeight
+        val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
+        Column(Modifier.fillMaxSize()) {
+            topBar(!wide)
+            when {
+                !showPanel -> board(Modifier.weight(1f).fillMaxWidth())
+                wide ->
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        board(Modifier.weight(1f).fillMaxHeight())
+                        panel(Modifier.width(PANEL_WIDTH.dp).fillMaxHeight())
+                    }
+                else -> {
                     board(Modifier.weight(1f).fillMaxWidth())
-                    panel(Modifier.fillMaxWidth())
+                    panel(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight))
                 }
+            }
         }
     }
 
@@ -207,6 +262,13 @@ private class CombatHolder(
     val log: PlayLog,
     val selection: CombatSelection,
 )
+
+/** Share of the height the panel may take in portrait, under the map (DESIGN: map ~50 %). */
+internal const val PORTRAIT_PANEL_SHARE = 0.45f
+
+private const val PANEL_PADDING = 16
+
+private const val PANEL_GAP = 12
 
 /** Width of the side panel in landscape (DESIGN: 220–340 dp). */
 private const val PANEL_WIDTH = 300

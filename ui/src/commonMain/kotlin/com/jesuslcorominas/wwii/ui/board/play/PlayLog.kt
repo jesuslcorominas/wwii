@@ -21,6 +21,9 @@ import com.jesuslcorominas.wwii.core.game.StandardRuleset
  * actions that remain. No action is added to undo another, so the saved game ([saved]) never holds an
  * undone action, and the rebuilt state is exactly the one the engine gives. Closing the phase, or any
  * action outside it, closes the window: what was played there can no longer be undone.
+ *
+ * It also keeps what the engine told of each action ([events], one list per action of [actions]), so the
+ * game log of the interface is the same whether the game was just played or loaded and replayed.
  */
 class PlayLog private constructor(
     val context: GameContext,
@@ -32,6 +35,8 @@ class PlayLog private constructor(
     /** The state just before `actions[windowFrom]`. */
     val windowStart: GameState,
     val undoablePhase: PhaseId,
+    /** Events of each action of [actions], in the same order. */
+    val events: List<List<GameEvent>>,
 ) {
     private val engine get() = GameEngine(context)
 
@@ -50,7 +55,7 @@ class PlayLog private constructor(
     fun apply(action: GameAction): Step =
         when (val result = engine.apply(state, action)) {
             is ActionResult.Rejected -> Step.Rejected(result.reason)
-            is ActionResult.Applied -> Step.Applied(after(action, result.state), result.events)
+            is ActionResult.Applied -> Step.Applied(after(action, result.state, result.events), result.events)
         }
 
     /** The log with the last undoable action taken out, or this log if there is none. */
@@ -66,20 +71,32 @@ class PlayLog private constructor(
                         "Replay of the phase failed at ${replay.index}: ${replay.reason.message}",
                     )
             }
-        return PlayLog(context, initial, actions.dropLast(1), rebuilt, windowFrom, windowStart, undoablePhase)
+        return PlayLog(
+            context,
+            initial,
+            actions.dropLast(1),
+            rebuilt,
+            windowFrom,
+            windowStart,
+            undoablePhase,
+            // The engine is pure: the actions kept told the same events when they were played.
+            events.dropLast(1),
+        )
     }
 
     private fun after(
         action: GameAction,
         next: GameState,
+        told: List<GameEvent>,
     ): PlayLog {
         val all = actions + action
+        val allEvents = events + listOf(told)
         // The window stays open while the action is played in the undoable phase and does not close it.
         val staysOpen = state.phase == undoablePhase && next.phase == undoablePhase && action !is GameAction.EndPhase
         return if (staysOpen) {
-            PlayLog(context, initial, all, next, windowFrom, windowStart, undoablePhase)
+            PlayLog(context, initial, all, next, windowFrom, windowStart, undoablePhase, allEvents)
         } else {
-            PlayLog(context, initial, all, next, all.size, next, undoablePhase)
+            PlayLog(context, initial, all, next, all.size, next, undoablePhase, allEvents)
         }
     }
 
@@ -106,14 +123,22 @@ class PlayLog private constructor(
             actions: List<GameAction> = emptyList(),
             undoablePhase: PhaseId = StandardRuleset.MOVEMENT,
         ): PlayLog {
-            val state =
-                when (val replay = GameEngine(context).replay(initial, actions)) {
-                    is ReplayResult.Completed -> replay.state
-                    is ReplayResult.Failed ->
-                        throw IllegalArgumentException("Action ${replay.index} is rejected: ${replay.reason.message}")
-                }
+            // Replayed one action at a time, as the engine's replay does, keeping what each one told.
+            val engine = GameEngine(context)
             val own = actions.toList()
-            return PlayLog(context, initial, own, state, own.size, state, undoablePhase)
+            val told = ArrayList<List<GameEvent>>(own.size)
+            var state = initial
+            own.forEachIndexed { index, action ->
+                when (val result = engine.apply(state, action)) {
+                    is ActionResult.Applied -> {
+                        state = result.state
+                        told += result.events
+                    }
+                    is ActionResult.Rejected ->
+                        throw IllegalArgumentException("Action $index is rejected: ${result.reason.message}")
+                }
+            }
+            return PlayLog(context, initial, own, state, own.size, state, undoablePhase, told)
         }
     }
 }

@@ -74,7 +74,8 @@ valida por replay. El tablero dibuja sin asignaciones por fotograma
 - La IA sigue usando `Movement.reachable` y puede intentar mover un aéreo con carga a un hex que el
   motor rechaza. No es un error, porque la IA descarta el rechazo, pero puede pasar a
   `Transport.reachable`.
-- El panel de movimiento es provisional hasta el HUD (#22), que lo integrará en su panel lateral.
+- El panel de movimiento ocupa el cuerpo del panel del HUD mientras hay una ficha seleccionada
+  (ADR 0033).
 
 ## Combate
 
@@ -105,6 +106,9 @@ guarda la selección y ejecuta efectos.
   cuenta; tocar el recuento propone el combate de la primera.
 - **Fase por lo que admite.** La interfaz elige panel e interacción con `Ruleset.actionsIn(fase)`: la
   fase que admite `MoveCounter` es la de movimiento y la que admite `DeclareCombat`, la de combate.
+- **En el HUD.** Con un combate en marcha, el panel de combate ocupa el cuerpo del panel del HUD, como
+  el de movimiento, y el botón de fase sigue al pie. Sin combate seleccionado, el recuento de
+  obligaciones y la pista van encima del resumen.
 - **Sin deshacer.** `PlayLog` solo deshace dentro de la fase de movimiento. Un combate tira dados y un
   avance depende de él, así que ninguno de los dos se deshace.
 

@@ -147,6 +147,14 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   fase hasta que llegue el HUD.
 - En `core`, `Transport.reachable` (alcance con la regla del aéreo con carga) y
   `Belligerence.withoutNewWars()` (rutas que no meten a ninguna nación en la guerra).
+- HUD de partida (`ui/.../game/hud`). La barra superior muestra el turno, los meses del calendario, el
+  bando activo y quién lo juega, las fases del turno y las fichas en juego de cada bando. El botón de
+  siguiente fase avisa de las fichas sin mover y cierra solas las fases en las que nadie actúa. El
+  panel muestra un resumen con las ciudades objetivo y un registro de toda la partida. Al tocar un hex
+  se abre su detalle, y desde el resumen se abren los objetivos. En Ajustes se puede desactivar la
+  confirmación al pasar de fase (ADR 0033). Sustituye al botón provisional de fase.
+- En `core`, `TurnSequence.phasesOf` (fases de cada turno) y `Ruleset.closesItself` (fases que se
+  cierran solas, la de fin en el reglamento estándar).
 - Combates en el tablero (`ui/.../board/play`). Al tocar un hex enemigo resaltado se propone el ataque
   con las fichas propias vecinas (las obligadas primero, hasta el máximo del reglamento); tocar fichas
   propias y otros hexes enemigos las añade o quita. El panel muestra la probabilidad del motor (ganar,
@@ -156,7 +164,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   eliminación y las fichas eliminadas y retiradas. Tras ganar con retirada se propone el avance, que se
   puede cambiar de ficha o rechazar. Las obligaciones por zona de control se cuentan en el panel y
   tocarlas propone su combate. Atacar a una nación fuera de la guerra pide confirmación. Ni un combate
-  ni un avance se pueden deshacer (ADR 0031).
+  ni un avance se pueden deshacer. Los controles del combate ocupan el panel del HUD, como los del
+  movimiento (ADR 0031).
 - En `core`, `Combat.openObligations` (obligaciones de zona de control abiertas), los eventos de agresión
   en `CombatPreview.Legal`, la cara del dado de cada tirada en `CombatRound` y `Ruleset.actionsIn(fase)`
   (qué acciones admite cada fase, para que la interfaz no compare ids de fase).
