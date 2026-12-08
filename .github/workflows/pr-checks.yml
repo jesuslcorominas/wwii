@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop]
 
-# macOS runners are slow and a new push must not leave the previous full build running.
+# The iOS build runs on a slow macOS runner and a new push must not leave the previous one running.
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -16,13 +16,14 @@ permissions:
 
 jobs:
   # ─────────────────────────────────────────────────────────────
-  # Decide which macOS jobs the PR needs.
+  # Decide whether the PR needs the iOS build.
   #
-  # Both macOS jobs are slow, so a PR that only touches docs or templates skips them.
-  # - needs_ios_build: anything compiled for iOS (core, ui, iosApp), the Gradle build
-  #   this workflow or its local actions.
-  # - needs_full_build: anything that can break `./gradlew build` beyond core's tests:
-  #   ui, the launchers, the Gradle build, this workflow or its local actions.
+  # The iOS build is slow, so a PR that only touches docs or templates skips it.
+  # needs_ios_build: anything compiled for iOS (core, ui, iosApp), the Gradle build,
+  # this workflow or its local actions.
+  #
+  # The full `./gradlew build` on macOS does not run on PRs: it runs after the merge,
+  # in develop-build.yml, and does not block CI Gate.
   # ─────────────────────────────────────────────────────────────
   scope:
     name: Detect change scope
@@ -31,7 +32,6 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      needs_full_build: ${{ steps.detect.outputs.needs_full_build }}
       needs_ios_build: ${{ steps.detect.outputs.needs_ios_build }}
     steps:
       - name: List changed files
@@ -49,14 +49,13 @@ jobs:
 
           # Sin lista de ficheros no se puede decidir: se asume que sí hace falta.
           if [ -z "$FILES" ]; then
-            echo "::warning::No se pudo listar los ficheros de la PR, se ejecutan los builds de macOS por precaución."
-            echo "needs_full_build=true" >> $GITHUB_OUTPUT
+            echo "::warning::No se pudo listar los ficheros de la PR, se ejecuta el build de iOS por precaución."
             echo "needs_ios_build=true" >> $GITHUB_OUTPUT
             exit 0
           fi
 
           # The map editor (mapeditor/) is a JVM-only internal tool: on its own it never needs the
-          # macOS builds, not even for its build.gradle.kts. Its tests run in test-and-coverage.
+          # iOS build, not even for its build.gradle.kts. Its tests run in test-and-coverage.
           SCOPED=$(echo "$FILES" | grep -v '^mapeditor/' || true)
 
           IOS_PATTERN='^(iosApp|core|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
@@ -68,14 +67,6 @@ jobs:
             echo "::notice::La PR no toca código de iOS, se omite el job de iOS."
           fi
 
-          PATTERN='^(iosApp|ui|androidApp|desktopApp|webApp)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|/iosMain/|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
-          if echo "$SCOPED" | grep -qE "$PATTERN"; then
-            echo "needs_full_build=true" >> $GITHUB_OUTPUT
-            echo "::notice::La PR toca el build de las apps, se ejecuta el build completo en macOS."
-          else
-            echo "needs_full_build=false" >> $GITHUB_OUTPUT
-            echo "::notice::La PR no toca el build de las apps, se omite el build completo en macOS."
-          fi
 
   lint:
     name: Lint (ktlint)
@@ -262,87 +253,6 @@ jobs:
           retention-days: 7
 
   # ─────────────────────────────────────────────────────────────
-  # Full `./gradlew build` on macOS.
-  #
-  # lint and test-and-coverage only run ktlint and core's tests on Linux, so nothing
-  # else compiles the Kotlin/Native targets, the launchers or the release variants.
-  # This job is the guard against `./gradlew build` breaking silently.
-  #
-  # A failure does NOT fail ci-gate while it stabilises (the launchers are already
-  # compiled, blocking, by build-apps). There is no continue-on-error on purpose: it
-  # would report the job as `success` to ci-gate and hide the failure. ci-gate.sh is
-  # what keeps it non-blocking; to promote it, make it blocking there.
-  #
-  # Only runs when `scope` says the PR touches the app build. A skip that scope did
-  # not ask for fails ci-gate.
-  # ─────────────────────────────────────────────────────────────
-  build-macos:
-    name: Full build (macOS)
-    needs: scope
-    if: needs.scope.outputs.needs_full_build == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 90
-
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      # Restore and save are split on purpose: actions/cache's post step does not run
-      # when the job is cancelled (a timeout), so a slow cold run would never seed the
-      # cache. The explicit save with `if: always()` writes whatever was downloaded.
-      #
-      # ~/.konan holds the Kotlin/Native toolchain; ~/.gradle holds the wrapper
-      # distribution and the dependency cache.
-      - name: Restore Gradle and Kotlin/Native caches
-        id: build-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: |
-            ~/.konan
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: macos-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}
-          restore-keys: |
-            macos-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-
-            macos-build-
-
-      - name: Select Xcode version
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: latest-stable
-
-      - name: Grant gradlew permission
-        run: chmod +x gradlew
-
-      # Resolves the plugins with retries before the real step (see the action).
-      - name: Resolve Gradle build
-        uses: ./.github/actions/gradle-resolve
-
-      - name: Run full build
-        run: ./gradlew build --no-daemon --stacktrace
-
-      - name: Save Gradle and Kotlin/Native caches
-        if: always()
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: |
-            ~/.konan
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.build-cache.outputs.cache-primary-key }}
-
-      - name: Upload build reports on failure
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: macos-build-reports
-          path: '**/build/reports/**'
-          retention-days: 7
-
-  # ─────────────────────────────────────────────────────────────
   # iOS: Kotlin/Native tests and an xcodebuild build of iosApp.
   #
   # `./gradlew build` compiles the Kotlin iOS targets but never the Xcode project.
@@ -369,8 +279,13 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      # Same as build-macos. Own key prefix so it does not clash with the full-build
-      # cache, which runs in parallel.
+      # Restore and save are split on purpose: actions/cache's post step does not run
+      # when the job is cancelled (a timeout), so a slow cold run would never seed the
+      # cache. The explicit save with `if: always()` writes whatever was downloaded.
+      #
+      # ~/.konan holds the Kotlin/Native toolchain; ~/.gradle holds the wrapper
+      # distribution and the dependency cache. Own key prefix, apart from the full
+      # build's cache in develop-build.yml.
       - name: Restore Gradle and Kotlin/Native caches
         id: gradle-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -456,7 +371,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   ci-gate:
     name: CI Gate
-    needs: [scope, lint, test-and-coverage, build-apps, build-macos, ios-build]
+    needs: [scope, lint, test-and-coverage, build-apps, ios-build]
     if: always()
     runs-on: ubuntu-latest
 
@@ -473,10 +388,8 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           NEEDS_IOS_BUILD: ${{ needs.scope.outputs.needs_ios_build }}
-          NEEDS_FULL_BUILD: ${{ needs.scope.outputs.needs_full_build }}
           LINT_RESULT: ${{ needs.lint.result }}
           TESTS_RESULT: ${{ needs.test-and-coverage.result }}
           BUILD_APPS_RESULT: ${{ needs.build-apps.result }}
           IOS_RESULT: ${{ needs.ios-build.result }}
-          MACOS_RESULT: ${{ needs.build-macos.result }}
         run: bash .github/scripts/ci-gate.sh

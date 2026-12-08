@@ -208,8 +208,11 @@ GitHub Actions:
 
 - **PR a `develop`** ([`pr-checks.yml`](.github/workflows/pr-checks.yml)): ktlint, tests del motor, del
   editor y de la interfaz con comentario de cobertura, compilación de Android, escritorio y web, y build de iOS en
-  simulador y build completo en macOS cuando la PR toca código que lo necesita. El job **`CI Gate`**
-  resume el resultado y es el check obligatorio para mergear.
+  simulador cuando la PR toca código que lo necesita. El job **`CI Gate`** resume el resultado y es el
+  check obligatorio para mergear.
+- **Push a `develop`** ([`develop-build.yml`](.github/workflows/develop-build.yml)): build completo en
+  macOS (`./gradlew build`) después de cada merge que toca el build de las apps. No bloquea las PR; si
+  falla, el commit de `develop` queda en rojo.
 - **PR a `main`** ([`release.yml`](.github/workflows/release.yml)): job **`Tests & Lint`**, obligatorio
   en `main`.
 - Acciones fijadas por SHA, wrapper de Gradle verificado y sin secretos en los jobs que ejecutan código

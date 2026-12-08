@@ -219,6 +219,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   comparen como distintas.
 - Los tokens de diseño (`docs/diseno/tokens/tokens.json`) siguen la especificación estable DTCG
   2025.10 y la CI los valida en cada PR.
+- CI: el build completo en macOS (`./gradlew build`) ya no corre en las PR ni bloquea `CI Gate`. Corre
+  después de cada merge a `develop`, en `develop-build.yml`, y solo construye el último merge.
 
 ### Corregido
 

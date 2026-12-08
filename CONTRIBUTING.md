@@ -45,16 +45,17 @@ En las PR a `develop`, estos jobs corren siempre y bloquean:
   datos reales de `data/`).
 - **Build apps (Linux)**: compila Android (`assembleDebug`), escritorio y web.
 
-Los jobs de macOS solo corren si hacen falta. Lo decide el job **Detect change scope** según los
-ficheros de la PR; si no puede listarlos, los lanza todos por precaución:
+**iOS build (simulator)** solo corre si hace falta. Lo decide el job **Detect change scope** según los
+ficheros de la PR: corre cuando la PR toca `core`, `ui`, `iosApp`, el build de Gradle o el propio
+workflow, y si no puede listar los ficheros lo lanza por precaución. Es bloqueante. Una PR que solo
+cambia documentación o plantillas pasa sin él.
 
-- **iOS build (simulator)** corre cuando la PR toca `core`, `ui`, `iosApp`, el build de Gradle o el
-  propio workflow. Es bloqueante.
-- **Full build (macOS)** (`./gradlew build`) corre cuando la PR toca `ui`, los lanzadores, el build de
-  Gradle o el propio workflow. De momento no bloquea, pero un fallo significa que `./gradlew build`
-  está roto y hay que arreglarlo.
-
-Una PR que solo cambia documentación o plantillas pasa sin los jobs de macOS.
+El build completo en macOS (`./gradlew build`) no corre en las PR. Lo lanza
+[`develop-build.yml`](.github/workflows/develop-build.yml) después de cada merge a `develop` que toca
+`ui`, los lanzadores, el build de Gradle o el código de iOS, y también se puede lanzar a mano desde
+Actions. Un push nuevo cancela el build en curso, así que solo se construye el último merge. Si falla,
+el commit de `develop` queda en rojo: `./gradlew build` está roto y hay que abrir una PR que lo
+arregle.
 
 La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
 publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción
@@ -68,9 +69,7 @@ La decisión está en [`.github/scripts/ci-gate.sh`](.github/scripts/ci-gate.sh)
 - **Detect change scope**, **Lint**, **Tests & Coverage** y **Build apps** tienen que terminar en
   `success`. Fallido, cancelado o saltado hace fallar el gate.
 - **iOS build** tiene que terminar en `success`. Saltado solo vale si el scope terminó bien y decidió
-  que la PR no lo necesita.
-- **Full build (macOS)** no bloquea si falla o se cancela, pero si se salta sin que el scope lo haya
-  decidido, el gate falla.
+  que la PR no lo necesita. Cancelado (por ejemplo, por el runner) hace fallar el gate.
 
 Para cambiar las reglas, edita los dos ficheros y comprueba en local:
 
