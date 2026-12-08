@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.core.combat
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.ruleset.MountainDefense
 
 /** What fights what in a combat. */
 enum class BattleKind {
@@ -17,9 +18,31 @@ enum class BattleKind {
 }
 
 /**
+ * A rule of the configuration that changes what a counter fights with, as it applies to that counter: the
+ * cause of a [Fighter]'s values, for the interface to explain them.
+ */
+sealed interface CombatModifier {
+    /** The counter defends a mountain hex: [defense] of the rules. */
+    data class Mountain(
+        val defense: MountainDefense,
+    ) : CombatModifier
+
+    /** A river lies between the defender and every surface attacker next to it: [bonus] to its roll. */
+    data class River(
+        val bonus: Int,
+    ) : CombatModifier
+
+    /** The counter is in a combined attack and fights with the fixed [factor] instead of its own. */
+    data class Combined(
+        val factor: Int,
+    ) : CombatModifier
+}
+
+/**
  * A counter in a combat, with the values the combat system uses: [factor] for the combat roll (already
  * multiplied by a mountain, or the fixed factor of a combined attack), [rollBonus] added to its result
- * (mountain and river) and [lossFactor], the factor an elimination roll has to beat to remove it.
+ * (mountain and river) and [lossFactor], the factor an elimination roll has to beat to remove it. The
+ * engine builds them with [of] from the [modifiers] that apply, so values and causes never disagree.
  */
 data class Fighter(
     val id: CounterId,
@@ -28,10 +51,42 @@ data class Fighter(
     val factor: Int,
     val lossFactor: Int = factor,
     val rollBonus: Int = 0,
+    val modifiers: List<CombatModifier> = emptyList(),
 ) {
     init {
         require(factor > 0 && lossFactor > 0) { "Combat factors must be positive" }
         require(rollBonus >= 0) { "A roll bonus must not be negative" }
+    }
+
+    companion object {
+        /**
+         * The fighter with its own combat factor [ownFactor] changed by [modifiers]: a combined attack replaces
+         * the factor, a mountain multiplies it or adds to the roll, and a river adds to the roll. An elimination
+         * roll is compared with the factor before the mountain.
+         */
+        fun of(
+            id: CounterId,
+            type: CounterType,
+            hex: HexCoord,
+            ownFactor: Int,
+            modifiers: List<CombatModifier>,
+        ): Fighter {
+            val base = modifiers.filterIsInstance<CombatModifier.Combined>().lastOrNull()?.factor ?: ownFactor
+            var factor = base
+            var bonus = 0
+            for (modifier in modifiers) {
+                when (modifier) {
+                    is CombatModifier.Combined -> Unit
+                    is CombatModifier.River -> bonus += modifier.bonus
+                    is CombatModifier.Mountain ->
+                        when (val defense = modifier.defense) {
+                            is MountainDefense.MultiplyFactor -> factor *= defense.factor
+                            is MountainDefense.AddToRoll -> bonus += defense.bonus
+                        }
+                }
+            }
+            return Fighter(id, type, hex, factor, lossFactor = base, rollBonus = bonus, modifiers = modifiers)
+        }
     }
 }
 
