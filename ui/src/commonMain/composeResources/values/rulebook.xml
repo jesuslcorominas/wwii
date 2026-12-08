@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rulebook: chapters -->
+    <string name="rb_chapter_sides">Bandos y naciones</string>
+    <string name="rb_chapter_map">El mapa</string>
+    <string name="rb_chapter_turn">Secuencia del turno</string>
+    <string name="rb_chapter_movement">Movimiento y zonas de control</string>
+    <string name="rb_chapter_combat">Combate</string>
+    <string name="rb_chapter_transport">Transporte</string>
+    <string name="rb_chapter_conquest">Conquista y rendición</string>
+    <string name="rb_chapter_reinforcements">Refuerzos y entrada en guerra</string>
+    <string name="rb_chapter_victory">Victoria</string>
+
+    <!-- Rulebook: sides -->
+    <string name="rb_sides_play">Cada nación pertenece a un bando. Juegan %1$s.</string>
+    <string name="rb_sides_coalitions">Los bandos aliados entre sí forman una coalición: ganan y pierden juntos, pero nunca combaten en el mismo ataque y sus fichas no se atraviesan.</string>
+    <string name="rb_sides_neutrals">Las naciones neutrales no las juega nadie y sus fichas esperan en su territorio. Si un bando entra en su territorio o ataca una ficha suya, el neutral entra en la guerra, del lado que indica su nación para ese agresor.</string>
+
+    <!-- Rulebook: map -->
+    <string name="rb_map_hexes">El tablero es una rejilla de hexágonos. Cada hex es de tierra, de mar o de lago, y la tierra pertenece al territorio de una nación.</string>
+    <string name="rb_map_features">Los ríos corren por los lados de los hexes; las montañas ocupan hexes enteros. Un estrecho es un hex de mar entre dos orillas.</string>
+    <string name="rb_map_cities">Hay %1$d ciudades. Deciden quién domina cada territorio, y algunas cuentan para la victoria.</string>
+    <string name="rb_map_counters">Hay tres tipos de ficha: terrestre, naval y aérea.</string>
+    <string name="rb_map_one_per_hex">En cada hex cabe una sola ficha. Un transporte con carga ocupa un único hex.</string>
+
+    <!-- Rulebook: turn -->
+    <string name="rb_turn_campaign">La campaña dura %1$d turnos. Antes del primero, cada bando despliega sus fichas en su propio territorio.</string>
+    <string name="rb_turn_phases">En su turno, cada bando juega cuatro fases seguidas: refuerzos, movimiento, combate y cierre.</string>
+    <string name="rb_turn_fixed">Desde el turno %1$d, el orden es fijo: %2$s.</string>
+    <string name="rb_turn_initiative_reverse">Desde el turno %1$d, al empezar cada turno %2$s tiran un dado (%3$s) y empieza quien más saca. Si empatan, juegan al revés que en el turno anterior.</string>
+
+    <!-- Rulebook: movement -->
+    <string name="rb_move_allowance">Cada ficha mueve una vez por turno, de hex en hex, sin repetir hex. Cada hex cuesta 1 y el total no puede pasar de su factor de movimiento: terrestre %1$d, naval %2$d, aérea %3$d.</string>
+    <string name="rb_move_terrain">Las terrestres van por tierra y las navales por mar. Las aéreas vuelan sobre cualquier hex, pero no pueden acabar en un lago.</string>
+    <string name="rb_move_river">Cruzar un río cuesta %1$d más a una ficha terrestre.</string>
+    <string name="rb_move_river_free">Cruzar un río no cuesta más.</string>
+    <string name="rb_move_mountain_penalty">Montaña: si la ruta de una terrestre entra en algún hex de montaña, su movimiento baja %1$d, una sola vez.</string>
+    <string name="rb_move_mountain_cost">Montaña: cada hex de montaña cuesta %1$d a una ficha terrestre.</string>
+    <string name="rb_move_pass_never">Una ficha de superficie no atraviesa hexes con fichas de superficie propias: tiene que rodearlos. Los aviones propios no estorban.</string>
+    <string name="rb_move_pass_own">Una ficha de superficie puede atravesar hexes con fichas de superficie propias pagando %1$d más por cada uno.</string>
+    <string name="rb_move_foreign_counters">Nunca se atraviesa un hex con fichas de otro bando, aunque sea aliado. Los aviones sobrevuelan cualquier ficha.</string>
+    <string name="rb_move_zone">Zona de control: cada ficha terrestre o naval de una nación en guerra controla los seis hexes de alrededor. Una ficha de superficie enemiga que entra en ella se detiene allí y tiene que combatir. Quien empieza el movimiento en zona de control puede salir, pero se detiene en la siguiente. Los aviones ni la ejercen ni la sufren.</string>
+    <string name="rb_move_territory">Entrar en el territorio de un neutral lo mete en la guerra. Una nación que aún no está en guerra solo se mueve por su territorio, el de sus aliados y el mar. Un avión solo entra en el territorio del hex donde acaba.</string>
+    <string name="rb_move_strait">Una ficha terrestre no cruza un estrecho por sí sola: necesita un transporte o un puente naval.</string>
+
+    <!-- Rulebook: combat -->
+    <string name="rb_combat_once">En su fase de combate, el bando activo declara cada ataque antes de tirar y se resuelve en el acto. Cada ficha combate una vez por turno, ataque o defienda.</string>
+    <string name="rb_combat_targets">Superficie contra superficie y aire contra aire. Un barco solo alcanza a fichas terrestres en la costa de su mar, y una terrestre solo a barcos del mar vecino.</string>
+    <string name="rb_combat_factors">Factor de combate: terrestre %1$d, naval %2$d, aérea %3$d.</string>
+    <string name="rb_combat_scaled_die">Cada bando tira un dado (%1$s) y multiplica el resultado por la suma de sus factores. Gana el total mayor y el empate se repite. Todas las fichas del bando perdedor quedan eliminadas.</string>
+    <string name="rb_combat_scaled_limit">Como mucho combaten %1$d fichas por bando, y cada atacante tiene que estar al lado de cada defensor.</string>
+    <string name="rb_combat_scaled_no_limit">No hay límite de fichas, pero cada atacante tiene que estar al lado de cada defensor.</string>
+    <string name="rb_combat_unit_rolls">Cada ficha tira un dado (%1$s) y suma su factor. Gana el bando con el mejor resultado de una sola ficha; el empate no tiene efecto. Después el ganador tira una vez por cada ficha suya que combatió: cada tirada mayor que el factor de la siguiente ficha perdedora la elimina.</string>
+    <string name="rb_combat_unit_rolls_reach">No hay límite de fichas: cada atacante tiene que estar al lado de algún defensor y cada defensor al lado de algún atacante.</string>
+    <string name="rb_combat_loser_eliminated">Las fichas perdedoras que quedan tras las tiradas también caen.</string>
+    <string name="rb_combat_loser_retreat">Las fichas perdedoras que quedan tras las tiradas se retiran al hex vecino más alejado de sus rivales. Si no tienen adónde ir, caen.</string>
+    <string name="rb_combat_retreat_stand_check">Si una retirada atraviesa fichas propias, cada una de ellas tira el dado: con más que su factor, se retira también.</string>
+    <string name="rb_combat_retreat_advance">Si gana el atacante, sus fichas pueden avanzar a los hexes que han quedado vacíos.</string>
+    <string name="rb_combat_combined">Ataque combinado: una ficha de superficie y una aérea atacan juntas a un solo defensor que las dos tengan al lado. Tiran como una sola, con factor %1$d; el defensor usa %2$d, o %3$d si es naval.</string>
+    <string name="rb_combat_combined_both_lost">Si el ataque combinado fracasa y la tirada de bajas llega a %1$d, caen las dos fichas atacantes.</string>
+    <string name="rb_combat_combined_no_mountain">El ataque combinado no se puede usar contra un defensor en montaña.</string>
+    <string name="rb_combat_mountain_multiply">Un defensor de superficie en montaña multiplica su factor por %1$d.</string>
+    <string name="rb_combat_mountain_add">Un defensor de superficie en montaña suma %1$d a su tirada.</string>
+    <string name="rb_combat_river">Un defensor de superficie suma %1$d a su tirada si hay un río entre él y cada atacante de superficie que tiene al lado.</string>
+    <string name="rb_combat_river_none">Los ríos no cambian el combate.</string>
+    <string name="rb_combat_zones_one">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase. Si tiene varias fichas enemigas al lado, basta con que ataque a una.</string>
+    <string name="rb_combat_zones_all">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase, a todas las fichas enemigas de su lado que no ataquen otras fichas propias.</string>
+    <string name="rb_combat_war">Atacar a un neutral lo mete en la guerra. A un aliado no se le ataca nunca.</string>
+
+    <!-- Rulebook: transport -->
+    <string name="rb_transport_capacity">Solo las fichas terrestres viajan como carga. Una naval lleva hasta %1$d y una aérea hasta %2$d.</string>
+    <string name="rb_transport_embark_points">Subir cuesta %1$d de movimiento y bajar %2$d. Si a la ficha le queda movimiento, puede bajar el mismo turno.</string>
+    <string name="rb_transport_embark_whole">Subir a un transporte gasta todo el movimiento del turno: la ficha sube desde al lado, viaja y puede bajar ese mismo turno. Si baja otro turno, también le gasta ese turno.</string>
+    <string name="rb_transport_where">A un barco se sube desde la costa. Un avión solo carga y descarga en un aeropuerto que controle su bando.</string>
+    <string name="rb_transport_travel">El transporte mueve con su carga. Mientras viaja, la carga no combate ni tiene zona de control. Si el transporte cae, cae la carga.</string>
+    <string name="rb_transport_bridge">Puente naval: una ficha naval propia en un estrecho deja cruzar de una orilla a otra hasta %1$d fichas terrestres por turno, que pagan %2$d más.</string>
+    <string name="rb_transport_bridge_none">No hay puentes navales: para cruzar un estrecho hace falta un transporte.</string>
+
+    <!-- Rulebook: conquest -->
+    <string name="rb_conquest_when">Al cerrar su turno, un bando toma cada ciudad enemiga en la que tiene una ficha terrestre.</string>
+    <string name="rb_conquest_encircled">También la toma si tiene fichas terrestres en todos sus hexes de tierra vecinos y dentro no queda ninguna ficha del dueño ni de sus aliados.</string>
+    <string name="rb_conquest_occupied_only">Rodear una ciudad no basta: hay que tener una ficha dentro.</string>
+    <string name="rb_conquest_territory">Un territorio queda conquistado cuando no le queda ninguna ciudad. Si recupera una, vuelve a estar solo invadido.</string>
+    <string name="rb_conquest_surrender">Cuando un territorio queda conquistado, se rinden las fichas terrestres de su nación que están en él y quedan eliminadas. Las navales y aéreas siguen en juego.</string>
+    <string name="rb_conquest_nation">Una nación con todos sus territorios conquistados deja de recibir refuerzos hasta que libere alguno.</string>
+
+    <!-- Rulebook: reinforcements and war entry -->
+    <string name="rb_reinf_place">En la fase de refuerzos, cada bando coloca las fichas que le tocan ese turno en territorio propio o aliado, o en territorio enemigo conquistado del todo. Las terrestres van en tierra, las aéreas en un aeropuerto y las navales en el mar junto a la costa.</string>
+    <string name="rb_reinf_invaded">En un territorio invadido solo se colocan en sus ciudades no tomadas y en los hexes de alrededor.</string>
+    <string name="rb_reinf_lost">Las fichas que no se colocan al cerrar la fase se pierden.</string>
+    <string name="rb_reinf_specials_none">No hay refuerzos especiales.</string>
+    <string name="rb_reinf_specials_all">Están en juego todos los refuerzos especiales de la campaña (%1$d).</string>
+    <string name="rb_reinf_specials_some">Están en juego %1$d de los %2$d refuerzos especiales de la campaña.</string>
+    <string name="rb_war_delayed_attackable">%1$s empieza fuera de la guerra y entra al empezar el turno %2$d, o antes si la atacan o entran en su territorio.</string>
+    <string name="rb_war_delayed_protected">%1$s empieza fuera de la guerra y entra al empezar el turno %2$d. Hasta entonces no se la puede atacar.</string>
+    <string name="rb_war_none_delayed">Todas las naciones de los bandos empiezan en guerra.</string>
+
+    <!-- Rulebook: victory -->
+    <string name="rb_victory_when">La victoria se comprueba al final de cada turno. Las coaliciones ganan juntas.</string>
+    <string name="rb_victory_surrender">Rendición: gana la coalición que conquista todas las naciones principales de la otra.</string>
+    <string name="rb_victory_annihilation">Aniquilación: gana la coalición que deja a la otra sin fichas en juego ni por llegar.</string>
+    <string name="rb_victory_ratio">Superioridad: gana la coalición que tiene al menos %1$d veces las fichas en juego de la otra.</string>
+    <string name="rb_victory_hold_all">Ciudades clave: gana la coalición que controla a la vez estas %1$d ciudades: %2$s.</string>
+    <string name="rb_victory_hold_at_end">Mayoría de ciudades: al acabar la campaña, gana la coalición que controla al menos %1$d de estas %2$d ciudades: %3$s.</string>
+    <string name="rb_victory_cities_none">No hay victoria por ciudades.</string>
+    <string name="rb_victory_priority">Si las dos coaliciones cumplen alguna condición, gana la que cumple la de más arriba en esta lista.</string>
+    <string name="rb_victory_after_draw">Si nadie gana en el último turno, la partida acaba en empate.</string>
+    <string name="rb_victory_after_keep_playing">Si nadie gana en el último turno, se sigue jugando turno a turno hasta que alguien gane.</string>
+</resources>

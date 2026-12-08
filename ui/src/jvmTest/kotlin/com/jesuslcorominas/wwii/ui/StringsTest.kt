@@ -7,16 +7,26 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Every text of the interface exists in Spanish (default) and English, with the same placeholders. */
+/**
+ * Every text of the interface exists in Spanish (default) and English, with the same placeholders, in each of
+ * the resource files.
+ */
 class StringsTest {
     private val resourcesDir =
         File(System.getProperty("wwii.uiResourcesDir") ?: error("wwii.uiResourcesDir is not set"))
 
-    /** Name → texts (one for a string, one per quantity for plurals) of a `strings.xml`. */
-    private fun texts(folder: String): Map<String, List<String>> {
+    private val files = listOf("strings.xml", "rulebook.xml")
+
+    /** Name → texts (one for a string, one per quantity for plurals) of every resource file of [folder]. */
+    private fun texts(folder: String): Map<String, List<String>> = files.fold(emptyMap()) { all, file -> all + texts(folder, file) }
+
+    private fun texts(
+        folder: String,
+        file: String,
+    ): Map<String, List<String>> {
         val document =
             DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
-                resourcesDir.resolve("$folder/strings.xml"),
+                resourcesDir.resolve("$folder/$file"),
             )
         val root = document.documentElement
         val result = mutableMapOf<String, List<String>>()
