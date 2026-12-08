@@ -1,0 +1,28 @@
+# PR-Agent settings. Read from the default branch (develop); the workflow is .github/workflows/pr-agent.yml.
+
+[config]
+response_language = "es-ES"
+
+[pr_reviewer]
+num_max_findings = 5
+# Drop findings the model rates below 7/10. Since PR-Agent 0.51, /improve runs /review,
+# so this filter applies to both.
+min_finding_confidence = 7
+extra_instructions = """
+Revisa como desarrollador sénior de Kotlin Multiplatform y Compose Multiplatform.
+
+Contexto del proyecto:
+- El módulo `core` es Kotlin puro: nada de Compose, Firebase ni dependencias de plataforma.
+- Prefiere `commonMain` frente a los source sets de plataforma.
+- El motor es genérico: ningún conflicto concreto puede quedar fijado en `core`, y los reglamentos se cargan como datos.
+
+Céntrate en:
+- Corrutinas, StateFlow y ciclo de vida.
+- Errores lógicos y casos límite.
+- Regresiones.
+- Calidad de los tests (`commonTest`).
+
+Formato:
+- Solo observaciones accionables, cada una con su severidad: P0 (bug o pérdida de datos), P1 (importante) o P2 (menor).
+- Nada de estilo ni formato: eso ya lo cubre ktlint.
+"""
