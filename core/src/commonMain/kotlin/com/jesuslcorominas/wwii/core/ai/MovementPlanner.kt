@@ -8,7 +8,6 @@ import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.movement.Reach
 import com.jesuslcorominas.wwii.core.movement.countsAsEntry
 import com.jesuslcorominas.wwii.core.transport.Transport
@@ -83,7 +82,7 @@ internal class MovementPlanner(
     ) {
         val state = runner.state
         val from = hexOf(state, counter) ?: return
-        val reach = Movement.reachable(context, state, counter) ?: return
+        val reach = Transport.reachable(context, state, counter) ?: return
         val occupancy = Occupancy(context, state)
         val stay = score.of(type, from, occupancy, counter)
         val ranked =
@@ -169,7 +168,7 @@ internal class MovementPlanner(
                     compareBy<Pair<CounterId, HexCoord>> { it.second.distanceTo(target) }.thenBy { it.first.value },
                 )
         for ((id, _) in candidates.take(PLAN_CANDIDATES)) {
-            val reach = Movement.reachable(context, state, id) ?: continue
+            val reach = Transport.reachable(context, state, id) ?: continue
             val spot =
                 target
                     .neighbors()
@@ -336,7 +335,7 @@ internal class MovementPlanner(
             if (runner.exhausted) return
             val cargo = runner.state.countersAboard(carrier)
             if (cargo.isEmpty()) continue
-            val reach = Movement.reachable(context, runner.state, carrier) ?: continue
+            val reach = Transport.reachable(context, runner.state, carrier) ?: continue
             val occupancy = Occupancy(context, runner.state)
             val best =
                 reach.destinations.keys
@@ -388,7 +387,7 @@ internal class MovementPlanner(
                 waiting.removeAll { it.isAdjacentTo(from) }
                 continue
             }
-            val reach: Reach = Movement.reachable(context, runner.state, carrier) ?: continue
+            val reach: Reach = Transport.reachable(context, runner.state, carrier) ?: continue
             val target = waiting.minWithOrNull(compareBy<HexCoord> { it.distanceTo(from) }.thenBy { it }) ?: return
             val destination =
                 reach.destinations.keys

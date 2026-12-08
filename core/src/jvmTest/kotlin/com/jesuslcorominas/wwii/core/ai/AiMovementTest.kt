@@ -4,6 +4,7 @@ import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.cleared
 import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.placed
 import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.reserveOf
 import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatPreview
 import com.jesuslcorominas.wwii.core.game.CounterLocation
@@ -14,6 +15,7 @@ import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.wwii.core.transport.Airfields
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -93,6 +95,21 @@ class AiMovementTest {
         val game = Europe1939AiWorld.game(Europe1939Rulesets.advanced, SEED, AiProfiles.NORMAL)
         assertTrue(game.actions.any { it is GameAction.Embark })
         assertTrue(game.actions.any { it is GameAction.Disembark })
+    }
+
+    @Test
+    fun `an air counter with cargo aboard ends its move only on an own airport`() {
+        val air = cleared.reserveOf("DEU", CounterType.AIR).first()
+        val from = plainLandAt(cleared, city, 2)
+        val scene = cleared.placed(air, from).withCounter(mover, CounterLocation.Aboard(air))
+        val phase = HeuristicAi(AiProfiles.NORMAL).playPhase(context, scene)
+        val end = hexOf(phase.state, air)
+        assertTrue(
+            end != from && Airfields.isControlledBy(context, phase.state, end, Side.AXIS),
+            "ended at $end, not an own airport",
+        )
+        val flights = phase.actions.filterIsInstance<GameAction.MoveCounter>().filter { it.counter == air }
+        assertTrue(flights.all { Airfields.isControlledBy(context, scene, it.path.last(), Side.AXIS) })
     }
 
     private fun finalHex(
