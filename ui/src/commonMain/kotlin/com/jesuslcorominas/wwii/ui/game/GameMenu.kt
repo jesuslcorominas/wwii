@@ -41,6 +41,7 @@ import com.jesuslcorominas.wwii.ui.resources.game_menu_close
 import com.jesuslcorominas.wwii.ui.resources.game_menu_title
 import com.jesuslcorominas.wwii.ui.resources.game_not_saved
 import com.jesuslcorominas.wwii.ui.resources.game_save
+import com.jesuslcorominas.wwii.ui.resources.rb_menu_entry
 import com.jesuslcorominas.wwii.ui.resources.game_save_failed
 import com.jesuslcorominas.wwii.ui.resources.game_save_failed_full
 import com.jesuslcorominas.wwii.ui.resources.save_vs_ai
@@ -80,8 +81,8 @@ internal fun GameMenuButton(
 
 /**
  * The game menu (mock `MenuPartida`): a side panel over the board with the campaign, «Save game» with when
- * it was last saved (or that it failed) and «Exit to main menu», which saves first. Objectives, rules,
- * settings and surrender come with their issues. Tapping outside the panel closes it.
+ * it was last saved (or that it failed), «Rules» ([onRules], when given) and «Exit to main menu», which saves
+ * first. Objectives, settings and surrender come with their issues. Tapping outside the panel closes it.
  */
 @Composable
 internal fun BoxScope.GameMenu(
@@ -91,6 +92,7 @@ internal fun BoxScope.GameMenu(
     onSave: () -> Unit,
     onExit: () -> Unit,
     onClose: () -> Unit,
+    onRules: (() -> Unit)? = null,
 ) {
     Box(
         Modifier
@@ -138,6 +140,10 @@ internal fun BoxScope.GameMenu(
                 onSave,
                 statusIsError = status is SaveStatus.Failed,
             )
+            if (onRules != null) {
+                RowDivider()
+                MenuRow(stringResource(Res.string.rb_menu_entry), null, onRules)
+            }
             RowDivider()
             MenuRow(stringResource(Res.string.game_exit), null, onExit)
         }

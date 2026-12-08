@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +41,9 @@ import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.board_error
 import com.jesuslcorominas.wwii.ui.resources.board_loading
+import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
+import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.wwii.ui.rulebook.RulebookOverlay
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
@@ -86,6 +90,9 @@ internal fun GameScreen(
         )
     }
     var menuOpen by remember(session) { mutableStateOf(false) }
+    // The rulebook over the board, and the chapter it opens at (null: the list).
+    var rulesOpen by remember(session) { mutableStateOf(false) }
+    var rulesChapter by remember(session) { mutableStateOf<ChapterId?>(null) }
     val scope = rememberCoroutineScope()
     val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
     val status by saver.status.collectAsState()
@@ -116,14 +123,21 @@ internal fun GameScreen(
         val ready = data
         when {
             ready != null ->
-                GameHud(
-                    data = ready,
-                    session = session,
-                    log = log,
-                    backEnabled = !menuOpen,
-                    menu = { GameMenuButton(onClick = { menuOpen = true }) },
-                    onLog = ::onLog,
-                )
+                CompositionLocalProvider(
+                    LocalOpenRule provides { chapter ->
+                        rulesChapter = chapter
+                        rulesOpen = true
+                    },
+                ) {
+                    GameHud(
+                        data = ready,
+                        session = session,
+                        log = log,
+                        backEnabled = !menuOpen && !rulesOpen,
+                        menu = { GameMenuButton(onClick = { menuOpen = true }) },
+                        onLog = ::onLog,
+                    )
+                }
             failed -> Message { Text(stringResource(Res.string.board_error), color = AppColors["error"]) }
             else ->
                 Message {
@@ -149,8 +163,14 @@ internal fun GameScreen(
                     }
                 },
                 onClose = { menuOpen = false },
+                onRules = {
+                    menuOpen = false
+                    rulesChapter = null
+                    rulesOpen = true
+                },
             )
         }
+        if (rulesOpen) RulebookOverlay(session, rulesChapter, onClose = { rulesOpen = false })
     }
 }
 
