@@ -165,7 +165,11 @@ private fun SectionText(section: RuleSection) {
         Spacer(Modifier.width(if (section.varies) AppSpacing.sm else 0.dp))
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
             if (section.varies) {
-                Text(stringResource(Res.string.rb_varies).uppercase(), style = AppTheme.type.labelSm, color = AppColors.primary)
+                Text(
+                    stringResource(Res.string.rb_varies).uppercase(),
+                    style = AppTheme.type.labelSm,
+                    color = AppColors.primary,
+                )
             }
             Text(text, style = AppTheme.type.bodyLg, color = AppColors.onSurface)
         }

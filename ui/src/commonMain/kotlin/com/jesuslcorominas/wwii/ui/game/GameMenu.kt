@@ -41,9 +41,9 @@ import com.jesuslcorominas.wwii.ui.resources.game_menu_close
 import com.jesuslcorominas.wwii.ui.resources.game_menu_title
 import com.jesuslcorominas.wwii.ui.resources.game_not_saved
 import com.jesuslcorominas.wwii.ui.resources.game_save
-import com.jesuslcorominas.wwii.ui.resources.rb_menu_entry
 import com.jesuslcorominas.wwii.ui.resources.game_save_failed
 import com.jesuslcorominas.wwii.ui.resources.game_save_failed_full
+import com.jesuslcorominas.wwii.ui.resources.rb_menu_entry
 import com.jesuslcorominas.wwii.ui.resources.save_vs_ai
 import com.jesuslcorominas.wwii.ui.saves.SaveProblem
 import com.jesuslcorominas.wwii.ui.saves.SaveStatus

@@ -24,7 +24,6 @@ import com.jesuslcorominas.wwii.ui.game.GameScreen
 import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.wwii.ui.gameover.GameOverScreen
 import com.jesuslcorominas.wwii.ui.menu.MainMenuScreen
-import com.jesuslcorominas.wwii.ui.rulebook.RulebookScreen
 import com.jesuslcorominas.wwii.ui.menu.SplashScreen
 import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
 import com.jesuslcorominas.wwii.ui.navigation.Destination
@@ -34,6 +33,7 @@ import com.jesuslcorominas.wwii.ui.navigation.WindowWidthClassProvider
 import com.jesuslcorominas.wwii.ui.navigation.escapeAsBack
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameScreen
+import com.jesuslcorominas.wwii.ui.rulebook.RulebookScreen
 import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
 import com.jesuslcorominas.wwii.ui.saves.LoadGameScreen
 import com.jesuslcorominas.wwii.ui.saves.SaveEntry

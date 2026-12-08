@@ -74,7 +74,11 @@ internal fun BoxScope.RulebookOverlay(
             Rulebook(chapters, onBack = onClose, opened = opened) {
                 Hint(stringResource(Res.string.rb_game_rules, session.rules.base.name))
                 if (session.rules.changedBlocks.isNotEmpty()) {
-                    val changes = joinedList(session.rules.changedBlocks.keys.map { stringResource(it.label()) })
+                    val changes =
+                        joinedList(
+                            session.rules.changedBlocks.keys
+                                .map { stringResource(it.label()) },
+                        )
                     Hint(stringResource(Res.string.rules_changed, changes), color = AppColors.warning)
                 }
             }

@@ -30,8 +30,6 @@ import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.ui.board.BoardStyle
 import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.rulebook.RuleHelpLine
-import com.jesuslcorominas.wwii.ui.rulebook.movementHelp
 import com.jesuslcorominas.wwii.ui.resources.move_aboard
 import com.jesuslcorominas.wwii.ui.resources.move_cancel
 import com.jesuslcorominas.wwii.ui.resources.move_carrier_row
@@ -49,6 +47,8 @@ import com.jesuslcorominas.wwii.ui.resources.move_type_naval
 import com.jesuslcorominas.wwii.ui.resources.move_undo
 import com.jesuslcorominas.wwii.ui.resources.move_war_text
 import com.jesuslcorominas.wwii.ui.resources.move_war_title
+import com.jesuslcorominas.wwii.ui.rulebook.RuleHelpLine
+import com.jesuslcorominas.wwii.ui.rulebook.movementHelp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

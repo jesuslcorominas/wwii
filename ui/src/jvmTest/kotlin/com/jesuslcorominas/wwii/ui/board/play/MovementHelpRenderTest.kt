@@ -28,8 +28,13 @@ class MovementHelpRenderTest {
         for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
             if (location !is CounterLocation.OnMap) continue
             if (state.sideOfOrNull(log.context.counter(id)!!.nation) != state.activeSide) continue
-            val picked = interaction.tap(log, Selection.None, location.hex, true).selection as? Selection.Picked ?: continue
-            val far = log.context.map.hexes.map { it.coord }.firstOrNull { it !in picked.options.targets && state.countersAt(it).isEmpty() }
+            val picked =
+                interaction.tap(log, Selection.None, location.hex, true).selection as? Selection.Picked ?: continue
+            val far =
+                log.context.map.hexes.map { it.coord }.firstOrNull {
+                    it !in picked.options.targets &&
+                        state.countersAt(it).isEmpty()
+                }
             val refused = far?.let { interaction.tap(log, picked, it, true).selection as? Selection.Picked }
             if (refused?.refusal != null) return refused
         }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,12 @@ import com.jesuslcorominas.wwii.ui.resources.combat_title
 import com.jesuslcorominas.wwii.ui.resources.combat_title_declare
 import com.jesuslcorominas.wwii.ui.resources.combat_win
 import com.jesuslcorominas.wwii.ui.resources.combat_win_probability
+import com.jesuslcorominas.wwii.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
+import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.wwii.ui.rulebook.RuleHelp
+import com.jesuslcorominas.wwii.ui.rulebook.RuleHelpLine
+import com.jesuslcorominas.wwii.ui.rulebook.modifierText
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import org.jetbrains.compose.resources.stringResource
@@ -266,9 +273,11 @@ private fun Declaring(
             fontSize = 14.sp,
         )
     } else {
-        stage.rejection?.let { Text(stringResource(rejectionText(it)), color = AppColors["error"], fontSize = 14.sp) }
+        stage.rejection?.let { RuleHelpLine(RuleHelp(rejectionText(it), ChapterId.COMBAT), AppColors["error"]) }
     }
     CombatHint(Res.string.combat_hint_declaring, content)
+    // Last, so the odds stay above the fold.
+    SeeCombatRule(stage.attackers + stage.defenders)
 }
 
 /** Win in brass, no effect and lose in the greys of DESIGN («Barra de probabilidad»). */
@@ -294,6 +303,14 @@ private fun Sides(
         Fighters(context, Res.string.combat_attackers, attackers, content, Modifier.weight(1f))
         Fighters(context, Res.string.combat_defenders, defenders, content, Modifier.weight(1f))
     }
+}
+
+/** «See rule» for the combat chapter when some counter of [fighters] has a modifier and the game offers the rulebook. */
+@Composable
+private fun SeeCombatRule(fighters: List<Fighter>) {
+    val open = LocalOpenRule.current ?: return
+    if (fighters.none { it.modifiers.isNotEmpty() }) return
+    TextButton(onClick = { open(ChapterId.COMBAT) }) { Text(stringResource(Res.string.rb_help_see_rule)) }
 }
 
 @Composable
@@ -335,6 +352,14 @@ private fun Fighters(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     style = TextStyle(fontFeatureSettings = "tnum"),
+                )
+            }
+            // What changes its values, as the engine applied it.
+            if (fighter.modifiers.isNotEmpty()) {
+                Text(
+                    fighter.modifiers.map { modifierText(it) }.joinToString(" · "),
+                    color = AppColors["on-surface-variant"],
+                    fontSize = 12.sp,
                 )
             }
         }

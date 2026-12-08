@@ -31,7 +31,11 @@ import kotlin.test.assertTrue
 class RulebookOverlayTest {
     private val library = GameLibrary.of(TestData.documents())
     private val session = NewGameModel.initial(library).start(seed = 5)
-    private val presets = library.setups.first().presets.map { it.config }
+    private val presets =
+        library.setups
+            .first()
+            .presets
+            .map { it.config }
     private val outputDir = File("build/reports/screenshots").apply { mkdirs() }
 
     @Test
@@ -69,7 +73,8 @@ class RulebookOverlayTest {
     @Test
     fun theRulebookOfAGameReadsItsOwnRules() {
         val config = session.context.ruleset.config
-        val source = RulebookSource(config, presets, session.context.map, session.context.catalog, session.context.setup)
+        val source =
+            RulebookSource(config, presets, session.context.map, session.context.catalog, session.context.setup)
 
         val chapters = Rulebook.chapters(source)
 
@@ -79,7 +84,11 @@ class RulebookOverlayTest {
                 .first { it.text == Res.string.rb_combat_factors }
                 .args
                 .map { (it as RuleArg.Number).value }
-        assertEquals(config.combat.factors.values.toList(), numbers)
+        assertEquals(
+            config.combat.factors.values
+                .toList(),
+            numbers,
+        )
     }
 
     private companion object {
