@@ -152,7 +152,13 @@ fun PlayableBoard(
             is PlacementEffect.Withdraw -> onLog(log.withdraw(effect.counter))
             is PlacementEffect.Apply ->
                 when (val step = log.apply(effect.action)) {
-                    is PlayLog.Step.Applied -> onLog(step.log)
+                    is PlayLog.Step.Applied -> {
+                        // The type chosen is dropped once nothing of it is left, so a tap withdraws again.
+                        if (PlacementView.of(step.log, placementSelection)?.type == null) {
+                            placementSelection = placementInteraction.cancel(placementSelection)
+                        }
+                        onLog(step.log)
+                    }
                     // Only offered hexes get here, and the engine accepts every one of them.
                     is PlayLog.Step.Rejected -> Unit
                 }
@@ -213,7 +219,9 @@ fun PlayableBoard(
                 highlights = placementView?.highlights ?: combatView?.highlights ?: view.highlights,
                 preview = if (combatView != null) combatView.preview else view.preview,
                 camera = camera,
-                onHexTap = ::tap,
+                // A lambda, not `::tap`: the Compose compiler keeps a reference to a local function across
+                // recompositions, so it would tap with the log and selection of an earlier composition.
+                onHexTap = { tap(it) },
             )
             overlay()
         }

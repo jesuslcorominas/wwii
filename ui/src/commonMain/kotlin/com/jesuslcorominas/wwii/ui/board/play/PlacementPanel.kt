@@ -146,7 +146,7 @@ private fun Tile(
     Text(
         label,
         color = style.floatingContent,
-        fontSize = 15.sp,
+        fontSize = 14.sp,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         textAlign = TextAlign.Center,
         modifier =
@@ -158,7 +158,7 @@ private fun Tile(
                     if (selected) style.selectionRing else style.floatingBorder,
                     shape,
                 ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 10.dp),
     )
 }
 
