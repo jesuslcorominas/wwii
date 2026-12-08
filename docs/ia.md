@@ -116,6 +116,21 @@ queda en torno a 1,5 s, también dentro del objetivo. El test registra mediana y
 encima de 10 s por turno (cinco veces el objetivo), porque las máquinas de CI varían; el límite real es el
 presupuesto.
 
+## En la partida
+
+La pantalla de partida juega con la IA toda fase de un bando que no es de la persona del dispositivo
+(`AiTurnDriver`, paquete `ui.game.ai`, [ADR 0036](decisiones/0036-turno-de-la-ia-en-la-interfaz.md)):
+
+- Calcula cada fase con `playPhase` en `Dispatchers.Default` y encadena fases hasta la siguiente de una
+  persona o el final de la partida, también el despliegue inicial y los refuerzos.
+- Aplica las acciones al log de la partida con el motor y las muestra una a una al ritmo del nivel de
+  animación (`AiPacing`); «Ir al final del turno» las muestra de golpe y el menú de partida las pausa. El
+  ritmo nunca cambia las acciones.
+- Guardar o salir mientras juega guarda el inicio de su fase en curso; al Continuar, la IA juega esa fase
+  con las mismas acciones.
+- En web el cálculo de una fase ocupa el hilo principal (sin hilos en Wasm): el tramo más largo medido fue de
+  125 ms con el nivel Difícil en el reglamento Avanzado.
+
 ## Con los datos de Europa 1939
 
 Resultados de la IA contra sí misma con semilla 1939 y nivel Normal:

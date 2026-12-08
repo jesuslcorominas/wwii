@@ -124,6 +124,18 @@ object EventLog {
         return turns.asReversed()
     }
 
+    /** The lines of the actions of [log] in [range], oldest first, without the starts of turn. */
+    internal fun entries(
+        log: PlayLog,
+        range: IntRange,
+    ): List<LogEntry> =
+        range.flatMap { index ->
+            val action = log.actions[index]
+            log.events.getOrNull(index).orEmpty().mapNotNull { event ->
+                entryOf(log, action, event)?.takeUnless { it is LogEntry.TurnBegan }
+            }
+        }
+
     private fun entryOf(
         log: PlayLog,
         action: GameAction,

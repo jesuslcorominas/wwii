@@ -32,6 +32,7 @@ import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.Board
 import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
+import com.jesuslcorominas.wwii.ui.board.BoardHighlights
 import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
@@ -60,6 +61,7 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * [idlePanel], the panel only shows while a human side moves or fights. A tap that neither the movement
  * nor the combat uses (an empty hex, a hex out of reach, any hex outside one's own turn) goes to
  * [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
+ * [marks], when not empty, are what the map highlights in place of the selection (the plays of the AI).
  */
 @Composable
 fun PlayableBoard(
@@ -76,6 +78,7 @@ fun PlayableBoard(
     idlePanel: (@Composable ColumnScope.() -> Unit)? = null,
     panelFooter: @Composable ColumnScope.() -> Unit = {},
     onHexInspect: (HexCoord) -> Unit = {},
+    marks: BoardHighlights = BoardHighlights.NONE,
 ) {
     val context = data.context
     val density = LocalDensity.current.density
@@ -216,7 +219,13 @@ fun PlayableBoard(
                 data = data,
                 state = log.state,
                 modifier = Modifier.fillMaxSize(),
-                highlights = placementView?.highlights ?: combatView?.highlights ?: view.highlights,
+                highlights =
+                    if (!marks.isEmpty) {
+                        marks
+                    } else {
+                        placementView?.highlights ?: combatView?.highlights
+                            ?: view.highlights
+                    },
                 preview = if (combatView != null) combatView.preview else view.preview,
                 camera = camera,
                 // A lambda, not `::tap`: the Compose compiler keeps a reference to a local function across

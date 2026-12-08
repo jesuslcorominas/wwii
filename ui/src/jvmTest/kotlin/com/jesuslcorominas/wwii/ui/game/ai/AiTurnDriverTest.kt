@@ -1,0 +1,245 @@
+package com.jesuslcorominas.wwii.ui.game.ai
+
+import com.jesuslcorominas.wwii.core.ai.AiPlayer
+import com.jesuslcorominas.wwii.core.ai.AiProfiles
+import com.jesuslcorominas.wwii.core.ai.AiTurn
+import com.jesuslcorominas.wwii.core.ai.HeuristicAi
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.wwii.core.game.json.GameJson
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
+import com.jesuslcorominas.wwii.ui.board.SampleCampaign
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.wwii.ui.board.play.RealGames
+import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Executors
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The AI playing its phases in a game of the interface: same actions as the AI of `core`, at any pace. */
+class AiTurnDriverTest {
+    private val start: Pair<GameContext, GameState> = RealGames.atMovement(RealGames.CLASSIC)
+    private val context = start.first
+    private val initial = start.second
+    private val aiSide = initial.activeSide
+
+    /** Every side but the one active at the start is a person's: the AI plays the rest of that side's turn. */
+    private val people: Set<Side> = Side.entries.toSet() - aiSide - Side.NEUTRAL
+
+    private val player = HeuristicAi(AiProfiles.NORMAL)
+
+    /** What the AI of `core` plays from the start: the reference every pace must give. */
+    private val expected: List<GameAction> by lazy { AiTurn.playTurn(player, context, initial).actions }
+
+    @Test
+    fun `the driver plays the same actions as the AI of core at every level`() {
+        for (level in AnimationLevel.entries) {
+            val (log, _) = play(level)
+            assertEquals(expected, log.actions, "level $level")
+            assertTrue(log.state.activeSide != aiSide || log.state.isOver, "stops at a person's phase")
+        }
+    }
+
+    @Test
+    fun `fast animations wait half as long as full ones and none do not wait`() {
+        val full = play(AnimationLevel.FULL).second
+        val fast = play(AnimationLevel.FAST).second
+        val none = play(AnimationLevel.NONE).second
+        assertTrue(full.isNotEmpty() && full.all { it > 0 })
+        assertEquals(full.map { it / 2 }, fast)
+        assertEquals(emptyList(), none)
+    }
+
+    @Test
+    fun `skipping to the end shows the rest at once and keeps the actions`() {
+        val waits = ArrayList<Long>()
+        var driver: AiTurnDriver? = null
+        driver =
+            AiTurnDriver(people, player, Dispatchers.Unconfined) { millis ->
+                waits += millis
+                if (waits.size == SKIP_AFTER) driver?.skipToEnd()
+            }
+        val log = runBlocking { driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }) {} }
+        assertEquals(expected, log.actions)
+        assertEquals(SKIP_AFTER, waits.size)
+        assertNull(driver.activity.value)
+        assertNull(driver.phaseStart)
+    }
+
+    @Test
+    fun `each phase is worked out off the caller's thread`() {
+        val threads = HashSet<String>()
+        val counting = AiPlayer { c, s -> player.playPhase(c, s).also { threads += Thread.currentThread().name } }
+        val executor = Executors.newSingleThreadExecutor { Thread(it, COMPUTE_THREAD) }
+        try {
+            val driver = AiTurnDriver(people, counting, executor.asCoroutineDispatcher()) {}
+            runBlocking { driver.run(PlayLog.of(context, initial), { AnimationLevel.NONE }) {} }
+        } finally {
+            executor.shutdown()
+        }
+        assertTrue(threads.isNotEmpty() && threads.all { it.startsWith(COMPUTE_THREAD) }, "$threads")
+    }
+
+    @Test
+    fun `a pause holds every action until it is lifted`() {
+        val computed = CompletableDeferred<Unit>()
+        val signalling = AiPlayer { c, s -> player.playPhase(c, s).also { computed.complete(Unit) } }
+        val driver = AiTurnDriver(people, signalling, Dispatchers.Default) {}
+        val steps = ArrayList<PlayLog>()
+        driver.pause(true)
+        runBlocking {
+            val running = async { driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }) { steps += it } }
+            computed.await()
+            delay(PAUSE_CHECK_MILLIS)
+            assertEquals(emptyList(), steps)
+            assertNotNull(driver.activity.value)
+            driver.pause(false)
+            assertEquals(expected, running.await().actions)
+        }
+    }
+
+    @Test
+    fun `a game saved in the middle of the AI's turn goes on with the same actions`() {
+        var driver: AiTurnDriver? = null
+        var saved: String? = null
+        var steps = 0
+        driver =
+            AiTurnDriver(people, player, Dispatchers.Unconfined) {}
+        runBlocking {
+            try {
+                driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }) {
+                    steps++
+                    // Past the first phase, in the middle of the next one: the game is left there.
+                    val phaseStart = assertNotNull(driver.phaseStart)
+                    if (phaseStart.actions.isNotEmpty() && steps >= STOP_AFTER) {
+                        saved = GameJson.encodeSavedGame(phaseStart.saved)
+                        throw LeftTheGame()
+                    }
+                }
+            } catch (_: LeftTheGame) {
+                // The person left the game.
+            }
+        }
+        val game = GameJson.decodeSavedGame(assertNotNull(saved))
+        assertTrue(game.actions.isNotEmpty() && game.actions.last() is GameAction.EndPhase, "saved at a phase start")
+        assertTrue(game.actions.size < expected.size)
+        assertEquals(expected.subList(0, game.actions.size), game.actions)
+
+        val resumed = PlayLog.of(context, game.initial, game.actions)
+        val log =
+            runBlocking {
+                AiTurnDriver(
+                    people,
+                    player,
+                    Dispatchers.Unconfined,
+                ) {}.run(resumed, { AnimationLevel.FULL }) {}
+            }
+        assertEquals(expected, log.actions)
+    }
+
+    @Test
+    fun `nothing is played when the active side is a person's`() {
+        val driver = AiTurnDriver(setOf(aiSide), player, Dispatchers.Unconfined) {}
+        val start = PlayLog.of(context, initial)
+        var steps = 0
+        val log = runBlocking { driver.run(start, { AnimationLevel.FULL }) { steps++ } }
+        assertEquals(start, log)
+        assertEquals(0, steps)
+    }
+
+    @Test
+    fun `the summary counts the plays of the AI phase by phase`() {
+        val marks = ArrayList<AiPhaseMark>()
+        val driver = AiTurnDriver(people, player, Dispatchers.Unconfined) {}
+        val log =
+            runBlocking {
+                driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }) {
+                    driver.activity.value?.marks?.let {
+                        marks.clear()
+                        marks += it
+                    }
+                }
+            }
+        val plays = AiTurnSummary.of(log, marks, aiSide)
+        val moved = plays.filterIsInstance<AiPlay.Moved>().sumOf { it.counters }
+        val movers =
+            expected
+                .mapNotNull { (it as? GameAction.MoveCounter)?.counter ?: (it as? GameAction.Embark)?.counter }
+                .distinct()
+                .size
+        assertTrue(moved >= movers, "moved $moved, movers $movers")
+        assertTrue(plays.isNotEmpty())
+        assertEquals(marks.map { it.phase }.distinct(), marks.map { it.phase })
+    }
+
+    @Test
+    fun `the AI deploys its side in the initial deployment and stops at a person's`() {
+        val fresh = GameEngine(context).start(SampleCampaign.SEED)
+        val deployer = fresh.activeSide
+        assertEquals(StandardRuleset.DEPLOYMENT, fresh.phase)
+        val others = Side.entries.toSet() - deployer - Side.NEUTRAL
+        val driver = AiTurnDriver(others, player, Dispatchers.Unconfined) {}
+        val log = runBlocking { driver.run(PlayLog.of(context, fresh), { AnimationLevel.FULL }) {} }
+        assertEquals(AiTurn.playTurn(player, context, fresh).actions, log.actions)
+        assertTrue(log.actions.any { it is GameAction.PlaceCounter })
+        assertTrue(log.state.activeSide in others, "stops at the deployment of a person's side")
+        val waiting =
+            log.state.counters.filter { (id, location) ->
+                location is CounterLocation.PendingDeployment &&
+                    context.counter(id)?.let { log.state.sideOfOrNull(it.nation) } == deployer
+            }
+        assertEquals(emptyMap(), waiting)
+    }
+
+    @Test
+    fun `the AI places its reinforcements`() {
+        val engine = GameEngine(context)
+        var state = AutoDeployment.deploy(context, engine.start(SampleCampaign.SEED))
+        // The first reinforcement phase after the first turn of a side with counters to place.
+        while (!(
+                state.turn > 1 &&
+                    state.phase == StandardRuleset.REINFORCEMENTS &&
+                    context.ruleset.placements(context, state).isNotEmpty()
+            )
+        ) {
+            state = (engine.apply(state, GameAction.EndPhase(state.activeSide)) as ActionResult.Applied).state
+        }
+        val side = state.activeSide
+        val others = Side.entries.toSet() - side - Side.NEUTRAL
+        val driver = AiTurnDriver(others, player, Dispatchers.Unconfined) {}
+        val log = runBlocking { driver.run(PlayLog.of(context, state), { AnimationLevel.FAST }) {} }
+        assertEquals(AiTurn.playTurn(player, context, state).actions, log.actions)
+        assertTrue(log.actions.any { it is GameAction.PlaceCounter && it.side == side })
+    }
+
+    private fun play(level: AnimationLevel): Pair<PlayLog, List<Long>> {
+        val waits = ArrayList<Long>()
+        val driver = AiTurnDriver(people, player, Dispatchers.Unconfined) { waits += it }
+        val log = runBlocking { driver.run(PlayLog.of(context, initial), { level }) {} }
+        return log to waits
+    }
+
+    private class LeftTheGame : RuntimeException()
+
+    private companion object {
+        const val SKIP_AFTER = 3
+        const val STOP_AFTER = 5
+        const val COMPUTE_THREAD = "ai-compute"
+        const val PAUSE_CHECK_MILLIS = 100L
+    }
+}

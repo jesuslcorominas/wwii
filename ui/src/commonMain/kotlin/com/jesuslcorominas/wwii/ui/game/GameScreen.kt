@@ -14,17 +14,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import com.jesuslcorominas.wwii.core.ai.AiProfiles
+import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.ui.board.BoardData
+import com.jesuslcorominas.wwii.ui.board.BoardHighlights
 import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.PlayableBoard
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.game.ai.AiActivity
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnDriver
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnFooter
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnPanel
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnSummary
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnUi
 import com.jesuslcorominas.wwii.ui.game.hud.EventLog
 import com.jesuslcorominas.wwii.ui.game.hud.HexDetail
 import com.jesuslcorominas.wwii.ui.game.hud.HexDetailPanel
@@ -51,6 +61,7 @@ import com.jesuslcorominas.wwii.ui.rulebook.RulebookOverlay
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
+import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
 import com.jesuslcorominas.wwii.ui.settings.LocalSettings
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
@@ -61,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The game destination: the board of [session] with its HUD. The game rotates with the device (only the
  * menus stay in portrait). A new game ([loaded] null) starts in its initial deployment: the person places
- * the counters of their sides on the board, and the other sides deploy on their own ([AiPlacement]). When the
+ * the counters of their sides on the board, and the AI deploys the other sides ([AiTurnDriver]). When the
  * state has a result, the saved entry goes and [onGameOver]
  * takes it to the end of the game.
  *
@@ -69,9 +80,10 @@ import org.jetbrains.compose.resources.stringResource
  * ([PlayableBoard]); the game lives in a [PlayLog], saved as the entry [saveId] of [saves] when the game
  * starts, at the end of each phase and from the game menu ([GameSaver]). The HUD shows where the game
  * stands ([HudBar], with the game menu button in its slot), closes phases ([PhaseButton]) and, with no
- * counter selected, shows the summary, a hex or the objectives ([HudPanel]). Until the AI plays its turns in
- * the game (#105), the button also closes the AI's phases. «Back» opens and closes the game menu, once the
- * board has dropped any selection.
+ * counter selected, shows the summary, a hex or the objectives ([HudPanel]). The phases of the sides the
+ * person does not play are played by the AI ([AiTurnDriver]), off the main thread, with the «AI turn» layer
+ * in place of the panel and the button; the game menu and the rulebook pause it, and saving while it plays keeps the start
+ * of its phase in progress. «Back» opens and closes the game menu, once the board has dropped any selection.
  */
 @Composable
 internal fun GameScreen(
@@ -93,6 +105,17 @@ internal fun GameScreen(
     val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
     val status by saver.status.collectAsState()
     val state = log.state
+    val driver =
+        remember(session) {
+            AiTurnDriver(session.yourSides, HeuristicAi(AiProfiles.byIdOrDefault(session.aiProfileId)))
+        }
+    val activity by driver.activity.collectAsState()
+    val stalled by driver.stalled.collectAsState()
+    val animation by rememberUpdatedState(LocalAnimationLevel.current)
+    val aiPlays = driver.plays(state)
+
+    /** What saving keeps now: while the AI plays, the start of its phase in progress. */
+    fun savable(): PlayLog = driver.phaseStart ?: log
 
     fun onLog(next: PlayLog) {
         saver.onStep(log.state, next.state, next.saved)
@@ -100,14 +123,10 @@ internal fun GameScreen(
     }
 
     LaunchedEffect(saver) { if (loaded == null) saver.save(log.saved, log.state) }
-    // The sides the person does not play place their counters on their own when their phase comes.
-    LaunchedEffect(log) {
-        var next = log
-        for (action in AiPlacement.actions(log, session.yourSides)) {
-            next = (next.apply(action) as? PlayLog.Step.Applied)?.log ?: break
-        }
-        if (next !== log) onLog(next)
+    LaunchedEffect(driver, data != null, aiPlays) {
+        if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
     }
+    LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
     LaunchedEffect(session) {
         runCatching { BoardData.forGame(session.context) { Res.readBytes(it).decodeToString() } }
             .onSuccess { data = it }
@@ -139,6 +158,15 @@ internal fun GameScreen(
                         log = log,
                         backEnabled = !menuOpen && !rulesOpen,
                         menu = { GameMenuButton(onClick = { menuOpen = true }) },
+                        ai =
+                            if (aiPlays && !stalled) {
+                                AiTurnUi(
+                                    activity ?: AiActivity.Thinking(state.activeSide, state.phase, emptyList()),
+                                    driver::skipToEnd,
+                                )
+                            } else {
+                                null
+                            },
                         onLog = ::onLog,
                     )
                 }
@@ -158,9 +186,9 @@ internal fun GameScreen(
                 session = session,
                 status = status,
                 now = rememberNow(),
-                onSave = { saver.save(log.saved, log.state) },
+                onSave = { savable().let { saver.save(it.saved, it.state) } },
                 onExit = {
-                    val current = log
+                    val current = savable()
                     scope.launch {
                         saver.save(current.saved, current.state).await()
                         onExit()
@@ -181,7 +209,8 @@ internal fun GameScreen(
 /**
  * The board of [log] with the bar, the panel (starting at [initialPanel]) and the «next phase» button.
  * [menu] fills the slot of the bar for the game menu button; [backEnabled] is off while the menu is open, so
- * «back» reaches it and not the selection of the board.
+ * «back» reaches it and not the selection of the board. With [ai], the AI is playing: the «AI turn» layer
+ * takes the panel and the place of the button, and the map shows its plays.
  */
 @Composable
 internal fun GameHud(
@@ -191,6 +220,7 @@ internal fun GameHud(
     initialPanel: HudPanel = HudPanel.Summary,
     backEnabled: Boolean = true,
     menu: @Composable () -> Unit = {},
+    ai: AiTurnUi? = null,
     onLog: (PlayLog) -> Unit,
 ) {
     val context = session.context
@@ -209,6 +239,11 @@ internal fun GameHud(
     val unmoved = remember(log) { PhaseAdvance.unmovedCounters(log) }
     val unplaced = remember(log) { PhaseAdvance.unplacedCounters(log) }
     val deploying = remember(log) { PlacementPhase.of(context, state) == PlacementPhase.DEPLOYMENT }
+    val aiActivity = ai?.activity
+    val plays =
+        remember(log, aiActivity?.marks, aiActivity?.side) {
+            aiActivity?.let { AiTurnSummary.of(log, it.marks, it.side) }.orEmpty()
+        }
 
     PlayableBoard(
         data = data,
@@ -219,9 +254,13 @@ internal fun GameHud(
         backEnabled = backEnabled,
         camera = camera,
         topBar = { compact ->
-            HudBar(hud, compact, onCounters = { panel = HudPanel.Objectives }, menu = menu)
+            HudBar(hud, compact, onCounters = { panel = HudPanel.Objectives }, menu = menu, busy = ai != null)
         },
         idlePanel = {
+            if (aiActivity != null) {
+                AiTurnPanel(context, aiActivity, plays)
+                return@PlayableBoard
+            }
             when (val shown = panel) {
                 HudPanel.Summary -> SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
                 HudPanel.Objectives ->
@@ -241,6 +280,10 @@ internal fun GameHud(
             }
         },
         panelFooter = {
+            if (ai != null) {
+                AiTurnFooter(ai.onSkip)
+                return@PlayableBoard
+            }
             PhaseButton(
                 next = next,
                 pending = if (unplaced > 0) unplaced else unmoved,
@@ -267,6 +310,7 @@ internal fun GameHud(
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },
+        marks = (aiActivity as? AiActivity.Playing)?.highlights ?: BoardHighlights.NONE,
     )
 }
 

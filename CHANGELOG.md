@@ -192,6 +192,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   colocación se retoma igual, y lo colocado antes de guardar se puede retirar (ADR 0035).
 - En `core`, `Ruleset.placements`: las fichas que el bando activo puede colocar y los hexes donde el motor
   acepta cada una.
+- La IA juega sola sus fases en la partida, despliegue y refuerzos incluidos: calcula fuera del hilo de
+  interfaz y la capa «Turno de la IA» muestra qué bando juega, en qué fase, su progreso y sus jugadas, con
+  cada jugada resaltada en el mapa al ritmo del nivel de animación. «Ir al final del turno» las muestra de
+  golpe, el menú de partida y el reglamento las pausan y salir a mitad del turno de la IA la retoma desde
+  el inicio de su fase en curso (ADR 0036).
 - Reglamento en la app, en castellano e inglés: nueve capítulos escritos a partir de la configuración de
   reglas, con sus cifras, y las diferencias entre reglamentos marcadas en cada apartado. Se abre desde el
   menú principal, con un selector de reglamento, y desde el menú de partida, sobre el tablero y con las
@@ -264,6 +269,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   de lo necesario.
 - IA: un plan de ataque ya no puede quedar a medias si se agota el presupuesto de acciones de la fase,
   y al cerrar la fase la IA sigue con el generador de la fase en lugar de repetir sus tiradas.
+- IA: busca destinos con el alcance del transporte, así que una aérea con carga solo intenta acabar en un
+  aeródromo propio.
 - CI: la resolución de los plugins de Gradle con la caché vacía reintenta ante errores de red
   transitorios en lugar de fallar el job.
 

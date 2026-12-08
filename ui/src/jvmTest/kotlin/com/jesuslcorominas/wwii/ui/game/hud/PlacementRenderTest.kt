@@ -3,21 +3,25 @@ package com.jesuslcorominas.wwii.ui.game.hud
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
+import com.jesuslcorominas.wwii.core.ai.AiProfiles
+import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.ui.TestData
 import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.RealData
 import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.game.AiPlacement
 import com.jesuslcorominas.wwii.ui.game.GameHud
+import com.jesuslcorominas.wwii.ui.game.ai.AiTurnDriver
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
 import com.jesuslcorominas.wwii.ui.settings.AppLanguage
 import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -35,15 +39,10 @@ class PlacementRenderTest {
     private val data: BoardData by lazy { runBlocking { BoardData.forGame(session.context) { RealData.read(it) } } }
     private val outputDir = File("build/reports/placement").apply { mkdirs() }
 
-    /** The new game as the game screen opens it: the sides the person does not play already deployed. */
+    /** The new game as the game screen opens it: the sides the person does not play already deployed by the AI. */
     private val deploying: PlayLog by lazy {
-        var log = PlayLog.of(session.context, session.initialState)
-        while (true) {
-            val actions = AiPlacement.actions(log, session.yourSides)
-            if (actions.isEmpty()) break
-            for (action in actions) log = (log.apply(action) as PlayLog.Step.Applied).log
-        }
-        log
+        val driver = AiTurnDriver(session.yourSides, HeuristicAi(AiProfiles.NORMAL), Dispatchers.Unconfined) {}
+        runBlocking { driver.run(PlayLog.of(session.context, session.initialState), { AnimationLevel.NONE }) {} }
     }
 
     /** The game deployed and played to the first reinforcement phase of a side of the person with something to place. */
