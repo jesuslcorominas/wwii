@@ -24,6 +24,7 @@ import com.jesuslcorominas.wwii.ui.game.GameScreen
 import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.wwii.ui.gameover.GameOverScreen
 import com.jesuslcorominas.wwii.ui.menu.MainMenuScreen
+import com.jesuslcorominas.wwii.ui.rulebook.RulebookScreen
 import com.jesuslcorominas.wwii.ui.menu.SplashScreen
 import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
 import com.jesuslcorominas.wwii.ui.navigation.Destination
@@ -155,6 +156,7 @@ private fun AppNavHost(
                     now = now,
                     onContinue = navigator::loadGame,
                     onLoadGame = navigator::openSavedGames,
+                    onRules = navigator::openRulebook.takeIf { library != null },
                 )
             }
             Destination.NewGame ->
@@ -211,6 +213,8 @@ private fun AppNavHost(
                 )
             Destination.Settings -> SettingsScreen(onBack = { navigator.back() }, onCredits = navigator::openCredits)
             Destination.Credits -> CreditsScreen(onBack = { navigator.back() })
+            Destination.Rulebook ->
+                library?.setups?.firstOrNull()?.let { RulebookScreen(it, onBack = { navigator.back() }) }
         }
     }
 }

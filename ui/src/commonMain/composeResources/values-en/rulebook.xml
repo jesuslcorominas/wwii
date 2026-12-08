@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Rulebook: screen -->
+    <string name="rb_title">Rules</string>
+    <string name="rb_menu_entry">Rules</string>
+    <string name="rb_section_rules">Ruleset</string>
+    <string name="rb_section_chapters">Chapters</string>
+    <string name="rb_differences_hint">Differences between rulesets are marked in each chapter.</string>
+    <string name="rb_varies">Differs between rulesets</string>
+    <string name="rb_game_rules">The rules of this game: %1$s.</string>
+
     <!-- Rulebook: chapters -->
     <string name="rb_chapter_sides">Sides and nations</string>
     <string name="rb_chapter_map">The map</string>

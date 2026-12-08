@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Rulebook: screen -->
+    <string name="rb_title">Reglamento</string>
+    <string name="rb_menu_entry">Reglamento</string>
+    <string name="rb_section_rules">Reglamento</string>
+    <string name="rb_section_chapters">Capítulos</string>
+    <string name="rb_differences_hint">Las diferencias entre reglamentos se marcan en cada capítulo.</string>
+    <string name="rb_varies">Cambia entre reglamentos</string>
+    <string name="rb_game_rules">Las reglas de esta partida: %1$s.</string>
+
     <!-- Rulebook: chapters -->
     <string name="rb_chapter_sides">Bandos y naciones</string>
     <string name="rb_chapter_map">El mapa</string>
