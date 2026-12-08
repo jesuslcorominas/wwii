@@ -27,12 +27,8 @@ class NewGameModelTest {
         // Every preset of data/rulesets/ fits the campaign, in file order.
         assertEquals(presetIds, setup.presets.map { it.id })
         // The playing sides are the catalog's, in its order, without neutrals.
-        val catalogSides =
-            setup.catalog.nations
-                .map { it.initialSide }
-                .filter { it != Side.NEUTRAL }
-                .distinct()
-        assertEquals(catalogSides, setup.sides)
+        assertEquals(setup.catalog.playingSides, setup.sides)
+        assertTrue(Side.NEUTRAL !in setup.sides)
         assertEquals(3, setup.sides.size)
     }
 

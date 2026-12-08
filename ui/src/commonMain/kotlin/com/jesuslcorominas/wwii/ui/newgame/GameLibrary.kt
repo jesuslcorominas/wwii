@@ -30,12 +30,8 @@ class PlayableSetup(
         require(presets.isNotEmpty()) { "Setup ${setup.id} has no preset that fits it" }
     }
 
-    /** Sides that play: the starting sides of the catalog but neutral, in the order of the catalog. */
-    val sides: List<Side> =
-        catalog.nations
-            .map { it.initialSide }
-            .filter { it != Side.NEUTRAL }
-            .distinct()
+    /** Sides that play ([NationCatalog.playingSides]). */
+    val sides: List<Side> get() = catalog.playingSides
 
     fun preset(id: String): RulesPreset = presets.first { it.id == id }
 }
