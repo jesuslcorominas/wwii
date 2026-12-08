@@ -5,6 +5,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -72,6 +73,37 @@ class FileSaveStorageTest {
 
         assertIs<StorageResult.Failed>(storage.write("a.save", "text"))
         assertNull((storage.read("a.save") as StorageResult.Ok).value)
+    }
+
+    @Test
+    fun aFailedWriteWithoutRoomForTheTextIsFullWhateverTheMessage() {
+        dir.mkdirs()
+        dir.setWritable(false)
+        val noRoom = FileSaveStorage(dir, usableSpace = { 3 })
+
+        val failed = assertIs<StorageResult.Failed>(noRoom.write("a.save", "text"))
+        assertTrue(failed.full)
+    }
+
+    @Test
+    fun aFailedWriteWithRoomIsNotFull() {
+        dir.mkdirs()
+        dir.setWritable(false)
+        val room = FileSaveStorage(dir, usableSpace = { Long.MAX_VALUE })
+
+        assertFalse(assertIs<StorageResult.Failed>(room.write("a.save", "text")).full)
+    }
+
+    @Test
+    fun theFreeSpaceIsReadFromTheFirstFolderThatExists() {
+        val read = mutableListOf<File>()
+        root.setWritable(false)
+        FileSaveStorage(dir, usableSpace = {
+            read += it
+            0
+        }).write("a.save", "text")
+
+        assertEquals(listOf(root), read)
     }
 
     @Test

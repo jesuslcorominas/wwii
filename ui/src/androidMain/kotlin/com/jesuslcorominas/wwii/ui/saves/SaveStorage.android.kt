@@ -22,10 +22,13 @@ internal actual fun rememberSaveStorage(): SaveStorage {
 /**
  * A [SaveStorage] of files in [dir], created when first written. Each write goes to a temporary file that is
  * then renamed over the entry, so an entry is either the old text or the new one, never half of each.
- * Names are plain file names: anything with a path separator or starting with a dot is refused.
+ * Names are plain file names: anything with a path separator or starting with a dot is refused. A write that
+ * fails is [StorageResult.Failed.full] when the free space of the folder ([usableSpace], `File.usableSpace`)
+ * cannot hold the text: the message of the error depends on the system and its language, the space does not.
  */
 class FileSaveStorage(
     private val dir: File,
+    private val usableSpace: (File) -> Long = File::getUsableSpace,
 ) : SaveStorage {
     override fun names(): StorageResult<List<String>> =
         storageCall {
@@ -40,6 +43,15 @@ class FileSaveStorage(
         storageCall { file(name).takeIf { it.isFile }?.readText() }
 
     override fun write(
+        name: String,
+        text: String,
+    ): StorageResult<Unit> =
+        when (val written = writeFile(name, text)) {
+            is StorageResult.Ok -> written
+            is StorageResult.Failed -> if (!written.full && noRoomFor(text)) written.copy(full = true) else written
+        }
+
+    private fun writeFile(
         name: String,
         text: String,
     ): StorageResult<Unit> =
@@ -67,6 +79,12 @@ class FileSaveStorage(
             val target = file(name)
             if (target.exists() && !target.delete()) throw IOException("Cannot delete $target")
         }
+
+    // The free space of the folder, or of its first parent that exists when it is not created yet.
+    private fun noRoomFor(text: String): Boolean {
+        val existing = generateSequence(dir) { it.parentFile }.firstOrNull { it.exists() } ?: return false
+        return usableSpace(existing) < text.encodeToByteArray().size
+    }
 
     private fun file(name: String): File {
         require(name.isNotEmpty() && !name.startsWith(".") && name.none { it == '/' || it == '\\' }) {
