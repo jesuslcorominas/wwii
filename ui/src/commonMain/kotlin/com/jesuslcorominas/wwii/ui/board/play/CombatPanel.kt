@@ -83,6 +83,10 @@ import com.jesuslcorominas.wwii.ui.resources.combat_retreated
 import com.jesuslcorominas.wwii.ui.resources.combat_roll
 import com.jesuslcorominas.wwii.ui.resources.combat_rolling
 import com.jesuslcorominas.wwii.ui.resources.combat_round
+import com.jesuslcorominas.wwii.ui.resources.combat_stand_eliminated
+import com.jesuslcorominas.wwii.ui.resources.combat_stand_failed
+import com.jesuslcorominas.wwii.ui.resources.combat_stand_held
+import com.jesuslcorominas.wwii.ui.resources.combat_stand_retreated
 import com.jesuslcorominas.wwii.ui.resources.combat_tie
 import com.jesuslcorominas.wwii.ui.resources.combat_title
 import com.jesuslcorominas.wwii.ui.resources.combat_title_declare
@@ -91,6 +95,7 @@ import com.jesuslcorominas.wwii.ui.resources.combat_win_probability
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -227,10 +232,11 @@ private fun Declaring(
     Sides(context, stage.attackers, stage.defenders, content)
     val odds = stage.odds
     if (odds != null) {
+        val (win, tie, lose) = wholePercents(odds)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.combat_win_probability), color = content, fontSize = 15.sp)
             Text(
-                percent(odds.win),
+                percent(win),
                 color = content,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -242,9 +248,9 @@ private fun Declaring(
         ProbabilityBar(odds)
         Text(
             listOf(
-                stringResource(Res.string.combat_win, percent(odds.win)),
-                stringResource(Res.string.combat_tie, percent(odds.noEffect)),
-                stringResource(Res.string.combat_lose, percent(odds.lose)),
+                stringResource(Res.string.combat_win, percent(win)),
+                stringResource(Res.string.combat_tie, percent(tie)),
+                stringResource(Res.string.combat_lose, percent(lose)),
             ).joinToString("   "),
             color = AppColors["on-surface-variant"],
             fontSize = 13.sp,
@@ -466,7 +472,21 @@ private fun Played(
                 fontSize = 14.sp,
             )
         }
-        if (eliminated.isEmpty() && retreated.isEmpty()) {
+        for (check in outcome.standChecks) {
+            val text =
+                when {
+                    check.held -> Res.string.combat_stand_held
+                    check.fate == CombatPanelModel.StandCheck.Fate.ELIMINATED -> Res.string.combat_stand_eliminated
+                    check.fate == CombatPanelModel.StandCheck.Fate.RETREATED -> Res.string.combat_stand_retreated
+                    else -> Res.string.combat_stand_failed
+                }
+            Text(
+                stringResource(text, counterName(context, check.counter), check.face),
+                color = content,
+                fontSize = 14.sp,
+            )
+        }
+        if (outcome.noLosses) {
             Text(stringResource(Res.string.combat_no_losses), color = content, fontSize = 14.sp)
         }
     }
@@ -488,12 +508,28 @@ internal fun CombatHint(
     content: Color,
 ) = Text(stringResource(text), color = content, fontSize = 14.sp)
 
-/** A probability as the whole percentage the panel shows. */
-fun wholePercent(share: Double): Int = (share * 100).roundToInt()
+/**
+ * Probabilities that add up to 1 as the whole percentages the panel shows, which add up to 100: each one
+ * rounded down, and the points left over to the largest remainders (ties to the first).
+ */
+fun wholePercents(shares: List<Double>): List<Int> {
+    val exact = shares.map { it * 100 }
+    val floors = exact.map { floor(it).toInt() }
+    val left = (100 - floors.sum()).coerceIn(0, shares.size)
+    val bonus =
+        exact.indices
+            .sortedWith(compareByDescending<Int> { exact[it] - floors[it] }.thenBy { it })
+            .take(left)
+            .toSet()
+    return floors.mapIndexed { index, value -> if (index in bonus) value + 1 else value }
+}
 
-/** A probability as a whole percentage, written as the language writes it. */
+/** The odds of [odds] as whole percentages: win, no effect and lose, adding up to 100. */
+fun wholePercents(odds: CombatPanelModel.Odds): List<Int> = wholePercents(listOf(odds.win, odds.noEffect, odds.lose))
+
+/** A whole percentage, written as the language writes it. */
 @Composable
-private fun percent(share: Double): String = stringResource(Res.string.combat_percent, wholePercent(share))
+private fun percent(whole: Int): String = stringResource(Res.string.combat_percent, whole)
 
 /** A number with one decimal, with the decimal separator of the language. */
 @Composable

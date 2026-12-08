@@ -285,6 +285,10 @@
     <string name="combat_eliminated">Eliminated: %1$s</string>
     <string name="combat_retreated">Retreat: %1$s</string>
     <string name="combat_no_losses">Nobody falls or retreats.</string>
+    <string name="combat_stand_held">%1$s holds as the retreat goes through (die %2$d).</string>
+    <string name="combat_stand_retreated">%1$s does not hold as the retreat goes through (die %2$d) and retreats.</string>
+    <string name="combat_stand_eliminated">%1$s does not hold as the retreat goes through (die %2$d) and is eliminated.</string>
+    <string name="combat_stand_failed">%1$s does not hold as the retreat goes through (die %2$d).</string>
     <string name="combat_continue">Continue</string>
     <string name="combat_advance_text">The hex is empty. Advance with %1$s?</string>
     <string name="combat_advance_change">Tap another surviving attacker or another emptied hex to change it.</string>

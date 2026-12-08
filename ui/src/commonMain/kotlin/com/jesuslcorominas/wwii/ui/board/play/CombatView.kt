@@ -11,6 +11,7 @@ import com.jesuslcorominas.wwii.core.combat.CombatWinner
 import com.jesuslcorominas.wwii.core.combat.Fighter
 import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEvent
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.map.HexCoord
@@ -198,9 +199,24 @@ data class CombatPanelModel(
     )
 
     /**
+     * A friendly counter a retreat went through and that threw a die to hold its hex ([CombatEvent.StandCheck]):
+     * the [face], whether it [held], and what became of it when not ([fate]: null only if the engine told
+     * nothing more of it).
+     */
+    data class StandCheck(
+        val counter: CounterId,
+        val face: Int,
+        val held: Boolean,
+        val fate: Fate?,
+    ) {
+        enum class Fate { RETREATED, ELIMINATED }
+    }
+
+    /**
      * What a combat gave, from its events: each round of dice (faces and totals of both sides), the
-     * [winner] (null: no effect), the faces of the elimination rolls, and the counters of each side
-     * eliminated or retreated.
+     * [winner] (null: no effect), the faces of the elimination rolls, the counters of each side
+     * eliminated or retreated, and the [standChecks] of the friendly counters a retreat went through, if the
+     * ruleset asks for them.
      */
     data class Outcome(
         val kind: BattleKind,
@@ -213,7 +229,17 @@ data class CombatPanelModel(
         val defendersEliminated: List<CounterId>,
         val attackersRetreated: List<CounterId>,
         val defendersRetreated: List<CounterId>,
+        val standChecks: List<StandCheck> = emptyList(),
     ) {
+        /** Whether nobody fell or moved: no eliminated, retreated, or friendly counter that did not hold. */
+        val noLosses: Boolean
+            get() =
+                attackersEliminated.isEmpty() &&
+                    defendersEliminated.isEmpty() &&
+                    attackersRetreated.isEmpty() &&
+                    defendersRetreated.isEmpty() &&
+                    standChecks.all { it.held }
+
         companion object {
             fun of(result: CombatResult): Outcome {
                 val battle = result.battle
@@ -233,8 +259,30 @@ data class CombatPanelModel(
                     defendersEliminated = eliminated.filter { it in defenders },
                     attackersRetreated = retreated.filter { it in attackers }.distinct(),
                     defendersRetreated = retreated.filter { it in defenders }.distinct(),
+                    standChecks = standChecks(result.events),
                 )
             }
+
+            /** Each stand check, with the retreat or elimination that the engine told right after a failed one. */
+            private fun standChecks(events: List<GameEvent>): List<StandCheck> =
+                events.mapIndexedNotNull { index, event ->
+                    if (event !is CombatEvent.StandCheck) return@mapIndexedNotNull null
+                    val fate =
+                        if (event.held) {
+                            null
+                        } else {
+                            events.drop(index + 1).firstNotNullOfOrNull { after ->
+                                when {
+                                    after is CombatEvent.CounterRetreated && after.counter == event.counter ->
+                                        StandCheck.Fate.RETREATED
+                                    after is CombatEvent.CounterEliminated && after.counter == event.counter ->
+                                        StandCheck.Fate.ELIMINATED
+                                    else -> null
+                                }
+                            }
+                        }
+                    StandCheck(event.counter, event.face, event.held, fate)
+                }
         }
     }
 

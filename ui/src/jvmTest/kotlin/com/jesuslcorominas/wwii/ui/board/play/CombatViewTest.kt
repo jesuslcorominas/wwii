@@ -1,19 +1,25 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
+import com.jesuslcorominas.wwii.core.catalog.CounterId
+import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.combat.BattleKind
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatEvent
 import com.jesuslcorominas.wwii.core.combat.CombatPreview
 import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.RngState
+import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
 import java.io.File
-import kotlin.math.roundToInt
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /** What the combat panel and the board show, against the engine, on real games of Europe 1939. */
 class CombatViewTest {
@@ -57,7 +63,10 @@ class CombatViewTest {
                         assertEquals(engine.odds.defenderWins, odds.lose)
                         assertEquals(engine.odds.expectedAttackerLosses, odds.expectedAttackerLosses)
                         assertEquals(engine.odds.expectedDefenderLosses, odds.expectedDefenderLosses)
-                        assertEquals((engine.odds.attackerWins * 100).roundToInt(), wholePercent(odds.win))
+                        val shown = wholePercents(odds)
+                        val exact = listOf(engine.odds.attackerWins, engine.odds.noEffect, engine.odds.defenderWins)
+                        assertEquals(100, shown.sum())
+                        shown.zip(exact).forEach { (whole, share) -> assertTrue(abs(whole - share * 100) < 1) }
                         assertEquals(engine.battle.attackers, stage.attackers)
                         assertEquals(engine.battle.defenders, stage.defenders)
                         assertEquals(engine.battle.kind, stage.kind)
@@ -116,6 +125,91 @@ class CombatViewTest {
     }
 
     @Test
+    fun theWholePercentagesAddUpToAHundred() {
+        val sixth = 1.0 / 6
+        assertEquals(listOf(17, 17, 66), wholePercents(listOf(sixth, sixth, 4 * sixth)))
+        assertEquals(listOf(34, 33, 33), wholePercents(listOf(1.0 / 3, 1.0 / 3, 1.0 / 3)))
+        assertEquals(listOf(100, 0, 0), wholePercents(listOf(1.0, 0.0, 0.0)))
+    }
+
+    /**
+     * [target] with every empty land hex around it taken by friends of its defenders, brought from away
+     * from the front: a beaten defender can only retreat through them, and they throw their stand checks.
+     */
+    private fun surrounded(
+        log: PlayLog,
+        target: HexCoord,
+    ): GameState? {
+        val context = log.context
+        var state = log.state
+        val side = state.sideOfOrNull(context.counter(state.countersAt(target).first())!!.nation) ?: return null
+        val targets = CombatOptions.targets(context, state)
+        val friends =
+            state.counters.entries
+                .sortedBy { it.key.value }
+                .mapNotNull { (id, location) ->
+                    val hex = (location as? CounterLocation.OnMap)?.hex ?: return@mapNotNull null
+                    val counter = context.counter(id)!!
+                    val away = targets.none { it == hex || it.isAdjacentTo(hex) }
+                    val friend = state.sideOfOrNull(counter.nation) == side && state.isAtWar(counter.nation)
+                    id.takeIf { away && friend && counter.type == CounterType.LAND }
+                }.iterator()
+        val empty =
+            context.map
+                .neighborsInMap(target)
+                .filter { it.terrain == Terrain.LAND && state.countersAt(it.coord).isEmpty() }
+        if (empty.isEmpty()) return null
+        for (hex in empty) {
+            if (!friends.hasNext()) return null
+            state = state.withCounter(friends.next(), CounterLocation.OnMap(hex.coord))
+        }
+        return state
+    }
+
+    @Test
+    fun theResultShowsTheStandChecksOfTheFriendsARetreatGoesThrough() {
+        val base = RealGames.atCombat(RealGames.ADVANCED)
+        for (target in CombatOptions.targets(base.context, base.state).sortedBy { it.q * 1000 + it.r }) {
+            val placed = surrounded(base, target) ?: continue
+            for (seed in 1L..MAX_SEED) {
+                val log = PlayLog.of(base.context, placed.copy(rng = RngState.seeded(seed)))
+                val declaring =
+                    CombatInteraction(
+                        setOf(log.state.activeSide),
+                    ).tap(log, CombatSelection.None, target, true).selection
+                if (declaring !is CombatSelection.Declaring) break
+                val legal = declaring.legal ?: break
+                val step = log.apply(declaring.action) as PlayLog.Step.Applied
+                val checks = step.events.filterIsInstance<CombatEvent.StandCheck>()
+                if (checks.none { !it.held }) continue
+                val result =
+                    CombatInteraction(setOf(log.state.activeSide)).stopRolling(
+                        CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events),
+                    )
+                val outcome =
+                    assertIs<CombatPanelModel.Stage.Played>(
+                        CombatView.of(step.log.context, step.log.state, result).panel.stage,
+                    ).outcome
+                assertEquals(checks.map { it.counter to it.held }, outcome.standChecks.map { it.counter to it.held })
+                assertEquals(checks.map { it.face }, outcome.standChecks.map { it.face })
+                for (check in outcome.standChecks.filter { !it.held }) {
+                    val fate: CounterId = check.counter
+                    when (check.fate) {
+                        CombatPanelModel.StandCheck.Fate.ELIMINATED ->
+                            assertEquals(CounterLocation.Eliminated, step.log.state.locationOf(fate))
+                        CombatPanelModel.StandCheck.Fate.RETREATED ->
+                            assertTrue(step.log.state.locationOf(fate) != placed.locationOf(fate))
+                        null -> fail("A failed stand check of $fate with no retreat or elimination")
+                    }
+                }
+                assertTrue(!outcome.noLosses)
+                return
+            }
+        }
+        fail("No retreat through friends that fail their stand check on the real board")
+    }
+
+    @Test
     fun theResultComesFromTheEventsOfTheEngine() {
         val base = RealGames.atCombat(RealGames.ADVANCED)
         var retreats = false
@@ -143,7 +237,18 @@ class CombatViewTest {
                 assertEquals(resolved.winner, outcome.winner)
                 assertEquals(resolved.casualtyRolls, outcome.casualtyRolls)
                 val eliminated = step.events.filterIsInstance<CombatEvent.CounterEliminated>().map { it.counter }
-                assertEquals(eliminated.toSet(), (outcome.attackersEliminated + outcome.defendersEliminated).toSet())
+                // Every counter the engine eliminated or retreated shows: those of the battle, and the friends
+                // a retreat went through that did not hold.
+                val fell = { fate: CombatPanelModel.StandCheck.Fate ->
+                    outcome.standChecks.filter { it.fate == fate }.map { it.counter }
+                }
+                assertEquals(
+                    eliminated.toSet(),
+                    (
+                        outcome.attackersEliminated + outcome.defendersEliminated +
+                            fell(CombatPanelModel.StandCheck.Fate.ELIMINATED)
+                    ).toSet(),
+                )
                 for (id in outcome.attackersEliminated + outcome.defendersEliminated) {
                     assertEquals(CounterLocation.Eliminated, step.log.state.locationOf(id))
                 }
@@ -152,7 +257,13 @@ class CombatViewTest {
                         .filterIsInstance<CombatEvent.CounterRetreated>()
                         .map { it.counter }
                         .toSet()
-                assertEquals(retreated, (outcome.attackersRetreated + outcome.defendersRetreated).toSet())
+                assertEquals(
+                    retreated,
+                    (
+                        outcome.attackersRetreated + outcome.defendersRetreated +
+                            fell(CombatPanelModel.StandCheck.Fate.RETREATED)
+                    ).toSet(),
+                )
                 retreats = retreats || retreated.isNotEmpty()
             }
             if (retreats) return
@@ -174,5 +285,9 @@ class CombatViewTest {
         }
         // At the end of the roll every die shows the face the engine threw.
         assertEquals(faces.first(), DiceRoll.faceAt(faces, 1f, seat = 2, final = faces.first()))
+    }
+
+    private companion object {
+        const val MAX_SEED = 200L
     }
 }

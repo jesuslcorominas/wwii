@@ -283,6 +283,10 @@
     <string name="combat_eliminated">Eliminadas: %1$s</string>
     <string name="combat_retreated">Se retiran: %1$s</string>
     <string name="combat_no_losses">Nadie cae ni se retira.</string>
+    <string name="combat_stand_held">%1$s aguanta al paso de la retirada (dado %2$d).</string>
+    <string name="combat_stand_retreated">%1$s no aguanta al paso de la retirada (dado %2$d) y se retira.</string>
+    <string name="combat_stand_eliminated">%1$s no aguanta al paso de la retirada (dado %2$d) y queda eliminada.</string>
+    <string name="combat_stand_failed">%1$s no aguanta al paso de la retirada (dado %2$d).</string>
     <string name="combat_continue">Continuar</string>
     <string name="combat_advance_text">El hex ha quedado vacío. ¿Avanzar con %1$s?</string>
     <string name="combat_advance_change">Toca otro atacante superviviente o otro hex vaciado para cambiarlo.</string>

@@ -161,8 +161,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   sin efecto y perder, con barra) y las bajas esperadas, o el motivo si el combate no es legal. Una
   ficha de superficie y una aérea contra un solo defensor forman un ataque combinado. «Tirar dados»
   anima los dados según el ajuste de animaciones y muestra cada tirada, el ganador, las tiradas de
-  eliminación y las fichas eliminadas y retiradas. Tras ganar con retirada se propone el avance, que se
-  puede cambiar de ficha o rechazar. Las obligaciones por zona de control se cuentan en el panel y
+  eliminación y las fichas eliminadas y retiradas. Si el reglamento pide chequeo a las fichas propias que
+  cruza una retirada, el resultado dice el dado de cada una y si aguanta, se retira o cae. Los
+  porcentajes de ganar, sin efecto y perder suman siempre 100. Tras ganar con retirada se propone el
+  avance, que se puede cambiar de ficha o rechazar. Las obligaciones por zona de control se cuentan en el panel y
   tocarlas propone su combate. Atacar a una nación fuera de la guerra pide confirmación. Ni un combate
   ni un avance se pueden deshacer. Los controles del combate ocupan el panel del HUD, como los del
   movimiento (ADR 0031). «Atrás» y `Esc` descartan el combate que se está preparando o el avance
