@@ -32,9 +32,11 @@ class ScaledDieResolver(
         val sides = Sides(battle)
         val rounds = mutableListOf<CombatRound>()
         while (true) {
-            val attacker = sides.attackerTotal(source.roll(system.faces))
-            val defender = sides.defenderTotal(source.roll(system.faces))
-            rounds += CombatRound(listOf(attacker), listOf(defender))
+            val attackerFace = source.roll(system.faces)
+            val defenderFace = source.roll(system.faces)
+            val attacker = sides.attackerTotal(attackerFace)
+            val defender = sides.defenderTotal(defenderFace)
+            rounds += CombatRound(listOf(attacker), listOf(defender), listOf(attackerFace), listOf(defenderFace))
             if (attacker != defender) {
                 val winner = if (attacker > defender) CombatWinner.ATTACKER else CombatWinner.DEFENDER
                 val losers = if (winner == CombatWinner.ATTACKER) battle.defenders else battle.attackers

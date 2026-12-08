@@ -169,6 +169,7 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
 | `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
+| `actionsIn(fase)` | Qué tipos de acción, además de `EndPhase`, admite la fase. Es una consulta para los jugadores (la interfaz, la IA), que así no comparan ids de fase; la legalidad de cada acción sigue siendo de `resolve`. Por defecto, ninguno |
 | `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
 | `closesItself(fase)` | Si en esa fase nadie actúa, de modo que la interfaz la cierra en cuanto empieza (con `EndPhase`, así que queda en la partida guardada). Por defecto ninguna; en `StandardRuleset`, la de fin |
 
@@ -244,8 +245,9 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | Función | Qué hace |
 |---|---|
 | `Combat.resolve(contexto, estado, acción, faseDeCombate, dados)` | Valida y aplica una `DeclareCombat` |
-| `Combat.preview(contexto, estado, acción)` | `CombatPreview.Illegal(motivo)` o `CombatPreview.Legal(combate, probabilidades)`, sin tirar ni mirar la fase |
-| `Combat.closePhase(contexto, estado)` | Por qué no se puede cerrar la fase de combate (`UnfulfilledObligation`), o `null` |
+| `Combat.preview(contexto, estado, acción)` | `CombatPreview.Illegal(motivo)` o `CombatPreview.Legal(combate, probabilidades, eventos)`, sin tirar ni mirar la fase. Los eventos son los de la agresión, que van antes de los dados (`NationEnteredWar`) |
+| `Combat.openObligations(contexto, estado)` | Las obligaciones de zona de control abiertas, por id de ficha: cada ficha obligada que sigue en el tablero y no ha combatido, con sus objetivos abiertos |
+| `Combat.closePhase(contexto, estado)` | Por qué no se puede cerrar la fase de combate (`UnfulfilledObligation` de la primera obligación abierta), o `null` |
 | `Combat.advance(contexto, estado, acción, faseDeCombate)` | Valida y aplica un `AdvanceAfterCombat`, sin tirar dados |
 | `CombatResolvers.of(combat).odds(combate)` | Las probabilidades de un `Battle` ya montado |
 
@@ -268,7 +270,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 | Evento | Cuándo |
 |---|---|
 | `DiplomacyEvent.NationEnteredWar` | Primero, si el ataque mete a una nación en la guerra |
-| `CombatEvent.CombatResolved(tipo, atacantes, defensores, rondas, ganador, tiradasDeBajas)` | Siempre. Cada ronda lleva el resultado de cada bando; hay más de una si el empate se repite. Sin ganador, el combate no tuvo efecto |
+| `CombatEvent.CombatResolved(tipo, atacantes, defensores, rondas, ganador, tiradasDeBajas)` | Siempre. Cada ronda lleva el resultado de cada bando y la cara del dado de cada resultado; hay más de una si el empate se repite. Sin ganador, el combate no tuvo efecto |
 | `CombatEvent.CounterEliminated(ficha, hex)` | Uno por ficha eliminada, en el orden en que caen. Si llevaba carga, le sigue `TransportEvent.CargoLost` |
 | `CombatEvent.CounterRetreated(ficha, desde, hasta)` | Una perdedora (o una propia que falla el chequeo) se retira. Las que no tienen salida dan `CounterEliminated` |
 | `CombatEvent.StandCheck(ficha, cara, aguanta)` | Chequeo de una ficha propia que atravesó una retirada, justo después de esa retirada y en el orden del camino |

@@ -35,18 +35,27 @@ import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
 import com.jesuslcorominas.wwii.ui.board.zoomToPlay
 import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.combat_advance
+import com.jesuslcorominas.wwii.ui.resources.combat_roll
+import com.jesuslcorominas.wwii.ui.resources.combat_war_text
+import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
 
 /**
- * The board of a game being played, with the movement of the sides in [humanSides]: taps select, preview
- * and confirm moves ([MoveInteraction]) and the panel carries the cargo list, Undo, Cancel and Move.
- * The game lives in [log], owned by the caller, which gets every new log through [onLog].
+ * The board of a game being played by the sides in [humanSides]. In the phase that takes moves, taps
+ * select, preview and confirm them ([MoveInteraction]) and the panel carries the cargo list, Undo, Cancel
+ * and Move. In the phase that takes combats, taps put a combat together ([CombatInteraction]) and the
+ * combat panel shows its odds, rolls the dice, shows the result and proposes the advance. Which phase is
+ * which, the ruleset says ([com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). The game lives in
+ * [log], owned by the caller, which gets every new log through [onLog].
  *
  * Layout by the shape of the window (ADR 0007): [topBar] above everything (told whether the window is
  * taller than wide, for its two-line form); then the map on the left and the panel on the right when it is
- * wider than tall, the panel below otherwise. The panel shows the movement controls while a counter is
- * selected, and [idlePanel] when not; [panelFooter] stays at its foot in both cases (the main action, under
- * the thumb). Without [idlePanel], the panel only shows while a human side moves. A tap that the movement
- * does not use (an empty or enemy hex, a hex out of reach, any hex outside one's own turn) goes to
+ * wider than tall, the panel below otherwise. The panel shows the movement or combat controls while a
+ * counter or a combat is selected, and [idlePanel] when not (under the pending obligations, in the combat
+ * phase); [panelFooter] stays at its foot in all cases (the main action, under the thumb). Without
+ * [idlePanel], the panel only shows while a human side moves or fights. A tap that neither the movement
+ * nor the combat uses (an empty hex, a hex out of reach, any hex outside one's own turn) goes to
  * [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
  */
 @Composable
@@ -68,9 +77,23 @@ fun PlayableBoard(
     val context = data.context
     val density = LocalDensity.current.density
     val interaction = remember(humanSides) { MoveInteraction(humanSides) }
+    val combatInteraction = remember(humanSides) { CombatInteraction(humanSides) }
     // A new log (a move played, undone or a phase closed) starts with nothing selected.
     var selection by remember(log) { mutableStateOf<Selection>(Selection.None) }
+    // The combat selection is kept with the log it belongs to: a combat played sets it with the new log
+    // (the dice, the result); any other new log (a game loaded, a phase closed) starts with the advance it
+    // left open, if any, or with nothing selected.
+    val fresh = remember(log, combatInteraction) { combatInteraction.next(log) }
+    var combat by remember { mutableStateOf(CombatHolder(log, fresh)) }
+    val combatSelection = if (combat.log === log) combat.selection else fresh
+    val moving = interaction.canPlay(log)
+    val fighting = combatInteraction.canPlay(log)
     val view = remember(log, selection) { SelectionView.of(context, log.state, selection) }
+    val combatView =
+        remember(log, combatSelection, fighting) {
+            if (fighting) CombatView.of(context, log.state, combatSelection) else null
+        }
+    val animation = LocalAnimationLevel.current
 
     fun handle(outcome: Outcome) {
         selection = outcome.selection
@@ -86,13 +109,52 @@ fun PlayableBoard(
         }
     }
 
-    // «Back» drops the selection or the preview first; only with nothing selected does it reach the game.
-    BackInterceptor(enabled = backEnabled && selection != Selection.None) { handle(interaction.cancel(selection)) }
+    fun handleCombat(outcome: CombatOutcome) {
+        combat = CombatHolder(log, outcome.selection)
+        when (val effect = outcome.effect) {
+            CombatEffect.Nothing -> Unit
+            is CombatEffect.ZoomTo -> camera.zoomToPlay(data, effect.hex, density)
+            is CombatEffect.Apply ->
+                when (val step = log.apply(effect.action)) {
+                    is PlayLog.Step.Applied -> {
+                        val battle = effect.battle
+                        val next =
+                            if (battle != null) {
+                                combatInteraction.rolled(battle, step.events)
+                            } else {
+                                combatInteraction.next(step.log)
+                            }
+                        combat = CombatHolder(step.log, next)
+                        onLog(step.log)
+                    }
+                    // Only legal combats are offered, and the engine accepted each in the preview.
+                    is PlayLog.Step.Rejected -> combat = CombatHolder(log, CombatSelection.None)
+                }
+        }
+    }
+
+    // «Back» drops the selection, the preview or the combat being put together first (a result goes on as
+    // «Continue»); only with nothing selected does it reach the game.
+    val backTakesSelection = if (fighting) combatSelection != CombatSelection.None else selection != Selection.None
+    BackInterceptor(enabled = backEnabled && backTakesSelection) {
+        when {
+            !fighting -> handle(interaction.cancel(selection))
+            combatSelection is CombatSelection.Result -> combat = CombatHolder(log, combatInteraction.next(log))
+            else -> handleCombat(combatInteraction.cancel(combatSelection))
+        }
+    }
 
     fun tap(hex: HexCoord) {
-        val outcome = interaction.tap(log, selection, hex, camera.isAtPlayZoom(density))
-        handle(outcome)
-        if (outcome.selection == Selection.None && outcome.effect == Effect.Nothing) onHexInspect(hex)
+        val close = camera.isAtPlayZoom(density)
+        if (fighting) {
+            val outcome = combatInteraction.tap(log, combatSelection, hex, close)
+            handleCombat(outcome)
+            if (outcome.selection == CombatSelection.None && outcome.effect == CombatEffect.Nothing) onHexInspect(hex)
+        } else {
+            val outcome = interaction.tap(log, selection, hex, close)
+            handle(outcome)
+            if (outcome.selection == Selection.None && outcome.effect == Effect.Nothing) onHexInspect(hex)
+        }
     }
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
@@ -102,41 +164,64 @@ fun PlayableBoard(
                 data = data,
                 state = log.state,
                 modifier = Modifier.fillMaxSize(),
-                highlights = view.highlights,
-                preview = view.preview,
+                highlights = combatView?.highlights ?: view.highlights,
+                preview = if (combatView != null) combatView.preview else view.preview,
                 camera = camera,
                 onHexTap = ::tap,
             )
             overlay()
         }
     }
-    val playing = interaction.canPlay(log.state)
-    val moving = playing && selection != Selection.None
+    val playing = moving || fighting
+    val picking = moving && selection != Selection.None
+    val inCombat = combatView != null && combatSelection != CombatSelection.None
     val showPanel = playing || idlePanel != null
     val panel: @Composable (Modifier) -> Unit = { panelModifier ->
         Column(panelModifier.background(data.style.floatingSurface.copy(alpha = 1f))) {
-            if (moving || idlePanel == null) {
-                MovementPanel(
-                    context = context,
-                    style = data.style,
-                    selection = selection,
-                    canUndo = log.canUndo,
-                    onPickCargo = { handle(interaction.pickCargo(log, selection, it)) },
-                    onPickCarrier = { handle(interaction.pickCarrier(log, selection)) },
-                    onUndo = { onLog(log.undo()) },
-                    onCancel = { handle(interaction.cancel(selection)) },
-                    onConfirm = { handle(interaction.confirm(selection)) },
-                    modifier = Modifier.weight(1f, fill = idlePanel != null).fillMaxWidth(),
-                )
-            } else {
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(PANEL_PADDING.dp),
-                    verticalArrangement = Arrangement.spacedBy(PANEL_GAP.dp),
-                ) { idlePanel() }
+            val bodyModifier = Modifier.weight(1f, fill = idlePanel != null).fillMaxWidth()
+            when {
+                combatView != null && (inCombat || idlePanel == null) ->
+                    CombatPanel(
+                        context = context,
+                        style = data.style,
+                        model = combatView.panel,
+                        animation = animation,
+                        onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                        onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
+                        onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
+                        onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
+                        onContinue = { combat = CombatHolder(log, combatInteraction.next(log)) },
+                        modifier = bodyModifier,
+                    )
+                picking || idlePanel == null ->
+                    MovementPanel(
+                        context = context,
+                        style = data.style,
+                        selection = selection,
+                        canUndo = log.canUndo,
+                        onPickCargo = { handle(interaction.pickCargo(log, selection, it)) },
+                        onPickCarrier = { handle(interaction.pickCarrier(log, selection)) },
+                        onUndo = { onLog(log.undo()) },
+                        onCancel = { handle(interaction.cancel(selection)) },
+                        onConfirm = { handle(interaction.confirm(selection)) },
+                        modifier = bodyModifier,
+                    )
+                else ->
+                    Column(
+                        bodyModifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(PANEL_PADDING.dp),
+                        verticalArrangement = Arrangement.spacedBy(PANEL_GAP.dp),
+                    ) {
+                        if (combatView != null) {
+                            CombatPrompt(
+                                style = data.style,
+                                model = combatView.panel,
+                                onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                            )
+                        }
+                        idlePanel()
+                    }
             }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = PANEL_PADDING.dp, vertical = PANEL_GAP.dp),
@@ -174,10 +259,28 @@ fun PlayableBoard(
             onCancel = { handle(interaction.cancel(asking)) },
         )
     }
+    val war = combatSelection as? CombatSelection.ConfirmWar
+    if (fighting && war != null) {
+        WarDialog(
+            context = context,
+            nations = war.nations,
+            onConfirm = { handleCombat(combatInteraction.confirm(war)) },
+            onCancel = { handleCombat(combatInteraction.cancel(war)) },
+            text = Res.string.combat_war_text,
+            confirmLabel =
+                if (war.back is CombatSelection.Declaring) Res.string.combat_roll else Res.string.combat_advance,
+        )
+    }
 }
 
+/** The combat selection and the log it was made on. */
+private class CombatHolder(
+    val log: PlayLog,
+    val selection: CombatSelection,
+)
+
 /** Share of the height the panel may take in portrait, under the map (DESIGN: map ~50 %). */
-private const val PORTRAIT_PANEL_SHARE = 0.45f
+internal const val PORTRAIT_PANEL_SHARE = 0.45f
 
 private const val PANEL_PADDING = 16
 

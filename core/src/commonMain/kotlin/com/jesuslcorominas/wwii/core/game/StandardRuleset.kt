@@ -20,6 +20,7 @@ import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.transport.Transport
 import com.jesuslcorominas.wwii.core.transport.TransportLog
 import com.jesuslcorominas.wwii.core.victory.Victory
+import kotlin.reflect.KClass
 
 /**
  * The ruleset of the game: one implementation for every preset, driven by [config]. Classic and advanced
@@ -118,6 +119,15 @@ class StandardRuleset(
         // Victory adds no events of its own: the engine emits GameEnded.
         return entered.copy(events = closing.events + entered.events)
     }
+
+    /** Placing in [DEPLOYMENT] and [REINFORCEMENTS], moving and transport in [MOVEMENT], combat and advance in [COMBAT]. */
+    override fun actionsIn(phase: PhaseId): Set<KClass<out GameAction>> =
+        when (phase) {
+            DEPLOYMENT, REINFORCEMENTS -> setOf(GameAction.PlaceCounter::class)
+            MOVEMENT -> setOf(GameAction.MoveCounter::class, GameAction.Embark::class, GameAction.Disembark::class)
+            COMBAT -> setOf(GameAction.DeclareCombat::class, GameAction.AdvanceAfterCombat::class)
+            else -> emptySet()
+        }
 
     /** The end phase only hooks the end-of-turn effects: nobody acts in it. */
     override fun closesItself(phase: PhaseId): Boolean = phase == END

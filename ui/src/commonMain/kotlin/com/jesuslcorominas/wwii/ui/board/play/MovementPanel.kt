@@ -130,20 +130,25 @@ fun MovementPanel(
     }
 }
 
-/** The dialog of a move that brings [nations] into the war, named as the catalog names them. */
+/**
+ * The dialog of an action that brings [nations] into the war, named as the catalog names them: a move by
+ * default, or the action of [text] confirmed with [confirmLabel].
+ */
 @Composable
 fun WarDialog(
     context: GameContext,
     nations: List<NationId>,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    text: StringResource = Res.string.move_war_text,
+    confirmLabel: StringResource = Res.string.move_confirm,
 ) {
     val names = nations.joinToString(", ") { context.catalog.nation(it)?.name ?: it.value }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(Res.string.move_war_title)) },
-        text = { Text(stringResource(Res.string.move_war_text, names)) },
-        confirmButton = { TextButton(onConfirm) { Text(stringResource(Res.string.move_confirm)) } },
+        text = { Text(stringResource(text, names)) },
+        confirmButton = { TextButton(onConfirm) { Text(stringResource(confirmLabel)) } },
         dismissButton = { TextButton(onCancel) { Text(stringResource(Res.string.move_cancel)) } },
     )
 }
@@ -197,7 +202,7 @@ private fun Row(
 }
 
 @Composable
-private fun counterName(
+internal fun counterName(
     context: GameContext,
     counter: CounterId,
 ): String {

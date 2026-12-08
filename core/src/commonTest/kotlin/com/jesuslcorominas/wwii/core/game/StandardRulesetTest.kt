@@ -36,6 +36,26 @@ class StandardRulesetTest {
     }
 
     @Test
+    fun eachPhaseSaysWhichActionsItTakes() {
+        val ruleset = StandardRuleset(TestRulesets.scaled().config)
+
+        assertEquals(setOf(GameAction.PlaceCounter::class), ruleset.actionsIn(StandardRuleset.DEPLOYMENT))
+        assertEquals(setOf(GameAction.PlaceCounter::class), ruleset.actionsIn(StandardRuleset.REINFORCEMENTS))
+        assertEquals(
+            setOf(GameAction.MoveCounter::class, GameAction.Embark::class, GameAction.Disembark::class),
+            ruleset.actionsIn(StandardRuleset.MOVEMENT),
+        )
+        assertEquals(
+            setOf(GameAction.DeclareCombat::class, GameAction.AdvanceAfterCombat::class),
+            ruleset.actionsIn(StandardRuleset.COMBAT),
+        )
+        assertEquals(emptySet(), ruleset.actionsIn(StandardRuleset.END))
+        // Every phase of the sequence is covered, and no kind of action is taken in two of them.
+        val kinds = (phases + StandardRuleset.DEPLOYMENT).flatMap { ruleset.actionsIn(it) }
+        assertEquals(kinds.size, kinds.toSet().size + 1) // PlaceCounter is in deployment and reinforcements.
+    }
+
+    @Test
     fun onlyTheEndPhaseClosesItself() {
         val ruleset = StandardRuleset(TestRulesets.all().first().config)
 
