@@ -3,16 +3,18 @@ package com.jesuslcorominas.wwii.ui.game
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
 import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.RealData
+import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
+import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** The board shows the game the new game screen starts, not a sample. */
 class GameBoardTest {
@@ -34,13 +36,16 @@ class GameBoardTest {
     }
 
     @Test
-    fun theStartedGameIsDeployedAutomaticallyUntilThereIsADeploymentScreen() {
+    fun theStartedGameOpensInItsInitialDeployment() {
         val session = NewGameModel.initial(library).start(seed = 21)
-        val initial = session.initialState
-        val deployed = AutoDeployment.deploy(session.context, initial)
-        assertNotEquals(initial.turn, deployed.turn, "the deployment is closed")
-        assertEquals(0, deployed.counters.values.count { it is CounterLocation.PendingDeployment })
-        assertEquals(initial.rules, deployed.rules)
-        assertEquals(initial.seed, deployed.seed)
+        val log = PlayLog.of(session.context, session.initialState)
+
+        assertEquals(PlacementPhase.DEPLOYMENT, PlacementPhase.of(session.context, log.state))
+        assertTrue(PhaseAdvance.unplacedCounters(log) > 0)
+        assertEquals(
+            0,
+            log.state.counters.values
+                .count { it is CounterLocation.OnMap },
+        )
     }
 }

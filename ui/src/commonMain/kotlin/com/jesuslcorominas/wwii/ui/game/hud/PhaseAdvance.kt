@@ -8,6 +8,7 @@ import com.jesuslcorominas.wwii.core.game.PhaseId
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.game.TurnPosition
 import com.jesuslcorominas.wwii.core.game.TurnStep
+import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 
 /** Where the «next phase» button takes the game. */
@@ -70,6 +71,17 @@ object PhaseAdvance {
                     .counter(id)
                     ?.let { state.sideOfOrNull(it.nation) } == state.activeSide
         }
+    }
+
+    /**
+     * Counters the active side may still place, in a phase that takes placements (as the ruleset offers them:
+     * the ones with no legal hex are not counted); 0 in any other phase.
+     */
+    fun unplacedCounters(log: PlayLog): Int {
+        if (PlacementPhase.of(log.context, log.state) == null) return 0
+        return log.context.ruleset
+            .placements(log.context, log.state)
+            .size
     }
 
     /** Closes the current phase and the ones after it that close themselves. */

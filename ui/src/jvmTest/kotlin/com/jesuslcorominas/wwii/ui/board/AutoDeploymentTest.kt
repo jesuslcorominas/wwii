@@ -75,6 +75,31 @@ class AutoDeploymentTest {
         )
     }
 
+    @Test
+    fun placingTheActiveSideLeavesItNothingToPlaceAndThePhaseOpen() {
+        val fresh = GameEngine(context).start(SampleCampaign.SEED)
+
+        val placements = AutoDeployment.placeActive(context, fresh)
+
+        assertTrue(placements.all { it.side == fresh.activeSide })
+        val placed = assertIs<ReplayResult.Completed>(GameEngine(context).replay(fresh, placements)).state
+        assertEquals(emptyMap(), context.ruleset.placements(context, placed))
+        assertEquals(fresh.position, placed.position)
+    }
+
+    @Test
+    fun placingTheActiveSideAfterSomePlacementsPlacesOnlyTheRest() {
+        val fresh = GameEngine(context).start(SampleCampaign.SEED)
+        val firstTwo = AutoDeployment.placeActive(context, fresh).take(2)
+        val partly = assertIs<ReplayResult.Completed>(GameEngine(context).replay(fresh, firstTwo)).state
+
+        val rest = AutoDeployment.placeActive(context, partly)
+
+        assertTrue(rest.none { place -> firstTwo.any { it.counter == place.counter } })
+        val placed = assertIs<ReplayResult.Completed>(GameEngine(context).replay(partly, rest)).state
+        assertEquals(emptyMap(), context.ruleset.placements(context, placed))
+    }
+
     /**
      * How the deployment was placed before it was played with actions: every counter put straight into the
      * state, then each side closing its phase. The actions must give the same game.
