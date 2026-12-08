@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
+import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
@@ -16,11 +17,14 @@ import com.jesuslcorominas.wwii.core.game.StandardRuleset
  * A game as the interface plays it: its [initial] state, every action applied since ([actions]) and the
  * state they give ([state]). Immutable: each step returns a new log.
  *
- * Undo works inside one phase, [undoablePhase] (the movement phase): it takes the last action of that
- * phase out of the list and rebuilds the state from the one the phase started with ([windowStart]) and the
- * actions that remain. No action is added to undo another, so the saved game ([saved]) never holds an
- * undone action, and the rebuilt state is exactly the one the engine gives. Closing the phase, or any
- * action outside it, closes the window: what was played there can no longer be undone.
+ * Undo works inside one phase: [undoablePhase] (the movement phase) and the phases that take placements
+ * (the deployment and the reinforcements, as the ruleset says with
+ * [com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). It takes the last action of that phase out of the
+ * list ([undo]), or the placement of a given counter ([withdraw]), and rebuilds the state from the one the
+ * phase started with ([windowStart]) and the actions that remain. No action is added to undo another, so the
+ * saved game ([saved]) never holds an undone action, and the rebuilt state is exactly the one the engine
+ * gives. Closing the phase, or any action outside it, closes the window: what was played there can no
+ * longer be undone.
  *
  * It also keeps what the engine told of each action ([events], one list per action of [actions]), so the
  * game log of the interface is the same whether the game was just played or loaded and replayed.
@@ -43,7 +47,19 @@ class PlayLog private constructor(
     /** Actions of the open phase that can be undone, oldest first. */
     val undoable: List<GameAction> get() = actions.subList(windowFrom, actions.size)
 
-    val canUndo: Boolean get() = state.phase == undoablePhase && windowFrom < actions.size
+    val canUndo: Boolean get() = opensWindow(state) && windowFrom < actions.size
+
+    /** Counters placed in the open phase that can still be withdrawn, in the order they were placed. */
+    val placedThisPhase: List<CounterId>
+        get() =
+            if (opensWindow(
+                    state,
+                )
+            ) {
+                undoable.filterIsInstance<GameAction.PlaceCounter>().map { it.counter }
+            } else {
+                emptyList()
+            }
 
     /** The game as it is saved and replayed. */
     val saved: SavedGame get() = SavedGame(initial, actions)
@@ -84,6 +100,42 @@ class PlayLog private constructor(
         )
     }
 
+    /**
+     * The log without the placement of [counter] in the open phase, rebuilt from [windowStart] with the rest of
+     * its actions; this log if [counter] was not placed in it, or if the engine refuses the actions without it.
+     */
+    fun withdraw(counter: CounterId): PlayLog {
+        if (!opensWindow(state)) return this
+        val window = undoable
+        val index = window.indexOfLast { it is GameAction.PlaceCounter && it.counter == counter }
+        if (index < 0) return this
+        val kept = window.filterIndexed { i, _ -> i != index }
+        var rebuilt = windowStart
+        val told = ArrayList<List<GameEvent>>(kept.size)
+        for (action in kept) {
+            when (val result = engine.apply(rebuilt, action)) {
+                is ActionResult.Rejected -> return this
+                is ActionResult.Applied -> {
+                    rebuilt = result.state
+                    told += result.events
+                }
+            }
+        }
+        return PlayLog(
+            context,
+            initial,
+            actions.subList(0, windowFrom) + kept,
+            rebuilt,
+            windowFrom,
+            windowStart,
+            undoablePhase,
+            events.subList(0, windowFrom) + told,
+        )
+    }
+
+    /** Whether the phase of [at] keeps a window of actions that can be undone. */
+    private fun opensWindow(at: GameState): Boolean = opensWindow(context, at, undoablePhase)
+
     private fun after(
         action: GameAction,
         next: GameState,
@@ -92,7 +144,7 @@ class PlayLog private constructor(
         val all = actions + action
         val allEvents = events + listOf(told)
         // The window stays open while the action is played in the undoable phase and does not close it.
-        val staysOpen = state.phase == undoablePhase && next.phase == undoablePhase && action !is GameAction.EndPhase
+        val staysOpen = opensWindow(state) && next.phase == state.phase && action !is GameAction.EndPhase
         return if (staysOpen) {
             PlayLog(context, initial, all, next, windowFrom, windowStart, undoablePhase, allEvents)
         } else {
@@ -114,8 +166,10 @@ class PlayLog private constructor(
 
     companion object {
         /**
-         * A log for a game that started at [initial] and has played [actions] so far (replayed here). Nothing
-         * of it can be undone: only what is played from now on.
+         * A log for a game that started at [initial] and has played [actions] so far (replayed here). Only what
+         * is played from now on can be undone, except in a phase that takes placements: what was placed in it
+         * since it started can still be withdrawn, so a game loaded in the middle of its deployment or its
+         * reinforcements goes on as it was left.
          */
         fun of(
             context: GameContext,
@@ -128,17 +182,36 @@ class PlayLog private constructor(
             val own = actions.toList()
             val told = ArrayList<List<GameEvent>>(own.size)
             var state = initial
+            // Where the open phase started: after the last EndPhase.
+            var phaseFrom = 0
+            var phaseStart = initial
             own.forEachIndexed { index, action ->
                 when (val result = engine.apply(state, action)) {
                     is ActionResult.Applied -> {
                         state = result.state
                         told += result.events
+                        if (action is GameAction.EndPhase) {
+                            phaseFrom = index + 1
+                            phaseStart = state
+                        }
                     }
                     is ActionResult.Rejected ->
                         throw IllegalArgumentException("Action $index is rejected: ${result.reason.message}")
                 }
             }
-            return PlayLog(context, initial, own, state, own.size, state, undoablePhase, told)
+            val placing = PlacementPhase.of(context, state) != null
+            return if (placing) {
+                PlayLog(context, initial, own, state, phaseFrom, phaseStart, undoablePhase, told)
+            } else {
+                PlayLog(context, initial, own, state, own.size, state, undoablePhase, told)
+            }
         }
+
+        /** Whether the phase of [state] keeps a window: [undoablePhase] or a phase that takes placements. */
+        private fun opensWindow(
+            context: GameContext,
+            state: GameState,
+            undoablePhase: PhaseId,
+        ): Boolean = state.phase == undoablePhase || PlacementPhase.of(context, state) != null
     }
 }
