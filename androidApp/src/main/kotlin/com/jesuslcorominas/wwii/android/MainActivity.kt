@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.jesuslcorominas.wwii.ui.App
+import com.jesuslcorominas.wwii.ui.settings.applyStoredAppLocale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,6 +18,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val measure = intent.getBooleanExtra(EXTRA_BENCHMARK, false)
+        applyStoredAppLocale(this)
         setContent { App(measureOnStart = measure) }
     }
 

@@ -9,7 +9,7 @@
              would lose the game in play (the navigation is not saved until saving games exists). -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|locale|layoutDirection"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|locale|layoutDirection|fontScale|fontWeightAdjustment|grammaticalGender"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

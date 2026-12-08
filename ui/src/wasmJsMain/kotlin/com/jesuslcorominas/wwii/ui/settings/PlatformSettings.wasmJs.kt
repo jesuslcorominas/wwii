@@ -7,14 +7,28 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
 
+/**
+ * The settings in `localStorage`. The browser may refuse it (storage blocked, private mode, quota exceeded):
+ * then a read gives nothing, so the setting takes its default, and a write is lost, so the change lasts only
+ * this session. A JavaScript error reaches Kotlin/Wasm as a JsException: caught as any Throwable.
+ */
 private class LocalStorageStore : KeyValueStore {
-    override fun getString(key: String): String? = localStorage.getItem(key)
+    override fun getString(key: String): String? =
+        try {
+            localStorage.getItem(key)
+        } catch (_: Throwable) {
+            null
+        }
 
     override fun putString(
         key: String,
         value: String,
     ) {
-        localStorage.setItem(key, value)
+        try {
+            localStorage.setItem(key, value)
+        } catch (_: Throwable) {
+            // Not saved: the setting goes on in memory for this session.
+        }
     }
 }
 
@@ -26,14 +40,20 @@ internal actual fun systemLanguageTag(): String = window.navigator.language
 
 internal actual val platformHasVibration: Boolean = false
 
-private fun setCustomLocale(code: String) {
-    js("window.__customLocale = code")
-}
-
 private val LocalAppLocale = staticCompositionLocalOf { window.navigator.language }
 
 @Composable
-internal actual fun provideAppLocale(code: String): ProvidedValue<*> {
-    setCustomLocale(code)
-    return LocalAppLocale.provides(code)
+internal actual fun provideAppLocale(code: String): ProvidedValue<*> = LocalAppLocale.provides(code)
+
+@Composable
+internal actual fun rememberAppLocaleApplier(): (String) -> Unit = ::applyAppLocale
+
+/** Sets the language saved in the settings before the first composition. */
+fun applyStoredAppLocale() {
+    applyAppLocale(storedLanguageCode(LocalStorageStore()))
+}
+
+// The Compose resources read navigator.languages, which answers with window.__customLocale when set.
+private fun applyAppLocale(code: String) {
+    js("window.__customLocale = code")
 }
