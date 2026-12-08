@@ -182,6 +182,17 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
   selección del tablero si la hay.
 - En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
+- Reglamento en la app, en castellano e inglés: nueve capítulos escritos a partir de la configuración de
+  reglas, con sus cifras, y las diferencias entre reglamentos marcadas en cada apartado. Se abre desde el
+  menú principal, con un selector de reglamento, y desde el menú de partida, sobre el tablero y con las
+  reglas de esa partida (ADR 0037).
+- Ayuda en el tablero. Al tocar un hex al que la ficha seleccionada no llega, el panel de movimiento dice
+  por qué (terreno, territorio, hex ocupado, demasiado lejos con el coste de la ruta más barata, o sin
+  ruta), y al tocar una ficha que ya movió lo dice. El panel de combate muestra bajo cada ficha lo que la
+  modifica (montaña, río, ataque combinado). «Ver regla» abre el capítulo correspondiente.
+- En `core`, `Movement.explain` (por qué una ficha no puede acabar en un hex, con
+  `MovementRejection.Unreachable` cuando ninguna ruta llega) y `Fighter.modifiers` con `CombatModifier`
+  (las causas de los valores de cada ficha en un combate).
 
 ### Cambiado
 

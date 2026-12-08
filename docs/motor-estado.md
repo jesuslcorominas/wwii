@@ -193,6 +193,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#movim
 |---|---|
 | `Movement.reachable(contexto, estado, ficha)` | `Reach` de la ficha: hexes donde puede acabar (`destinations`, con coste mínimo y si la deja en zona de control enemiga) y `pathTo(hex)`, la ruta más barata. `null` si no está en el tablero o ya movió |
 | `Movement.reachableForSide(contexto, estado, bando)` | Lo mismo para todas las fichas del bando que pueden mover, por id, calculando una sola vez la ocupación y las zonas de control |
+| `Movement.explain(contexto, estado, ficha, hex)` | Por qué la ficha no puede acabar en `hex` (`MovementRejection`: ya movió, terreno, territorio, ocupado, `TooFar` con el coste de la ruta más barata o `Unreachable` si ninguna ruta llega), o `null` exactamente cuando `hex` es un destino de `reachable`. Mismo tablero y misma búsqueda (ADR 0037) |
 | `Movement.resolve(contexto, estado, acción, faseDeMovimiento)` | Valida y aplica una `MoveCounter` |
 | `Belligerence.withoutNewWars()` | La misma beligerancia, pero sin entrar en territorio de naciones fuera de la guerra: con ella, el alcance da rutas que no meten a nadie en la guerra. Solo para consultas; la acción se valida con la del reglamento |
 
@@ -253,8 +254,9 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#comba
 
 - **Antes de tirar.** `BattleSetup` comprueba la acción entera y monta un `Battle`: tipo
   (`SURFACE`, `AIR`, `COMBINED`), atacantes y defensores como `Fighter` con su factor, su suma a la
-  tirada y su factor ante una tirada de eliminación. La agresión se aplica también antes de tirar. Un
-  rechazo no toca el generador.
+  tirada y su factor ante una tirada de eliminación. Cada `Fighter` lleva sus causas en `modifiers`
+  (`CombatModifier`: montaña, río, ataque combinado), y `Fighter.of` saca de ellas esos tres valores. La
+  agresión se aplica también antes de tirar. Un rechazo no toca el generador.
 - **Sistema como estrategia.** `CombatResolvers.of(config.combat)` elige `ScaledDieResolver` o
   `UnitRollsResolver`. Cada uno dice quién puede combatir junto, resuelve con un `FaceSource` (en
   partida, los `Dice` del estado) y calcula las probabilidades exactas.
