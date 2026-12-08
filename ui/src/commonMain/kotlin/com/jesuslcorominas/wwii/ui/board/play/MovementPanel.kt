@@ -47,6 +47,8 @@ import com.jesuslcorominas.wwii.ui.resources.move_type_naval
 import com.jesuslcorominas.wwii.ui.resources.move_undo
 import com.jesuslcorominas.wwii.ui.resources.move_war_text
 import com.jesuslcorominas.wwii.ui.resources.move_war_title
+import com.jesuslcorominas.wwii.ui.rulebook.RuleHelpLine
+import com.jesuslcorominas.wwii.ui.rulebook.movementHelp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -111,7 +113,12 @@ fun MovementPanel(
                     }
                 }
             }
-            Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            val refusal = picked?.refusal?.takeIf { target == null }
+            if (refusal != null) {
+                RuleHelpLine(movementHelp(refusal.reason), style.floatingContent)
+            } else {
+                Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onUndo, Modifier.weight(1f).heightIn(min = 44.dp), enabled = canUndo) {

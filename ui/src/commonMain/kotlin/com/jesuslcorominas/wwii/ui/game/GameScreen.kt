@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,6 +55,9 @@ import com.jesuslcorominas.wwii.ui.resources.phase_confirm_text
 import com.jesuslcorominas.wwii.ui.resources.phase_confirm_unplaced
 import com.jesuslcorominas.wwii.ui.resources.phase_pending_unmoved
 import com.jesuslcorominas.wwii.ui.resources.phase_pending_unplaced
+import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
+import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.wwii.ui.rulebook.RulebookOverlay
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
@@ -78,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
  * stands ([HudBar], with the game menu button in its slot), closes phases ([PhaseButton]) and, with no
  * counter selected, shows the summary, a hex or the objectives ([HudPanel]). The phases of the sides the
  * person does not play are played by the AI ([AiTurnDriver]), off the main thread, with the «AI turn» layer
- * in place of the panel and the button; the game menu pauses it, and saving while it plays keeps the start
+ * in place of the panel and the button; the game menu and the rulebook pause it, and saving while it plays keeps the start
  * of its phase in progress. «Back» opens and closes the game menu, once the board has dropped any selection.
  */
 @Composable
@@ -94,6 +98,9 @@ internal fun GameScreen(
     var failed by remember(session) { mutableStateOf(false) }
     var log by remember(session) { mutableStateOf(loaded ?: PlayLog.of(session.context, session.initialState)) }
     var menuOpen by remember(session) { mutableStateOf(false) }
+    // The rulebook over the board, and the chapter it opens at (null: the list).
+    var rulesOpen by remember(session) { mutableStateOf(false) }
+    var rulesChapter by remember(session) { mutableStateOf<ChapterId?>(null) }
     val scope = rememberCoroutineScope()
     val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
     val status by saver.status.collectAsState()
@@ -119,7 +126,7 @@ internal fun GameScreen(
     LaunchedEffect(driver, data != null, aiPlays) {
         if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
     }
-    LaunchedEffect(driver, menuOpen) { driver.pause(menuOpen) }
+    LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
     LaunchedEffect(session) {
         runCatching { BoardData.forGame(session.context) { Res.readBytes(it).decodeToString() } }
             .onSuccess { data = it }
@@ -139,23 +146,30 @@ internal fun GameScreen(
         val ready = data
         when {
             ready != null ->
-                GameHud(
-                    data = ready,
-                    session = session,
-                    log = log,
-                    backEnabled = !menuOpen,
-                    menu = { GameMenuButton(onClick = { menuOpen = true }) },
-                    ai =
-                        if (aiPlays && !stalled) {
-                            AiTurnUi(
-                                activity ?: AiActivity.Thinking(state.activeSide, state.phase, emptyList()),
-                                driver::skipToEnd,
-                            )
-                        } else {
-                            null
-                        },
-                    onLog = ::onLog,
-                )
+                CompositionLocalProvider(
+                    LocalOpenRule provides { chapter ->
+                        rulesChapter = chapter
+                        rulesOpen = true
+                    },
+                ) {
+                    GameHud(
+                        data = ready,
+                        session = session,
+                        log = log,
+                        backEnabled = !menuOpen && !rulesOpen,
+                        menu = { GameMenuButton(onClick = { menuOpen = true }) },
+                        ai =
+                            if (aiPlays && !stalled) {
+                                AiTurnUi(
+                                    activity ?: AiActivity.Thinking(state.activeSide, state.phase, emptyList()),
+                                    driver::skipToEnd,
+                                )
+                            } else {
+                                null
+                            },
+                        onLog = ::onLog,
+                    )
+                }
             failed -> Message { Text(stringResource(Res.string.board_error), color = AppColors["error"]) }
             else ->
                 Message {
@@ -181,8 +195,14 @@ internal fun GameScreen(
                     }
                 },
                 onClose = { menuOpen = false },
+                onRules = {
+                    menuOpen = false
+                    rulesChapter = null
+                    rulesOpen = true
+                },
             )
         }
+        if (rulesOpen) RulebookOverlay(session, rulesChapter, onClose = { rulesOpen = false })
     }
 }
 

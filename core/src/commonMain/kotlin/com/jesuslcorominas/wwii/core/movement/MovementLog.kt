@@ -112,4 +112,14 @@ sealed interface MovementRejection : Rejection {
     ) : MovementRejection {
         override val message get() = "The path costs $cost and the counter has $allowance"
     }
+
+    /**
+     * No route ends in [hex], at any cost: enemy zones of control, counters it cannot pass, water or a
+     * strait without a bridge close every way there (or [hex] is where the counter stands).
+     */
+    data class Unreachable(
+        val hex: HexCoord,
+    ) : MovementRejection {
+        override val message get() = "No route reaches $hex"
+    }
 }

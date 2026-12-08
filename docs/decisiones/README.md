@@ -43,6 +43,7 @@ se descartaron y sus consecuencias.
 | [0034](0034-formato-de-partida-guardada.md) | Formato de partida guardada, versionado y almacén por plataforma | Aceptada |
 | [0035](0035-colocacion-de-fichas-en-la-interfaz.md) | Colocación de fichas en la interfaz: consulta del reglamento y retirada por replay | Aceptada |
 | [0036](0036-turno-de-la-ia-en-la-interfaz.md) | Turno de la IA en la interfaz: cálculo por fase fuera del hilo y reproducción al ritmo de las animaciones | Aceptada |
+| [0037](0037-reglamento-y-ayuda-desde-las-reglas.md) | Reglamento de la app escrito desde la configuración y ayuda con los motivos del motor | Aceptada |
 
 ## Cómo añadir un ADR
 

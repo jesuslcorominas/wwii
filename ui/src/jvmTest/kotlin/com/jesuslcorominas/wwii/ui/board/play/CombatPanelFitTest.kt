@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.wwii.ui.game.hud.PhaseButton
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.combat_hint_declaring
+import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 import kotlin.test.Test
@@ -68,48 +70,53 @@ class CombatPanelFitTest {
         val next = PhaseAdvance.nextStop(log.context, log.state)
         val heights = Heights()
         ImageComposeScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat())) {
-            WwiiTheme {
-                BoxWithConstraints(Modifier.fillMaxSize().padding(top = SAFE_TOP_DP.dp, bottom = SAFE_BOTTOM_DP.dp)) {
-                    val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
-                    Column(Modifier.fillMaxSize()) {
-                        HudBar(hud, compact = true, onCounters = {})
-                        Box(Modifier.weight(1f).fillMaxWidth())
-                        Column(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)) {
-                            Box(
-                                Modifier
-                                    .weight(1f, fill = false)
-                                    .fillMaxWidth()
-                                    .onGloballyPositioned { heights.given = it.size.height },
-                            ) {
-                                CombatPanel(
-                                    log.context,
-                                    style,
-                                    view.panel,
-                                    AnimationLevel.NONE,
-                                    {},
-                                    {},
-                                    {},
-                                    {},
-                                    {},
+            // As in a game, which offers the rulebook: «See rule» takes its place in the panel.
+            CompositionLocalProvider(LocalOpenRule provides {}) {
+                WwiiTheme {
+                    BoxWithConstraints(
+                        Modifier.fillMaxSize().padding(top = SAFE_TOP_DP.dp, bottom = SAFE_BOTTOM_DP.dp),
+                    ) {
+                        val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
+                        Column(Modifier.fillMaxSize()) {
+                            HudBar(hud, compact = true, onCounters = {})
+                            Box(Modifier.weight(1f).fillMaxWidth())
+                            Column(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)) {
+                                Box(
                                     Modifier
+                                        .weight(1f, fill = false)
                                         .fillMaxWidth()
-                                        // A finite maximum over the screen: the panel takes its natural height.
-                                        .requiredHeightIn(max = HEIGHT_DP.dp)
-                                        .onGloballyPositioned { heights.panel = it.size.height },
-                                )
+                                        .onGloballyPositioned { heights.given = it.size.height },
+                                ) {
+                                    CombatPanel(
+                                        log.context,
+                                        style,
+                                        view.panel,
+                                        AnimationLevel.NONE,
+                                        {},
+                                        {},
+                                        {},
+                                        {},
+                                        {},
+                                        Modifier
+                                            .fillMaxWidth()
+                                            // A finite maximum over the screen: the panel takes its natural height.
+                                            .requiredHeightIn(max = HEIGHT_DP.dp)
+                                            .onGloballyPositioned { heights.panel = it.size.height },
+                                    )
+                                }
+                                PhaseButton(next, 0, false, true, false, {}, {})
                             }
-                            PhaseButton(next, 0, false, true, false, {}, {})
                         }
                     }
-                }
-                // The line of help alone, at the width of the panel's content, measured with no limit.
-                Box(Modifier.size(0.dp).wrapContentSize(Alignment.TopStart, unbounded = true)) {
-                    Box(
-                        Modifier
-                            .width((WIDTH_DP - 2 * PANEL_PADDING_DP).dp)
-                            .onGloballyPositioned { heights.hint = it.size.height },
-                    ) {
-                        CombatHint(Res.string.combat_hint_declaring, Color.White)
+                    // The line of help alone, at the width of the panel's content, measured with no limit.
+                    Box(Modifier.size(0.dp).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+                        Box(
+                            Modifier
+                                .width((WIDTH_DP - 2 * PANEL_PADDING_DP).dp)
+                                .onGloballyPositioned { heights.hint = it.size.height },
+                        ) {
+                            CombatHint(Res.string.combat_hint_declaring, Color.White)
+                        }
                     }
                 }
             }

@@ -26,7 +26,7 @@ del turno de la IA se retomase sin cambiar lo que la IA juega.
   combate los 600 ms de los dados más 600 ms para leer el resultado, una ficha colocada 120 ms; «Rápidas» a la
   mitad y «Ninguna» aplica la fase de una vez. El mapa resalta origen, camino y destino de cada movimiento, y
   los hexes atacados de cada combate. «Ir al final del turno» pasa a «Ninguna» el resto del turno; el menú de
-  partida pausa la reproducción. El ritmo nunca cambia qué acciones se aplican, solo cuándo.
+  partida y el reglamento abierto sobre el tablero pausan la reproducción. El ritmo nunca cambia qué acciones se aplican, solo cuándo.
 - **Capa «Turno de la IA».** Mientras juega la IA, el panel muestra el bando, la fase, el progreso «k de n» y
   las jugadas del turno (fichas colocadas, fichas movidas y las líneas del registro de partida), y el pie el
   aviso de solo lectura y «Ir al final del turno» en lugar del botón de fase. La barra lleva un indicador de

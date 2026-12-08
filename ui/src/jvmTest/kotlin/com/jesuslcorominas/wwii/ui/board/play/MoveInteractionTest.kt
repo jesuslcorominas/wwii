@@ -5,10 +5,13 @@ import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.movement.Movement
+import com.jesuslcorominas.wwii.core.movement.MovementRejection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MoveInteractionTest {
@@ -94,27 +97,55 @@ class MoveInteractionTest {
         assertEquals(confirmed, interaction.confirm(back), "the Move button does the same")
     }
 
-    @Test
-    fun tappingTheSelectedCounterOrAnEmptyHexDeselects() {
-        val (id, target) = quietMove()
-        val picked = select(id)
+    /** An empty hex that is not a target of [picked]. */
+    private fun unreachableFor(picked: Selection): HexCoord =
+        context.map.hexes.map { it.coord }.first {
+            it !in (picked as Selection.Picked).options.targets &&
+                start.countersAt(it).isEmpty()
+        }
 
-        assertEquals(Selection.None, tap(picked, hexOf(start, id)).selection)
-        val unreachable =
-            context.map.hexes.map { it.coord }.first {
-                it !in (picked as Selection.Picked).options.targets &&
-                    start.countersAt(it).isEmpty()
-            }
-        assertEquals(Selection.None, tap(picked, unreachable).selection)
-        assertEquals(Selection.None, tap(tap(picked, target.hex).selection, unreachable).selection)
+    @Test
+    fun tappingTheSelectedCounterDeselects() {
+        val (id, _) = quietMove()
+
+        assertEquals(Selection.None, tap(select(id), hexOf(start, id)).selection)
     }
 
     @Test
-    fun aMovedCounterOrAnotherSidesCounterIsNotSelected() {
+    fun aHexOutOfReachKeepsTheCounterWithTheEnginesReason() {
+        val (id, target) = quietMove()
+        val picked = select(id)
+        val unreachable = unreachableFor(picked)
+
+        val refused = assertIs<Selection.Picked>(tap(picked, unreachable).selection)
+        val fromPreview = assertIs<Selection.Picked>(tap(tap(picked, target.hex).selection, unreachable).selection)
+
+        val reason = assertNotNull(Movement.explain(context, start, id, unreachable))
+        assertEquals(MoveRefusal(unreachable, reason), refused.refusal)
+        assertEquals(id, refused.counter)
+        assertEquals(MoveRefusal(unreachable, reason), fromPreview.refusal)
+    }
+
+    @Test
+    fun aSecondTapOnTheRefusedHexDeselectsAndATargetClearsTheReason() {
+        val (id, target) = quietMove()
+        val picked = select(id)
+        val unreachable = unreachableFor(picked)
+        val refused = tap(picked, unreachable).selection
+
+        assertEquals(Selection.None, tap(refused, unreachable).selection)
+        val preview = assertIs<Selection.Preview>(tap(refused, target.hex).selection)
+        assertNull(preview.picked.refusal)
+    }
+
+    @Test
+    fun aMovedCounterIsSelectedOnlyToSaySoAndAnotherSidesCounterIsNot() {
         val (id, target) = quietMove()
         val moved = assertIs<PlayLog.Step.Applied>(log.apply(target.action)).log
 
-        assertEquals(Selection.None, tap(Selection.None, target.hex, on = moved).selection)
+        val again = assertIs<Selection.Picked>(tap(Selection.None, target.hex, on = moved).selection)
+        assertEquals(MovementRejection.AlreadyMoved(id), again.refusal?.reason)
+        assertTrue(again.options.isEmpty)
 
         val enemy =
             start.counters.entries.first { (cid, location) ->

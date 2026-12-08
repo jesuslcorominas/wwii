@@ -33,6 +33,7 @@ import com.jesuslcorominas.wwii.ui.navigation.WindowWidthClassProvider
 import com.jesuslcorominas.wwii.ui.navigation.escapeAsBack
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameScreen
+import com.jesuslcorominas.wwii.ui.rulebook.RulebookScreen
 import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
 import com.jesuslcorominas.wwii.ui.saves.LoadGameScreen
 import com.jesuslcorominas.wwii.ui.saves.SaveEntry
@@ -155,6 +156,7 @@ private fun AppNavHost(
                     now = now,
                     onContinue = navigator::loadGame,
                     onLoadGame = navigator::openSavedGames,
+                    onRules = navigator::openRulebook.takeIf { library != null },
                 )
             }
             Destination.NewGame ->
@@ -211,6 +213,8 @@ private fun AppNavHost(
                 )
             Destination.Settings -> SettingsScreen(onBack = { navigator.back() }, onCredits = navigator::openCredits)
             Destination.Credits -> CreditsScreen(onBack = { navigator.back() })
+            Destination.Rulebook ->
+                library?.setups?.firstOrNull()?.let { RulebookScreen(it, onBack = { navigator.back() }) }
         }
     }
 }

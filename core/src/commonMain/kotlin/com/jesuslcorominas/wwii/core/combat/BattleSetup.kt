@@ -16,7 +16,6 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.nation.isAlliedWith
-import com.jesuslcorominas.wwii.core.ruleset.MountainDefense
 import com.jesuslcorominas.wwii.core.ruleset.MultipleZonesRule
 
 /**
@@ -154,48 +153,56 @@ internal object BattleSetup {
         val combat = context.ruleset.config.combat
         val combined = combat.combinedAttack
         // The pair of a combined attack fights with its fixed factor instead of its own.
-        val pairFactor = if (kind == BattleKind.COMBINED) combined.attackerFactor else null
+        val pair =
+            if (kind ==
+                BattleKind.COMBINED
+            ) {
+                listOf(CombatModifier.Combined(combined.attackerFactor))
+            } else {
+                emptyList()
+            }
         val attacking =
             attackers.map {
-                val factor = pairFactor ?: combat.factorOf(it.counter.type)
-                Fighter(it.id, it.counter.type, it.hex, factor)
+                val type = it.counter.type
+                Fighter.of(it.id, type, it.hex, combat.factorOf(type), pair)
             }
         val defending =
             defenders.map {
                 val type = it.counter.type
-                val base =
+                val fixed =
                     when {
-                        kind != BattleKind.COMBINED -> combat.factorOf(type)
+                        kind != BattleKind.COMBINED -> null
                         type == CounterType.NAVAL -> combined.navalDefenderFactor
                         else -> combined.defenderFactor
                     }
-                defender(context, it, base, attackers)
+                defender(context, it, fixed, attackers)
             }
         return Battle(kind, attacking, defending)
     }
 
-    /** A defender with the mountain and river of its hex. Neither affects aircraft. */
+    /**
+     * A defender with what changes it: the [fixed] factor of a combined attack, and the mountain and river of
+     * its hex, which do not affect aircraft.
+     */
     private fun defender(
         context: GameContext,
         placed: Placed,
-        base: Int,
+        fixed: Int?,
         attackers: List<Placed>,
     ): Fighter {
-        if (placed.isAir) return Fighter(placed.id, placed.counter.type, placed.hex, base)
         val config = context.ruleset.config
-        var factor = base
-        var bonus = 0
-        if (inMountain(context, placed.hex)) {
-            when (val defense = config.mountain.defense) {
-                is MountainDefense.MultiplyFactor -> factor *= defense.factor
-                is MountainDefense.AddToRoll -> bonus += defense.bonus
+        val modifiers = mutableListOf<CombatModifier>()
+        fixed?.let { modifiers += CombatModifier.Combined(it) }
+        if (!placed.isAir) {
+            if (inMountain(context, placed.hex)) modifiers += CombatModifier.Mountain(config.mountain.defense)
+            val nextTo = attackers.filter { !it.isAir && it.hex.isAdjacentTo(placed.hex) }
+            val bonus = config.combat.riverDefenseBonus
+            if (bonus > 0 && nextTo.isNotEmpty() && nextTo.all { context.map.hasRiver(it.hex, placed.hex) }) {
+                modifiers += CombatModifier.River(bonus)
             }
         }
-        val nextTo = attackers.filter { !it.isAir && it.hex.isAdjacentTo(placed.hex) }
-        if (nextTo.isNotEmpty() && nextTo.all { context.map.hasRiver(it.hex, placed.hex) }) {
-            bonus += config.combat.riverDefenseBonus
-        }
-        return Fighter(placed.id, placed.counter.type, placed.hex, factor, lossFactor = base, rollBonus = bonus)
+        val type = placed.counter.type
+        return Fighter.of(placed.id, type, placed.hex, config.combat.factorOf(type), modifiers)
     }
 
     private fun inMountain(

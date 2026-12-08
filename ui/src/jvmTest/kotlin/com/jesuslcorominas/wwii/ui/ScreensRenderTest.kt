@@ -79,6 +79,7 @@ class ScreensRenderTest {
             "new-game" to Destination.NewGame,
             "settings" to Destination.Settings,
             "credits" to Destination.Credits,
+            "rulebook" to Destination.Rulebook,
             "game" to Destination.Game(session, SAVE_ID),
             "game-over" to Destination.GameOver(session, finishedState()),
             "menu-with-saves" to Destination.MainMenu,

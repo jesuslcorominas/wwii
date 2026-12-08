@@ -195,8 +195,19 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - La IA juega sola sus fases en la partida, despliegue y refuerzos incluidos: calcula fuera del hilo de
   interfaz y la capa «Turno de la IA» muestra qué bando juega, en qué fase, su progreso y sus jugadas, con
   cada jugada resaltada en el mapa al ritmo del nivel de animación. «Ir al final del turno» las muestra de
-  golpe, el menú de partida las pausa y salir a mitad del turno de la IA la retoma desde el inicio de su
-  fase en curso (ADR 0036).
+  golpe, el menú de partida y el reglamento las pausan y salir a mitad del turno de la IA la retoma desde
+  el inicio de su fase en curso (ADR 0036).
+- Reglamento en la app, en castellano e inglés: nueve capítulos escritos a partir de la configuración de
+  reglas, con sus cifras, y las diferencias entre reglamentos marcadas en cada apartado. Se abre desde el
+  menú principal, con un selector de reglamento, y desde el menú de partida, sobre el tablero y con las
+  reglas de esa partida (ADR 0037).
+- Ayuda en el tablero. Al tocar un hex al que la ficha seleccionada no llega, el panel de movimiento dice
+  por qué (terreno, territorio, hex ocupado, demasiado lejos con el coste de la ruta más barata, o sin
+  ruta), y al tocar una ficha que ya movió lo dice. El panel de combate muestra bajo cada ficha lo que la
+  modifica (montaña, río, ataque combinado). «Ver regla» abre el capítulo correspondiente.
+- En `core`, `Movement.explain` (por qué una ficha no puede acabar en un hex, con
+  `MovementRejection.Unreachable` cuando ninguna ruta llega) y `Fighter.modifiers` con `CombatModifier`
+  (las causas de los valores de cada ficha en un combate).
 
 ### Cambiado
 
@@ -224,6 +235,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   comparen como distintas.
 - Los tokens de diseño (`docs/diseno/tokens/tokens.json`) siguen la especificación estable DTCG
   2025.10 y la CI los valida en cada PR.
+- CI: el build completo en macOS (`./gradlew build`) ya no corre en las PR ni bloquea `CI Gate`. Corre
+  después de cada merge a `develop`, en `develop-build.yml`, y solo construye el último merge.
 
 ### Corregido
 
