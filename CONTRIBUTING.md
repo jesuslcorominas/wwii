@@ -111,8 +111,8 @@ bloquea el merge, y sus comentarios se pueden descartar con criterio.
   repiten.
 - Comandos, en un comentario de la PR (solo para owner, miembros y colaboradores):
   - `/review` vuelve a revisar la PR.
-  - `/improve` propone cambios concretos. Desde PR-Agent 0.51 ejecuta la misma revisión que
-    `/review`.
+  - `/improve` es, desde PR-Agent 0.51, otro nombre de `/review`: lanza la misma revisión. Las
+    observaciones que lo permiten ya traen un arreglo propuesto.
   - `/ask <pregunta>` responde a una pregunta sobre la PR.
 - La configuración (idioma, foco y número de observaciones) está en [`.pr_agent.toml`](.pr_agent.toml)
   y PR-Agent la lee de `develop`, no de la rama de la PR.

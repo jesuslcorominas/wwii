@@ -23,15 +23,34 @@ on:
   issue_comment:
     types: [created]
 
-concurrency:
-  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 permissions: {}
 
 jobs:
   pr_agent:
     name: PR Agent review
+    # Concurrency is set on the job, not the workflow. A workflow-level group is joined before
+    # any `if` runs, so every comment on the PR (a plain remark, an outsider, a bot posting a
+    # coverage report) would cancel the review in progress, and without `synchronize` it would
+    # not run again. GitHub's docs do not say whether a job skipped by its `if` still joins its
+    # group, so the key does not rely on it: it repeats the `if` below, and an event that does
+    # not qualify gets a key of its own (the run id) that cannot clash with a real review.
+    # Keep both conditions in sync.
+    concurrency:
+      group: >-
+        ${{
+          (github.event.sender.type != 'Bot' && (
+            (github.event_name == 'pull_request'
+              && !github.event.pull_request.draft
+              && github.event.pull_request.head.repo.full_name == github.repository)
+            || (github.event_name == 'issue_comment'
+              && github.event.issue.pull_request
+              && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+              && startsWith(github.event.comment.body, '/'))
+          ))
+          && format('pr-agent-{0}', github.event.pull_request.number || github.event.issue.number)
+          || format('pr-agent-skipped-{0}', github.run_id)
+        }}
+      cancel-in-progress: true
     if: >-
       github.event.sender.type != 'Bot' && (
         (github.event_name == 'pull_request'
