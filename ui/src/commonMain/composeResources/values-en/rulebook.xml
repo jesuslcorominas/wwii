@@ -9,6 +9,21 @@
     <string name="rb_varies">Differs between rulesets</string>
     <string name="rb_game_rules">The rules of this game: %1$s.</string>
 
+    <!-- Help on the board -->
+    <string name="rb_help_see_rule">See rule</string>
+    <string name="rb_help_already_moved">This counter has already moved this turn.</string>
+    <string name="rb_help_not_on_map">This counter is not on the board.</string>
+    <string name="rb_help_wrong_terrain">This counter cannot end on that terrain.</string>
+    <string name="rb_help_forbidden">Its nation may not enter that territory.</string>
+    <string name="rb_help_occupied">That hex already holds a counter: each hex holds only one.</string>
+    <string name="rb_help_too_far">Out of reach: the cheapest route costs %1$d and the counter has %2$d movement.</string>
+    <string name="rb_help_unreachable">No route gets there: enemy zones of control, other counters or water close every way.</string>
+    <string name="rb_help_move_illegal">That move is not legal.</string>
+    <string name="rb_help_modifier_mountain_multiply">Mountain: factor ×%1$d</string>
+    <string name="rb_help_modifier_mountain_add">Mountain: +%1$d to the roll</string>
+    <string name="rb_help_modifier_river">River: +%1$d to the roll</string>
+    <string name="rb_help_modifier_combined">Combined attack: factor %1$d</string>
+
     <!-- Rulebook: chapters -->
     <string name="rb_chapter_sides">Sides and nations</string>
     <string name="rb_chapter_map">The map</string>

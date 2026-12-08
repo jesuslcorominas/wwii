@@ -9,6 +9,21 @@
     <string name="rb_varies">Cambia entre reglamentos</string>
     <string name="rb_game_rules">Las reglas de esta partida: %1$s.</string>
 
+    <!-- Help on the board -->
+    <string name="rb_help_see_rule">Ver regla</string>
+    <string name="rb_help_already_moved">Esta ficha ya ha movido este turno.</string>
+    <string name="rb_help_not_on_map">Esta ficha no está en el tablero.</string>
+    <string name="rb_help_wrong_terrain">Esta ficha no puede acabar en ese terreno.</string>
+    <string name="rb_help_forbidden">Su nación no puede entrar en ese territorio.</string>
+    <string name="rb_help_occupied">Ese hex ya tiene una ficha: en cada hex cabe una sola.</string>
+    <string name="rb_help_too_far">No llega: la ruta más barata cuesta %1$d y la ficha tiene %2$d de movimiento.</string>
+    <string name="rb_help_unreachable">Ninguna ruta llega: la cierran zonas de control enemigas, otras fichas o el agua.</string>
+    <string name="rb_help_move_illegal">Ese movimiento no es legal.</string>
+    <string name="rb_help_modifier_mountain_multiply">Montaña: factor ×%1$d</string>
+    <string name="rb_help_modifier_mountain_add">Montaña: +%1$d a la tirada</string>
+    <string name="rb_help_modifier_river">Río: +%1$d a la tirada</string>
+    <string name="rb_help_modifier_combined">Ataque combinado: factor %1$d</string>
+
     <!-- Rulebook: chapters -->
     <string name="rb_chapter_sides">Bandos y naciones</string>
     <string name="rb_chapter_map">El mapa</string>

@@ -30,6 +30,8 @@ import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.ui.board.BoardStyle
 import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.rulebook.RuleHelpLine
+import com.jesuslcorominas.wwii.ui.rulebook.movementHelp
 import com.jesuslcorominas.wwii.ui.resources.move_aboard
 import com.jesuslcorominas.wwii.ui.resources.move_cancel
 import com.jesuslcorominas.wwii.ui.resources.move_carrier_row
@@ -111,7 +113,12 @@ fun MovementPanel(
                     }
                 }
             }
-            Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            val refusal = picked?.refusal?.takeIf { target == null }
+            if (refusal != null) {
+                RuleHelpLine(movementHelp(refusal.reason), style.floatingContent)
+            } else {
+                Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onUndo, Modifier.weight(1f).heightIn(min = 44.dp), enabled = canUndo) {
