@@ -210,7 +210,7 @@ internal fun counterName(
     return "${stringResource(typeName(data.type))} · ${context.catalog.nation(data.nation)?.name ?: data.nation.value}"
 }
 
-private fun typeName(type: CounterType): StringResource =
+internal fun typeName(type: CounterType): StringResource =
     when (type) {
         CounterType.LAND -> Res.string.move_type_land
         CounterType.NAVAL -> Res.string.move_type_naval

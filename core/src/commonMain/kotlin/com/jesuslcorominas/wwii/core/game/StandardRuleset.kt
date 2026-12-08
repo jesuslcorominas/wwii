@@ -1,10 +1,12 @@
 package com.jesuslcorominas.wwii.core.game
 
+import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.diplomacy.Diplomacy
+import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.movement.MovementLog
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
@@ -128,6 +130,12 @@ class StandardRuleset(
             COMBAT -> setOf(GameAction.DeclareCombat::class, GameAction.AdvanceAfterCombat::class)
             else -> emptySet()
         }
+
+    /** The pending deployment or the reinforcements of the active side, with the hexes [resolve] accepts. */
+    override fun placements(
+        context: GameContext,
+        state: GameState,
+    ): Map<CounterId, List<HexCoord>> = Reinforcements.options(context, state, DEPLOYMENT, REINFORCEMENTS)
 
     /** The end phase only hooks the end-of-turn effects: nobody acts in it. */
     override fun closesItself(phase: PhaseId): Boolean = phase == END

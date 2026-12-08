@@ -35,8 +35,9 @@ del turno de la IA se retomase sin cambiar lo que la IA juega.
   menú mientras juega la IA guarda el log del inicio de su fase en curso (`AiTurnDriver.phaseStart`). Como la
   IA es determinista, al Continuar juega esa fase con las mismas acciones. El formato de partida guardada no
   cambia.
-- **Despliegue.** El despliegue inicial sigue fuera del driver mientras lo haga `AutoDeployment`; si una fase de
-  despliegue de un bando de la IA queda pendiente, el driver la juega como cualquier otra.
+- **Colocación.** El despliegue inicial y los refuerzos de los bandos de la IA son fases como las demás: las
+  juega el driver con la IA. Sustituye al enganche `AiPlacement` de [0035](0035-colocacion-de-fichas-en-la-interfaz.md),
+  que desplegaba esos bandos con el despliegue automático, para que haya una sola vía por la que juega la IA.
 - **Web.** En Wasm no hay hilos: `Dispatchers.Default` corre en el hilo principal, y el cálculo de una fase lo
   bloquea entero. La interfaz cede entre fases y entre acciones mostradas, pero no dentro del cálculo de una
   fase: `AiPlayer.playPhase` es síncrono y ceder dentro exigiría hacer `suspend` la IA de `core`. Medido en

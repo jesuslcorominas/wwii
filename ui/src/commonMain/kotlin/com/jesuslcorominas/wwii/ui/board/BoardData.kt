@@ -11,7 +11,6 @@ import com.jesuslcorominas.wwii.core.game.ReplayResult
 import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.reinforcement.Placement
 import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 
@@ -104,18 +103,48 @@ class BoardData(
 }
 
 /**
- * Starting positions for a game that nobody has deployed yet, placed automatically until the deployment
- * screen (#21). The deployment is played with ordinary engine actions, so a game started this way is its
- * initial state plus actions, like any other, and saves and replays as such.
+ * The automatic deployment: the «automatic deployment» of the deployment panel, the deployment of the sides
+ * the person does not play, and the sample games of the tests. It is played with ordinary engine actions, so
+ * a game deployed this way is its initial state plus actions, like any other, and saves and replays as such.
  */
 object AutoDeployment {
     /**
+     * The placements that leave the active side of [state] with nothing to place: each counter the ruleset
+     * offers it ([com.jesuslcorominas.wwii.core.game.Ruleset.placements]), in counter id order, goes on the
+     * offered hex that holds the fewest counters so far (the first of them on a tie), so the counters spread
+     * over each territory. It does not close the phase. A placement the engine rejects is skipped.
+     */
+    fun placeActive(
+        context: GameContext,
+        state: GameState,
+    ): List<GameAction.PlaceCounter> {
+        val engine = GameEngine(context)
+        val side = state.activeSide
+        val occupancy = HashMap<HexCoord, Int>()
+        for (location in state.counters.values) {
+            val hex = (location as? CounterLocation.OnMap)?.hex ?: continue
+            occupancy[hex] = (occupancy[hex] ?: 0) + 1
+        }
+        val placements = ArrayList<GameAction.PlaceCounter>()
+        var current = state
+        for ((id, hexes) in context.ruleset
+            .placements(context, state)
+            .entries
+            .sortedBy { it.key.value }) {
+            val hex = hexes.minByOrNull { occupancy[it] ?: 0 } ?: continue
+            val place = GameAction.PlaceCounter(side, id, hex)
+            current = (engine.apply(current, place) as? ActionResult.Applied)?.state ?: continue
+            occupancy[hex] = (occupancy[hex] ?: 0) + 1
+            placements += place
+        }
+        return placements
+    }
+
+    /**
      * The actions that deploy [initial], a game still in its initial deployment: each side, when its
-     * deployment phase comes, places every counter it has waiting, in counter id order, on the hex where
-     * `core` lets it place it that holds the fewest counters so far (the first of them on a tie), so the
-     * counters spread over each territory, and then closes its phase. Counters `core` places by itself
-     * when the deployment closes (the neutrals) are left to it, as are those with no legal hex. If `core`
-     * rejects closing a deployment, the actions stop there.
+     * deployment phase comes, places what it has waiting ([placeActive]) and then closes its phase. Counters
+     * `core` places by itself when the deployment closes (the neutrals) are left to it, as are those with no
+     * legal hex. If `core` rejects closing a deployment, the actions stop there.
      */
     fun actions(
         context: GameContext,
@@ -123,25 +152,15 @@ object AutoDeployment {
     ): List<GameAction> {
         val engine = GameEngine(context)
         val actions = ArrayList<GameAction>()
-        val occupancy = HashMap<HexCoord, Int>()
         var state = initial
         val deploymentTurn = initial.turn
         repeat(initial.turnOrder.size) {
             if (state.turn != deploymentTurn) return actions
-            val side = state.activeSide
-            for ((id, location) in state.counters.entries.sortedBy { it.key.value }) {
-                val pending = location as? CounterLocation.PendingDeployment ?: continue
-                val counter = context.counter(id) ?: continue
-                if (state.sideOfOrNull(counter.nation) != side) continue
-                val hexes = Placement.deploymentHexes(context, state, pending.territory, counter.type, side)
-                val hex = hexes.minByOrNull { occupancy[it] ?: 0 } ?: continue
-                val place = GameAction.PlaceCounter(side, id, hex)
-                val placed = engine.apply(state, place) as? ActionResult.Applied ?: continue
-                occupancy[hex] = (occupancy[hex] ?: 0) + 1
-                state = placed.state
+            for (place in placeActive(context, state)) {
+                state = (engine.apply(state, place) as? ActionResult.Applied)?.state ?: continue
                 actions += place
             }
-            val end = GameAction.EndPhase(side)
+            val end = GameAction.EndPhase(state.activeSide)
             state = (engine.apply(state, end) as? ActionResult.Applied)?.state ?: return actions
             actions += end
         }

@@ -21,9 +21,9 @@ import androidx.compose.ui.platform.LocalDensity
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.BoardHighlights
+import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.PlayableBoard
 import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
@@ -50,6 +50,10 @@ import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.board_error
 import com.jesuslcorominas.wwii.ui.resources.board_loading
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_text
+import com.jesuslcorominas.wwii.ui.resources.phase_confirm_unplaced
+import com.jesuslcorominas.wwii.ui.resources.phase_pending_unmoved
+import com.jesuslcorominas.wwii.ui.resources.phase_pending_unplaced
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
@@ -63,8 +67,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The game destination: the board of [session] with its HUD. The game rotates with the device (only the
- * menus stay in portrait). Until the deployment screen exists (#21) a new game ([loaded] null) is deployed
- * automatically, with engine actions. When the state has a result, the saved entry goes and [onGameOver]
+ * menus stay in portrait). A new game ([loaded] null) starts in its initial deployment: the person places
+ * the counters of their sides on the board, and the AI deploys the other sides ([AiTurnDriver]). When the
+ * state has a result, the saved entry goes and [onGameOver]
  * takes it to the end of the game.
  *
  * The sides the person plays ([GameSession.yourSides]) move their counters on the board
@@ -87,16 +92,7 @@ internal fun GameScreen(
 ) {
     var data by remember(session) { mutableStateOf<BoardData?>(null) }
     var failed by remember(session) { mutableStateOf(false) }
-    var log by remember(session) {
-        mutableStateOf(
-            loaded
-                ?: PlayLog.of(
-                    session.context,
-                    session.initialState,
-                    AutoDeployment.actions(session.context, session.initialState),
-                ),
-        )
-    }
+    var log by remember(session) { mutableStateOf(loaded ?: PlayLog.of(session.context, session.initialState)) }
     var menuOpen by remember(session) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
@@ -220,7 +216,9 @@ internal fun GameHud(
     val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
     val events = remember(log) { EventLog.of(log) }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
-    val pending = remember(log) { PhaseAdvance.unmovedCounters(log) }
+    val unmoved = remember(log) { PhaseAdvance.unmovedCounters(log) }
+    val unplaced = remember(log) { PhaseAdvance.unplacedCounters(log) }
+    val deploying = remember(log) { PlacementPhase.of(context, state) == PlacementPhase.DEPLOYMENT }
     val aiActivity = ai?.activity
     val plays =
         remember(log, aiActivity?.marks, aiActivity?.side) {
@@ -268,9 +266,10 @@ internal fun GameHud(
             }
             PhaseButton(
                 next = next,
-                pending = pending,
+                pending = if (unplaced > 0) unplaced else unmoved,
                 confirm = confirm.confirmPhaseWithPending,
-                enabled = !state.isOver,
+                // The deployment does not close while a counter can still be placed: the engine refuses it.
+                enabled = !state.isOver && !(deploying && unplaced > 0),
                 refused = refused,
                 onAdvance = {
                     when (val outcome = PhaseAdvance.advance(log)) {
@@ -279,6 +278,15 @@ internal fun GameHud(
                     }
                 },
                 onStopAsking = { settings.update { it.copy(confirmPhaseWithPending = false) } },
+                pendingText =
+                    if (unplaced >
+                        0
+                    ) {
+                        Res.plurals.phase_pending_unplaced
+                    } else {
+                        Res.plurals.phase_pending_unmoved
+                    },
+                confirmText = if (unplaced > 0) Res.plurals.phase_confirm_unplaced else Res.plurals.phase_confirm_text,
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },

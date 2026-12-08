@@ -122,7 +122,7 @@ La pantalla de partida juega con la IA toda fase de un bando que no es de la per
 (`AiTurnDriver`, paquete `ui.game.ai`, [ADR 0036](decisiones/0036-turno-de-la-ia-en-la-interfaz.md)):
 
 - Calcula cada fase con `playPhase` en `Dispatchers.Default` y encadena fases hasta la siguiente de una
-  persona o el final de la partida.
+  persona o el final de la partida, también el despliegue inicial y los refuerzos.
 - Aplica las acciones al log de la partida con el motor y las muestra una a una al ritmo del nivel de
   animación (`AiPacing`); «Ir al final del turno» las muestra de golpe y el menú de partida las pausa. El
   ritmo nunca cambia las acciones.

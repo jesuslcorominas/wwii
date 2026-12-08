@@ -4,11 +4,17 @@ import com.jesuslcorominas.wwii.core.ai.AiPlayer
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.AiTurn
 import com.jesuslcorominas.wwii.core.ai.HeuristicAi
+import com.jesuslcorominas.wwii.core.game.ActionResult
+import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.StandardRuleset
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
+import com.jesuslcorominas.wwii.ui.board.SampleCampaign
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.RealGames
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
@@ -179,6 +185,46 @@ class AiTurnDriverTest {
         assertTrue(moved >= movers, "moved $moved, movers $movers")
         assertTrue(plays.isNotEmpty())
         assertEquals(marks.map { it.phase }.distinct(), marks.map { it.phase })
+    }
+
+    @Test
+    fun `the AI deploys its side in the initial deployment and stops at a person's`() {
+        val fresh = GameEngine(context).start(SampleCampaign.SEED)
+        val deployer = fresh.activeSide
+        assertEquals(StandardRuleset.DEPLOYMENT, fresh.phase)
+        val others = Side.entries.toSet() - deployer - Side.NEUTRAL
+        val driver = AiTurnDriver(others, player, Dispatchers.Unconfined) {}
+        val log = runBlocking { driver.run(PlayLog.of(context, fresh), { AnimationLevel.FULL }) {} }
+        assertEquals(AiTurn.playTurn(player, context, fresh).actions, log.actions)
+        assertTrue(log.actions.any { it is GameAction.PlaceCounter })
+        assertTrue(log.state.activeSide in others, "stops at the deployment of a person's side")
+        val waiting =
+            log.state.counters.filter { (id, location) ->
+                location is CounterLocation.PendingDeployment &&
+                    context.counter(id)?.let { log.state.sideOfOrNull(it.nation) } == deployer
+            }
+        assertEquals(emptyMap(), waiting)
+    }
+
+    @Test
+    fun `the AI places its reinforcements`() {
+        val engine = GameEngine(context)
+        var state = AutoDeployment.deploy(context, engine.start(SampleCampaign.SEED))
+        // The first reinforcement phase after the first turn of a side with counters to place.
+        while (!(
+                state.turn > 1 &&
+                    state.phase == StandardRuleset.REINFORCEMENTS &&
+                    context.ruleset.placements(context, state).isNotEmpty()
+            )
+        ) {
+            state = (engine.apply(state, GameAction.EndPhase(state.activeSide)) as ActionResult.Applied).state
+        }
+        val side = state.activeSide
+        val others = Side.entries.toSet() - side - Side.NEUTRAL
+        val driver = AiTurnDriver(others, player, Dispatchers.Unconfined) {}
+        val log = runBlocking { driver.run(PlayLog.of(context, state), { AnimationLevel.FAST }) {} }
+        assertEquals(AiTurn.playTurn(player, context, state).actions, log.actions)
+        assertTrue(log.actions.any { it is GameAction.PlaceCounter && it.side == side })
     }
 
     private fun play(level: AnimationLevel): Pair<PlayLog, List<Long>> {

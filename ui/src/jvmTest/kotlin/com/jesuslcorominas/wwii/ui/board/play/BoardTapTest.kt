@@ -1,0 +1,158 @@
+package com.jesuslcorominas.wwii.ui.board.play
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.use
+import com.jesuslcorominas.wwii.core.game.CounterLocation
+import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
+import com.jesuslcorominas.wwii.ui.board.BoardCamera
+import com.jesuslcorominas.wwii.ui.board.RealData
+import com.jesuslcorominas.wwii.ui.board.SampleCampaign
+import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
+import com.jesuslcorominas.wwii.ui.board.zoomToPlay
+import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
+import com.jesuslcorominas.wwii.ui.navigation.LocalBackDispatcher
+import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * A tap on the board plays on the game as it is now, not as it was when the board was first composed: after
+ * the log changes from outside (a placement, a phase closed), a tap acts on the new one.
+ */
+class BoardTapTest {
+    private val data = RealData.board
+
+    @Test
+    fun aTapSeesTheLogOfTheLatestComposition() {
+        val context = data.context
+        val start = GameEngine(context).start(SampleCampaign.SEED)
+        val fresh = PlayLog.of(context, start)
+        val place = AutoDeployment.placeActive(context, start).first()
+        val placed = (fresh.apply(place) as PlayLog.Step.Applied).log
+        var log by mutableStateOf(fresh)
+        var camera: BoardCamera? = null
+        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+            WwiiTheme {
+                val cam = rememberBoardCamera(data)
+                camera = cam
+                PlayableBoard(
+                    data = data,
+                    log = log,
+                    onLog = { log = it },
+                    humanSides = setOf(start.activeSide),
+                    modifier = Modifier.fillMaxSize(),
+                    camera = cam,
+                )
+            }
+        }.use { scene ->
+            var time = 0L
+
+            fun frames(count: Int) =
+                repeat(count) {
+                    time += FRAME_NANOS
+                    scene.render(time)
+                }
+
+            frames(SETTLE_FRAMES)
+            log = placed
+            frames(SETTLE_FRAMES)
+            camera!!.zoomToPlay(data, place.hex, 1f)
+            frames(SETTLE_FRAMES)
+
+            val point = camera!!.state.toScreen(data.geometry.center(place.hex))
+            tapAt(scene, point, time).also { time = it }
+
+            assertEquals(emptyList(), log.placedThisPhase, "the tap withdrew the counter placed")
+            assertIs<CounterLocation.PendingDeployment>(log.state.locationOf(place.counter))
+        }
+    }
+
+    @Test
+    fun aTapAfterThePhaseClosesSelectsTheCounterToMove() {
+        val (context, atMovement) = RealGames.atMovement(RealGames.CLASSIC)
+        val before = PlayLog.of(context, AutoDeployment.start(context, SampleCampaign.SEED))
+        val moving = PlayLog.of(context, atMovement)
+        val counter =
+            atMovement.counters.keys
+                .filter { atMovement.sideOfOrNull(context.counter(it)!!.nation) == atMovement.activeSide }
+                .sortedBy { it.value }
+                .first { MoveOptions.of(context, atMovement, it)?.isEmpty == false }
+        val hex = (atMovement.locationOf(counter) as CounterLocation.OnMap).hex
+        val dispatcher = BackDispatcher()
+        var log by mutableStateOf(before)
+        var camera: BoardCamera? = null
+        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+            CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
+                WwiiTheme {
+                    val cam = rememberBoardCamera(data)
+                    camera = cam
+                    PlayableBoard(
+                        data = data,
+                        log = log,
+                        onLog = { log = it },
+                        humanSides = setOf(atMovement.activeSide),
+                        modifier = Modifier.fillMaxSize(),
+                        camera = cam,
+                    )
+                }
+            }
+        }.use { scene ->
+            var time = 0L
+            repeat(SETTLE_FRAMES) {
+                time += FRAME_NANOS
+                scene.render(time)
+            }
+            log = moving
+            camera!!.zoomToPlay(data, hex, 1f)
+            repeat(SETTLE_FRAMES) {
+                time += FRAME_NANOS
+                scene.render(time)
+            }
+
+            tapAt(scene, camera!!.state.toScreen(data.geometry.center(hex)), time)
+
+            assertTrue(dispatcher.intercepts, "the counter is selected, so «back» drops it")
+        }
+    }
+
+    /** A tap at [point], then frames past the wait for a second tap, in real time. The time it ends at. */
+    private fun tapAt(
+        scene: ImageComposeScene,
+        point: Offset,
+        start: Long,
+    ): Long {
+        var time = start
+        scene.sendPointerEvent(PointerEventType.Move, point, timeMillis = time / NANOS_PER_MILLI)
+        scene.sendPointerEvent(PointerEventType.Press, point, timeMillis = time / NANOS_PER_MILLI)
+        time += FRAME_NANOS
+        scene.render(time)
+        scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = time / NANOS_PER_MILLI)
+        repeat(SETTLE_FRAMES) {
+            Thread.sleep(TAP_WAIT_MILLIS)
+            time += FRAME_NANOS
+            scene.render(time)
+        }
+        return time
+    }
+
+    private companion object {
+        const val WIDTH = 1280
+        const val HEIGHT = 800
+        const val SETTLE_FRAMES = 10
+        const val FRAME_NANOS = 100_000_000L
+        const val NANOS_PER_MILLI = 1_000_000L
+        const val TAP_WAIT_MILLIS = 60L
+    }
+}
