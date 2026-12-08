@@ -29,13 +29,18 @@ class RulebookTest {
     private fun chapters(
         config: RulesConfig,
         compared: List<RulesConfig> = presets,
-    ): List<RuleChapter> = Rulebook.chapters(RulebookSource(config, compared, campaign.map, campaign.catalog, campaign.setup))
+    ): List<RuleChapter> =
+        Rulebook.chapters(RulebookSource(config, compared, campaign.map, campaign.catalog, campaign.setup))
 
     private fun List<RuleChapter>.sectionOf(text: StringResource): RuleSection? =
         flatMap { it.sections }.firstOrNull { it.text == text }
 
     private fun numbers(section: RuleSection?): List<Int> =
-        section?.args.orEmpty().filterIsInstance<RuleArg.Number>().map { it.value }
+        section
+            ?.args
+            .orEmpty()
+            .filterIsInstance<RuleArg.Number>()
+            .map { it.value }
 
     @Test
     fun theRulebookHasItsNineChaptersInOrder() {
@@ -68,7 +73,15 @@ class RulebookTest {
         val base = presets.first()
         val invented =
             base.copy(
-                movement = base.movement.copy(factors = mapOf(CounterType.LAND to 4, CounterType.NAVAL to 9, CounterType.AIR to 15)),
+                movement =
+                    base.movement.copy(
+                        factors =
+                            mapOf(
+                                CounterType.LAND to 4,
+                                CounterType.NAVAL to 9,
+                                CounterType.AIR to 15,
+                            ),
+                    ),
                 mountain = base.mountain.copy(movement = MountainMovement.CostPerHex(3)),
             )
 

@@ -36,11 +36,11 @@ import com.jesuslcorominas.wwii.ui.resources.rb_combat_combined_no_mountain
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_factors
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_loser_eliminated
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_loser_retreat
-import com.jesuslcorominas.wwii.ui.resources.rb_combat_retreat_advance
-import com.jesuslcorominas.wwii.ui.resources.rb_combat_retreat_stand_check
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_mountain_add
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_mountain_multiply
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_once
+import com.jesuslcorominas.wwii.ui.resources.rb_combat_retreat_advance
+import com.jesuslcorominas.wwii.ui.resources.rb_combat_retreat_stand_check
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_river
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_river_none
 import com.jesuslcorominas.wwii.ui.resources.rb_combat_scaled_die
@@ -89,8 +89,8 @@ import com.jesuslcorominas.wwii.ui.resources.rb_transport_bridge_none
 import com.jesuslcorominas.wwii.ui.resources.rb_transport_capacity
 import com.jesuslcorominas.wwii.ui.resources.rb_transport_embark_points
 import com.jesuslcorominas.wwii.ui.resources.rb_transport_embark_whole
-import com.jesuslcorominas.wwii.ui.resources.rb_transport_where
 import com.jesuslcorominas.wwii.ui.resources.rb_transport_travel
+import com.jesuslcorominas.wwii.ui.resources.rb_transport_where
 import com.jesuslcorominas.wwii.ui.resources.rb_turn_campaign
 import com.jesuslcorominas.wwii.ui.resources.rb_turn_fixed
 import com.jesuslcorominas.wwii.ui.resources.rb_turn_initiative_reverse
@@ -213,7 +213,12 @@ object Rulebook {
             vararg args: RuleArg,
             part: ((RulesConfig) -> Any?)? = null,
         ): RuleSection {
-            val varies = part != null && source.presets.map(part).distinct().size > 1
+            val varies =
+                part != null &&
+                    source.presets
+                        .map(part)
+                        .distinct()
+                        .size > 1
             return RuleSection(text, args.toList(), varies)
         }
 
@@ -290,14 +295,22 @@ object Rulebook {
             val movement = config.movement
             val river =
                 if (movement.riverCrossingCost > 0) {
-                    section(Res.string.rb_move_river, number(movement.riverCrossingCost), part = { it.movement.riverCrossingCost })
+                    section(
+                        Res.string.rb_move_river,
+                        number(movement.riverCrossingCost),
+                        part = { it.movement.riverCrossingCost },
+                    )
                 } else {
                     section(Res.string.rb_move_river_free, part = { it.movement.riverCrossingCost })
                 }
             val mountain =
                 when (val rule = config.mountain.movement) {
                     is MountainMovement.PenaltyWhenCrossed ->
-                        section(Res.string.rb_move_mountain_penalty, number(rule.points), part = { it.mountain.movement })
+                        section(
+                            Res.string.rb_move_mountain_penalty,
+                            number(rule.points),
+                            part = { it.mountain.movement },
+                        )
                     is MountainMovement.CostPerHex ->
                         section(Res.string.rb_move_mountain_cost, number(rule.cost), part = { it.mountain.movement })
                 }
@@ -358,20 +371,36 @@ object Rulebook {
             result +=
                 when (val rule = config.mountain.defense) {
                     is MountainDefense.MultiplyFactor ->
-                        section(Res.string.rb_combat_mountain_multiply, number(rule.factor), part = { it.mountain.defense })
+                        section(
+                            Res.string.rb_combat_mountain_multiply,
+                            number(rule.factor),
+                            part = { it.mountain.defense },
+                        )
                     is MountainDefense.AddToRoll ->
                         section(Res.string.rb_combat_mountain_add, number(rule.bonus), part = { it.mountain.defense })
                 }
             result +=
                 if (combat.riverDefenseBonus > 0) {
-                    section(Res.string.rb_combat_river, number(combat.riverDefenseBonus), part = { it.combat.riverDefenseBonus })
+                    section(
+                        Res.string.rb_combat_river,
+                        number(combat.riverDefenseBonus),
+                        part = { it.combat.riverDefenseBonus },
+                    )
                 } else {
                     section(Res.string.rb_combat_river_none, part = { it.combat.riverDefenseBonus })
                 }
             result +=
                 when (combat.multipleZones) {
-                    MultipleZonesRule.CHOOSE_ONE -> section(Res.string.rb_combat_zones_one, part = { it.combat.multipleZones })
-                    MultipleZonesRule.ALL_ENGAGED -> section(Res.string.rb_combat_zones_all, part = { it.combat.multipleZones })
+                    MultipleZonesRule.CHOOSE_ONE ->
+                        section(
+                            Res.string.rb_combat_zones_one,
+                            part = { it.combat.multipleZones },
+                        )
+                    MultipleZonesRule.ALL_ENGAGED ->
+                        section(
+                            Res.string.rb_combat_zones_all,
+                            part = { it.combat.multipleZones },
+                        )
                 }
             result += section(Res.string.rb_combat_war)
             return result
@@ -380,7 +409,10 @@ object Rulebook {
         /** What happens to the losers after the casualty rolls; the scaled die eliminates them all anyway. */
         private fun loser(): List<RuleSection> =
             when (val rule = config.combat.loser) {
-                LoserOutcome.Eliminated -> listOf(section(Res.string.rb_combat_loser_eliminated, part = { it.combat.loser }))
+                LoserOutcome.Eliminated ->
+                    listOf(
+                        section(Res.string.rb_combat_loser_eliminated, part = { it.combat.loser }),
+                    )
                 is LoserOutcome.Retreat ->
                     listOfNotNull(
                         section(Res.string.rb_combat_loser_retreat, part = { it.combat.loser }),
@@ -402,7 +434,13 @@ object Rulebook {
                     number(rule.navalDefenderFactor),
                     part = part,
                 ),
-                rule.bothAttackersLostFrom?.let { section(Res.string.rb_combat_combined_both_lost, number(it), part = part) },
+                rule.bothAttackersLostFrom?.let {
+                    section(
+                        Res.string.rb_combat_combined_both_lost,
+                        number(it),
+                        part = part,
+                    )
+                },
                 section(Res.string.rb_combat_combined_no_mountain, part = part).takeIf { !rule.allowedAgainstMountain },
             )
         }
@@ -418,7 +456,11 @@ object Rulebook {
                             number(cost.landing),
                             part = { it.transport.embarkCost },
                         )
-                    EmbarkCost.WholeMovement -> section(Res.string.rb_transport_embark_whole, part = { it.transport.embarkCost })
+                    EmbarkCost.WholeMovement ->
+                        section(
+                            Res.string.rb_transport_embark_whole,
+                            part = { it.transport.embarkCost },
+                        )
                 }
             val bridge =
                 transport.straitBridge?.let {
@@ -447,7 +489,11 @@ object Rulebook {
             listOf(
                 section(Res.string.rb_conquest_when),
                 when (config.cityCapture) {
-                    CityCaptureRule.OCCUPIED_OR_ENCIRCLED -> section(Res.string.rb_conquest_encircled, part = { it.cityCapture })
+                    CityCaptureRule.OCCUPIED_OR_ENCIRCLED ->
+                        section(
+                            Res.string.rb_conquest_encircled,
+                            part = { it.cityCapture },
+                        )
                     CityCaptureRule.OCCUPIED_AT_END_OF_TURN ->
                         section(Res.string.rb_conquest_occupied_only, part = { it.cityCapture })
                 },
@@ -461,7 +507,11 @@ object Rulebook {
                 when (val selection = config.specials) {
                     SpecialSelection.None -> section(Res.string.rb_reinf_specials_none, part = { it.specials })
                     SpecialSelection.All ->
-                        section(Res.string.rb_reinf_specials_all, number(source.setup.specials.size), part = { it.specials })
+                        section(
+                            Res.string.rb_reinf_specials_all,
+                            number(source.setup.specials.size),
+                            part = { it.specials },
+                        )
                     is SpecialSelection.Only ->
                         section(
                             Res.string.rb_reinf_specials_some,
@@ -494,7 +544,12 @@ object Rulebook {
                     val names = RuleArg.Names(condition.cities.map(::cityName))
                     when (condition) {
                         is CityVictoryCondition.HoldAll ->
-                            section(Res.string.rb_victory_hold_all, number(condition.cities.size), names, part = { it.cityVictory })
+                            section(
+                                Res.string.rb_victory_hold_all,
+                                number(condition.cities.size),
+                                names,
+                                part = { it.cityVictory },
+                            )
                         is CityVictoryCondition.HoldAtLeastAtEnd ->
                             section(
                                 Res.string.rb_victory_hold_at_end,
@@ -515,7 +570,11 @@ object Rulebook {
                 section(Res.string.rb_victory_when),
                 section(Res.string.rb_victory_surrender),
                 section(Res.string.rb_victory_annihilation),
-                section(Res.string.rb_victory_ratio, number(config.victory.forceRatio), part = { it.victory.forceRatio }),
+                section(
+                    Res.string.rb_victory_ratio,
+                    number(config.victory.forceRatio),
+                    part = { it.victory.forceRatio },
+                ),
             ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = { it.cityVictory })) } +
                 listOf(section(Res.string.rb_victory_priority), afterLastTurn)
         }

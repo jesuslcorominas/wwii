@@ -18,7 +18,11 @@ class StringsTest {
     private val files = listOf("strings.xml", "rulebook.xml")
 
     /** Name → texts (one for a string, one per quantity for plurals) of every resource file of [folder]. */
-    private fun texts(folder: String): Map<String, List<String>> = files.fold(emptyMap()) { all, file -> all + texts(folder, file) }
+    private fun texts(folder: String): Map<String, List<String>> =
+        files.fold(emptyMap()) { all, file ->
+            all +
+                texts(folder, file)
+        }
 
     private fun texts(
         folder: String,

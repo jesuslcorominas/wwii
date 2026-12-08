@@ -62,7 +62,9 @@ class MovementExplainTest {
     fun aCounterThatAlreadyMovedSaysSo() {
         val world = world(mapOf(aaLand1 to hex(0, 0)))
         val moved =
-            assertIs<ActionResult.Applied>(GameEngine(world.first).apply(world.second, move(Side.AXIS, aaLand1, hex(0, 1))))
+            assertIs<ActionResult.Applied>(
+                GameEngine(world.first).apply(world.second, move(Side.AXIS, aaLand1, hex(0, 1))),
+            )
 
         val reason = Movement.explain(world.first, moved.state, aaLand1, hex(0, 2))
 
@@ -160,7 +162,8 @@ class MovementExplainTest {
                 val world = world(placed, rules)
                 for (counter in placed.keys.filter { it.value.startsWith(AA.value) }) {
                     val reach = Movement.reachable(world.first, world.second, counter)
-                    for (hex in world.first.map.hexes.map { it.coord }) {
+                    for (hex in world.first.map.hexes
+                        .map { it.coord }) {
                         val reason = explain(world, counter, hex)
                         val reachable = reach != null && hex in reach
 

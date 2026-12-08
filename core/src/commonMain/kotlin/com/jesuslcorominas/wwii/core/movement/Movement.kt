@@ -63,7 +63,13 @@ object Movement {
         if (hex in search.run(mover)) return null
         // No route visits a hex twice and no step costs more than the dearest step of the rules: a route
         // through every hex of the board fits in this allowance.
-        val unbounded = search.run(board.withAllowance(mover, board.graph.size * board.maxStepCost + board.mountainPenalty))
+        val unbounded =
+            search.run(
+                board.withAllowance(
+                    mover,
+                    board.graph.size * board.maxStepCost + board.mountainPenalty,
+                ),
+            )
         val cheapest = unbounded.destinations[hex] ?: return MovementRejection.Unreachable(hex)
         return MovementRejection.TooFar(cheapest.cost, mover.allowance)
     }
