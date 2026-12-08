@@ -43,13 +43,15 @@ import com.jesuslcorominas.wwii.ui.theme.AppComponentSizes
 import com.jesuslcorominas.wwii.ui.theme.AppRadii
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The «next phase» button (DESIGN: brass outline, `warning` text, «→», with what is pending under it). With
  * [pending] counters and [confirm] on, it asks first; the dialog's «do not ask again» calls [onStopAsking].
- * [refused] says the last tap could not close the phase.
+ * [refused] says the last tap could not close the phase. [pendingText] and [confirmText] say what is pending
+ * (counters not moved, by default).
  */
 @Composable
 internal fun PhaseButton(
@@ -61,6 +63,8 @@ internal fun PhaseButton(
     onAdvance: () -> Unit,
     onStopAsking: () -> Unit,
     modifier: Modifier = Modifier,
+    pendingText: PluralStringResource = Res.plurals.phase_pending_unmoved,
+    confirmText: PluralStringResource = Res.plurals.phase_confirm_text,
 ) {
     var asking by remember { mutableStateOf(false) }
     val label =
@@ -89,7 +93,7 @@ internal fun PhaseButton(
                 Text(stringResource(Res.string.phase_refused), style = AppTheme.type.bodySm, color = AppColors["error"])
             pending > 0 ->
                 Text(
-                    pluralStringResource(Res.plurals.phase_pending_unmoved, pending, pending),
+                    pluralStringResource(pendingText, pending, pending),
                     style = AppTheme.type.bodySm,
                     color = AppColors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -100,6 +104,7 @@ internal fun PhaseButton(
     if (asking) {
         PendingDialog(
             pending = pending,
+            text = confirmText,
             onConfirm = { stopAsking ->
                 asking = false
                 if (stopAsking) onStopAsking()
@@ -113,6 +118,7 @@ internal fun PhaseButton(
 @Composable
 private fun PendingDialog(
     pending: Int,
+    text: PluralStringResource,
     onConfirm: (stopAsking: Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -122,7 +128,7 @@ private fun PendingDialog(
         title = { Text(stringResource(Res.string.phase_confirm_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-                Text(pluralStringResource(Res.plurals.phase_confirm_text, pending, pending))
+                Text(pluralStringResource(text, pending, pending))
                 Row(
                     Modifier
                         .fillMaxWidth()

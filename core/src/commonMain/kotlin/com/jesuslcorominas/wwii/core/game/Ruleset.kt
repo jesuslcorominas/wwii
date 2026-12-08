@@ -1,7 +1,9 @@
 package com.jesuslcorominas.wwii.core.game
 
+import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.catalog.NationRole
+import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
@@ -57,6 +59,16 @@ interface Ruleset {
      * a given action is legal is still up to [resolve]. By default, none.
      */
     fun actionsIn(phase: PhaseId): Set<KClass<out GameAction>> = emptySet()
+
+    /**
+     * What the active side may place now with [GameAction.PlaceCounter], by counter id, with the hexes where
+     * [resolve] accepts each one; empty in a phase without placements. A query for the players, so that
+     * they offer exactly what the rules accept. By default, nothing.
+     */
+    fun placements(
+        context: GameContext,
+        state: GameState,
+    ): Map<CounterId, List<HexCoord>> = emptyMap()
 
     /**
      * Applies every action but [GameAction.EndPhase], which the engine handles. [action] has already

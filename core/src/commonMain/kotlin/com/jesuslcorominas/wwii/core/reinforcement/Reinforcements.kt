@@ -43,30 +43,91 @@ object Reinforcements {
         reinforcementPhase: PhaseId,
     ): ActionResult {
         val counter = action.counter
-        val type = context.counter(counter)?.type ?: return reject(ReinforcementRejection.NotPlaceable(counter))
         val legal =
-            when (state.phase) {
-                deploymentPhase -> {
-                    val pending =
-                        state.locationOf(counter) as? CounterLocation.PendingDeployment
-                            ?: return reject(ReinforcementRejection.NotPlaceable(counter))
-                    Placement.deploymentHexes(context, state, pending.territory, type, action.side)
-                }
-                reinforcementPhase -> {
-                    if (counter !in
-                        available(context, state)
-                    ) {
-                        return reject(ReinforcementRejection.NotPlaceable(counter))
-                    }
-                    Placement.reinforcementHexes(context, state, type, action.side)
-                }
-                else -> return reject(ReinforcementRejection.NotPlacementPhase(state.phase))
+            when (val found = legalHexes(context, state, counter, action.side, deploymentPhase, reinforcementPhase)) {
+                is LegalHexes.Refused -> return reject(found.reason)
+                is LegalHexes.Found -> found.hexes
             }
         if (action.hex !in legal) return reject(ReinforcementRejection.IllegalHex(counter, action.hex))
         return ActionResult.Applied(
             state.withCounter(counter, CounterLocation.OnMap(action.hex)),
             listOf(ReinforcementEvent.CounterPlaced(counter, action.hex)),
         )
+    }
+
+    /**
+     * What the active side may place now, by counter id, with the hexes where [place] accepts each one: its
+     * pending counters in the deployment, the reinforcements [available] to it in the reinforcement phase.
+     * Counters with no legal hex are left out; outside those phases it is empty. The same check as [place],
+     * so every pair offered is accepted and every hex left out is rejected.
+     */
+    fun options(
+        context: GameContext,
+        state: GameState,
+        deploymentPhase: PhaseId,
+        reinforcementPhase: PhaseId,
+    ): Map<CounterId, List<HexCoord>> {
+        val side = state.activeSide
+        val candidates =
+            when (state.phase) {
+                deploymentPhase -> pendingOf(context, state) { it == side }.map { it.first }
+                reinforcementPhase -> available(context, state).sortedBy { it.value }
+                else -> return emptyMap()
+            }
+        // The hexes depend only on the territory (in the deployment) and the type: worked out once for each.
+        val cache = HashMap<Pair<CounterLocation?, CounterType>, List<HexCoord>>()
+        val options = LinkedHashMap<CounterId, List<HexCoord>>()
+        for (counter in candidates) {
+            val type = context.counter(counter)?.type ?: continue
+            val key = (state.locationOf(counter) as? CounterLocation.PendingDeployment) to type
+            val hexes =
+                cache.getOrPut(key) {
+                    when (val found = legalHexes(context, state, counter, side, deploymentPhase, reinforcementPhase)) {
+                        is LegalHexes.Refused -> emptyList()
+                        is LegalHexes.Found -> found.hexes
+                    }
+                }
+            if (hexes.isNotEmpty()) options[counter] = hexes
+        }
+        return options
+    }
+
+    /** The hexes where [side] may place [counter] now, or why it cannot place it at all. */
+    private fun legalHexes(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        side: Side,
+        deploymentPhase: PhaseId,
+        reinforcementPhase: PhaseId,
+    ): LegalHexes {
+        val type =
+            context.counter(counter)?.type ?: return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
+        return when (state.phase) {
+            deploymentPhase -> {
+                val pending =
+                    state.locationOf(counter) as? CounterLocation.PendingDeployment
+                        ?: return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
+                LegalHexes.Found(Placement.deploymentHexes(context, state, pending.territory, type, side))
+            }
+            reinforcementPhase -> {
+                if (counter !in available(context, state)) {
+                    return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
+                }
+                LegalHexes.Found(Placement.reinforcementHexes(context, state, type, side))
+            }
+            else -> LegalHexes.Refused(ReinforcementRejection.NotPlacementPhase(state.phase))
+        }
+    }
+
+    private sealed interface LegalHexes {
+        data class Found(
+            val hexes: List<HexCoord>,
+        ) : LegalHexes
+
+        data class Refused(
+            val reason: ReinforcementRejection,
+        ) : LegalHexes
     }
 
     /**

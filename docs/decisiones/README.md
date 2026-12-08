@@ -41,6 +41,7 @@ se descartaron y sus consecuencias.
 | [0031](0031-interaccion-de-movimiento.md) | Interacción de movimiento: opciones del motor, vista previa en seco y deshacer por replay | Aceptada |
 | [0033](0033-hud-de-partida.md) | HUD de partida: fases del reglamento, registro derivado del replay y panel por estados | Aceptada |
 | [0034](0034-formato-de-partida-guardada.md) | Formato de partida guardada, versionado y almacén por plataforma | Aceptada |
+| [0035](0035-colocacion-de-fichas-en-la-interfaz.md) | Colocación de fichas en la interfaz: consulta del reglamento y retirada por replay | Aceptada |
 | [0037](0037-reglamento-y-ayuda-desde-las-reglas.md) | Reglamento de la app escrito desde la configuración y ayuda con los motivos del motor | Aceptada |
 
 ## Cómo añadir un ADR
