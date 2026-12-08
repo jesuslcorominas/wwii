@@ -8,6 +8,7 @@ import com.jesuslcorominas.wwii.core.game.ReplayResult
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.SampleCampaign
+import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -112,6 +113,39 @@ class PlacementLogTest {
         assertTrue(PlacementPhase.of(context, log.state) == PlacementPhase.REINFORCEMENTS)
         assertFalse(log.canUndo, "nothing placed yet in the reinforcements")
         assertEquals(emptyList(), log.placedThisPhase)
+    }
+
+    @Test
+    fun aGameSavedInTheMiddleOfTheReinforcementsLoadsWithTheSameTray() {
+        var log = PlayLog.of(context, start, AutoDeployment.actions(context, start))
+        while (!(
+                PlacementPhase.of(context, log.state) == PlacementPhase.REINFORCEMENTS &&
+                    context.ruleset.placements(context, log.state).size > 1
+            )
+        ) {
+            log = (PhaseAdvance.advance(log) as PhaseAdvance.Outcome.Advanced).log
+        }
+        val (counter, hexes) =
+            context.ruleset
+                .placements(context, log.state)
+                .entries
+                .first()
+        log =
+            (
+                log.apply(
+                    GameAction.PlaceCounter(log.state.activeSide, counter, hexes.first()),
+                ) as PlayLog.Step.Applied
+            ).log
+        val saved = GameJson.decodeSavedGame(GameJson.encodeSavedGame(log.saved))
+
+        val loaded = PlayLog.of(context, saved.initial, saved.actions)
+
+        assertEquals(
+            PlacementView.of(log, PlacementSelection.NONE),
+            PlacementView.of(loaded, PlacementSelection.NONE),
+        )
+        assertEquals(listOf(counter), loaded.placedThisPhase)
+        assertEquals(log.withdraw(counter).state, loaded.withdraw(counter).state)
     }
 
     @Test

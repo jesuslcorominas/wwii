@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.Board
 import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
@@ -45,7 +46,9 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * The board of a game being played by the sides in [humanSides]. In the phase that takes moves, taps
  * select, preview and confirm them ([MoveInteraction]) and the panel carries the cargo list, Undo, Cancel
  * and Move. In the phase that takes combats, taps put a combat together ([CombatInteraction]) and the
- * combat panel shows its odds, rolls the dice, shows the result and proposes the advance. Which phase is
+ * combat panel shows its odds, rolls the dice, shows the result and proposes the advance. In the phases that
+ * take placements (the initial deployment and the reinforcements), the tray ([PlacementPanel]) chooses what to
+ * place and taps place or withdraw it ([PlacementInteraction]). Which phase is
  * which, the ruleset says ([com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). The game lives in
  * [log], owned by the caller, which gets every new log through [onLog].
  *
@@ -78,6 +81,9 @@ fun PlayableBoard(
     val density = LocalDensity.current.density
     val interaction = remember(humanSides) { MoveInteraction(humanSides) }
     val combatInteraction = remember(humanSides) { CombatInteraction(humanSides) }
+    val placementInteraction = remember(humanSides) { PlacementInteraction(humanSides) }
+    // The tray keeps the nation and the type chosen from one placement to the next.
+    var placementSelection by remember(humanSides) { mutableStateOf(PlacementSelection.NONE) }
     // A new log (a move played, undone or a phase closed) starts with nothing selected.
     var selection by remember(log) { mutableStateOf<Selection>(Selection.None) }
     // The combat selection is kept with the log it belongs to: a combat played sets it with the new log
@@ -88,6 +94,11 @@ fun PlayableBoard(
     val combatSelection = if (combat.log === log) combat.selection else fresh
     val moving = interaction.canPlay(log)
     val fighting = combatInteraction.canPlay(log)
+    val placing = placementInteraction.canPlay(log)
+    val placementView =
+        remember(log, placementSelection, placing) {
+            if (placing) PlacementView.of(log, placementSelection) else null
+        }
     val view = remember(log, selection) { SelectionView.of(context, log.state, selection) }
     val combatView =
         remember(log, combatSelection, fighting) {
@@ -133,11 +144,41 @@ fun PlayableBoard(
         }
     }
 
-    // «Back» drops the selection, the preview or the combat being put together first (a result goes on as
-    // «Continue»); only with nothing selected does it reach the game.
-    val backTakesSelection = if (fighting) combatSelection != CombatSelection.None else selection != Selection.None
+    fun handlePlacement(outcome: PlacementOutcome) {
+        placementSelection = outcome.selection
+        when (val effect = outcome.effect) {
+            PlacementEffect.Nothing -> Unit
+            is PlacementEffect.ZoomTo -> camera.zoomToPlay(data, effect.hex, density)
+            is PlacementEffect.Withdraw -> onLog(log.withdraw(effect.counter))
+            is PlacementEffect.Apply ->
+                when (val step = log.apply(effect.action)) {
+                    is PlayLog.Step.Applied -> onLog(step.log)
+                    // Only offered hexes get here, and the engine accepts every one of them.
+                    is PlayLog.Step.Rejected -> Unit
+                }
+        }
+    }
+
+    fun placeAutomatically() {
+        var next = log
+        for (place in AutoDeployment.placeActive(context, log.state)) {
+            next = (next.apply(place) as? PlayLog.Step.Applied)?.log ?: continue
+        }
+        placementSelection = placementInteraction.cancel(placementSelection)
+        onLog(next)
+    }
+
+    // «Back» drops the selection, the preview, the combat being put together or the type chosen in the tray
+    // first (a result goes on as «Continue»); only with nothing selected does it reach the game.
+    val backTakesSelection =
+        when {
+            placing -> placementSelection.picking
+            fighting -> combatSelection != CombatSelection.None
+            else -> selection != Selection.None
+        }
     BackInterceptor(enabled = backEnabled && backTakesSelection) {
         when {
+            placing -> placementSelection = placementInteraction.cancel(placementSelection)
             !fighting -> handle(interaction.cancel(selection))
             combatSelection is CombatSelection.Result -> combat = CombatHolder(log, combatInteraction.next(log))
             else -> handleCombat(combatInteraction.cancel(combatSelection))
@@ -146,7 +187,12 @@ fun PlayableBoard(
 
     fun tap(hex: HexCoord) {
         val close = camera.isAtPlayZoom(density)
-        if (fighting) {
+        val placement = placementView
+        if (placing && placement != null) {
+            val outcome = placementInteraction.tap(log, placement, placementSelection, hex, close)
+            handlePlacement(outcome)
+            if (!placementSelection.picking && outcome.effect == PlacementEffect.Nothing) onHexInspect(hex)
+        } else if (fighting) {
             val outcome = combatInteraction.tap(log, combatSelection, hex, close)
             handleCombat(outcome)
             if (outcome.selection == CombatSelection.None && outcome.effect == CombatEffect.Nothing) onHexInspect(hex)
@@ -164,7 +210,7 @@ fun PlayableBoard(
                 data = data,
                 state = log.state,
                 modifier = Modifier.fillMaxSize(),
-                highlights = combatView?.highlights ?: view.highlights,
+                highlights = placementView?.highlights ?: combatView?.highlights ?: view.highlights,
                 preview = if (combatView != null) combatView.preview else view.preview,
                 camera = camera,
                 onHexTap = ::tap,
@@ -172,7 +218,7 @@ fun PlayableBoard(
             overlay()
         }
     }
-    val playing = moving || fighting
+    val playing = moving || fighting || placing
     val picking = moving && selection != Selection.None
     val inCombat = combatView != null && combatSelection != CombatSelection.None
     val showPanel = playing || idlePanel != null
@@ -180,6 +226,17 @@ fun PlayableBoard(
         Column(panelModifier.background(data.style.floatingSurface.copy(alpha = 1f))) {
             val bodyModifier = Modifier.weight(1f, fill = idlePanel != null).fillMaxWidth()
             when {
+                placementView != null ->
+                    PlacementPanel(
+                        context = context,
+                        style = data.style,
+                        view = placementView,
+                        onNation = { placementSelection = placementInteraction.pickNation(it) },
+                        onType = { placementSelection = placementInteraction.pickType(placementSelection, it) },
+                        onUndo = { onLog(log.undo()) },
+                        onAutomatic = ::placeAutomatically,
+                        modifier = bodyModifier,
+                    )
                 combatView != null && (inCombat || idlePanel == null) ->
                     CombatPanel(
                         context = context,

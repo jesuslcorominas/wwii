@@ -188,6 +188,21 @@
     </plurals>
     <string name="phase_confirm_dont_ask">Do not ask again</string>
     <string name="phase_confirm_ok">End phase</string>
+    <string name="place_title_deployment">Initial deployment</string>
+    <string name="place_title_reinforcements">Reinforcements</string>
+    <string name="place_hint">Choose a type of counter and tap a highlighted hex. With no type chosen, tap a counter placed in this phase to take it back.</string>
+    <string name="place_nation_count">%1$s · %2$d</string>
+    <string name="place_type_count">×%1$d</string>
+    <string name="place_done">Nothing left to place</string>
+    <string name="place_automatic">Automatic deployment</string>
+    <plurals name="phase_pending_unplaced">
+        <item quantity="one">%1$d counter not placed</item>
+        <item quantity="other">%1$d counters not placed</item>
+    </plurals>
+    <plurals name="phase_confirm_unplaced">
+        <item quantity="one">%1$d reinforcement has not been placed: it will be lost.</item>
+        <item quantity="other">%1$d reinforcements have not been placed: they will be lost.</item>
+    </plurals>
     <string name="hud_objective_cities">Objective cities</string>
     <string name="hud_objective_cities_description">Objective cities: %1$s. Tap to see the objectives</string>
     <string name="hud_side_count">%1$s %2$d</string>
