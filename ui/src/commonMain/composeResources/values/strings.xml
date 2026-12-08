@@ -193,6 +193,17 @@
     <string name="hud_log_empty">Todavía no ha pasado nada.</string>
     <string name="hud_close">Cerrar</string>
     <string name="hud_hex">Hex %1$d,%2$d</string>
+    <string name="ai_turn_title">Turno de %1$s</string>
+    <string name="ai_thinking">Pensando…</string>
+    <string name="ai_progress">%1$d de %2$d</string>
+    <string name="ai_progress_description">%1$s: %2$d de %3$d jugadas</string>
+    <string name="ai_plays">Jugadas</string>
+    <string name="ai_plays_empty">Todavía no ha jugado nada.</string>
+    <string name="ai_placed">Fichas colocadas: %1$d</string>
+    <string name="ai_moved">Fichas movidas: %1$d</string>
+    <string name="ai_read_only">Puedes mover el mapa y consultar fichas; las órdenes vuelven en tu turno.</string>
+    <string name="ai_skip">Ir al final del turno</string>
+    <string name="ai_busy">La IA está jugando</string>
     <string name="log_turn_order">Empieza el turno %1$d. Orden: %2$s.</string>
     <string name="log_turn_initiative">Empieza el turno %1$d. Iniciativa: %2$s. Orden: %3$s.</string>
     <string name="log_roll">%1$s %2$d</string>

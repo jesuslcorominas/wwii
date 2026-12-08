@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import com.jesuslcorominas.wwii.ui.components.SideSwatch
 import com.jesuslcorominas.wwii.ui.components.joinedList
 import com.jesuslcorominas.wwii.ui.components.sideName
 import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.ai_busy
 import com.jesuslcorominas.wwii.ui.resources.hud_ai_turn
 import com.jesuslcorominas.wwii.ui.resources.hud_counters
 import com.jesuslcorominas.wwii.ui.resources.hud_counters_description
@@ -52,6 +54,7 @@ private val BAR_HEIGHT = 44.dp
  * The top bar of the game (DESIGN, «HUD»): the slot of the game menu, turn and months, the active side and
  * who plays it, the phases of its turn and the counters of each side. [compact] is the two-line bar of the
  * portrait board. [menu] fills the 44 dp slot of the game menu button; [onCounters] opens the objectives.
+ * [busy] turns on the activity indicator next to the side, while the AI plays it.
  */
 @Composable
 internal fun HudBar(
@@ -60,6 +63,7 @@ internal fun HudBar(
     onCounters: () -> Unit,
     modifier: Modifier = Modifier,
     menu: @Composable () -> Unit = {},
+    busy: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth().background(AppColors["surface-container"])) {
         Row(
@@ -78,6 +82,7 @@ internal fun HudBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (busy) Busy(Modifier.padding(end = AppSpacing.xs))
                         SideSwatch(model.activeSide, size = 12.dp)
                         val phase =
                             model.phases.firstOrNull { it.status == PhaseStatus.ACTIVE }?.let {
@@ -109,7 +114,7 @@ internal fun HudBar(
                         )
                     }
                 }
-                SideChip(model)
+                SideChip(model, busy)
                 PhaseStrip(model, Modifier.weight(1f))
                 Counters(model, onCounters, label = true)
             }
@@ -131,7 +136,10 @@ private fun whoText(model: HudModel): String =
     stringResource(if (model.yours) Res.string.hud_your_turn else Res.string.hud_ai_turn)
 
 @Composable
-private fun SideChip(model: HudModel) {
+private fun SideChip(
+    model: HudModel,
+    busy: Boolean,
+) {
     Row(
         Modifier
             .background(AppColors.surfaceContainerHigh, RoundedCornerShape(AppRadii.full))
@@ -139,6 +147,7 @@ private fun SideChip(model: HudModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
+        if (busy) Busy()
         SideSwatch(model.activeSide, size = 14.dp)
         Text(
             stringResource(Res.string.hud_side_turn, sideName(model.activeSide), whoText(model)),
@@ -226,3 +235,16 @@ private fun Counters(
 
 /** Room for a three-digit count, so the bar does not jump when a count changes. */
 private val IntrinsicCounterWidth = 28.dp
+
+/** The indicator of the AI at work, next to the side it plays. */
+@Composable
+private fun Busy(modifier: Modifier = Modifier) {
+    val description = stringResource(Res.string.ai_busy)
+    CircularProgressIndicator(
+        modifier.size(BUSY_SIZE).semantics { contentDescription = description },
+        color = AppColors.primary,
+        strokeWidth = 2.dp,
+    )
+}
+
+private val BUSY_SIZE = 14.dp

@@ -72,8 +72,16 @@ class AiTurnDriver(
     private val paused = MutableStateFlow(false)
     private val wait: suspend (Long) -> Unit = wait ?: { millis -> withTimeoutOrNull(millis) { skipped.first { it } } }
 
+    private val stalledFlow = MutableStateFlow(false)
+
     /** What the AI is doing; null while it is not playing. */
     val activity: StateFlow<AiActivity?> = activityFlow.asStateFlow()
+
+    /**
+     * Whether the last run stopped on a phase of the AI that did not move the game on. The AI of `core` always
+     * closes its phases, so it should never happen; if it does, the person can still close the phase by hand.
+     */
+    val stalled: StateFlow<Boolean> = stalledFlow.asStateFlow()
 
     /** The log at the start of the phase the AI is playing, or null while it is not playing. */
     var phaseStart: PlayLog? = null
@@ -104,6 +112,7 @@ class AiTurnDriver(
     ): PlayLog {
         var log = start
         val marks = ArrayList<AiPhaseMark>()
+        stalledFlow.value = false
         try {
             while (plays(log.state)) {
                 val state = log.state
@@ -112,7 +121,10 @@ class AiTurnDriver(
                 activityFlow.value = AiActivity.Thinking(state.activeSide, state.phase, marks.toList())
                 val steps = withContext(compute) { phaseSteps(log) }
                 val last = steps.lastOrNull()
-                if (last == null || (last.state.position == state.position && !last.state.isOver)) break
+                if (last == null || (last.state.position == state.position && !last.state.isOver)) {
+                    stalledFlow.value = true
+                    break
+                }
                 log = show(log, steps, marks.toList(), level, onStep)
                 // Lets the interface draw between phases, also where the computation shares its thread.
                 yield()

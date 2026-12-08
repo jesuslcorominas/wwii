@@ -195,6 +195,17 @@
     <string name="hud_log_empty">Nothing has happened yet.</string>
     <string name="hud_close">Close</string>
     <string name="hud_hex">Hex %1$d,%2$d</string>
+    <string name="ai_turn_title">%1$s turn</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_progress">%1$d of %2$d</string>
+    <string name="ai_progress_description">%1$s: %2$d of %3$d plays</string>
+    <string name="ai_plays">Plays</string>
+    <string name="ai_plays_empty">Nothing played yet.</string>
+    <string name="ai_placed">Counters placed: %1$d</string>
+    <string name="ai_moved">Counters moved: %1$d</string>
+    <string name="ai_read_only">You can move the map and look at counters; orders come back on your turn.</string>
+    <string name="ai_skip">Go to the end of the turn</string>
+    <string name="ai_busy">The AI is playing</string>
     <string name="log_turn_order">Turn %1$d begins. Order: %2$s.</string>
     <string name="log_turn_initiative">Turn %1$d begins. Initiative: %2$s. Order: %3$s.</string>
     <string name="log_roll">%1$s %2$d</string>

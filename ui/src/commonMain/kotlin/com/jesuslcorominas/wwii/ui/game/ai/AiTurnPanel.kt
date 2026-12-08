@@ -1,0 +1,157 @@
+package com.jesuslcorominas.wwii.ui.game.ai
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.ui.components.SecondaryButton
+import com.jesuslcorominas.wwii.ui.components.sideName
+import com.jesuslcorominas.wwii.ui.game.hud.entryText
+import com.jesuslcorominas.wwii.ui.game.hud.phaseName
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.ai_moved
+import com.jesuslcorominas.wwii.ui.resources.ai_placed
+import com.jesuslcorominas.wwii.ui.resources.ai_plays
+import com.jesuslcorominas.wwii.ui.resources.ai_plays_empty
+import com.jesuslcorominas.wwii.ui.resources.ai_progress
+import com.jesuslcorominas.wwii.ui.resources.ai_progress_description
+import com.jesuslcorominas.wwii.ui.resources.ai_read_only
+import com.jesuslcorominas.wwii.ui.resources.ai_skip
+import com.jesuslcorominas.wwii.ui.resources.ai_thinking
+import com.jesuslcorominas.wwii.ui.resources.ai_turn_title
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.AppSpacing
+import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The panel of the «AI turn» layer (mock `TurnoIA`): whose turn it is, what the AI is doing in which phase
+ * with how many of its plays are on the board, and the [plays] of its turn so far, phase by phase.
+ */
+@Composable
+internal fun ColumnScope.AiTurnPanel(
+    context: GameContext,
+    activity: AiActivity,
+    plays: List<AiPlay>,
+) {
+    Text(
+        stringResource(Res.string.ai_turn_title, sideName(activity.side)),
+        style = AppTheme.type.headlineMd,
+        color = AppColors.onSurface,
+        modifier = Modifier.semantics { heading() },
+    )
+    AiStatus(activity)
+    Text(
+        stringResource(Res.string.ai_plays).uppercase(),
+        style = AppTheme.type.labelSm,
+        color = AppColors.onSurfaceVariant,
+        modifier = Modifier.padding(top = AppSpacing.sm).semantics { heading() },
+    )
+    if (plays.isEmpty()) {
+        Text(
+            stringResource(Res.string.ai_plays_empty),
+            style = AppTheme.type.bodyMd,
+            color = AppColors.onSurfaceVariant,
+        )
+    }
+    for (play in plays) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+            Text(
+                phaseName(play.phase),
+                style = AppTheme.type.bodyMd,
+                color = AppColors.onSurfaceVariant,
+                modifier = Modifier.width(PHASE_COLUMN.dp),
+            )
+            Text(playText(context, play), style = AppTheme.type.bodyMd, color = AppColors.onSurface)
+        }
+    }
+}
+
+/** The foot of the panel in the AI's turn: the board only answers looking, and the AI can be hurried. */
+@Composable
+internal fun AiTurnFooter(onSkip: () -> Unit) {
+    Text(stringResource(Res.string.ai_read_only), style = AppTheme.type.bodySm, color = AppColors.onSurfaceVariant)
+    SecondaryButton(stringResource(Res.string.ai_skip), onSkip, Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun AiStatus(activity: AiActivity) {
+    val phase = phaseName(activity.phase)
+    val playing = activity as? AiActivity.Playing
+    val label = if (playing == null) stringResource(Res.string.ai_thinking) else phase
+    val description =
+        if (playing == null) {
+            "$phase: ${stringResource(Res.string.ai_thinking)}"
+        } else {
+            stringResource(Res.string.ai_progress_description, phase, playing.done, playing.total)
+        }
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            CircularProgressIndicator(Modifier.size(SPINNER.dp), color = AppColors.primary, strokeWidth = 2.dp)
+            Text(label, style = AppTheme.type.titleSm, color = AppColors.onSurface, modifier = Modifier.weight(1f))
+            if (playing != null) {
+                Text(
+                    stringResource(Res.string.ai_progress, playing.done, playing.total),
+                    style = AppTheme.type.bodyMd,
+                    color = AppColors.onSurfaceVariant,
+                )
+            }
+        }
+        if (playing == null) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth(),
+                color = AppColors.primary,
+                trackColor = AppColors.surfaceContainerHigh,
+            )
+        } else {
+            LinearProgressIndicator(
+                progress = { playing.done.toFloat() / playing.total.coerceAtLeast(1) },
+                modifier = Modifier.fillMaxWidth(),
+                color = AppColors.primary,
+                trackColor = AppColors.surfaceContainerHigh,
+            )
+        }
+    }
+}
+
+@Composable
+private fun playText(
+    context: GameContext,
+    play: AiPlay,
+): String =
+    when (play) {
+        is AiPlay.Placed -> stringResource(Res.string.ai_placed, play.counters)
+        is AiPlay.Moved -> stringResource(Res.string.ai_moved, play.counters)
+        is AiPlay.Told -> entryText(context, play.entry)
+    }
+
+private const val PHASE_COLUMN = 104
+
+private const val SPINNER = 18
+
+/** The «AI turn» layer as the game HUD takes it: what the AI is doing and how to hurry it. */
+internal class AiTurnUi(
+    val activity: AiActivity,
+    val onSkip: () -> Unit,
+)
