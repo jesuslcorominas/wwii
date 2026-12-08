@@ -7,6 +7,8 @@ import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.wwii.core.movement.Movement
+import com.jesuslcorominas.wwii.core.movement.MovementRejection
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 
@@ -16,13 +18,15 @@ sealed interface Selection {
 
     /**
      * [counter] is selected with what it can do ([options]). When it belongs to a stack (a carrier and its
-     * cargo), [carrier] is the carrier and [cargo] what it carries, so the panel can list them.
+     * cargo), [carrier] is the carrier and [cargo] what it carries, so the panel can list them. [refusal] is
+     * why the last hex tapped is not one of its targets, as the engine tells it.
      */
     data class Picked(
         val counter: CounterId,
         val options: MoveOptions,
         val carrier: CounterId? = null,
         val cargo: List<CounterId> = emptyList(),
+        val refusal: MoveRefusal? = null,
     ) : Selection
 
     /**
@@ -41,6 +45,12 @@ sealed interface Selection {
         val preview: Preview,
     ) : Selection
 }
+
+/** The selected counter cannot end its move in [hex], for [reason] ([Movement.explain]). */
+data class MoveRefusal(
+    val hex: HexCoord,
+    val reason: MovementRejection,
+)
 
 /** What the screen has to do after an interaction, besides showing the new selection. */
 sealed interface Effect {
@@ -84,7 +94,10 @@ class MoveInteraction(
 
     /**
      * A tap on [hex]. Below the play zoom ([closeEnough] false) nothing is selected or moved: a tap on a
-     * counter of the playing side, or on a target, only asks to zoom in on it.
+     * counter of the playing side, or on a target, only asks to zoom in on it. With a counter on the board
+     * selected, a hex that is not one of its targets keeps it selected with the engine's reason
+     * ([Selection.Picked.refusal]); a second tap there drops the selection. A counter of the playing side
+     * that already moved is selected only to say so.
      */
     fun tap(
         log: PlayLog,
@@ -103,8 +116,36 @@ class MoveInteraction(
         if (selection is Selection.ConfirmWar) return Outcome(selection)
         picked?.options?.get(hex)?.let { return preview(log, picked, it) }
         val counter = ownCounterAt(log, hex)
-        if (counter == null || (picked != null && hexOf(state, picked.counter) == hex)) return Outcome(Selection.None)
-        return Outcome(pick(log, counter) ?: Selection.None)
+        if (picked != null && hexOf(state, picked.counter) == hex) return Outcome(Selection.None)
+        if (counter == null) return Outcome(picked?.let { refuse(log, it, hex) } ?: Selection.None)
+        return Outcome(pick(log, counter) ?: alreadyMoved(log, counter) ?: Selection.None)
+    }
+
+    /**
+     * [picked] kept with why it cannot end in [hex], or null (no selection) when that reason is already shown,
+     * when the counter is aboard a carrier (its targets are its landing hexes) or when the engine finds none.
+     */
+    private fun refuse(
+        log: PlayLog,
+        picked: Selection.Picked,
+        hex: HexCoord,
+    ): Selection.Picked? {
+        if (picked.refusal?.hex == hex) return null
+        if (hexOf(log.state, picked.counter) == null) return null
+        val reason = Movement.explain(log.context, log.state, picked.counter, hex) ?: return null
+        return picked.copy(refusal = MoveRefusal(hex, reason))
+    }
+
+    /** [counter] selected only to tell that it already moved this turn, or null if that is not why it cannot move. */
+    private fun alreadyMoved(
+        log: PlayLog,
+        counter: CounterId,
+    ): Selection.Picked? {
+        val state = log.state
+        if (!state.movement.hasMoved(counter)) return null
+        val hex = hexOf(state, counter) ?: return null
+        val options = MoveOptions.of(log.context, state, counter) ?: return null
+        return Selection.Picked(counter, options, refusal = MoveRefusal(hex, MovementRejection.AlreadyMoved(counter)))
     }
 
     /** The player chose [cargo] in the list of the selected stack: it is selected to get off. */
@@ -116,7 +157,7 @@ class MoveInteraction(
         val picked = selection.picked() ?: return Outcome(selection)
         if (!canPlay(log) || cargo !in picked.cargo) return Outcome(selection)
         val options = MoveOptions.of(log.context, log.state, cargo) ?: return Outcome(selection)
-        return Outcome(picked.copy(counter = cargo, options = options))
+        return Outcome(picked.copy(counter = cargo, options = options, refusal = null))
     }
 
     /** The player chose the carrier in the list of the selected stack: it is selected to move with its cargo. */
@@ -128,7 +169,7 @@ class MoveInteraction(
         val carrier = picked.carrier ?: return Outcome(selection)
         if (!canPlay(log)) return Outcome(selection)
         val options = MoveOptions.of(log.context, log.state, carrier) ?: return Outcome(selection)
-        return Outcome(picked.copy(counter = carrier, options = options))
+        return Outcome(picked.copy(counter = carrier, options = options, refusal = null))
     }
 
     /** The «Move» button: plays the previewed target, after the dialog if it brings nations into the war. */
@@ -161,7 +202,7 @@ class MoveInteraction(
     ): Outcome {
         val result = log.preview(target.action) as? ActionResult.Applied ?: return Outcome(picked)
         val newWars = result.events.filterIsInstance<DiplomacyEvent.NationEnteredWar>().map { it.nation }
-        return Outcome(Selection.Preview(picked, target, result, newWars))
+        return Outcome(Selection.Preview(picked.copy(refusal = null), target, result, newWars))
     }
 
     /**

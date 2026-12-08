@@ -41,6 +41,9 @@ sealed interface Destination {
     data object Settings : Destination
 
     data object Credits : Destination
+
+    /** The rulebook, from the main menu. */
+    data object Rulebook : Destination
 }
 
 /**
@@ -69,6 +72,8 @@ class Navigator(
     fun openSettings() = push(Destination.Settings)
 
     fun openCredits() = push(Destination.Credits)
+
+    fun openRulebook() = push(Destination.Rulebook)
 
     fun openSavedGames() = push(Destination.SavedGames)
 

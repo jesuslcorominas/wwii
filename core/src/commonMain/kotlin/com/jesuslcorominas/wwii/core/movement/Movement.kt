@@ -38,6 +38,43 @@ object Movement {
     }
 
     /**
+     * Why [counter] cannot end its move in [hex] now, or null if it can: null exactly for the destinations
+     * of [reachable] with the same [belligerence]. In order: it cannot move ([MovementRejection.AlreadyMoved],
+     * [MovementRejection.NotOnMap]); [hex] itself does not take it ([MovementRejection.WrongTerrain],
+     * [MovementRejection.ForbiddenTerritory], [MovementRejection.DestinationOccupied]); the cheapest route
+     * costs more than it has ([MovementRejection.TooFar]); or no route gets there at any cost
+     * ([MovementRejection.Unreachable]). The same board and search as [reachable]: no rule is repeated.
+     */
+    fun explain(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        hex: HexCoord,
+        belligerence: Belligerence = DiplomaticBelligerence,
+    ): MovementRejection? {
+        if (state.movement.hasMoved(counter)) return MovementRejection.AlreadyMoved(counter)
+        val board = MovementBoard(context, state, belligerence)
+        val mover = board.mover(counter) ?: return MovementRejection.NotOnMap(counter)
+        val index = board.graph.indexOf(hex)
+        if (index == MapGraph.NONE || index == mover.start) return MovementRejection.Unreachable(hex)
+        if (!board.fits(mover, index)) return MovementRejection.WrongTerrain(counter, hex)
+        board.endIssue(mover, index)?.let { return stepIssue(it, mover, hex) }
+        val search = ReachSearch(board)
+        if (hex in search.run(mover)) return null
+        // No route visits a hex twice and no step costs more than the dearest step of the rules: a route
+        // through every hex of the board fits in this allowance.
+        val unbounded =
+            search.run(
+                board.withAllowance(
+                    mover,
+                    board.graph.size * board.maxStepCost + board.mountainPenalty,
+                ),
+            )
+        val cheapest = unbounded.destinations[hex] ?: return MovementRejection.Unreachable(hex)
+        return MovementRejection.TooFar(cheapest.cost, mover.allowance)
+    }
+
+    /**
      * Where every counter of [side] that can still move this turn can go, by counter id. The occupation of
      * the board and the zones of control are worked out once for all of them.
      */

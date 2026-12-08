@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rulebook: screen -->
+    <string name="rb_title">Rules</string>
+    <string name="rb_menu_entry">Rules</string>
+    <string name="rb_section_rules">Ruleset</string>
+    <string name="rb_section_chapters">Chapters</string>
+    <string name="rb_differences_hint">Differences between rulesets are marked in each chapter.</string>
+    <string name="rb_varies">Differs between rulesets</string>
+    <string name="rb_game_rules">The rules of this game: %1$s.</string>
+
+    <!-- Help on the board -->
+    <string name="rb_help_see_rule">See rule</string>
+    <string name="rb_help_already_moved">This counter has already moved this turn.</string>
+    <string name="rb_help_not_on_map">This counter is not on the board.</string>
+    <string name="rb_help_wrong_terrain">This counter cannot end on that terrain.</string>
+    <string name="rb_help_forbidden">Its nation may not enter that territory.</string>
+    <string name="rb_help_occupied">That hex already holds a counter: each hex holds only one.</string>
+    <string name="rb_help_too_far">Out of reach: the cheapest route costs %1$d and the counter has %2$d movement.</string>
+    <string name="rb_help_unreachable">No route gets there: enemy zones of control, other counters or water close every way.</string>
+    <string name="rb_help_move_illegal">That move is not legal.</string>
+    <string name="rb_help_modifier_mountain_multiply">Mountain: factor ×%1$d</string>
+    <string name="rb_help_modifier_mountain_add">Mountain: +%1$d to the roll</string>
+    <string name="rb_help_modifier_river">River: +%1$d to the roll</string>
+    <string name="rb_help_modifier_combined">Combined attack: factor %1$d</string>
+
+    <!-- Rulebook: chapters -->
+    <string name="rb_chapter_sides">Sides and nations</string>
+    <string name="rb_chapter_map">The map</string>
+    <string name="rb_chapter_turn">Turn sequence</string>
+    <string name="rb_chapter_movement">Movement and zones of control</string>
+    <string name="rb_chapter_combat">Combat</string>
+    <string name="rb_chapter_transport">Transport</string>
+    <string name="rb_chapter_conquest">Conquest and surrender</string>
+    <string name="rb_chapter_reinforcements">Reinforcements and entering the war</string>
+    <string name="rb_chapter_victory">Victory</string>
+
+    <!-- Rulebook: sides -->
+    <string name="rb_sides_play">Every nation belongs to a side. The sides in play are %1$s.</string>
+    <string name="rb_sides_coalitions">Allied sides form a coalition: they win and lose together, but they never fight in the same attack and their counters never pass through each other.</string>
+    <string name="rb_sides_neutrals">Nobody plays the neutral nations; their counters wait in their own territory. When a side enters their territory or attacks one of their counters, the neutral joins the war on the side its nation names for that aggressor.</string>
+
+    <!-- Rulebook: map -->
+    <string name="rb_map_hexes">The board is a grid of hexes. Each hex is land, sea or lake, and land belongs to the territory of a nation.</string>
+    <string name="rb_map_features">Rivers run along hex sides; mountains fill whole hexes. A strait is a sea hex between two shores.</string>
+    <string name="rb_map_cities">There are %1$d cities. They decide who holds each territory, and some of them count for victory.</string>
+    <string name="rb_map_counters">There are three kinds of counter: land, naval and air.</string>
+    <string name="rb_map_one_per_hex">Each hex holds a single counter. A carrier with its cargo takes up a single hex.</string>
+
+    <!-- Rulebook: turn -->
+    <string name="rb_turn_campaign">The campaign lasts %1$d turns. Before the first one, each side deploys its counters in its own territory.</string>
+    <string name="rb_turn_phases">On its turn, each side plays four phases in a row: reinforcements, movement, combat and close.</string>
+    <string name="rb_turn_fixed">From turn %1$d, the order is fixed: %2$s.</string>
+    <string name="rb_turn_initiative_reverse">From turn %1$d, at the start of each turn %2$s roll a die (%3$s) and the highest roll goes first. Tied sides play in the reverse of the previous turn order.</string>
+
+    <!-- Rulebook: movement -->
+    <string name="rb_move_allowance">Each counter moves once per turn, hex by hex, never entering a hex twice. Each hex costs 1 and the total may not exceed its movement factor: land %1$d, naval %2$d, air %3$d.</string>
+    <string name="rb_move_terrain">Land counters move on land and naval counters at sea. Air counters fly over any hex but may not end on a lake.</string>
+    <string name="rb_move_river">Crossing a river costs a land counter %1$d more.</string>
+    <string name="rb_move_river_free">Crossing a river costs nothing extra.</string>
+    <string name="rb_move_mountain_penalty">Mountains: when the route of a land counter enters any mountain hex, its movement drops by %1$d, once.</string>
+    <string name="rb_move_mountain_cost">Mountains: each mountain hex costs a land counter %1$d.</string>
+    <string name="rb_move_pass_never">A surface counter cannot pass through hexes holding friendly surface counters: it has to go around them. Friendly aircraft are no obstacle.</string>
+    <string name="rb_move_pass_own">A surface counter may pass through hexes holding friendly surface counters, paying %1$d more for each.</string>
+    <string name="rb_move_foreign_counters">No counter ever passes through a hex with counters of another side, even an allied one. Aircraft fly over any counter.</string>
+    <string name="rb_move_zone">Zone of control: every land or naval counter of a nation at war controls the six hexes around it. An enemy surface counter that enters it stops there and has to fight. A counter that starts its move in a zone of control may leave it, but stops in the next one. Aircraft neither exert nor suffer it.</string>
+    <string name="rb_move_territory">Entering the territory of a neutral brings it into the war. A nation not yet at war moves only through its own territory, that of its allies and the sea. An aircraft only enters the territory of the hex where it ends.</string>
+    <string name="rb_move_strait">A land counter cannot cross a strait on its own: it needs a carrier or a naval bridge.</string>
+
+    <!-- Rulebook: combat -->
+    <string name="rb_combat_once">In its combat phase, the active side declares each attack before rolling and resolves it at once. Each counter fights once per turn, attacking or defending.</string>
+    <string name="rb_combat_targets">Surface fights surface and air fights air. A ship only reaches land counters on the coast of its sea, and a land counter only ships in the sea next to it.</string>
+    <string name="rb_combat_factors">Combat factor: land %1$d, naval %2$d, air %3$d.</string>
+    <string name="rb_combat_scaled_die">Each side rolls a die (%1$s) and multiplies the result by the sum of its factors. The higher total wins and a tie is rolled again. Every counter of the losing side is eliminated.</string>
+    <string name="rb_combat_scaled_limit">At most %1$d counters fight on each side, and every attacker has to be next to every defender.</string>
+    <string name="rb_combat_scaled_no_limit">There is no limit on counters, but every attacker has to be next to every defender.</string>
+    <string name="rb_combat_unit_rolls">Each counter rolls a die (%1$s) and adds its factor. The side with the best single result wins; a tie has no effect. Then the winner rolls once for each of its counters that fought: each roll above the factor of the next losing counter eliminates it.</string>
+    <string name="rb_combat_unit_rolls_reach">There is no limit on counters: every attacker has to be next to some defender and every defender next to some attacker.</string>
+    <string name="rb_combat_loser_eliminated">Losing counters left after the rolls are eliminated too.</string>
+    <string name="rb_combat_loser_retreat">Losing counters left after the rolls retreat to the neighbouring hex farthest from their opponents. A counter with nowhere to go is eliminated.</string>
+    <string name="rb_combat_retreat_stand_check">When a retreat passes through friendly counters, each of them rolls the die: above its factor, it retreats too.</string>
+    <string name="rb_combat_retreat_advance">When the attacker wins, its counters may advance into the hexes left empty.</string>
+    <string name="rb_combat_combined">Combined attack: one surface counter and one air counter attack together a single defender next to both of them. They roll as one, with factor %1$d; the defender uses %2$d, or %3$d if it is naval.</string>
+    <string name="rb_combat_combined_both_lost">When a combined attack fails and the casualty roll reaches %1$d, both attackers are lost.</string>
+    <string name="rb_combat_combined_no_mountain">A combined attack cannot be used against a defender in the mountains.</string>
+    <string name="rb_combat_mountain_multiply">A surface defender in the mountains multiplies its factor by %1$d.</string>
+    <string name="rb_combat_mountain_add">A surface defender in the mountains adds %1$d to its roll.</string>
+    <string name="rb_combat_river">A surface defender adds %1$d to its roll when a river lies between it and every surface attacker next to it.</string>
+    <string name="rb_combat_river_none">Rivers do not change combat.</string>
+    <string name="rb_combat_zones_one">A counter stopped in an enemy zone of control has to attack before the phase closes. With several enemy counters next to it, attacking one of them is enough.</string>
+    <string name="rb_combat_zones_all">A counter stopped in an enemy zone of control has to attack before the phase closes, every enemy counter next to it that other friendly counters do not attack.</string>
+    <string name="rb_combat_war">Attacking a neutral brings it into the war. An ally is never attacked.</string>
+
+    <!-- Rulebook: transport -->
+    <string name="rb_transport_capacity">Only land counters travel as cargo. A naval counter carries up to %1$d and an air counter up to %2$d.</string>
+    <string name="rb_transport_embark_points">Going aboard costs %1$d movement and getting off %2$d. With movement left, the counter may get off in the same turn.</string>
+    <string name="rb_transport_embark_whole">Going aboard uses the whole movement of the turn: the counter boards from next to the carrier, travels and may get off in the same turn. Getting off in a later turn uses that turn too.</string>
+    <string name="rb_transport_where">Ships are boarded from the coast. An aircraft only loads and unloads at an airfield its side controls.</string>
+    <string name="rb_transport_travel">The carrier moves with its cargo. While travelling, the cargo does not fight and has no zone of control. When the carrier is lost, so is its cargo.</string>
+    <string name="rb_transport_bridge">Naval bridge: a friendly naval counter in a strait lets up to %1$d land counters per turn cross from one shore to the other, paying %2$d more.</string>
+    <string name="rb_transport_bridge_none">There are no naval bridges: crossing a strait takes a carrier.</string>
+
+    <!-- Rulebook: conquest -->
+    <string name="rb_conquest_when">When it closes its turn, a side takes every enemy city that holds one of its land counters.</string>
+    <string name="rb_conquest_encircled">It also takes a city when its land counters stand on every neighbouring land hex and no counter of the owner or its allies is left inside.</string>
+    <string name="rb_conquest_occupied_only">Surrounding a city is not enough: a counter has to be inside.</string>
+    <string name="rb_conquest_territory">A territory is conquered when it has no city left. If it takes one back, it is only invaded again.</string>
+    <string name="rb_conquest_surrender">When a territory is conquered, the land counters of its nation inside it surrender and are eliminated. Naval and air counters stay in play.</string>
+    <string name="rb_conquest_nation">A nation with all its territories conquered receives no reinforcements until it frees one of them.</string>
+
+    <!-- Rulebook: reinforcements and war entry -->
+    <string name="rb_reinf_place">In the reinforcements phase, each side places the counters due that turn in its own or allied territory, or in enemy territory it has fully conquered. Land counters go on land, air counters at an airfield and naval counters at sea next to the coast.</string>
+    <string name="rb_reinf_invaded">In an invaded territory they can only be placed in its cities still held and the hexes around them.</string>
+    <string name="rb_reinf_lost">Counters not placed when the phase closes are lost.</string>
+    <string name="rb_reinf_specials_none">There are no special reinforcements.</string>
+    <string name="rb_reinf_specials_all">Every special reinforcement of the campaign is in play (%1$d).</string>
+    <string name="rb_reinf_specials_some">%1$d of the %2$d special reinforcements of the campaign are in play.</string>
+    <string name="rb_war_delayed_attackable">%1$s starts out of the war and enters it at the start of turn %2$d, or earlier if attacked or if its territory is entered.</string>
+    <string name="rb_war_delayed_protected">%1$s starts out of the war and enters it at the start of turn %2$d. Until then it cannot be attacked.</string>
+    <string name="rb_war_none_delayed">Every nation of the sides starts at war.</string>
+
+    <!-- Rulebook: victory -->
+    <string name="rb_victory_when">Victory is checked at the end of each turn. Coalitions win together.</string>
+    <string name="rb_victory_surrender">Surrender: a coalition wins when it conquers every major nation of the other.</string>
+    <string name="rb_victory_annihilation">Annihilation: a coalition wins when the other has no counters in play and none to come.</string>
+    <string name="rb_victory_ratio">Superiority: a coalition wins with at least %1$d times the counters in play of the other.</string>
+    <string name="rb_victory_hold_all">Key cities: a coalition wins when it holds all these %1$d cities at once: %2$s.</string>
+    <string name="rb_victory_hold_at_end">City majority: when the campaign ends, a coalition wins if it holds at least %1$d of these %2$d cities: %3$s.</string>
+    <string name="rb_victory_cities_none">There is no victory by cities.</string>
+    <string name="rb_victory_priority">When both coalitions meet some condition, the one meeting the condition higher in this list wins.</string>
+    <string name="rb_victory_after_draw">When nobody wins in the last turn, the game ends in a draw.</string>
+    <string name="rb_victory_after_keep_playing">When nobody wins in the last turn, play goes on turn by turn until someone wins.</string>
+</resources>

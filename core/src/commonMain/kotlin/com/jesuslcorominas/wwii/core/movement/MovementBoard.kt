@@ -59,6 +59,10 @@ internal class MovementBoard(
             is PassOverRule.OwnSurface -> rule.extraCost
         }
 
+    /** The most one step can cost under these rules: the dearest hex, a river, passing over and a bridge. */
+    val maxStepCost: Int =
+        maxOf(mountainCost, 1) + rules.movement.riverCrossingCost + maxOf(passOverCost, 0) + (bridge?.cost ?: 0)
+
     init {
         for ((id, location) in state.counters) {
             if (location !is CounterLocation.OnMap) continue
@@ -172,19 +176,26 @@ internal class MovementBoard(
         return ship
     }
 
+    /** Whether [mover] can stand on the terrain of [index] on its way: land, sea, or any for aircraft. */
+    fun fits(
+        mover: Mover,
+        index: Int,
+    ): Boolean {
+        val terrain = graph.terrainOf(index)
+        return when (mover.type) {
+            CounterType.LAND -> terrain == Terrain.LAND
+            CounterType.NAVAL -> terrain == Terrain.SEA
+            CounterType.AIR -> true
+        }
+    }
+
     /** What entering [to] costs [mover] before rivers, or a negative code if it cannot enter it. */
     private fun enterCost(
         mover: Mover,
         to: Int,
     ): Int {
         val terrain = graph.terrainOf(to)
-        val fits =
-            when (mover.type) {
-                CounterType.LAND -> terrain == Terrain.LAND
-                CounterType.NAVAL -> terrain == Terrain.SEA
-                CounterType.AIR -> true
-            }
-        if (!fits) return WRONG_TERRAIN
+        if (!fits(mover, to)) return WRONG_TERRAIN
         if (terrain == Terrain.LAND && countsAsEntry(mover.type, isDestination = false) && !mayEnter(mover, to)) {
             return FORBIDDEN
         }
@@ -201,6 +212,12 @@ internal class MovementBoard(
         }
         return cost
     }
+
+    /** [mover] with [allowance] movement points instead of its own. */
+    fun withAllowance(
+        mover: Mover,
+        allowance: Int,
+    ): Mover = Mover(mover.id, mover.nation, mover.side, mover.type, mover.start, allowance, mover.zone, mover.entry)
 
     /** Whether stepping into [to] uses up the one-off mountain penalty of [mover]. */
     fun entersPenaltyMountain(

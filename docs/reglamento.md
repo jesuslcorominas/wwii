@@ -233,6 +233,8 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   sobrevolar un territorio no es entrar en él ni lo agrede, así que un avión puede cruzar Suiza sin
   meterla en la guerra, y uno de una nación fuera de la guerra puede sobrevolar territorio ajeno pero no
   acabar en él. Lo decide una sola función del motor, `countsAsEntry`.
+- **Por qué no llega.** `Movement.explain` dice por qué una ficha no puede acabar en un hex, con la misma
+  búsqueda que el alcance. La ayuda del tablero lo muestra (ver [ADR 0037](decisiones/0037-reglamento-y-ayuda-desde-las-reglas.md)).
 
 ## Combate
 
@@ -294,7 +296,15 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
   que entra en guerra por la propia ruta del movimiento no generan obligación: la zona de control se
   calcula antes de la agresión.
 - **Probabilidades.** `Combat.preview` da, sin tirar, las probabilidades exactas de ganar, perder o
-  quedarse sin efecto y el reparto de bajas de cada bando, con el sistema de la configuración.
+  quedarse sin efecto y el reparto de bajas de cada bando, con el sistema de la configuración. Cada ficha
+  del combate lleva en `Fighter.modifiers` la montaña, el río o el ataque combinado que cambian sus valores.
+
+## Reglamento en la app
+
+La app escribe su reglamento desde un `RulesConfig` (`ui/.../rulebook`): las cifras salen de la
+configuración, una regla con variantes elige su texto por el tipo de variante y un apartado se marca
+cuando su parte de la configuración no es igual en todos los presets de la campaña. Ningún texto depende
+de qué preset se lee. Ver [ADR 0037](decisiones/0037-reglamento-y-ayuda-desde-las-reglas.md).
 
 ## Retirada y avance (#12)
 

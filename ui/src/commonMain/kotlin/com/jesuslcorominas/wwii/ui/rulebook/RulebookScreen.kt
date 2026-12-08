@@ -1,0 +1,193 @@
+package com.jesuslcorominas.wwii.ui.rulebook
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.wwii.ui.components.Chevron
+import com.jesuslcorominas.wwii.ui.components.ChevronDirection
+import com.jesuslcorominas.wwii.ui.components.GroupRow
+import com.jesuslcorominas.wwii.ui.components.Hint
+import com.jesuslcorominas.wwii.ui.components.RowDivider
+import com.jesuslcorominas.wwii.ui.components.RowGroup
+import com.jesuslcorominas.wwii.ui.components.ScreenHeader
+import com.jesuslcorominas.wwii.ui.components.SectionLabel
+import com.jesuslcorominas.wwii.ui.components.Segmented
+import com.jesuslcorominas.wwii.ui.components.joinedList
+import com.jesuslcorominas.wwii.ui.components.sideNames
+import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
+import com.jesuslcorominas.wwii.ui.navigation.MenuFrame
+import com.jesuslcorominas.wwii.ui.newgame.PlayableSetup
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.rb_differences_hint
+import com.jesuslcorominas.wwii.ui.resources.rb_section_chapters
+import com.jesuslcorominas.wwii.ui.resources.rb_section_rules
+import com.jesuslcorominas.wwii.ui.resources.rb_title
+import com.jesuslcorominas.wwii.ui.resources.rb_varies
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.AppRadii
+import com.jesuslcorominas.wwii.ui.theme.AppSpacing
+import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The rulebook from the main menu (mock `Tutorial`, block «Rules»): the presets of [campaign] to choose from
+ * and the chapters of the chosen one, with the sections that change between presets marked.
+ */
+@Composable
+internal fun RulebookScreen(
+    campaign: PlayableSetup,
+    onBack: () -> Unit,
+) {
+    var presetId by remember(campaign) { mutableStateOf(campaign.presets.first().id) }
+    val source =
+        RulebookSource(
+            config = campaign.preset(presetId).config,
+            presets = campaign.presets.map { it.config },
+            map = campaign.map,
+            catalog = campaign.catalog,
+            setup = campaign.setup,
+        )
+    val chapters = remember(campaign, presetId) { Rulebook.chapters(source) }
+    MenuFrame {
+        Rulebook(chapters, onBack) {
+            if (campaign.presets.size > 1) {
+                SectionLabel(stringResource(Res.string.rb_section_rules))
+                Segmented(campaign.presets.map { it.id to it.name }, presetId, { presetId = it })
+                Hint(stringResource(Res.string.rb_differences_hint))
+            }
+        }
+    }
+}
+
+/**
+ * The list of [chapters] and, once one is opened, its sections; «back» goes from a chapter to the list and
+ * from the list through [onBack]. [header] goes above the list (the preset selector, or what the rules are).
+ * [opened] is the chapter shown first, if any.
+ */
+@Composable
+internal fun Rulebook(
+    chapters: List<RuleChapter>,
+    onBack: () -> Unit,
+    opened: ChapterId? = null,
+    header: @Composable ColumnScope.() -> Unit = {},
+) {
+    var chapter by remember(opened) { mutableStateOf(opened) }
+    BackInterceptor(enabled = chapter != null) { chapter = null }
+    val shown = chapters.firstOrNull { it.id == chapter }
+    // A scroll position per page, so a chapter always opens at its top.
+    key(shown?.id) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.xxl),
+        ) {
+            if (shown == null) {
+                ScreenHeader(stringResource(Res.string.rb_title), onBack)
+                header()
+                SectionLabel(stringResource(Res.string.rb_section_chapters))
+                ChapterList(chapters) { chapter = it }
+            } else {
+                ScreenHeader(stringResource(shown.id.title), onBack = { chapter = null })
+                shown.sections.forEach { SectionText(it) }
+            }
+            Spacer(Modifier.height(AppSpacing.xxxl))
+        }
+    }
+}
+
+@Composable
+private fun ChapterList(
+    chapters: List<RuleChapter>,
+    onOpen: (ChapterId) -> Unit,
+) {
+    val varies = stringResource(Res.string.rb_varies)
+    RowGroup {
+        chapters.forEachIndexed { index, chapter ->
+            if (index > 0) RowDivider()
+            GroupRow(Modifier.clickable(role = Role.Button) { onOpen(chapter.id) }) {
+                Text(
+                    "${index + 1}",
+                    style = AppTheme.type.titleMd,
+                    color = AppColors.primary,
+                    modifier = Modifier.width(AppSpacing.xxl),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(chapter.id.title), style = AppTheme.type.bodyLg, color = AppColors.onSurface)
+                    if (chapter.varies) Text(varies, style = AppTheme.type.bodySm, color = AppColors.primary)
+                }
+                Chevron(ChevronDirection.RIGHT)
+            }
+        }
+    }
+}
+
+/** One section: its text and, if it changes between presets, the mark of a difference beside it. */
+@Composable
+private fun SectionText(section: RuleSection) {
+    val text = sectionText(section)
+    Row(Modifier.fillMaxWidth().padding(top = AppSpacing.md), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .padding(top = AppSpacing.xxs)
+                .width(3.dp)
+                .height(if (section.varies) AppSpacing.xxl else 0.dp)
+                .clip(RoundedCornerShape(AppRadii.sm))
+                .background(AppColors.primary),
+        )
+        Spacer(Modifier.width(if (section.varies) AppSpacing.sm else 0.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+            if (section.varies) {
+                Text(
+                    stringResource(Res.string.rb_varies).uppercase(),
+                    style = AppTheme.type.labelSm,
+                    color = AppColors.primary,
+                )
+            }
+            Text(text, style = AppTheme.type.bodyLg, color = AppColors.onSurface)
+        }
+    }
+}
+
+/** The text of [section] with its values written out in the language of the interface. */
+@Composable
+internal fun sectionText(section: RuleSection): String {
+    val args: List<Any> =
+        section.args.map { arg ->
+            when (arg) {
+                is RuleArg.Number -> arg.value
+                is RuleArg.Name -> arg.value
+                is RuleArg.Sides -> sideNames(arg.sides)
+                is RuleArg.Values -> joinedList(arg.values.map { it.toString() })
+                is RuleArg.Names -> joinedList(arg.names)
+            }
+        }
+    return stringResource(section.text, *args.toTypedArray())
+}
