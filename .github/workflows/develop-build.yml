@@ -1,0 +1,107 @@
+name: Develop build
+
+# Full `./gradlew build` on macOS after each merge to develop.
+#
+# It used to run on every PR, but it took 20-50 minutes on the single macOS runner and
+# found nothing the PR checks did not. It is not part of CI Gate: the PR checks
+# (lint, tests, the Linux build of the launchers and the iOS build) still block the
+# merge. This workflow is the guard against `./gradlew build` breaking silently on
+# develop: lint and the tests only cover the JVM and Wasm, so nothing else compiles
+# every Kotlin/Native target and the release variants.
+#
+# A failure leaves the develop commit red, and someone opens a fix.
+
+on:
+  push:
+    branches: [develop]
+    # What can break `./gradlew build` beyond the tests: ui, the launchers, the Gradle
+    # build, the macOS-only sources, this workflow and the local actions. The map editor
+    # is a JVM-only tool covered by the PR tests, so it never triggers this build.
+    paths:
+      - 'iosApp/**'
+      - 'ui/**'
+      - 'androidApp/**'
+      - 'desktopApp/**'
+      - 'webApp/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '**/build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '**/iosMain/**'
+      - '.github/workflows/develop-build.yml'
+      - '.github/actions/**'
+      - '!mapeditor/**'
+  workflow_dispatch:
+
+# Only the latest merge is built: a new push cancels the build in progress.
+concurrency:
+  group: develop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    name: Full build (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # Restore and save are split on purpose: actions/cache's post step does not run
+      # when the job is cancelled (a timeout), so a slow cold run would never seed the
+      # cache. The explicit save with `if: always()` writes whatever was downloaded.
+      #
+      # ~/.konan holds the Kotlin/Native toolchain; ~/.gradle holds the wrapper
+      # distribution and the dependency cache.
+      - name: Restore Gradle and Kotlin/Native caches
+        id: build-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: macos-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            macos-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-
+            macos-build-
+
+      - name: Select Xcode version
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Run full build
+        run: ./gradlew build --no-daemon --stacktrace
+
+      - name: Save Gradle and Kotlin/Native caches
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.build-cache.outputs.cache-primary-key }}
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-build-reports
+          path: '**/build/reports/**'
+          retention-days: 7
