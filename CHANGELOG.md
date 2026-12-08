@@ -182,6 +182,16 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
   selección del tablero si la hay.
 - En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
+- Despliegue inicial y refuerzos jugables en el tablero. En las fases de colocación, el panel del HUD
+  muestra la bandeja del bando: las naciones con fichas por colocar y, de la elegida, cuántas quedan de
+  cada tipo. Al elegir un tipo se resaltan los hexes donde el reglamento deja colocar la siguiente ficha, y
+  tocar uno la coloca. Sin tipo elegido, tocar un hex con fichas colocadas en la fase retira la última.
+  «Deshacer» quita la última colocación y «Despliegue automático» coloca lo que falta sin cerrar la fase.
+  El botón de fase no cierra el despliegue mientras quede algo colocable y pide confirmación antes de
+  cerrar unos refuerzos sin colocar, que se pierden. Una partida guardada a mitad de una fase de
+  colocación se retoma igual, y lo colocado antes de guardar se puede retirar (ADR 0035).
+- En `core`, `Ruleset.placements`: las fichas que el bando activo puede colocar y los hexes donde el motor
+  acepta cada una.
 
 ### Cambiado
 
@@ -189,6 +199,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   asientos de los jugadores y el perfil de la IA. La versión 8 se sigue leyendo.
 - El despliegue automático de la partida nueva se juega con acciones del motor, así que la partida
   guardada es estado inicial más acciones desde el principio.
+- La partida nueva empieza en su despliegue inicial: la persona coloca sus fichas, y los bandos que no juega
+  se despliegan solos con el despliegue automático.
 - Las montañas del mapa de Europa salen del relieve de Natural Earth: un hex es montaña si su relieve
   es muy abrupto, o si una cordillera lo cubre y el relieve la confirma. Pasa de 151 a 152 hexes de
   montaña (ADR 0025).
