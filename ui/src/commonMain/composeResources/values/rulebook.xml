@@ -88,7 +88,7 @@
     <string name="rb_combat_river">Un defensor de superficie suma %1$d a su tirada si hay un río entre él y cada atacante de superficie que tiene al lado.</string>
     <string name="rb_combat_river_none">Los ríos no cambian el combate.</string>
     <string name="rb_combat_zones_one">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase. Si tiene varias fichas enemigas al lado, basta con que ataque a una.</string>
-    <string name="rb_combat_zones_all">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase, a todas las fichas enemigas de su lado que no ataquen otras fichas propias.</string>
+    <string name="rb_combat_zones_all">Una ficha detenida en zona de control enemiga tiene que atacar, antes de cerrar la fase, a todas las fichas enemigas que tiene al lado, salvo a las que ya atacan otras fichas propias.</string>
     <string name="rb_combat_war">Atacar a un neutral lo mete en la guerra. A un aliado no se le ataca nunca.</string>
 
     <!-- Rulebook: transport -->
@@ -125,9 +125,9 @@
     <string name="rb_victory_annihilation">Aniquilación: gana la coalición que deja a la otra sin fichas en juego ni por llegar.</string>
     <string name="rb_victory_ratio">Superioridad: gana la coalición que tiene al menos %1$d veces las fichas en juego de la otra.</string>
     <string name="rb_victory_hold_all">Ciudades clave: gana la coalición que controla a la vez estas %1$d ciudades: %2$s.</string>
-    <string name="rb_victory_hold_at_end">Mayoría de ciudades: al acabar la campaña, gana la coalición que controla al menos %1$d de estas %2$d ciudades: %3$s.</string>
+    <string name="rb_victory_hold_at_end">Mayoría de ciudades: desde el último turno de la campaña, gana la coalición que al final de un turno controla al menos %1$d de estas %2$d ciudades: %3$s.</string>
     <string name="rb_victory_cities_none">No hay victoria por ciudades.</string>
-    <string name="rb_victory_priority">Si las dos coaliciones cumplen alguna condición, gana la que cumple la de más arriba en esta lista.</string>
+    <string name="rb_victory_priority">Si las dos coaliciones cumplen alguna condición, gana la que cumple la de más arriba en esta lista. Si las dos cumplen esa misma condición, la partida acaba en empate.</string>
     <string name="rb_victory_after_draw">Si nadie gana en el último turno, la partida acaba en empate.</string>
     <string name="rb_victory_after_keep_playing">Si nadie gana en el último turno, se sigue jugando turno a turno hasta que alguien gane.</string>
 </resources>

@@ -88,7 +88,7 @@
     <string name="rb_combat_river">A surface defender adds %1$d to its roll when a river lies between it and every surface attacker next to it.</string>
     <string name="rb_combat_river_none">Rivers do not change combat.</string>
     <string name="rb_combat_zones_one">A counter stopped in an enemy zone of control has to attack before the phase closes. With several enemy counters next to it, attacking one of them is enough.</string>
-    <string name="rb_combat_zones_all">A counter stopped in an enemy zone of control has to attack before the phase closes, every enemy counter next to it that other friendly counters do not attack.</string>
+    <string name="rb_combat_zones_all">A counter stopped in an enemy zone of control has to attack, before the phase closes, every enemy counter next to it, except those that other friendly counters already attack.</string>
     <string name="rb_combat_war">Attacking a neutral brings it into the war. An ally is never attacked.</string>
 
     <!-- Rulebook: transport -->
@@ -125,9 +125,9 @@
     <string name="rb_victory_annihilation">Annihilation: a coalition wins when the other has no counters in play and none to come.</string>
     <string name="rb_victory_ratio">Superiority: a coalition wins with at least %1$d times the counters in play of the other.</string>
     <string name="rb_victory_hold_all">Key cities: a coalition wins when it holds all these %1$d cities at once: %2$s.</string>
-    <string name="rb_victory_hold_at_end">City majority: when the campaign ends, a coalition wins if it holds at least %1$d of these %2$d cities: %3$s.</string>
+    <string name="rb_victory_hold_at_end">City majority: from the last turn of the campaign on, a coalition wins if at the end of a turn it holds at least %1$d of these %2$d cities: %3$s.</string>
     <string name="rb_victory_cities_none">There is no victory by cities.</string>
-    <string name="rb_victory_priority">When both coalitions meet some condition, the one meeting the condition higher in this list wins.</string>
+    <string name="rb_victory_priority">When both coalitions meet some condition, the one meeting the condition higher in this list wins. When both meet that same condition, the game ends in a draw.</string>
     <string name="rb_victory_after_draw">When nobody wins in the last turn, the game ends in a draw.</string>
     <string name="rb_victory_after_keep_playing">When nobody wins in the last turn, play goes on turn by turn until someone wins.</string>
 </resources>
