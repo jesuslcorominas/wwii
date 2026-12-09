@@ -96,6 +96,29 @@ bash .github/scripts/ci-gate-test.sh
   ./gradlew wrapper --gradle-version <versión> --gradle-distribution-sha256-sum <sha256>
   ```
 
+- La excepción es [`pr-agent.yml`](.github/workflows/pr-agent.yml), que no usa una acción sino una
+  imagen Docker fijada por digest. La acción de PR-Agent construye su imagen desde una etiqueta móvil,
+  así que fijar su SHA no fijaría la versión.
+
+### Revisor automático (PR-Agent)
+
+Las PR hacia `develop` reciben una revisión automática de
+[PR-Agent](https://github.com/The-PR-Agent/pr-agent) con Gemini, en
+[`pr-agent.yml`](.github/workflows/pr-agent.yml). Es **orientativa**: no es un check obligatorio ni
+bloquea el merge, y sus comentarios se pueden descartar con criterio.
+
+- Revisa una vez por PR, al abrirla, reabrirla o sacarla de borrador. Los push posteriores no la
+  repiten.
+- Comandos, en un comentario de la PR (solo para owner, miembros y colaboradores):
+  - `/review` vuelve a revisar la PR.
+  - `/improve` es, desde PR-Agent 0.51, otro nombre de `/review`: lanza la misma revisión. Las
+    observaciones que lo permiten ya traen un arreglo propuesto.
+  - `/ask <pregunta>` responde a una pregunta sobre la PR.
+- La configuración (idioma, foco y número de observaciones) está en [`.pr_agent.toml`](.pr_agent.toml)
+  y PR-Agent la lee de `develop`, no de la rama de la PR.
+- Necesita el secreto `GEMINI_API_KEY` en el repositorio, una clave de
+  [Google AI Studio](https://aistudio.google.com/). Sin él, el job falla, pero no afecta a `CI Gate`.
+
 ## Commits
 
 Mensajes en español con el formato de [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/):

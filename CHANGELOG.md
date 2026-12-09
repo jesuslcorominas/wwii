@@ -208,6 +208,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - En `core`, `Movement.explain` (por qué una ficha no puede acabar en un hex, con
   `MovementRejection.Unreachable` cuando ninguna ruta llega) y `Fighter.modifiers` con `CombatModifier`
   (las causas de los valores de cada ficha en un combate).
+- Revisor automático de PR con PR-Agent y Gemini (`pr-agent.yml` y `.pr_agent.toml`): orientativo y fuera de
+  `CI Gate`. Revisa al abrir la PR y responde a `/review`, `/improve` y `/ask`.
 
 ### Cambiado
 
