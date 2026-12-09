@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.Side
@@ -212,7 +213,7 @@ fun PlayableBoard(
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // The canvas draws past its bounds while panning: clipped so it never shows under the panel.
-        Box(boardModifier.clipToBounds()) {
+        Box(boardModifier.clipToBounds().testTag(BOARD_TEST_TAG)) {
             Board(
                 data = data,
                 state = log.state,
@@ -360,3 +361,6 @@ private const val PANEL_GAP = 12
 
 /** Width of the side panel in landscape (DESIGN: 220–340 dp). */
 private const val PANEL_WIDTH = 300
+
+/** Test tag of the board inside the layout: where it sits in the window, under the top bar or beside the panel. */
+internal const val BOARD_TEST_TAG = "playable-board"
