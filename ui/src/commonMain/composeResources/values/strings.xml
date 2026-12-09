@@ -359,6 +359,7 @@
     <string name="save_rules">Reglamento %1$s</string>
     <string name="save_vs_ai">contra la IA</string>
     <string name="save_you_play">Juegas con %1$s</string>
+    <string name="save_hotseat">Hotseat · %1$d jugadores</string>
     <string name="saved_games_title">Cargar partida</string>
     <string name="saved_games_empty">No hay partidas guardadas.</string>
     <string name="save_delete">Borrar</string>

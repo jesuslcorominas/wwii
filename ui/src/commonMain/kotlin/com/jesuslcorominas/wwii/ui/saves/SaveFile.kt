@@ -20,9 +20,13 @@ internal data class SaveHeader(
     val rules: String,
     val turn: Int,
     val phase: String,
-    /** Names of the sides the person plays and of those the AI plays, in the order of the catalog. */
+    /**
+     * Names of the sides the people at the device play and of those the AI plays, in the order of the catalog.
+     */
     val yourSides: List<String>,
     val aiSides: List<String> = emptyList(),
+    /** How many people play at the device: more than one in a hotseat game. Missing in headers saved before. */
+    val players: Int = 1,
 )
 
 /**

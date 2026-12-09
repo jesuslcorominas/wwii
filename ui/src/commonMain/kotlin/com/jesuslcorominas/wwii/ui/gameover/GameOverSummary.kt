@@ -22,7 +22,7 @@ data class GameOverSummary(
     val objectiveCities: Int,
     /** The winner with more objective cities (then more counters), when there are several winners. */
     val heaviestWinner: SideShare?,
-    /** Whether the person at the device won: null on a draw. */
+    /** Whether the person at the device won: null on a draw and in a hotseat game, where several people play. */
     val youWon: Boolean?,
 ) {
     val isDraw: Boolean get() = winners.isEmpty()
@@ -47,7 +47,8 @@ data class GameOverSummary(
                     winnerShares
                         .takeIf { it.size > 1 }
                         ?.maxWithOrNull(compareBy<SideShare> { it.objectiveCities }.thenBy { it.countersInPlay }),
-                youWon = if (winners.isEmpty()) null else winners.any { it in session.yourSides },
+                youWon =
+                    if (winners.isEmpty() || session.isHotseat) null else winners.any { it in session.yourSides },
             )
         }
     }

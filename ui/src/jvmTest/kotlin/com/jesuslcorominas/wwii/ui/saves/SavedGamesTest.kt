@@ -244,6 +244,49 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aHotseatGameKeepsItsPlayersAndTheirSides() {
+        val model = NewGameModel.initial(library)
+        val sides = model.setup.sides
+        val session = model.selectSeat(sides[1], Seat.Player(2)).start(seed = 26)
+        val log = played(session)
+        val id = saves.newId()
+        assertIs<SaveOutcome.Saved>(save(id, session, log))
+
+        val resumed = assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game
+        assertEquals(session.seats, resumed.session.seats)
+        assertEquals(setOf(sides[0]), resumed.session.seats.sidesOf(GameSession.YOU))
+        assertEquals(setOf(sides[1]), resumed.session.seats.sidesOf(GameSession.playerId(2)))
+        assertTrue(resumed.session.isHotseat)
+        assertEquals(log.actions, resumed.log.actions)
+
+        val summary = assertIs<SaveEntry.Loadable>(saves.list(library).single()).summary
+        assertEquals(2, summary.players)
+        assertEquals(sides.take(2), summary.yourSides)
+        assertEquals(sides.drop(2), summary.aiSides)
+    }
+
+    @Test
+    fun aHeaderSavedBeforeHotseatHasOnePlayer() {
+        val session = session()
+        val id = saves.newId()
+        save(id, session, played(session))
+        val text = (storage.read(id + SaveFile.EXTENSION) as StorageResult.Ok).value!!
+        // A game of one person writes no `players`, as every header did before hotseat.
+        assertTrue("\"players\"" !in text.substringBefore('\n'))
+        storage.write(
+            id + SaveFile.EXTENSION,
+            text.replaceFirst("\"aiSides\"", "\"players\":3,\"aiSides\""),
+        )
+        assertEquals(3, assertIs<SaveEntry.Loadable>(saves.list(library).single()).summary.players)
+        storage.write(id + SaveFile.EXTENSION, text)
+
+        val summary = assertIs<SaveEntry.Loadable>(saves.list(library).single()).summary
+        assertEquals(1, summary.players)
+        assertEquals(session.sides.filter { it in session.yourSides }, summary.yourSides)
+        assertIs<LoadOutcome.Loaded>(saves.load(id, library))
+    }
+
+    @Test
     fun idsAreNewAndOfTheirShape() {
         val ids = List(20) { saves.newId() }
 

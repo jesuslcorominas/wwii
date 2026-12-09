@@ -361,6 +361,7 @@
     <string name="save_rules">%1$s rules</string>
     <string name="save_vs_ai">against the AI</string>
     <string name="save_you_play">You play %1$s</string>
+    <string name="save_hotseat">Hotseat · %1$d players</string>
     <string name="saved_games_title">Load game</string>
     <string name="saved_games_empty">There are no saved games.</string>
     <string name="save_delete">Delete</string>

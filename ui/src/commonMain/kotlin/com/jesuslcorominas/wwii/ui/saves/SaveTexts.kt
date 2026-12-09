@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.jesuslcorominas.wwii.ui.components.sideNames
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.save_deployment
+import com.jesuslcorominas.wwii.ui.resources.save_hotseat
 import com.jesuslcorominas.wwii.ui.resources.save_problem_damaged
 import com.jesuslcorominas.wwii.ui.resources.save_problem_full
 import com.jesuslcorominas.wwii.ui.resources.save_problem_invalid
@@ -108,10 +109,14 @@ internal fun summaryFacts(summary: SaveSummary): String {
     return parts.joinToString(" · ")
 }
 
-/** «Juegas con el Eje». */
+/** «Juegas con el Eje», or «Hotseat · 2 jugadores» when several people play at the device. */
 @Composable
 internal fun summaryYourSides(summary: SaveSummary): String =
-    stringResource(Res.string.save_you_play, sideNames(summary.yourSides))
+    if (summary.players > 1) {
+        stringResource(Res.string.save_hotseat, summary.players)
+    } else {
+        stringResource(Res.string.save_you_play, sideNames(summary.yourSides))
+    }
 
 /** Why a saved game cannot be loaded, for players. */
 @Composable
