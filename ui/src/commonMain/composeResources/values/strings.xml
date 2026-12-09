@@ -144,8 +144,10 @@
     <string name="move_war_title">¿Entrar en guerra?</string>
     <string name="move_war_text">Este movimiento mete en la guerra a: %1$s.</string>
     <string name="section_game">Partida</string>
-    <string name="confirm_phase_with_pending">Confirmar al pasar de fase</string>
-    <string name="confirm_phase_with_pending_hint">Pregunta antes de pasar de fase si quedan fichas sin mover</string>
+    <string name="confirm_phase_with_pending">Avisar de fichas sin mover</string>
+    <string name="confirm_phase_with_pending_hint">Pregunta antes de pasar de fase si quedan fichas que aún pueden moverse</string>
+    <string name="confirm_phase_with_unplaced">Avisar de refuerzos sin colocar</string>
+    <string name="confirm_phase_with_unplaced_hint">Pregunta antes de pasar de fase si quedan refuerzos sin colocar, que se perderían</string>
     <string name="hud_turn">Turno %1$d</string>
     <string name="hud_turn_of">Turno %1$d / %2$d</string>
     <string name="hud_deployment">Despliegue</string>
@@ -221,6 +223,9 @@
     <string name="ai_moved">Fichas movidas: %1$d</string>
     <string name="ai_read_only">Puedes mover el mapa y consultar fichas; las órdenes vuelven en tu turno.</string>
     <string name="ai_skip">Ir al final del turno</string>
+    <string name="ai_failed_title">La IA no ha podido jugar</string>
+    <string name="ai_failed_text">Algo ha fallado mientras la IA preparaba esta fase. La partida sigue donde empezaba la fase: puedes pasarla a mano con el botón de fase.</string>
+    <string name="ai_failed_ok">Entendido</string>
     <string name="ai_busy">La IA está jugando</string>
     <string name="log_turn_order">Empieza el turno %1$d. Orden: %2$s.</string>
     <string name="log_turn_initiative">Empieza el turno %1$d. Iniciativa: %2$s. Orden: %3$s.</string>

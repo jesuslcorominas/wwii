@@ -8,6 +8,7 @@ import com.jesuslcorominas.wwii.core.game.PhaseId
 import com.jesuslcorominas.wwii.core.game.Rejection
 import com.jesuslcorominas.wwii.core.game.TurnPosition
 import com.jesuslcorominas.wwii.core.game.TurnStep
+import com.jesuslcorominas.wwii.ui.board.play.MoveOptions
 import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 
@@ -58,8 +59,9 @@ object PhaseAdvance {
     }
 
     /**
-     * Counters of the active side on the board that have not moved, while the phase is the one whose moves
-     * the log can undo (the movement phase); 0 in any other phase.
+     * Counters of the active side on the board that have not moved and still can ([MoveOptions.canAct]: one
+     * with no legal move is not pending), while the phase is the one whose moves the log can undo (the
+     * movement phase); 0 in any other phase.
      */
     fun unmovedCounters(log: PlayLog): Int {
         val state = log.state
@@ -69,7 +71,8 @@ object PhaseAdvance {
                 !state.movement.hasMoved(id) &&
                 log.context
                     .counter(id)
-                    ?.let { state.sideOfOrNull(it.nation) } == state.activeSide
+                    ?.let { state.sideOfOrNull(it.nation) } == state.activeSide &&
+                MoveOptions.canAct(log.context, state, id)
         }
     }
 

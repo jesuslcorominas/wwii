@@ -52,7 +52,7 @@ data class PlacementView(
         ): PlacementView? {
             val context = log.context
             val state = log.state
-            val phase = PlacementPhase.of(context, state) ?: return null
+            val phase = PlacementPhase.of(log) ?: return null
             val offered = context.ruleset.placements(context, state)
             val byNation = LinkedHashMap<NationId, MutableList<CounterId>>()
             for (id in offered.keys.sortedBy { it.value }) {

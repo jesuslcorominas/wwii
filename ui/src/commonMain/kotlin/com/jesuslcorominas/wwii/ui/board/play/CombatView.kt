@@ -216,7 +216,7 @@ data class CombatPanelModel(
      * What a combat gave, from its events: each round of dice (faces and totals of both sides), the
      * [winner] (null: no effect), the faces of the elimination rolls, the counters of each side
      * eliminated or retreated, and the [standChecks] of the friendly counters a retreat went through, if the
-     * ruleset asks for them.
+     * ruleset asks for them: only of counters outside the combat, as one of the combat is told once, as such.
      */
     data class Outcome(
         val kind: BattleKind,
@@ -259,7 +259,10 @@ data class CombatPanelModel(
                     defendersEliminated = eliminated.filter { it in defenders },
                     attackersRetreated = retreated.filter { it in attackers }.distinct(),
                     defendersRetreated = retreated.filter { it in defenders }.distinct(),
-                    standChecks = standChecks(result.events),
+                    // A loser can retreat through the hex of another loser, which then throws to hold it: that one
+                    // is already told as a loser (retreated or eliminated), so it is not told twice.
+                    standChecks =
+                        standChecks(result.events).filterNot { it.counter in attackers || it.counter in defenders },
                 )
             }
 

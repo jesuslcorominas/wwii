@@ -1,8 +1,10 @@
 package com.jesuslcorominas.wwii.ui.game.hud
 
 import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.EngineEvent
 import com.jesuslcorominas.wwii.core.game.GameAction
+import com.jesuslcorominas.wwii.core.game.PhasedTurnSequence
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.setup.TurnPeriod
@@ -10,6 +12,7 @@ import com.jesuslcorominas.wwii.core.setup.YearMonth
 import com.jesuslcorominas.wwii.core.victory.Victory
 import com.jesuslcorominas.wwii.ui.TestData
 import com.jesuslcorominas.wwii.ui.board.AutoDeployment
+import com.jesuslcorominas.wwii.ui.board.play.MoveOptions
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.PlayLogTest
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
@@ -116,6 +119,42 @@ class HudModelsTest {
 
         assertEquals(before - 1, PhaseAdvance.unmovedCounters(moved))
         assertEquals(0, PhaseAdvance.unmovedCounters(advanced(moved)))
+    }
+
+    @Test
+    fun countersWithNoLegalMoveAreNotPending() {
+        val moving = atMovement(start)
+        assertEquals(own(moving).size, PhaseAdvance.unmovedCounters(moving))
+        // A counter of the active side taken to an empty land hex where it has nothing to do.
+        val counter = own(moving).first()
+        val stuck =
+            context.map.hexes
+                .asSequence()
+                .filter { it.terrain == Terrain.LAND && moving.state.countersAt(it.coord).isEmpty() }
+                .map { moving.state.withCounter(counter, CounterLocation.OnMap(it.coord)) }
+                .first { !MoveOptions.canAct(context, it, counter) }
+
+        assertEquals(own(moving).size - 1, PhaseAdvance.unmovedCounters(PlayLog.of(context, stuck)))
+    }
+
+    /** Counters of the active side of [log] on the board. */
+    private fun own(log: PlayLog) =
+        log.state.counters
+            .filter { (id, location) ->
+                location is CounterLocation.OnMap &&
+                    log.state.sideOfOrNull(context.counter(id)!!.nation) == log.state.activeSide
+            }.keys
+
+    /** Counters of the active side of [log] on the board with no legal move. */
+    private fun stuck(log: PlayLog) = own(log).filterNot { MoveOptions.canAct(context, log.state, it) }
+
+    @Test
+    fun theDeploymentIsNamedByItsTurnNotTurnZero() {
+        val deploying = HudModel.of(context, session.initialState, session.sides, session.yourSides)
+
+        assertEquals(PhasedTurnSequence.DEPLOYMENT_TURN, deploying.turn)
+        assertTrue(deploying.isDeployment)
+        assertFalse(hud(start).isDeployment)
     }
 
     @Test

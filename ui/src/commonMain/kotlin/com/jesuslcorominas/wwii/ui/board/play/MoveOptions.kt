@@ -59,6 +59,19 @@ class MoveOptions(
     companion object {
         private val peaceful = DiplomaticBelligerence.withoutNewWars()
 
+        /**
+         * Whether [counter] can do something in the movement phase of [state]: a target of its own or, for a
+         * carrier, cargo that can get off. A counter that cannot is not selected and is not pending.
+         */
+        fun canAct(
+            context: GameContext,
+            state: GameState,
+            counter: CounterId,
+        ): Boolean {
+            val options = of(context, state, counter) ?: return false
+            return !options.isEmpty || state.countersAboard(counter).any { of(context, state, it)?.isEmpty == false }
+        }
+
         /** The options of [counter] in [state], or null if it is not on the board nor aboard a carrier on it. */
         fun of(
             context: GameContext,

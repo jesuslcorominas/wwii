@@ -100,6 +100,16 @@ class PlacementInteraction(
         type: CounterType,
     ): PlacementSelection = selection.copy(type = if (selection.type == type) null else type)
 
+    /**
+     * [selection] as it holds on [log]: without its type when nothing of it is left to place there (used up,
+     * or a phase that takes no placements), so a type that ran out neither keeps the taps nor «back».
+     */
+    fun current(
+        log: PlayLog,
+        selection: PlacementSelection,
+    ): PlacementSelection =
+        if (selection.type != null && PlacementView.of(log, selection)?.type == null) cancel(selection) else selection
+
     /** Back one step: drops the type chosen. */
     fun cancel(selection: PlacementSelection): PlacementSelection = selection.copy(type = null)
 

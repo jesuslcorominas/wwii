@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.ui.game.hud
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.PhaseId
+import com.jesuslcorominas.wwii.core.game.PhasedTurnSequence
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.setup.TurnPeriod
@@ -45,7 +46,7 @@ data class HudModel(
     /** Counters in play of every side of the game, in the order of [sides][of]. */
     val counters: List<SideCount>,
 ) {
-    val isDeployment: Boolean get() = turn == 0
+    val isDeployment: Boolean get() = turn == PhasedTurnSequence.DEPLOYMENT_TURN
 
     companion object {
         fun of(

@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.ui.board.BoardHighlights
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +74,7 @@ class AiTurnDriver(
     private val wait: suspend (Long) -> Unit = wait ?: { millis -> withTimeoutOrNull(millis) { skipped.first { it } } }
 
     private val stalledFlow = MutableStateFlow(false)
+    private val failedFlow = MutableStateFlow(false)
 
     /** What the AI is doing; null while it is not playing. */
     val activity: StateFlow<AiActivity?> = activityFlow.asStateFlow()
@@ -82,6 +84,24 @@ class AiTurnDriver(
      * closes its phases, so it should never happen; if it does, the person can still close the phase by hand.
      */
     val stalled: StateFlow<Boolean> = stalledFlow.asStateFlow()
+
+    /**
+     * Whether the last run stopped because the AI failed while working out a phase (it threw). The game is left
+     * at the start of that phase, as [stalled] says too, so the person can close it by hand; the screen tells
+     * them, and [dismissFailure] takes the notice away.
+     */
+    val failed: StateFlow<Boolean> = failedFlow.asStateFlow()
+
+    /** The person has read the notice of [failed]. */
+    fun dismissFailure() {
+        failedFlow.value = false
+    }
+
+    /**
+     * Whether the run has to start again after [next]: the last one stalled and [next] is still a phase of the
+     * AI (the person closed the stalled one by hand), so nothing else would start it.
+     */
+    fun resumesAfter(next: GameState): Boolean = stalledFlow.value && plays(next)
 
     /** The log at the start of the phase the AI is playing, or null while it is not playing. */
     var phaseStart: PlayLog? = null
@@ -103,7 +123,8 @@ class AiTurnDriver(
     /**
      * Plays from [start] while the AI plays the phase of the log, phase after phase, and returns the last log.
      * Every new log goes to [onStep], on the caller's dispatcher. [level] is read before each action, so a
-     * change in the settings applies at once. Stops early if a phase of the AI does not move the game on.
+     * change in the settings applies at once. Stops early if a phase of the AI does not move the game on or the
+     * AI fails while working it out ([stalled], [failed]); a cancellation is not a failure and goes on up.
      */
     suspend fun run(
         start: PlayLog,
@@ -113,13 +134,27 @@ class AiTurnDriver(
         var log = start
         val marks = ArrayList<AiPhaseMark>()
         stalledFlow.value = false
+        failedFlow.value = false
         try {
             while (plays(log.state)) {
                 val state = log.state
                 phaseStart = log
                 marks += AiPhaseMark(state.activeSide, state.phase, log.actions.size)
                 activityFlow.value = AiActivity.Thinking(state.activeSide, state.phase, marks.toList())
-                val steps = withContext(compute) { phaseSteps(log) }
+                val steps =
+                    try {
+                        withContext(compute) { phaseSteps(log) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        // Nothing of the phase reached the log: the game stays at its start, consistent.
+                        failedFlow.value = true
+                        null
+                    }
+                if (steps == null) {
+                    stalledFlow.value = true
+                    break
+                }
                 val last = steps.lastOrNull()
                 if (last == null || (last.state.position == state.position && !last.state.isOver)) {
                     stalledFlow.value = true
