@@ -68,6 +68,7 @@ import com.jesuslcorominas.wwii.ui.resources.options_hint
 import com.jesuslcorominas.wwii.ui.resources.options_show
 import com.jesuslcorominas.wwii.ui.resources.rules_changed
 import com.jesuslcorominas.wwii.ui.resources.seat_ai_difficulty
+import com.jesuslcorominas.wwii.ui.resources.seat_player
 import com.jesuslcorominas.wwii.ui.resources.seat_you
 import com.jesuslcorominas.wwii.ui.resources.section_campaign
 import com.jesuslcorominas.wwii.ui.resources.section_difficulty
@@ -184,9 +185,14 @@ private fun seatText(
     model: NewGameModel,
     side: Side,
 ): String =
-    when (model.seats.getValue(side)) {
-        Seat.YOU -> stringResource(Res.string.seat_you)
-        Seat.AI -> stringResource(Res.string.seat_ai_difficulty, stringResource(model.difficulty.label()))
+    when (val seat = model.seats.getValue(side)) {
+        is Seat.Player ->
+            if (model.isHotseat) {
+                stringResource(Res.string.seat_player, seat.number)
+            } else {
+                stringResource(Res.string.seat_you)
+            }
+        Seat.Ai -> stringResource(Res.string.seat_ai_difficulty, stringResource(model.difficulty.label()))
     }
 
 @Composable
@@ -303,7 +309,7 @@ private fun OptionsToggle(
     }
 }
 
-/** A side and who plays it; tapping the row switches between you and the AI. */
+/** A side and who plays it; tapping the row goes to the next player, and after the last one to the AI. */
 @Composable
 private fun SeatRow(
     model: NewGameModel,
@@ -314,7 +320,7 @@ private fun SeatRow(
     val seatLabel = seatText(model, side)
     GroupRow(
         Modifier
-            .clickable(role = Role.Button) { onSeat(if (seat == Seat.YOU) Seat.AI else Seat.YOU) }
+            .clickable(role = Role.Button) { onSeat(model.nextSeat(side)) }
             .semantics { stateDescription = seatLabel },
     ) {
         SideSwatch(side)
@@ -328,7 +334,7 @@ private fun SeatChip(
     seat: Seat,
     label: String,
 ) {
-    val you = seat == Seat.YOU
+    val you = seat is Seat.Player
     Box(
         Modifier
             .clip(RoundedCornerShape(AppRadii.full))

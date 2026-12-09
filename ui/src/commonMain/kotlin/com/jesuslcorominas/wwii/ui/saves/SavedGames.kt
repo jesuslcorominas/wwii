@@ -31,6 +31,8 @@ data class SaveSummary(
     val turns: Int,
     val yourSides: List<Side>,
     val aiSides: List<Side>,
+    /** How many people play at the device: more than one in a hotseat game. */
+    val players: Int = 1,
 )
 
 /** An entry of the list of saved games. */
@@ -131,8 +133,9 @@ class SavedGames(
                 rules = session.rules.base.id,
                 turn = state.turn,
                 phase = state.phase.value,
-                yourSides = sidesOf(session, GameSession.YOU),
+                yourSides = session.sides.filter { it in session.yourSides }.map { it.name },
                 aiSides = sidesOf(session, GameSession.AI),
+                players = session.humanPlayers.size,
             )
         val body = GameJson.encodeSavedGame(game.copy(seats = session.seats, aiProfile = session.aiProfileId))
         return when (val written = storage.write(id + SaveFile.EXTENSION, SaveFile.encode(header, body))) {
@@ -236,6 +239,7 @@ class SavedGames(
                 turns = playable.setup.turns,
                 yourSides = yourSides,
                 aiSides = aiSides,
+                players = header.players,
             ),
         )
     }

@@ -10,6 +10,7 @@ import com.jesuslcorominas.wwii.ui.TestData
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.wwii.ui.newgame.Seat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -70,6 +71,23 @@ class GameOverSummaryTest {
                 },
             )
         }
+    }
+
+    @Test
+    fun aHotseatVictoryNamesTheWinnersWithoutSayingWhoWon() {
+        val library = GameLibrary.of(TestData.documents())
+        val hotseat =
+            NewGameModel
+                .initial(library)
+                .selectSeat(library.setups.first().sides[1], Seat.Player(2))
+                .start(seed = 11)
+        val state = annihilatedState()
+        val result = assertNotNull(state.result) as GameResult.Won
+        val summary = GameOverSummary.of(hotseat, state)
+
+        assertEquals(result.sides, summary.winners)
+        assertFalse(summary.isDraw)
+        assertNull(summary.youWon)
     }
 
     @Test

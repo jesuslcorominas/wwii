@@ -23,10 +23,26 @@ enum class AiDifficulty(
     }
 }
 
-/** Who plays a side in a game against the AI. */
-enum class Seat {
-    YOU,
-    AI,
+/**
+ * Who plays a side: a person at the device, by number ([Player]), or the AI. Several people take turns on one
+ * device (hotseat) when the sides go to more than one player; a player may play several sides.
+ */
+sealed interface Seat {
+    data class Player(
+        val number: Int,
+    ) : Seat {
+        init {
+            require(number >= 1) { "Players are numbered from 1" }
+        }
+    }
+
+    data object Ai : Seat
+
+    companion object {
+        /** The first player: the person at the device when nobody else plays. */
+        val YOU: Seat = Player(1)
+        val AI: Seat = Ai
+    }
 }
 
 /**
@@ -44,14 +60,50 @@ data class GameSession(
     /** Sides that play, in the order of the catalog. */
     val sides: List<Side>,
 ) {
-    /** Sides the person at the device plays. */
-    val yourSides: Set<Side> get() = seats.sidesOf(YOU)
+    /** Sides the people at the device play: those of every player but the AI. */
+    val yourSides: Set<Side>
+        get() =
+            seats.seats
+                .filterKeys { it != AI }
+                .values
+                .flatten()
+                .toSet()
+
+    /** The people at the device, by player number. */
+    val humanPlayers: List<PlayerId>
+        get() =
+            seats.seats.keys
+                .filter { it != AI }
+                .sortedBy { playerNumber(it) }
+
+    /** Whether several people take turns on the device. */
+    val isHotseat: Boolean get() = humanPlayers.size > 1
 
     companion object {
-        /** The person playing on this device. */
+        /** The person playing on this device: player 1. */
         val YOU = PlayerId("local")
 
-        /** The AI, which plays every side the person does not. */
+        /** The AI, which plays every side no person does. */
         val AI = PlayerId("ai")
+
+        private const val PLAYER_PREFIX = "local-"
+
+        /** The id of player [number]: [YOU] for the first one, `local-n` for the rest. */
+        fun playerId(number: Int): PlayerId {
+            require(number >= 1) { "Players are numbered from 1" }
+            return if (number == 1) YOU else PlayerId("$PLAYER_PREFIX$number")
+        }
+
+        /** The number of [player] (1 for [YOU]), or null for the AI or an id that is not a player of the device. */
+        fun playerNumber(player: PlayerId): Int? =
+            when {
+                player == YOU -> 1
+                player.value.startsWith(PLAYER_PREFIX) ->
+                    player.value
+                        .removePrefix(PLAYER_PREFIX)
+                        .toIntOrNull()
+                        ?.takeIf { it >= 2 }
+                else -> null
+            }
     }
 }

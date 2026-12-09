@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.core.game.PlayerId
 import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.BoardHighlights
@@ -43,6 +44,8 @@ import com.jesuslcorominas.wwii.ui.game.ai.AiTurnFooter
 import com.jesuslcorominas.wwii.ui.game.ai.AiTurnPanel
 import com.jesuslcorominas.wwii.ui.game.ai.AiTurnSummary
 import com.jesuslcorominas.wwii.ui.game.ai.AiTurnUi
+import com.jesuslcorominas.wwii.ui.game.hotseat.Handoff
+import com.jesuslcorominas.wwii.ui.game.hotseat.PassDeviceScreen
 import com.jesuslcorominas.wwii.ui.game.hud.EventLog
 import com.jesuslcorominas.wwii.ui.game.hud.HexDetail
 import com.jesuslcorominas.wwii.ui.game.hud.HexDetailPanel
@@ -92,7 +95,8 @@ import org.jetbrains.compose.resources.stringResource
  * in place of the panel and the button; the game menu and the rulebook pause it, and saving while it plays
  * keeps the start of its phase in progress. If the AI stalls or fails on a phase, the person can close it by
  * hand (a failure is told in a dialog), and the AI goes on with the next one of its own. «Back» opens and
- * closes the game menu, once the board has dropped any selection.
+ * closes the game menu, once the board has dropped any selection. In a game of several people, «pass the
+ * device» hides the board whenever the turn goes to another of them ([Handoff]).
  */
 @Composable
 internal fun GameScreen(
@@ -110,6 +114,8 @@ internal fun GameScreen(
     // The rulebook over the board, and the chapter it opens at (null: the list).
     var rulesOpen by remember(session) { mutableStateOf(false) }
     var rulesChapter by remember(session) { mutableStateOf<ChapterId?>(null) }
+    // Hotseat: the last player who took the device (none yet when the game opens).
+    var holder by remember(session) { mutableStateOf<PlayerId?>(null) }
     val scope = rememberCoroutineScope()
     val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
     val status by saver.status.collectAsState()
@@ -156,9 +162,13 @@ internal fun GameScreen(
     // board lets it through, so «back» closes the menu first.
     BackInterceptor { menuOpen = !menuOpen }
 
+    val handoff = Handoff.due(session, state, holder)
+
     Box(Modifier.fillMaxSize()) {
         val ready = data
         when {
+            // The board is not even composed while the device changes hands: nothing of it can be seen or reached.
+            handoff != null -> PassDeviceScreen(state, handoff, onReady = { holder = handoff })
             ready != null ->
                 CompositionLocalProvider(
                     LocalOpenRule provides { chapter ->

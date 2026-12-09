@@ -208,6 +208,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - En `core`, `Movement.explain` (por qué una ficha no puede acabar en un hex, con
   `MovementRejection.Unreachable` cuando ninguna ruta llega) y `Fighter.modifiers` con `CombatModifier`
   (las causas de los valores de cada ficha en un combate).
+- Multijugador local por turnos (hotseat). En «Nueva partida» cada bando va a un jugador numerado o a la
+  IA, y una persona puede llevar varios bandos. Cuando el turno pasa a otra persona, «Pasa el dispositivo»
+  tapa el tablero hasta que confirma. También sale al empezar o al cargar una partida hotseat. La
+  asignación se guarda con la partida y la lista de guardadas la marca como hotseat (ADR 0038).
 - Revisor automático de PR con PR-Agent y Gemini (`pr-agent.yml` y `.pr_agent.toml`): orientativo y fuera de
   `CI Gate`. Revisa al abrir la PR y responde a `/review`, `/improve` y `/ask`.
 
