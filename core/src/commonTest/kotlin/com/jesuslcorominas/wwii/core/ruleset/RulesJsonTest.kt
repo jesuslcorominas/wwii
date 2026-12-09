@@ -31,6 +31,18 @@ class RulesJsonTest {
     }
 
     @Test
+    fun theOrderIsOptionalAndRoundTrips() {
+        val scaled = TestRulesets.scaled()
+        // Without the key the order is 0, and an order of 0 is not written: the files of version 2 read as before.
+        assertEquals(0, scaled.order)
+        assertTrue("\"order\"" !in RulesJson.encode(scaled))
+
+        val placed = scaled.copy(order = 3)
+        assertTrue("\"order\":3" in RulesJson.encode(placed))
+        assertEquals(placed, RulesJson.decode(RulesJson.encode(placed)))
+    }
+
+    @Test
     fun specialIdsAreWrittenInOrder() {
         val text = RulesJson.encode(TestRulesets.unitRolls())
 

@@ -23,7 +23,7 @@ class PlayableSetup(
     val setup: GameSetup,
     val catalog: NationCatalog,
     val map: HexMap,
-    /** Presets that fit these data, in the order of the data; never empty. */
+    /** Presets that fit these data, by [RulesPreset.order] and then in the order of the data; never empty. */
     val presets: List<RulesPreset>,
 ) {
     init {
@@ -49,7 +49,8 @@ class GameLibrary(
         fun of(documents: GameDocuments): GameLibrary {
             val catalogs = documents.catalogs.map(CatalogJson::decode)
             val maps = documents.maps.map(MapJson::decode)
-            val presets = documents.rulesets.map(RulesJson::decode)
+            // Stable sort: presets of the same order keep the order of the data.
+            val presets = documents.rulesets.map(RulesJson::decode).sortedBy { it.order }
             val setups =
                 documents.setups.mapNotNull { text ->
                     // A setup only decodes against the catalog it was written for.

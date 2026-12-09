@@ -52,7 +52,7 @@ object RulesJson {
                 throw malformed(e.message ?: "invalid JSON")
             }
         return try {
-            RulesPreset(document.id, document.name, document.rules.toRulesConfig())
+            RulesPreset(document.id, document.name, document.rules.toRulesConfig(), document.order)
         } catch (e: IllegalArgumentException) {
             throw malformed(e.message ?: "invalid value")
         }
@@ -65,7 +65,7 @@ object RulesJson {
     ): String =
         (if (prettyPrint) pretty else compact).encodeToString(
             RulesetDocument.serializer(),
-            RulesetDocument(FORMAT_VERSION, preset.id, preset.name, preset.config.toRulesDto()),
+            RulesetDocument(FORMAT_VERSION, preset.id, preset.name, preset.config.toRulesDto(), preset.order),
         )
 
     private fun malformed(detail: String) = InvalidRulesetException(listOf(RulesetIssue.MalformedDocument(detail)))

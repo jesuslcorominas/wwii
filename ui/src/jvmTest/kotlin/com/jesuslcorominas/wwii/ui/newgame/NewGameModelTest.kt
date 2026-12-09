@@ -24,8 +24,9 @@ class NewGameModelTest {
         val setup = library.setups.single()
         assertEquals("europe-1939", setup.setup.id)
         assertEquals(18, setup.setup.turns)
-        // Every preset of data/rulesets/ fits the campaign, in file order.
-        assertEquals(presetIds, setup.presets.map { it.id })
+        // Every preset of data/rulesets/ fits the campaign, in the order the data give them.
+        assertEquals(presetIds.toSet(), setup.presets.map { it.id }.toSet())
+        assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), setup.presets.map { it.id })
         // The playing sides are the catalog's, in its order, without neutrals.
         assertEquals(setup.catalog.playingSides, setup.sides)
         assertTrue(Side.NEUTRAL !in setup.sides)
@@ -55,6 +56,38 @@ class NewGameModelTest {
         val model = NewGameModel.initial(twoSides)
         assertEquals(mapOf(Side.AXIS to Seat.YOU, Side.WESTERN_ALLIES to Seat.AI), model.seats)
         assertEquals(setOf(Side.AXIS), model.start(seed = 3).yourSides)
+    }
+
+    @Test
+    fun presetsComeInTheOrderOfTheirDataNotOfTheFiles() {
+        val byOrder =
+            library.setups
+                .single()
+                .presets
+                .map { it.id }
+
+        // The files read the other way round give the same list.
+        val reversed = GameLibrary.of(documents.copy(rulesets = documents.rulesets.reversed()))
+        assertEquals(
+            byOrder,
+            reversed.setups
+                .single()
+                .presets
+                .map { it.id },
+        )
+
+        // Without an order of their own, the presets keep the order of the files.
+        val unordered = documents.rulesets.map { it.replace(Regex("\\n  \"order\": \\d+,"), "") }
+        assertTrue(unordered.none { "\"order\"" in it })
+        assertEquals(
+            unordered.map { RulesJson.decode(it).id },
+            GameLibrary
+                .of(documents.copy(rulesets = unordered))
+                .setups
+                .single()
+                .presets
+                .map { it.id },
+        )
     }
 
     @Test
