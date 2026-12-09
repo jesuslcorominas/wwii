@@ -55,6 +55,8 @@
     <string name="seat_player">Player %1$d</string>
     <string name="pass_device_body">Pass the device to player %1$d. The map is hidden so the previous move stays out of sight.</string>
     <string name="pass_device_ready">Player %1$d here, start turn</string>
+    <string name="pass_device_body_next">Pass the device to the next player. The map is hidden so the previous move stays out of sight.</string>
+    <string name="pass_device_ready_next">Start turn</string>
     <string name="sides_hint">Tap a side to switch between You, another player on this device (hotseat) and AI.</string>
     <string name="sides_need_yours">Pick at least one side for yourself.</string>
     <string name="section_difficulty">AI difficulty</string>

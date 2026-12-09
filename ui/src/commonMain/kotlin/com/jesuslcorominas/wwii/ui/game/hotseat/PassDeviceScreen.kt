@@ -26,12 +26,9 @@ import com.jesuslcorominas.wwii.core.game.PlayerId
 import com.jesuslcorominas.wwii.ui.components.PrimaryButton
 import com.jesuslcorominas.wwii.ui.components.SideSwatch
 import com.jesuslcorominas.wwii.ui.components.sideName
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.hud_deployment
 import com.jesuslcorominas.wwii.ui.resources.hud_turn
-import com.jesuslcorominas.wwii.ui.resources.pass_device_body
-import com.jesuslcorominas.wwii.ui.resources.pass_device_ready
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
@@ -51,7 +48,7 @@ internal fun PassDeviceScreen(
     player: PlayerId,
     onReady: () -> Unit,
 ) {
-    val number = GameSession.playerNumber(player) ?: 1
+    val text = PassDeviceText.of(player)
     val side = state.activeSide
     Box(
         Modifier
@@ -91,14 +88,14 @@ internal fun PassDeviceScreen(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(Res.string.pass_device_body, number),
+                text.body(),
                 style = AppTheme.type.bodyLg,
                 color = AppColors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(AppSpacing.md))
             PrimaryButton(
-                stringResource(Res.string.pass_device_ready, number),
+                text.ready(),
                 onReady,
                 modifier = Modifier.fillMaxWidth(),
             )

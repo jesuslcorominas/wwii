@@ -3,6 +3,7 @@ package com.jesuslcorominas.wwii.ui.game.hotseat
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
+import com.jesuslcorominas.wwii.core.game.PlayerId
 import com.jesuslcorominas.wwii.ui.TestData
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
@@ -37,10 +38,10 @@ class PassDeviceRenderTest {
         widthDp: Int,
         heightDp: Int,
         language: AppLanguage,
+        player: PlayerId = GameSession.playerId(2),
     ) {
         val density = 2f
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
-        val player = GameSession.playerId(2)
         ImageComposeScene((widthDp * density).toInt(), (heightDp * density).toInt(), Density(density)) {
             SettingsHost(settings) { WwiiTheme { PassDeviceScreen(session.initialState, player) {} } }
         }.use { scene ->
@@ -62,6 +63,7 @@ class PassDeviceRenderTest {
         render("es-landscape", 844, 390, AppLanguage.SPANISH)
         render("en-landscape", 844, 390, AppLanguage.ENGLISH)
         render("es-portrait", 390, 844, AppLanguage.SPANISH)
+        render("es-landscape-next", 844, 390, AppLanguage.SPANISH, PlayerId("guest"))
     }
 
     private companion object {

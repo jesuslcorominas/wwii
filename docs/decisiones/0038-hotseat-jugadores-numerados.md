@@ -16,8 +16,10 @@ el dispositivo no cambia de manos.
 
 - **Jugadores numerados.** En «Nueva partida» cada bando que juega el escenario se asigna a «Jugador 1…N» o a
   la IA, con N el número de bandos; tocar la fila pasa al jugador siguiente y, tras el último, a la IA.
-  `Seat` es `Player(n)` o `Ai`. Si solo juega una persona, su chip sigue diciendo «Tú». Los bandos salen de
-  los datos del escenario: no hay ramas por bando ni por reglamento.
+  Se puede crear como mucho un jugador nuevo (uno más que los de los otros bandos) y, tras cada cambio, los
+  jugadores se renumeran 1, 2… en su orden, así que nunca falta un número. `Seat` es `Player(n)` o `Ai`. Si
+  solo juega una persona, su chip sigue diciendo «Tú». Los bandos salen de los datos del escenario: no hay
+  ramas por bando ni por reglamento.
 - **Sesión.** Cada jugador es un `PlayerId` de `PlayerSeats`: `local` el jugador 1 (como hasta ahora),
   `local-n` los demás y `ai` la IA. `yourSides` pasa a ser los bandos de todos los jugadores salvo la IA, así
   que la IA, el HUD y el tablero no cambian. `isHotseat` dice si hay más de un jugador humano.
@@ -26,8 +28,9 @@ el dispositivo no cambia de manos.
   distinta de ese último. Nunca en una partida de una sola persona, nunca para un bando de la IA, nunca entre
   fases de un bando ni entre bandos de un jugador. Tras el turno de la IA sale solo si le toca a otra persona.
   `PassDeviceScreen` ocupa el lugar del tablero, que no se compone mientras tanto (ni se ve ni se alcanza con
-  el lector de pantalla), con el bando activo, el turno y «Soy el jugador n, empezar turno». «Atrás» abre el
-  menú de partida como en el tablero.
+  el lector de pantalla), con el bando activo, el turno y «Soy el jugador n, empezar turno». Si el id del
+  jugador no es de los del dispositivo, no inventa un número: dice «el siguiente jugador» y «Empezar turno».
+  «Atrás» abre el menú de partida como en el tablero.
 - **Quién tiene el dispositivo no se guarda.** Al empezar y al cargar nadie lo tiene, así que en hotseat la
   pantalla sale antes del tablero si el bando activo es de una persona.
 - **Guardado.** El formato de partida no cambia (`GameJson` 9): `seats` ya guardaba jugador → bandos con ids

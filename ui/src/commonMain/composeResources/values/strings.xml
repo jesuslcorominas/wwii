@@ -55,6 +55,8 @@
     <string name="seat_player">Jugador %1$d</string>
     <string name="pass_device_body">Pasa el dispositivo al jugador %1$d. El mapa está oculto para que no se vea la jugada anterior.</string>
     <string name="pass_device_ready">Soy el jugador %1$d, empezar turno</string>
+    <string name="pass_device_body_next">Pasa el dispositivo al siguiente jugador. El mapa está oculto para que no se vea la jugada anterior.</string>
+    <string name="pass_device_ready_next">Empezar turno</string>
     <string name="sides_hint">Toca un bando para cambiar entre Tú, otro jugador en este dispositivo (hotseat) e IA.</string>
     <string name="sides_need_yours">Elige al menos un bando para ti.</string>
     <string name="section_difficulty">Dificultad de la IA</string>

@@ -47,14 +47,23 @@ data class NewGameModel(
             .size > 1
 
     /**
-     * The seat after the current one of [side] when tapping it: player 1, 2… up to one player per side, then the
-     * AI, then player 1 again.
+     * The seat after the current one of [side] when tapping it: the next player, up to one more than the players
+     * of the other sides (a new person), then the AI, then player 1 again. The players stay numbered 1, 2…
+     * without gaps ([selectSeat]).
      */
-    fun nextSeat(side: Side): Seat =
-        when (val seat = seats.getValue(side)) {
+    fun nextSeat(side: Side): Seat {
+        val others =
+            seats
+                .filterKeys { it != side }
+                .values
+                .filterIsInstance<Seat.Player>()
+                .distinct()
+                .size
+        return when (val seat = seats.getValue(side)) {
             Seat.Ai -> Seat.YOU
-            is Seat.Player -> if (seat.number < seats.size) Seat.Player(seat.number + 1) else Seat.AI
+            is Seat.Player -> if (seat.number <= others) Seat.Player(seat.number + 1) else Seat.AI
         }
+    }
 
     /** The config the game will be played with. */
     val rulesConfig: RulesConfig
@@ -94,7 +103,7 @@ data class NewGameModel(
         seat: Seat,
     ): NewGameModel {
         require(side in seats) { "Side $side does not play in ${setup.setup.id}" }
-        return copy(seats = seats + (side to seat))
+        return copy(seats = numberedInOrder(seats + (side to seat)))
     }
 
     fun selectDifficulty(difficulty: AiDifficulty): NewGameModel = copy(difficulty = difficulty)
@@ -129,6 +138,19 @@ data class NewGameModel(
     }
 
     companion object {
+        /** [seats] with its players renumbered 1, 2… in the order of their numbers, so no number is skipped. */
+        private fun numberedInOrder(seats: Map<Side, Seat>): Map<Side, Seat> {
+            val numbers =
+                seats.values
+                    .filterIsInstance<Seat.Player>()
+                    .map { it.number }
+                    .distinct()
+                    .sorted()
+            return seats.mapValues { (_, seat) ->
+                if (seat is Seat.Player) Seat.Player(numbers.indexOf(seat.number) + 1) else seat
+            }
+        }
+
         /**
          * The screen as it opens: [setupId] (by default the first setup of the data), its first preset with
          * its own end of campaign rule, the first side yours and the rest for the AI.
