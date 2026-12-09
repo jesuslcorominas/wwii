@@ -239,6 +239,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   2025.10 y la CI los valida en cada PR.
 - CI: el build completo en macOS (`./gradlew build`) ya no corre en las PR ni bloquea `CI Gate`. Corre
   después de cada merge a `develop`, en `develop-build.yml`, y solo construye el último merge.
+- Pantalla de partida: en vertical la barra superior tiene tres líneas y muestra quién juega y todas las
+  fases del turno; las barras de objetivos distinguen el relleno de cada bando de la pista; el registro de
+  partida es una lista perezosa y nombra el despliegue en lugar de «Turno 0»; el aviso de fichas sin mover
+  solo cuenta las que pueden moverse; el de refuerzos sin colocar tiene su propio ajuste.
 
 ### Corregido
 
@@ -275,6 +279,13 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   aeródromo propio.
 - CI: la resolución de los plugins de Gradle con la caché vacía reintenta ante errores de red
   transitorios en lugar de fallar el job.
+- Colocación: el despliegue se distingue de los refuerzos por las fichas pendientes de desplegar, y el tipo
+  elegido en la bandeja ya no sobrevive a su fase ni a quedarse sin fichas, así que no bloquea el detalle del
+  hex ni el primer «Atrás».
+- IA en la partida: tras cerrar a mano una fase atascada sigue jugando si la siguiente también es suya, y
+  un fallo al preparar una fase se avisa y deja la partida al inicio de esa fase en lugar de cerrar la
+  pantalla.
+- Resultado del combate: una ficha perdedora por cuyo hex se retira otra ya no sale dos veces.
 
 ### Seguridad
 

@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.game.ai
 
+import com.jesuslcorominas.wwii.core.ai.AiPhase
 import com.jesuslcorominas.wwii.core.ai.AiPlayer
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.AiTurn
@@ -18,6 +19,7 @@ import com.jesuslcorominas.wwii.ui.board.SampleCampaign
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.board.play.RealGames
 import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -27,8 +29,11 @@ import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The AI playing its phases in a game of the interface: same actions as the AI of `core`, at any pace. */
@@ -225,6 +230,56 @@ class AiTurnDriverTest {
         val log = runBlocking { driver.run(PlayLog.of(context, state), { AnimationLevel.FAST }) {} }
         assertEquals(AiTurn.playTurn(player, context, state).actions, log.actions)
         assertTrue(log.actions.any { it is GameAction.PlaceCounter && it.side == side })
+    }
+
+    @Test
+    fun `an AI that fails leaves the game at the start of its phase and says so`() {
+        val failing = AiPlayer { _, _ -> throw IllegalStateException("broken AI") }
+        val driver = AiTurnDriver(people, failing, Dispatchers.Unconfined) {}
+        val start = PlayLog.of(context, initial)
+        val steps = ArrayList<PlayLog>()
+
+        val log = runBlocking { driver.run(start, { AnimationLevel.NONE }) { steps += it } }
+
+        assertSame(start, log)
+        assertEquals(emptyList(), steps, "nothing of the phase reached the game")
+        assertTrue(driver.failed.value)
+        assertTrue(driver.stalled.value, "the person can close the phase by hand")
+        assertNull(driver.activity.value)
+        assertNull(driver.phaseStart)
+        driver.dismissFailure()
+        assertFalse(driver.failed.value)
+    }
+
+    @Test
+    fun `a cancellation while the AI works is not taken for a failure`() {
+        val cancelled = AiPlayer { _, _ -> throw CancellationException("left the game") }
+        val driver = AiTurnDriver(people, cancelled, Dispatchers.Unconfined) {}
+
+        assertFailsWith<CancellationException> {
+            runBlocking { driver.run(PlayLog.of(context, initial), { AnimationLevel.NONE }) {} }
+        }
+        assertFalse(driver.failed.value)
+    }
+
+    @Test
+    fun `after a stall closed by hand the driver goes on if the next phase is the AI's too`() {
+        // An AI that plays nothing: it never closes its phase.
+        val idle = AiPlayer { _, state -> AiPhase(emptyList(), emptyList(), state) }
+        val driver = AiTurnDriver(people, idle, Dispatchers.Unconfined) {}
+        val start = PlayLog.of(context, initial)
+        runBlocking { driver.run(start, { AnimationLevel.NONE }) {} }
+        assertTrue(driver.stalled.value)
+
+        val closed = (start.apply(GameAction.EndPhase(aiSide)) as PlayLog.Step.Applied).log
+        assertEquals(aiSide, closed.state.activeSide, "the next phase is the AI's too")
+
+        assertTrue(driver.resumesAfter(closed.state))
+        var persons = closed
+        while (persons.state.activeSide == aiSide) {
+            persons = (persons.apply(GameAction.EndPhase(aiSide)) as PlayLog.Step.Applied).log
+        }
+        assertFalse(driver.resumesAfter(persons.state), "a phase of a person starts nothing")
     }
 
     private fun play(level: AnimationLevel): Pair<PlayLog, List<Long>> {

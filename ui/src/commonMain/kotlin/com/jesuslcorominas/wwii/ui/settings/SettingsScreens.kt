@@ -40,6 +40,8 @@ import com.jesuslcorominas.wwii.ui.resources.animations_none
 import com.jesuslcorominas.wwii.ui.resources.app_version
 import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_pending
 import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_pending_hint
+import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_unplaced
+import com.jesuslcorominas.wwii.ui.resources.confirm_phase_with_unplaced_hint
 import com.jesuslcorominas.wwii.ui.resources.credits
 import com.jesuslcorominas.wwii.ui.resources.credits_font_license
 import com.jesuslcorominas.wwii.ui.resources.credits_fonts
@@ -174,6 +176,13 @@ internal fun SettingsScreen(
                     settings.confirmPhaseWithPending,
                     { on -> update { it.copy(confirmPhaseWithPending = on) } },
                     hint = stringResource(Res.string.confirm_phase_with_pending_hint),
+                )
+                RowDivider()
+                SwitchRow(
+                    stringResource(Res.string.confirm_phase_with_unplaced),
+                    settings.confirmPhaseWithUnplaced,
+                    { on -> update { it.copy(confirmPhaseWithUnplaced = on) } },
+                    hint = stringResource(Res.string.confirm_phase_with_unplaced_hint),
                 )
             }
 

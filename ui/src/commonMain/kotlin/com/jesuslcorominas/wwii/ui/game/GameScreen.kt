@@ -3,14 +3,21 @@ package com.jesuslcorominas.wwii.ui.game
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.BoardHighlights
 import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
@@ -43,18 +51,18 @@ import com.jesuslcorominas.wwii.ui.game.hud.HudModel
 import com.jesuslcorominas.wwii.ui.game.hud.HudPanel
 import com.jesuslcorominas.wwii.ui.game.hud.ObjectivesPanel
 import com.jesuslcorominas.wwii.ui.game.hud.ObjectivesSummary
+import com.jesuslcorominas.wwii.ui.game.hud.PendingWarning
 import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.wwii.ui.game.hud.PhaseButton
 import com.jesuslcorominas.wwii.ui.game.hud.SummaryPanel
 import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.ai_failed_ok
+import com.jesuslcorominas.wwii.ui.resources.ai_failed_text
+import com.jesuslcorominas.wwii.ui.resources.ai_failed_title
 import com.jesuslcorominas.wwii.ui.resources.board_error
 import com.jesuslcorominas.wwii.ui.resources.board_loading
-import com.jesuslcorominas.wwii.ui.resources.phase_confirm_text
-import com.jesuslcorominas.wwii.ui.resources.phase_confirm_unplaced
-import com.jesuslcorominas.wwii.ui.resources.phase_pending_unmoved
-import com.jesuslcorominas.wwii.ui.resources.phase_pending_unplaced
 import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
 import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.wwii.ui.rulebook.RulebookOverlay
@@ -73,8 +81,7 @@ import org.jetbrains.compose.resources.stringResource
  * The game destination: the board of [session] with its HUD. The game rotates with the device (only the
  * menus stay in portrait). A new game ([loaded] null) starts in its initial deployment: the person places
  * the counters of their sides on the board, and the AI deploys the other sides ([AiTurnDriver]). When the
- * state has a result, the saved entry goes and [onGameOver]
- * takes it to the end of the game.
+ * state has a result, the saved entry goes and [onGameOver] takes it to the end of the game.
  *
  * The sides the person plays ([GameSession.yourSides]) move their counters on the board
  * ([PlayableBoard]); the game lives in a [PlayLog], saved as the entry [saveId] of [saves] when the game
@@ -82,8 +89,10 @@ import org.jetbrains.compose.resources.stringResource
  * stands ([HudBar], with the game menu button in its slot), closes phases ([PhaseButton]) and, with no
  * counter selected, shows the summary, a hex or the objectives ([HudPanel]). The phases of the sides the
  * person does not play are played by the AI ([AiTurnDriver]), off the main thread, with the «AI turn» layer
- * in place of the panel and the button; the game menu and the rulebook pause it, and saving while it plays keeps the start
- * of its phase in progress. «Back» opens and closes the game menu, once the board has dropped any selection.
+ * in place of the panel and the button; the game menu and the rulebook pause it, and saving while it plays
+ * keeps the start of its phase in progress. If the AI stalls or fails on a phase, the person can close it by
+ * hand (a failure is told in a dialog), and the AI goes on with the next one of its own. «Back» opens and
+ * closes the game menu, once the board has dropped any selection.
  */
 @Composable
 internal fun GameScreen(
@@ -111,6 +120,10 @@ internal fun GameScreen(
         }
     val activity by driver.activity.collectAsState()
     val stalled by driver.stalled.collectAsState()
+    val aiFailed by driver.failed.collectAsState()
+    // Bumped when the person closes by hand a phase the AI stalled on and the next one is the AI's too: the
+    // other keys of the AI's effect do not change then, and nothing else would start it again.
+    var aiResumes by remember(session) { mutableIntStateOf(0) }
     val animation by rememberUpdatedState(LocalAnimationLevel.current)
     val aiPlays = driver.plays(state)
 
@@ -119,11 +132,12 @@ internal fun GameScreen(
 
     fun onLog(next: PlayLog) {
         saver.onStep(log.state, next.state, next.saved)
+        if (driver.resumesAfter(next.state)) aiResumes++
         log = next
     }
 
     LaunchedEffect(saver) { if (loaded == null) saver.save(log.saved, log.state) }
-    LaunchedEffect(driver, data != null, aiPlays) {
+    LaunchedEffect(driver, data != null, aiPlays, aiResumes) {
         if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
     }
     LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
@@ -203,6 +217,16 @@ internal fun GameScreen(
             )
         }
         if (rulesOpen) RulebookOverlay(session, rulesChapter, onClose = { rulesOpen = false })
+        if (aiFailed) {
+            AlertDialog(
+                onDismissRequest = driver::dismissFailure,
+                title = { Text(stringResource(Res.string.ai_failed_title)) },
+                text = { Text(stringResource(Res.string.ai_failed_text)) },
+                confirmButton = {
+                    TextButton(driver::dismissFailure) { Text(stringResource(Res.string.ai_failed_ok)) }
+                },
+            )
+        }
     }
 }
 
@@ -221,6 +245,7 @@ internal fun GameHud(
     backEnabled: Boolean = true,
     menu: @Composable () -> Unit = {},
     ai: AiTurnUi? = null,
+    camera: BoardCamera = rememberBoardCamera(data),
     onLog: (PlayLog) -> Unit,
 ) {
     val context = session.context
@@ -228,7 +253,6 @@ internal fun GameHud(
     val settings = LocalSettings.current
     val confirm by settings.settings.collectAsState()
     val density = LocalDensity.current.density
-    val camera = rememberBoardCamera(data)
     var panel by remember(session) { mutableStateOf(initialPanel) }
     var refused by remember(log) { mutableStateOf(false) }
 
@@ -238,7 +262,8 @@ internal fun GameHud(
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
     val unmoved = remember(log) { PhaseAdvance.unmovedCounters(log) }
     val unplaced = remember(log) { PhaseAdvance.unplacedCounters(log) }
-    val deploying = remember(log) { PlacementPhase.of(context, state) == PlacementPhase.DEPLOYMENT }
+    val warning = PendingWarning.of(unplaced)
+    val deploying = remember(log) { PlacementPhase.of(log) == PlacementPhase.DEPLOYMENT }
     val aiActivity = ai?.activity
     val plays =
         remember(log, aiActivity?.marks, aiActivity?.side) {
@@ -258,23 +283,25 @@ internal fun GameHud(
         },
         idlePanel = {
             if (aiActivity != null) {
-                AiTurnPanel(context, aiActivity, plays)
+                Scrolling { AiTurnPanel(context, aiActivity, plays) }
                 return@PlayableBoard
             }
             when (val shown = panel) {
                 HudPanel.Summary -> SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
                 HudPanel.Objectives ->
-                    ObjectivesPanel(
-                        objectives,
-                        onCity = { camera.zoomToPlay(data, it.hex, density) },
-                        onClose = { panel = HudPanel.Summary },
-                    )
+                    Scrolling {
+                        ObjectivesPanel(
+                            objectives,
+                            onCity = { camera.zoomToPlay(data, it.hex, density) },
+                            onClose = { panel = HudPanel.Summary },
+                        )
+                    }
                 is HudPanel.Hex -> {
                     val detail = remember(log, shown.hex) { HexDetail.of(context, state, shown.hex) }
                     if (detail == null) {
                         SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
                     } else {
-                        HexDetailPanel(context, detail) { panel = HudPanel.Summary }
+                        Scrolling { HexDetailPanel(context, detail) { panel = HudPanel.Summary } }
                     }
                 }
             }
@@ -287,7 +314,7 @@ internal fun GameHud(
             PhaseButton(
                 next = next,
                 pending = if (unplaced > 0) unplaced else unmoved,
-                confirm = confirm.confirmPhaseWithPending,
+                confirm = warning.asks(confirm),
                 // The deployment does not close while a counter can still be placed: the engine refuses it.
                 enabled = !state.isOver && !(deploying && unplaced > 0),
                 refused = refused,
@@ -297,20 +324,27 @@ internal fun GameHud(
                         is PhaseAdvance.Outcome.Refused -> refused = true
                     }
                 },
-                onStopAsking = { settings.update { it.copy(confirmPhaseWithPending = false) } },
-                pendingText =
-                    if (unplaced >
-                        0
-                    ) {
-                        Res.plurals.phase_pending_unplaced
-                    } else {
-                        Res.plurals.phase_pending_unmoved
-                    },
-                confirmText = if (unplaced > 0) Res.plurals.phase_confirm_unplaced else Res.plurals.phase_confirm_text,
+                // «Do not ask again» turns off only the warning it was asked with.
+                onStopAsking = { settings.update(warning::stopAsking) },
+                pendingText = warning.pendingText,
+                confirmText = warning.confirmText,
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },
         marks = (aiActivity as? AiActivity.Playing)?.highlights ?: BoardHighlights.NONE,
+    )
+}
+
+/**
+ * A panel under the board that scrolls as a whole, in the height the panel leaves it. The summary does not
+ * go here: its log is a lazy list that scrolls by itself.
+ */
+@Composable
+private fun ColumnScope.Scrolling(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        content = content,
     )
 }
 

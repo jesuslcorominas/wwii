@@ -214,10 +214,9 @@ class MoveInteraction(
         counter: CounterId,
     ): Selection.Picked? {
         val state = log.state
+        if (!MoveOptions.canAct(log.context, state, counter)) return null
         val options = MoveOptions.of(log.context, state, counter) ?: return null
         val cargo = state.countersAboard(counter)
-        val canLand = cargo.any { MoveOptions.of(log.context, state, it)?.isEmpty == false }
-        if (options.isEmpty && !canLand) return null
         return if (cargo.isEmpty()) {
             Selection.Picked(counter, options)
         } else {

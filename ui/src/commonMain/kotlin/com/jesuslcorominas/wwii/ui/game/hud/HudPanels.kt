@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.ui.game.hud
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -29,9 +32,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
 import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.game.PhasedTurnSequence
 import com.jesuslcorominas.wwii.core.map.CityKind
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.Terrain
+import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.ui.components.SidePresentation
 import com.jesuslcorominas.wwii.ui.components.SideSwatch
@@ -68,6 +73,7 @@ import com.jesuslcorominas.wwii.ui.resources.hex_territory
 import com.jesuslcorominas.wwii.ui.resources.hex_territory_capital
 import com.jesuslcorominas.wwii.ui.resources.hex_territory_value
 import com.jesuslcorominas.wwii.ui.resources.hud_close
+import com.jesuslcorominas.wwii.ui.resources.hud_deployment
 import com.jesuslcorominas.wwii.ui.resources.hud_hex
 import com.jesuslcorominas.wwii.ui.resources.hud_log
 import com.jesuslcorominas.wwii.ui.resources.hud_log_empty
@@ -134,7 +140,7 @@ internal fun ColumnScope.SummaryPanel(
         }
     }
     PanelLabel(stringResource(Res.string.hud_log))
-    EventLogList(context, log)
+    EventLogList(context, log, Modifier.weight(1f).fillMaxWidth())
 }
 
 /** A bar split by the objective cities each side holds, over the total. */
@@ -146,16 +152,11 @@ private fun ObjectivesBar(objectives: ObjectivesSummary) {
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(AppRadii.full))
-            .background(AppColors.surfaceContainerHigh),
+            .background(BAR_TRACK),
     ) {
         for (side in objectives.sides) {
             if (side.objectiveCities > 0) {
-                Box(
-                    Modifier
-                        .weight(side.objectiveCities.toFloat() / total)
-                        .fillMaxHeight()
-                        .background(SidePresentation.fill(side.side)),
-                )
+                SideFill(side.side, Modifier.weight(side.objectiveCities.toFloat() / total).fillMaxHeight())
             }
         }
         val rest = objectives.total - objectives.sides.sumOf { it.objectiveCities }
@@ -163,26 +164,56 @@ private fun ObjectivesBar(objectives: ObjectivesSummary) {
     }
 }
 
-/** The game log, most recent turn and line first, with the turn above its lines. */
+/**
+ * The part of an objectives bar of [side]: its fill with an `outline` edge, so a side whose color is close to
+ * the track (the darkest ones) still shows where its share ends.
+ */
+@Composable
+private fun SideFill(
+    side: Side,
+    modifier: Modifier,
+) {
+    Box(
+        modifier
+            .background(SidePresentation.fill(side))
+            .border(1.dp, AppColors.outline, RoundedCornerShape(AppRadii.full)),
+    )
+}
+
+/** The empty part of the objectives bars: the darkest surface, under every side fill. */
+private val BAR_TRACK: Color get() = AppColors["surface"]
+
+/**
+ * The game log, most recent turn and line first, with the turn above its lines (the deployment by name). A
+ * lazy list: only the lines on screen are composed, so it does not grow with the game. It takes the height it
+ * is given ([modifier]) and scrolls by itself.
+ */
 @Composable
 internal fun EventLogList(
     context: GameContext,
     turns: List<LogTurn>,
+    modifier: Modifier = Modifier,
 ) {
     if (turns.isEmpty()) {
         Text(stringResource(Res.string.hud_log_empty), style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         for (turn in turns) {
-            Text(
-                stringResource(Res.string.hud_turn, turn.turn),
-                style = AppTheme.type.labelMd,
-                color = AppColors.onSurfaceVariant,
-                modifier = Modifier.padding(top = AppSpacing.sm).semantics { heading() },
-            )
-            for (entry in turn.entries) {
-                Text(entryText(context, entry), style = AppTheme.type.bodyMd, color = AppColors.onSurface)
+            item(key = "turn-${turn.turn}", contentType = "turn") {
+                Text(
+                    if (turn.turn == PhasedTurnSequence.DEPLOYMENT_TURN) {
+                        stringResource(Res.string.hud_deployment)
+                    } else {
+                        stringResource(Res.string.hud_turn, turn.turn)
+                    },
+                    style = AppTheme.type.labelMd,
+                    color = AppColors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = AppSpacing.sm).semantics { heading() },
+                )
+            }
+            items(turn.entries.size, key = { "${turn.turn}-$it" }, contentType = { "entry" }) { index ->
+                Text(entryText(context, turn.entries[index]), style = AppTheme.type.bodyMd, color = AppColors.onSurface)
             }
         }
     }
@@ -214,13 +245,8 @@ internal fun ColumnScope.HexDetailPanel(
             stringResource(Res.string.hex_territory),
             nationName(context, territory.nation).let { nation ->
                 // The nation in brackets only when the territory has a name of its own (a colony, a region).
-                if (nation ==
-                    territory.name
-                ) {
-                    nation
-                } else {
-                    stringResource(Res.string.hex_territory_value, territory.name, nation)
-                }
+                val ownName = nation != territory.name
+                if (ownName) stringResource(Res.string.hex_territory_value, territory.name, nation) else nation
             },
         )
         detail.territoryStatus?.let { Fact(stringResource(Res.string.hex_status), stringResource(statusName(it))) }
@@ -316,15 +342,10 @@ internal fun ColumnScope.ObjectivesPanel(
                     .weight(1f)
                     .height(8.dp)
                     .clip(RoundedCornerShape(AppRadii.full))
-                    .background(AppColors.surfaceContainerHigh),
+                    .background(BAR_TRACK),
             ) {
                 if (side.objectiveCities > 0) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(side.objectiveCities.toFloat() / total)
-                            .fillMaxHeight()
-                            .background(SidePresentation.fill(side.side)),
-                    )
+                    SideFill(side.side, Modifier.fillMaxWidth(side.objectiveCities.toFloat() / total).fillMaxHeight())
                 }
             }
             Text(side.objectiveCities.toString(), style = AppTheme.type.titleMd, color = AppColors.onSurface)

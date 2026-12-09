@@ -143,8 +143,10 @@
     <string name="move_war_title">Go to war?</string>
     <string name="move_war_text">This move brings into the war: %1$s.</string>
     <string name="section_game">Game</string>
-    <string name="confirm_phase_with_pending">Confirm before ending a phase</string>
-    <string name="confirm_phase_with_pending_hint">Asks before ending a phase with counters that have not moved</string>
+    <string name="confirm_phase_with_pending">Warn about counters not moved</string>
+    <string name="confirm_phase_with_pending_hint">Asks before ending a phase with counters that can still move</string>
+    <string name="confirm_phase_with_unplaced">Warn about reinforcements not placed</string>
+    <string name="confirm_phase_with_unplaced_hint">Asks before ending a phase with reinforcements not placed, which would be lost</string>
     <string name="hud_turn">Turn %1$d</string>
     <string name="hud_turn_of">Turn %1$d / %2$d</string>
     <string name="hud_deployment">Deployment</string>
@@ -220,6 +222,9 @@
     <string name="ai_moved">Counters moved: %1$d</string>
     <string name="ai_read_only">You can move the map and look at counters; orders come back on your turn.</string>
     <string name="ai_skip">Go to the end of the turn</string>
+    <string name="ai_failed_title">The AI could not play</string>
+    <string name="ai_failed_text">Something went wrong while the AI worked out this phase. The game stays where the phase started: you can end it by hand with the phase button.</string>
+    <string name="ai_failed_ok">Got it</string>
     <string name="ai_busy">The AI is playing</string>
     <string name="log_turn_order">Turn %1$d begins. Order: %2$s.</string>
     <string name="log_turn_initiative">Turn %1$d begins. Initiative: %2$s. Order: %3$s.</string>

@@ -52,7 +52,7 @@ private val BAR_HEIGHT = 44.dp
 
 /**
  * The top bar of the game (DESIGN, «HUD»): the slot of the game menu, turn and months, the active side and
- * who plays it, the phases of its turn and the counters of each side. [compact] is the two-line bar of the
+ * who plays it, the phases of its turn and the counters of each side. [compact] is the three-line bar of the
  * portrait board. [menu] fills the 44 dp slot of the game menu button; [onCounters] opens the objectives.
  * [busy] turns on the activity indicator next to the side, while the AI plays it.
  */
@@ -84,14 +84,9 @@ internal fun HudBar(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (busy) Busy(Modifier.padding(end = AppSpacing.xs))
                         SideSwatch(model.activeSide, size = 12.dp)
-                        val phase =
-                            model.phases.firstOrNull { it.status == PhaseStatus.ACTIVE }?.let {
-                                phaseName(
-                                    it.phase,
-                                )
-                            }
+                        // Who plays goes with the side, so it is never the part cut off.
                         Text(
-                            listOfNotNull(sideName(model.activeSide), phase, whoText(model)).joinToString(" · "),
+                            stringResource(Res.string.hud_side_turn, sideName(model.activeSide), whoText(model)),
                             style = AppTheme.type.bodySm,
                             color = AppColors.onSurfaceVariant,
                             modifier = Modifier.weight(1f).padding(start = AppSpacing.xs),
@@ -101,6 +96,8 @@ internal fun HudBar(
                         // In portrait the counters go on the second line, so the turn and months have the width.
                         Counters(model, onCounters, label = false)
                     }
+                    // Every phase of the turn, as in landscape, on a line of its own.
+                    PhaseStrip(model, Modifier.fillMaxWidth().padding(bottom = AppSpacing.xs))
                 }
             } else {
                 Column {
