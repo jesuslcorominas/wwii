@@ -67,7 +67,6 @@ jobs:
             echo "::notice::La PR no toca código de iOS, se omite el job de iOS."
           fi
 
-
   lint:
     name: Lint (ktlint)
     runs-on: ubuntu-latest

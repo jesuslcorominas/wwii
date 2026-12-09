@@ -50,8 +50,9 @@ sealed interface StorageResult<out T> {
             return Failed(detail, full = NO_ROOM.any { it in text })
         }
 
-        // What the platforms say when they are full: errno ENOSPC on Android, desktop and macOS, Windows'
-        // own message, and the QuotaExceededError of the browsers.
+        // What the platforms say when they are full: errno ENOSPC, Windows' message in English and the
+        // QuotaExceededError of the browsers. The text depends on the system and its language: the files of
+        // Android and desktop also check the free space (FileSaveStorage).
         private val NO_ROOM = listOf("no space left", "enospc", "not enough space", "disk full", "quota")
     }
 }

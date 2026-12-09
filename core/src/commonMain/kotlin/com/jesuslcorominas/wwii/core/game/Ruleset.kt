@@ -129,6 +129,9 @@ interface TurnSequence {
     /**
      * Phases each side plays in [turn], in order: what the interface lists so the person knows what is done
      * and what comes. Pure; it does not say whether [turn] is in range ([check] does).
+     *
+     * No default: the phases are data of each ruleset, and an empty or made-up list would show the person a
+     * turn that is not the one being played, without failing anywhere.
      */
     fun phasesOf(turn: Int): List<PhaseId>
 }

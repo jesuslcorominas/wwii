@@ -213,11 +213,7 @@ class SavedGames(
         val header =
             SaveFile.header(text)?.takeIf { it.id == id }
                 ?: return SaveEntry.Unloadable(id, SaveProblem.UnreadableHeader)
-        if (SaveFile
-                .game(
-                    text,
-                ).isNullOrEmpty()
-        ) {
+        if (SaveFile.game(text).isNullOrEmpty()) {
             return SaveEntry.Unloadable(id, SaveProblem.MalformedGame, header.savedAt)
         }
         val playable =

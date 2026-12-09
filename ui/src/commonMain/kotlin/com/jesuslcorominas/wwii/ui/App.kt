@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
@@ -49,6 +50,7 @@ import com.jesuslcorominas.wwii.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -123,6 +125,8 @@ private fun AppNavHost(
 ) {
     fun goBack(): Boolean = back.dispatch() || navigator.back()
     BackHandler(enabled = navigator.canGoBack || back.intercepts) { goBack() }
+    // Listing, naming and deleting entries touch the storage: off the main thread.
+    val scope = rememberCoroutineScope()
     // The saved games, read again each time a menu that shows them opens (null while reading).
     var savedGames by remember { mutableStateOf<List<SaveEntry>?>(null) }
     var listVersion by remember { mutableIntStateOf(0) }
@@ -164,7 +168,13 @@ private fun AppNavHost(
                     NewGameScreen(
                         it,
                         onBack = { navigator.back() },
-                        onStart = { session -> navigator.startGame(session, saves.newId()) },
+                        onStart = { session ->
+                            scope.launch {
+                                val id = withContext(Dispatchers.Default) { saves.newId() }
+                                // A second tap while the id was being drawn finds the game already started.
+                                if (navigator.current == Destination.NewGame) navigator.startGame(session, id)
+                            }
+                        },
                     )
                 }
             Destination.SavedGames ->
@@ -173,8 +183,10 @@ private fun AppNavHost(
                     now = now,
                     onOpen = navigator::loadGame,
                     onDelete = { id ->
-                        saves.delete(id)
-                        listVersion++
+                        scope.launch {
+                            withContext(Dispatchers.Default) { saves.delete(id) }
+                            listVersion++
+                        }
                     },
                     onBack = { navigator.back() },
                 )

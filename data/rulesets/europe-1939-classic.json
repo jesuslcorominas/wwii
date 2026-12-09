@@ -2,6 +2,7 @@
   "formatVersion": 2,
   "id": "europe-1939-classic",
   "name": "Clásico",
+  "order": 1,
   "rules": {
     "movement": {
       "factors": {

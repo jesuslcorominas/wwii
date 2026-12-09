@@ -8,15 +8,18 @@ import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GameSaverTest {
@@ -116,6 +119,27 @@ class GameSaverTest {
         }
 
     @Test
+    fun aCancellationStopsTheQueueInsteadOfBecomingAFailure() =
+        runBlocking<Unit> {
+            val cancelled =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> = throw CancellationException("saving stopped")
+                }
+            val saver = GameSaver(SavedGames(cancelled), id, session, scope)
+
+            saver.save(deployed.saved, deployed.state).await()
+
+            // Not a failed save: the queue let the cancellation through and stopped.
+            assertEquals(SaveStatus.NotYet, saver.status.value)
+            assertTrue(storage.names().let { it is StorageResult.Ok && it.value.isEmpty() })
+            val later = saver.save(deployed.saved, deployed.state)
+            assertNull(withTimeoutOrNull(QUEUE_WAIT_MILLIS) { later.await() })
+        }
+
+    @Test
     fun aBadIdFailsWithoutStoppingTheQueue() =
         runBlocking<Unit> {
             val saver = GameSaver(saves, "not an id", session, scope)
@@ -184,5 +208,10 @@ class GameSaverTest {
         assertEquals(SavedAgo.Minutes(59), SavedAgo.of(now = 60 * minute - 1, at = 0))
         assertEquals(SavedAgo.Hours(2), SavedAgo.of(now = 125 * minute, at = 0))
         assertEquals(SavedAgo.Days(3), SavedAgo.of(now = 3 * 24 * 60 * minute + 5, at = 0))
+    }
+
+    private companion object {
+        // Long enough for a running queue to write: a stopped one never does.
+        const val QUEUE_WAIT_MILLIS = 500L
     }
 }

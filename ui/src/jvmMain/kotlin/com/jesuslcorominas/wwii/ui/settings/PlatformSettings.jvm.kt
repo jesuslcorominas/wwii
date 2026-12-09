@@ -32,7 +32,17 @@ internal actual val platformHasVibration: Boolean = false
 private val LocalAppLocale = staticCompositionLocalOf { Locale.getDefault().language }
 
 @Composable
-internal actual fun provideAppLocale(code: String): ProvidedValue<*> {
+internal actual fun provideAppLocale(code: String): ProvidedValue<*> = LocalAppLocale.provides(code)
+
+@Composable
+internal actual fun rememberAppLocaleApplier(): (String) -> Unit = ::applyAppLocale
+
+/** Sets the language saved in the settings before the first composition. */
+fun applyStoredAppLocale() {
+    applyAppLocale(storedLanguageCode(PreferencesStore()))
+}
+
+// The Compose resources of the desktop read Locale.getDefault().
+internal fun applyAppLocale(code: String) {
     Locale.setDefault(Locale.forLanguageTag(code))
-    return LocalAppLocale.provides(code)
 }

@@ -31,6 +31,13 @@ class NationCatalogTest {
     }
 
     @Test
+    fun playingSidesAreThoseOfTheNationsAtWarInCatalogOrder() {
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), TestCatalogs.valid().playingSides)
+        // A neutral nation adds no side that plays.
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), TestCatalogs.withUnplacedNeutral().playingSides)
+    }
+
+    @Test
     fun countsCounters() {
         val catalog = TestCatalogs.valid()
         assertEquals(9, catalog.totalCounters)

@@ -2,6 +2,7 @@
   "formatVersion": 2,
   "id": "europe-1939-advanced",
   "name": "Avanzado",
+  "order": 2,
   "rules": {
     "movement": {
       "factors": {

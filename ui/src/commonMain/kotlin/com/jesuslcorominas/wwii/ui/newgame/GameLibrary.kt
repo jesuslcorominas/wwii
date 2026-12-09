@@ -23,19 +23,15 @@ class PlayableSetup(
     val setup: GameSetup,
     val catalog: NationCatalog,
     val map: HexMap,
-    /** Presets that fit these data, in the order of the data; never empty. */
+    /** Presets that fit these data, by [RulesPreset.order] and then in the order of the data; never empty. */
     val presets: List<RulesPreset>,
 ) {
     init {
         require(presets.isNotEmpty()) { "Setup ${setup.id} has no preset that fits it" }
     }
 
-    /** Sides that play: the starting sides of the catalog but neutral, in the order of the catalog. */
-    val sides: List<Side> =
-        catalog.nations
-            .map { it.initialSide }
-            .filter { it != Side.NEUTRAL }
-            .distinct()
+    /** Sides that play ([NationCatalog.playingSides]). */
+    val sides: List<Side> get() = catalog.playingSides
 
     fun preset(id: String): RulesPreset = presets.first { it.id == id }
 }
@@ -53,7 +49,8 @@ class GameLibrary(
         fun of(documents: GameDocuments): GameLibrary {
             val catalogs = documents.catalogs.map(CatalogJson::decode)
             val maps = documents.maps.map(MapJson::decode)
-            val presets = documents.rulesets.map(RulesJson::decode)
+            // Stable sort: presets of the same order keep the order of the data.
+            val presets = documents.rulesets.map(RulesJson::decode).sortedBy { it.order }
             val setups =
                 documents.setups.mapNotNull { text ->
                     // A setup only decodes against the catalog it was written for.

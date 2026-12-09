@@ -154,13 +154,7 @@ internal object BattleSetup {
         val combined = combat.combinedAttack
         // The pair of a combined attack fights with its fixed factor instead of its own.
         val pair =
-            if (kind ==
-                BattleKind.COMBINED
-            ) {
-                listOf(CombatModifier.Combined(combined.attackerFactor))
-            } else {
-                emptyList()
-            }
+            if (kind == BattleKind.COMBINED) listOf(CombatModifier.Combined(combined.attackerFactor)) else emptyList()
         val attacking =
             attackers.map {
                 val type = it.counter.type
