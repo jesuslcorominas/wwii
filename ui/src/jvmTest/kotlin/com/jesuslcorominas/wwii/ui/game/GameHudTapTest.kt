@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.jesuslcorominas.wwii.core.game.CounterLocation
@@ -16,6 +19,7 @@ import com.jesuslcorominas.wwii.ui.board.AutoDeployment
 import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.RealData
+import com.jesuslcorominas.wwii.ui.board.play.BOARD_TEST_TAG
 import com.jesuslcorominas.wwii.ui.board.play.MoveOptions
 import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
@@ -40,13 +44,7 @@ import kotlin.test.assertTrue
  * on one of its counters right after the phase is closed selects it (it does not inspect the hex).
  */
 class GameHudTapTest {
-    // The preset is fixed: the first one of the data is the default, and the tap depends on where the counter is.
-    private val session by lazy {
-        NewGameModel
-            .initial(GameLibrary.of(TestData.documents()))
-            .selectPreset(ADVANCED)
-            .start(seed = 21)
-    }
+    private val session by lazy { NewGameModel.initial(GameLibrary.of(TestData.documents())).start(seed = 21) }
     private val data: BoardData by lazy { runBlocking { BoardData.forGame(session.context) { RealData.read(it) } } }
 
     /** The new game deployed and played up to the phase of the person whose next stop is the one that takes moves. */
@@ -103,10 +101,25 @@ class GameHudTapTest {
             camera!!.zoomToPlay(data, hex, 1f)
             time = frames(scene, time)
 
-            tapAt(scene, camera!!.state.toScreen(data.geometry.center(hex)), time)
+            // The camera works in the coordinates of the board, which sits under the top bar of the HUD: the tap
+            // goes to the scene moved by where the board is in it.
+            val onBoard = camera!!.state.toScreen(data.geometry.center(hex))
+            tapAt(scene, onBoard + boardOrigin(scene), time)
 
             assertTrue(dispatcher.intercepts, "the counter is selected, so «back» drops it")
         }
+    }
+
+    /** Top left corner of the board in [scene], from the node with [BOARD_TEST_TAG]. */
+    private fun boardOrigin(scene: ImageComposeScene): Offset {
+        fun SemanticsNode.board(): SemanticsNode? =
+            if (config.getOrNull(SemanticsProperties.TestTag) == BOARD_TEST_TAG) {
+                this
+            } else {
+                children.firstNotNullOfOrNull { it.board() }
+            }
+        val board = scene.semanticsOwners.firstNotNullOf { it.unmergedRootSemanticsNode.board() }
+        return board.boundsInRoot.topLeft
     }
 
     private fun frames(
@@ -149,5 +162,3 @@ class GameHudTapTest {
         const val TAP_WAIT_MILLIS = 60L
     }
 }
-
-private const val ADVANCED = "europe-1939-advanced"

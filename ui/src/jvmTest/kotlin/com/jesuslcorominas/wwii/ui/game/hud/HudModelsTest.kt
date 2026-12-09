@@ -28,9 +28,8 @@ import kotlin.test.assertTrue
 
 /** The models of the HUD on a real game of Europe 1939, as the new game screen starts it. */
 class HudModelsTest {
-    // The preset is fixed: the first one of the data is the default, and the counts depend on its rules.
     private val session: GameSession by lazy {
-        NewGameModel.initial(GameLibrary.of(TestData.documents())).selectPreset(ADVANCED).start(seed = 21)
+        NewGameModel.initial(GameLibrary.of(TestData.documents())).start(seed = 21)
     }
     private val context get() = session.context
     private val start: PlayLog by lazy {
@@ -125,17 +124,19 @@ class HudModelsTest {
     @Test
     fun countersWithNoLegalMoveAreNotPending() {
         val moving = atMovement(start)
-        assertEquals(own(moving).size, PhaseAdvance.unmovedCounters(moving))
-        // A counter of the active side taken to an empty land hex where it has nothing to do.
-        val counter = own(moving).first()
-        val stuck =
+        // The data may already leave some counter with nothing to do: only the others are pending.
+        val pending = own(moving) - stuck(moving).toSet()
+        assertEquals(pending.size, PhaseAdvance.unmovedCounters(moving))
+        // A counter of the active side that can act, taken to an empty land hex where it has nothing to do.
+        val counter = pending.first()
+        val stranded =
             context.map.hexes
                 .asSequence()
                 .filter { it.terrain == Terrain.LAND && moving.state.countersAt(it.coord).isEmpty() }
                 .map { moving.state.withCounter(counter, CounterLocation.OnMap(it.coord)) }
                 .first { !MoveOptions.canAct(context, it, counter) }
 
-        assertEquals(own(moving).size - 1, PhaseAdvance.unmovedCounters(PlayLog.of(context, stuck)))
+        assertEquals(pending.size - 1, PhaseAdvance.unmovedCounters(PlayLog.of(context, stranded)))
     }
 
     /** Counters of the active side of [log] on the board. */
@@ -242,5 +243,3 @@ class HudModelsTest {
         assertEquals(context.setup.turns, summary.lastTurn)
     }
 }
-
-private const val ADVANCED = "europe-1939-advanced"
