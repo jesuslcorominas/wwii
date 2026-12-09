@@ -149,9 +149,13 @@ internal fun GameScreen(
     // board lets it through, so «back» closes the menu first.
     BackInterceptor { menuOpen = !menuOpen }
 
+    val handoff = Handoff.due(session, state, holder)
+
     Box(Modifier.fillMaxSize()) {
         val ready = data
         when {
+            // The board is not even composed while the device changes hands: nothing of it can be seen or reached.
+            handoff != null -> PassDeviceScreen(state, handoff, onReady = { holder = handoff })
             ready != null ->
                 CompositionLocalProvider(
                     LocalOpenRule provides { chapter ->
@@ -187,9 +191,6 @@ internal fun GameScreen(
                         color = AppColors.onSurface,
                     )
                 }
-        }
-        Handoff.due(session, state, holder)?.let { next ->
-            PassDeviceScreen(state, next, onReady = { holder = next })
         }
         if (menuOpen) {
             GameMenu(

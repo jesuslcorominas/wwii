@@ -1,8 +1,6 @@
 package com.jesuslcorominas.wwii.ui.game.hotseat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -44,9 +41,9 @@ import org.jetbrains.compose.resources.stringResource
 private val CONTENT_MAX_WIDTH = 560.dp
 
 /**
- * «Pass the device» (mock `PasaDispositivo`): an opaque layer over the whole game that hides the board until
- * [player], who plays the active side of [state], says they have the device ([onReady]). A transition screen:
- * centered, with one primary action. It takes every touch, so nothing on the board below can be reached.
+ * «Pass the device» (mock `PasaDispositivo`): shown by the game screen in place of the board, which is not
+ * composed meanwhile, until [player], who plays the active side of [state], says they have the device
+ * ([onReady]). A transition screen: centered, with one primary action.
  */
 @Composable
 internal fun PassDeviceScreen(
@@ -60,7 +57,6 @@ internal fun PassDeviceScreen(
         Modifier
             .fillMaxSize()
             .background(AppColors.background)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
