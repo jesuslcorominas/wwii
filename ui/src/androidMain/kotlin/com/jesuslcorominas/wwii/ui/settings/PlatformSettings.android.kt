@@ -42,14 +42,32 @@ internal actual fun systemLanguageTag(): String =
 
 internal actual val platformHasVibration: Boolean = true
 
-// updateConfiguration is the only way to change the locale of a running Activity in place.
-@Suppress("DEPRECATION")
 @Composable
 internal actual fun provideAppLocale(code: String): ProvidedValue<*> {
+    val configuration = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(code)) }
+    return LocalConfiguration.provides(configuration)
+}
+
+@Composable
+internal actual fun rememberAppLocaleApplier(): (String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) { { code -> applyAppLocale(context, code) } }
+}
+
+/** Sets the language saved in the settings on [context] (the Activity), before its first composition. */
+fun applyStoredAppLocale(context: Context) {
+    applyAppLocale(context, storedLanguageCode(SharedPreferencesStore(context.applicationContext)))
+}
+
+// updateConfiguration is the only way to change the locale of a running Activity in place.
+@Suppress("DEPRECATION")
+private fun applyAppLocale(
+    context: Context,
+    code: String,
+) {
     val locale = Locale.forLanguageTag(code)
     Locale.setDefault(locale)
-    val configuration = Configuration(LocalConfiguration.current).apply { setLocale(locale) }
-    val resources = LocalContext.current.resources
+    val resources = context.resources
+    val configuration = Configuration(resources.configuration).apply { setLocale(locale) }
     resources.updateConfiguration(configuration, resources.displayMetrics)
-    return LocalConfiguration.provides(configuration)
 }

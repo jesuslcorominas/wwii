@@ -13,6 +13,7 @@ internal data class RulesetDocument(
     val id: String,
     val name: String,
     val rules: RulesDto,
+    val order: Int = 0,
 )
 
 @Serializable

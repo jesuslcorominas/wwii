@@ -44,6 +44,16 @@ class NationCatalog private constructor(
     /** [initialSideOf] as a function, ready for `HexMap.territoriesBySide(catalog.sideOf)`. */
     val sideOf: (NationId) -> Side = ::initialSideOf
 
+    /**
+     * Sides that play: those of the nations at war from the data (every role but [NationRole.NEUTRAL]), in
+     * the order their first nation appears in the catalog.
+     */
+    val playingSides: List<Side> =
+        nations
+            .filter { it.role != NationRole.NEUTRAL }
+            .map { it.initialSide }
+            .distinct()
+
     /** Nations starting on [side], in catalog order. */
     fun nationsOf(side: Side): List<Nation> = nations.filter { it.initialSide == side }
 

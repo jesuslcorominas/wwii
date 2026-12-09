@@ -10,6 +10,11 @@ data class RulesPreset(
     /** Name shown to players. */
     val name: String,
     val config: RulesConfig,
+    /**
+     * Place of this preset where players choose one: lower first, and equal ones in the order of the data.
+     * Data, like the name: the code never asks which preset is which.
+     */
+    val order: Int = 0,
 ) {
     init {
         require(id.isNotBlank()) { "Preset id must not be blank" }

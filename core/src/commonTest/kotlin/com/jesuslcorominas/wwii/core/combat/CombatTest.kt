@@ -318,6 +318,43 @@ class CombatTest {
         )
     }
 
+    @Test
+    fun combinedAttackAgainstAMountainWhenTheRulesAllowItAddsTheMountainToTheFixedFactor() {
+        // (6, 2) is a mountain.
+        val allowed =
+            classic.copy(
+                combat =
+                    classic.combat.copy(
+                        combinedAttack = classic.combat.combinedAttack.copy(allowedAgainstMountain = true),
+                    ),
+            )
+        val world = world(mapOf(aaLand1 to hex(5, 2), aaAir to hex(6, 1), bbLand1 to hex(6, 2)), allowed)
+        val action = attack(listOf(hex(6, 2)), aaLand1, aaAir)
+
+        val defender =
+            assertIs<CombatPreview.Legal>(Combat.preview(world.context, world.state, action))
+                .battle.defenders
+                .single()
+        // The fixed factor of the combined attack, doubled by the mountain; losses compare with the fixed one.
+        assertEquals(4, defender.factor)
+        assertEquals(2, defender.lossFactor)
+        assertEquals(BattleKind.COMBINED, applied(world.apply(action)).resolved().kind)
+    }
+
+    @Test
+    fun combinedAttackAcrossARiverKeepsTheRiverBonus() {
+        // The river runs between (1, 0) and (2, 0); the aircraft does not cross it, only the surface attacker.
+        val world = world(mapOf(aaLand1 to hex(1, 0), aaAir to hex(2, 1), bbLand1 to hex(2, 0)), unit)
+
+        val defender =
+            assertIs<CombatPreview.Legal>(
+                Combat.preview(world.context, world.state, attack(listOf(hex(2, 0)), aaLand1, aaAir)),
+            ).battle.defenders
+                .single()
+        assertEquals(unit.combat.combinedAttack.defenderFactor, defender.factor)
+        assertEquals(unit.combat.riverDefenseBonus, defender.rollBonus)
+    }
+
     // Modifiers
 
     @Test

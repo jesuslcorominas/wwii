@@ -105,7 +105,8 @@ juega la primera en una JVM recién arrancada:
 | Clásico, Fácil / Difícil | ≈ 20-35 ms / ≈ 12-20 ms | ≈ 95 ms / ≈ 40 ms | ≈ 190 ms (Fácil) |
 
 Con otras tareas de Gradle en paralelo los tiempos crecen: en una medida así, el máximo del Avanzado llegó a
-unos 250 ms.
+unos 250 ms. Con más carga en la máquina, el turno más lento del Avanzado llega a unos
+0,5 s.
 
 **Extrapolación a móvil de gama media.** Un núcleo de un móvil de gama media rinde del orden de 3 a 5 veces
 menos que este portátil, y Kotlin/Native o el JIT de Android sin calentar pueden sumar otro factor de 2.
@@ -133,7 +134,8 @@ La pantalla de partida juega con la IA toda fase de un bando que no es de la per
 
 ## Con los datos de Europa 1939
 
-Resultados de la IA contra sí misma con semilla 1939 y nivel Normal:
+Resultados de la IA contra sí misma con semilla 1939 y nivel Normal, comprobados de nuevo tras calcular
+el alcance con `Transport.reachable` (no cambian):
 
 - **Clásico:** empate al acabar el turno 18 (el reglamento no tiene victoria por ciudades).
 - **Avanzado:** ganan los Occidentales con la URSS en el turno 18 por mayoría de ciudades objetivo. Es el

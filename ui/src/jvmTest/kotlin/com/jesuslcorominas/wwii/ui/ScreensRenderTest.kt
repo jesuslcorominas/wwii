@@ -26,6 +26,8 @@ import com.jesuslcorominas.wwii.ui.settings.AppLanguage
 import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
+import com.jesuslcorominas.wwii.ui.settings.applyAppLocale
+import com.jesuslcorominas.wwii.ui.settings.effectiveCode
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
 import org.jetbrains.skia.EncodedImageFormat
@@ -106,6 +108,8 @@ class ScreensRenderTest {
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { it.copy(language = language, textScalePercent = textScalePercent) }
+        // As the launchers do, the language is set before the first composition.
+        applyAppLocale(language.effectiveCode(""))
         val width = (window.widthDp * window.density).toInt()
         val height = (window.heightDp * window.density).toInt()
         ImageComposeScene(width, height, Density(window.density)) {
@@ -166,6 +170,10 @@ class ScreensRenderTest {
     @Test
     fun theGameMenuAndTheLoadingRender() {
         val settings = SettingsRepository(InMemoryKeyValueStore())
+        applyAppLocale(
+            settings.settings.value.language
+                .effectiveCode(""),
+        )
         val summary =
             SaveSummary(
                 SAVE_ID,
