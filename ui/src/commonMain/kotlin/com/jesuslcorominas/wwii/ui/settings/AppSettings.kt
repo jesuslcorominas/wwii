@@ -51,10 +51,15 @@ data class AppSettings(
     /** Adds a hatch to each side's tint on the map, so sides do not depend on color alone. */
     val sideHatching: Boolean = false,
     /**
-     * Asks before closing a phase with something still to do (counters that have not moved). The dialog
-     * itself can turn it off («do not ask again»); Settings turns it back on.
+     * Asks before closing a phase with counters that have not moved and still can. The dialog itself can turn
+     * it off («do not ask again»); Settings turns it back on.
      */
     val confirmPhaseWithPending: Boolean = true,
+    /**
+     * Asks before closing a phase with reinforcements not placed, which are lost. Apart from
+     * [confirmPhaseWithPending], so turning one warning off does not silence the other.
+     */
+    val confirmPhaseWithUnplaced: Boolean = true,
 ) {
     init {
         require(volume in VOLUME_RANGE) { "Volume $volume out of $VOLUME_RANGE" }

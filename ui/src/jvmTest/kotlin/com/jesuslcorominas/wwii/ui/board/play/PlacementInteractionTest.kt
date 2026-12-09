@@ -176,6 +176,7 @@ class PlacementInteractionTest {
         val view = view(log, land)
 
         assertEquals(0, view.remaining)
+        assertEquals(PlacementPhase.DEPLOYMENT, view.phase, "with everything placed it is still the deployment")
         assertNull(view.type)
         assertNull(view.nation)
         assertFalse(view.canPlaceAutomatically)
@@ -189,5 +190,33 @@ class PlacementInteractionTest {
 
         assertEquals(PlacementPhase.REINFORCEMENTS, view.phase)
         assertFalse(view.canPlaceAutomatically)
+    }
+
+    @Test
+    fun aFirstPhaseWithNothingWaitingToBeDeployedIsNotTheDeployment() {
+        // The first position of the turn sequence, as a ruleset with no deployment would start it.
+        val noDeployment =
+            start.copy(
+                counters =
+                    start.counters.mapValues { (_, location) ->
+                        if (location is CounterLocation.PendingDeployment) CounterLocation.Reserve else location
+                    },
+            )
+
+        assertEquals(PlacementPhase.DEPLOYMENT, PlacementPhase.of(context, start))
+        assertEquals(PlacementPhase.REINFORCEMENTS, PlacementPhase.of(context, noDeployment))
+    }
+
+    @Test
+    fun aTypeChosenHoldsOnlyWhileSomethingOfItIsLeftInThePhase() {
+        assertEquals(land, interaction.current(fresh, land))
+
+        var deployed = fresh
+        for (place in AutoDeployment.placeActive(context, start)) deployed = apply(deployed, place)
+        assertEquals(PlacementSelection.NONE, interaction.current(deployed, land), "used up")
+
+        val (movementContext, atMovement) = RealGames.atMovement(RealGames.CLASSIC)
+        val moving = PlayLog.of(movementContext, atMovement)
+        assertEquals(PlacementSelection.NONE, interaction.current(moving, land), "a phase with no placements")
     }
 }

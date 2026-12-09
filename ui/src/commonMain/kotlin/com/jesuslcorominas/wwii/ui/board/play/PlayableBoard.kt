@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,13 +52,13 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * [log], owned by the caller, which gets every new log through [onLog].
  *
  * Layout by the shape of the window (ADR 0007): [topBar] above everything (told whether the window is
- * taller than wide, for its two-line form); then the map on the left and the panel on the right when it is
+ * taller than wide, for its compact form); then the map on the left and the panel on the right when it is
  * wider than tall, the panel below otherwise. The panel shows the movement or combat controls while a
  * counter or a combat is selected, and [idlePanel] when not (under the pending obligations, in the combat
- * phase); [panelFooter] stays at its foot in all cases (the main action, under the thumb). Without
- * [idlePanel], the panel only shows while a human side moves or fights. A tap that neither the movement
- * nor the combat uses (an empty hex, a hex out of reach, any hex outside one's own turn) goes to
- * [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
+ * phase), with the height that is left: it scrolls its own content. [panelFooter] stays at its foot in all
+ * cases (the main action, under the thumb). Without [idlePanel], the panel only shows while a human side
+ * moves or fights. A tap that neither the movement nor the combat uses (an empty hex, a hex out of reach,
+ * any hex outside one's own turn) goes to [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
  * [marks], when not empty, are what the map highlights in place of the selection (the plays of the AI).
  */
 @Composable
@@ -85,8 +83,10 @@ fun PlayableBoard(
     val interaction = remember(humanSides) { MoveInteraction(humanSides) }
     val combatInteraction = remember(humanSides) { CombatInteraction(humanSides) }
     val placementInteraction = remember(humanSides) { PlacementInteraction(humanSides) }
-    // The tray keeps the nation and the type chosen from one placement to the next.
-    var placementSelection by remember(humanSides) { mutableStateOf(PlacementSelection.NONE) }
+    // The tray keeps the nation and the type chosen from one placement to the next, inside one phase: a new
+    // phase starts with nothing chosen, and a type with nothing left is no longer chosen.
+    var chosenPlacement by remember(humanSides, log.state.position) { mutableStateOf(PlacementSelection.NONE) }
+    val placementSelection = remember(log, chosenPlacement) { placementInteraction.current(log, chosenPlacement) }
     // A new log (a move played, undone or a phase closed) starts with nothing selected.
     var selection by remember(log) { mutableStateOf<Selection>(Selection.None) }
     // The combat selection is kept with the log it belongs to: a combat played sets it with the new log
@@ -148,7 +148,7 @@ fun PlayableBoard(
     }
 
     fun handlePlacement(outcome: PlacementOutcome) {
-        placementSelection = outcome.selection
+        chosenPlacement = outcome.selection
         when (val effect = outcome.effect) {
             PlacementEffect.Nothing -> Unit
             is PlacementEffect.ZoomTo -> camera.zoomToPlay(data, effect.hex, density)
@@ -157,9 +157,7 @@ fun PlayableBoard(
                 when (val step = log.apply(effect.action)) {
                     is PlayLog.Step.Applied -> {
                         // The type chosen is dropped once nothing of it is left, so a tap withdraws again.
-                        if (PlacementView.of(step.log, placementSelection)?.type == null) {
-                            placementSelection = placementInteraction.cancel(placementSelection)
-                        }
+                        chosenPlacement = placementInteraction.current(step.log, outcome.selection)
                         onLog(step.log)
                     }
                     // Only offered hexes get here, and the engine accepts every one of them.
@@ -173,7 +171,7 @@ fun PlayableBoard(
         for (place in AutoDeployment.placeActive(context, log.state)) {
             next = (next.apply(place) as? PlayLog.Step.Applied)?.log ?: continue
         }
-        placementSelection = placementInteraction.cancel(placementSelection)
+        chosenPlacement = placementInteraction.cancel(placementSelection)
         onLog(next)
     }
 
@@ -187,7 +185,7 @@ fun PlayableBoard(
         }
     BackInterceptor(enabled = backEnabled && backTakesSelection) {
         when {
-            placing -> placementSelection = placementInteraction.cancel(placementSelection)
+            placing -> chosenPlacement = placementInteraction.cancel(placementSelection)
             !fighting -> handle(interaction.cancel(selection))
             combatSelection is CombatSelection.Result -> combat = CombatHolder(log, combatInteraction.next(log))
             else -> handleCombat(combatInteraction.cancel(combatSelection))
@@ -248,8 +246,8 @@ fun PlayableBoard(
                         context = context,
                         style = data.style,
                         view = placementView,
-                        onNation = { placementSelection = placementInteraction.pickNation(it) },
-                        onType = { placementSelection = placementInteraction.pickType(placementSelection, it) },
+                        onNation = { chosenPlacement = placementInteraction.pickNation(it) },
+                        onType = { chosenPlacement = placementInteraction.pickType(placementSelection, it) },
                         onUndo = { onLog(log.undo()) },
                         onAutomatic = ::placeAutomatically,
                         modifier = bodyModifier,
@@ -281,10 +279,10 @@ fun PlayableBoard(
                         modifier = bodyModifier,
                     )
                 else ->
+                    // Not scrolled here: [idlePanel] gets the height that is left and scrolls what it needs to,
+                    // so a long list inside it can be lazy.
                     Column(
-                        bodyModifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(PANEL_PADDING.dp),
+                        bodyModifier.padding(PANEL_PADDING.dp),
                         verticalArrangement = Arrangement.spacedBy(PANEL_GAP.dp),
                     ) {
                         if (combatView != null) {

@@ -24,6 +24,7 @@ class SettingsRepositoryTest {
                 textScalePercent = 120,
                 sideHatching = true,
                 confirmPhaseWithPending = false,
+                confirmPhaseWithUnplaced = false,
             )
         SettingsRepository(store).update { changed }
         assertEquals(changed, SettingsRepository(store).settings.value)
@@ -39,6 +40,7 @@ class SettingsRepositoryTest {
         store.putString("settings.textScale", "40")
         store.putString("settings.sideHatching", "true")
         store.putString("settings.confirmPhaseWithPending", "never")
+        store.putString("settings.confirmPhaseWithUnplaced", "")
         assertEquals(AppSettings(sideHatching = true), SettingsRepository(store).settings.value)
     }
 
