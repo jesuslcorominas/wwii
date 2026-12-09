@@ -40,7 +40,13 @@ import kotlin.test.assertTrue
  * on one of its counters right after the phase is closed selects it (it does not inspect the hex).
  */
 class GameHudTapTest {
-    private val session by lazy { NewGameModel.initial(GameLibrary.of(TestData.documents())).start(seed = 21) }
+    // The preset is fixed: the first one of the data is the default, and the tap depends on where the counter is.
+    private val session by lazy {
+        NewGameModel
+            .initial(GameLibrary.of(TestData.documents()))
+            .selectPreset(ADVANCED)
+            .start(seed = 21)
+    }
     private val data: BoardData by lazy { runBlocking { BoardData.forGame(session.context) { RealData.read(it) } } }
 
     /** The new game deployed and played up to the phase of the person whose next stop is the one that takes moves. */
@@ -143,3 +149,5 @@ class GameHudTapTest {
         const val TAP_WAIT_MILLIS = 60L
     }
 }
+
+private const val ADVANCED = "europe-1939-advanced"

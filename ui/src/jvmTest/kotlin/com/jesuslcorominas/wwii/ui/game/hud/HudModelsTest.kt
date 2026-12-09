@@ -28,8 +28,9 @@ import kotlin.test.assertTrue
 
 /** The models of the HUD on a real game of Europe 1939, as the new game screen starts it. */
 class HudModelsTest {
+    // The preset is fixed: the first one of the data is the default, and the counts depend on its rules.
     private val session: GameSession by lazy {
-        NewGameModel.initial(GameLibrary.of(TestData.documents())).start(seed = 21)
+        NewGameModel.initial(GameLibrary.of(TestData.documents())).selectPreset(ADVANCED).start(seed = 21)
     }
     private val context get() = session.context
     private val start: PlayLog by lazy {
@@ -241,3 +242,5 @@ class HudModelsTest {
         assertEquals(context.setup.turns, summary.lastTurn)
     }
 }
+
+private const val ADVANCED = "europe-1939-advanced"
