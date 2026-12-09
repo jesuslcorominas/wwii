@@ -25,8 +25,9 @@ el dispositivo no cambia de manos.
   jugador que tomó el dispositivo, a quién hay que pasarlo: al jugador del bando activo si es una persona
   distinta de ese último. Nunca en una partida de una sola persona, nunca para un bando de la IA, nunca entre
   fases de un bando ni entre bandos de un jugador. Tras el turno de la IA sale solo si le toca a otra persona.
-  `PassDeviceScreen` es una capa opaca sobre el tablero, con el bando activo, el turno y «Soy el jugador n,
-  empezar turno». «Atrás» abre el menú de partida como en el tablero.
+  `PassDeviceScreen` ocupa el lugar del tablero, que no se compone mientras tanto (ni se ve ni se alcanza con
+  el lector de pantalla), con el bando activo, el turno y «Soy el jugador n, empezar turno». «Atrás» abre el
+  menú de partida como en el tablero.
 - **Quién tiene el dispositivo no se guarda.** Al empezar y al cargar nadie lo tiene, así que en hotseat la
   pantalla sale antes del tablero si el bando activo es de una persona.
 - **Guardado.** El formato de partida no cambia (`GameJson` 9): `seats` ya guardaba jugador → bandos con ids
@@ -48,5 +49,6 @@ el dispositivo no cambia de manos.
 - Las partidas guardadas antes cargan igual: el jugador 1 sigue siendo `local` y una cabecera sin `players` es
   de una persona.
 - Una partida de una persona contra la IA se juega como antes.
-- El código del hotseat vive en su propio paquete; `GameScreen` solo gana el estado del último jugador y la capa.
+- El código del hotseat vive en su propio paquete; `GameScreen` solo gana el estado del último jugador y una
+  rama que muestra la pantalla en lugar del tablero.
 - No hay información oculta entre bandos más allá de tapar el tablero al cambiar de manos.
