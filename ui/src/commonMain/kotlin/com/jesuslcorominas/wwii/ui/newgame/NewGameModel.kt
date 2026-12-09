@@ -33,11 +33,28 @@ data class NewGameModel(
     /** The preset each block comes from: [blockSources] or, by default, the chosen preset. */
     fun sourceOf(block: RuleBlock): RulesPreset = blockSources[block]?.let(setup::preset) ?: preset
 
-    /** At least one side has to be yours. */
-    val canStart: Boolean get() = seats.values.any { it == Seat.YOU }
+    /** At least one side has to be played by a person. */
+    val canStart: Boolean get() = seats.values.any { it is Seat.Player }
 
     /** The difficulty only matters when the AI plays some side. */
     val showsDifficulty: Boolean get() = seats.values.any { it == Seat.AI }
+
+    /** Whether the sides go to more than one person (hotseat): then the seats show the player numbers. */
+    val isHotseat: Boolean get() =
+        seats.values
+            .filterIsInstance<Seat.Player>()
+            .distinct()
+            .size > 1
+
+    /**
+     * The seat after the current one of [side] when tapping it: player 1, 2… up to one player per side, then the
+     * AI, then player 1 again.
+     */
+    fun nextSeat(side: Side): Seat =
+        when (val seat = seats.getValue(side)) {
+            Seat.Ai -> Seat.YOU
+            is Seat.Player -> if (seat.number < seats.size) Seat.Player(seat.number + 1) else Seat.AI
+        }
 
     /** The config the game will be played with. */
     val rulesConfig: RulesConfig
@@ -86,7 +103,7 @@ data class NewGameModel(
 
     /** Starts the game with [seed]: the engine's initial state, the seats and the difficulty. */
     fun start(seed: Long): GameSession {
-        check(canStart) { "A game needs at least one side of yours" }
+        check(canStart) { "A game needs at least one side played by a person" }
         val chosen = setup
         val config = rulesConfig
         val context = GameContext(chosen.map, chosen.catalog, chosen.setup, StandardRuleset(config))
@@ -96,9 +113,13 @@ data class NewGameModel(
             initialState = GameEngine(context).start(seed),
             seats =
                 PlayerSeats(
-                    buildMap {
-                        put(GameSession.YOU, bySeat.getValue(Seat.YOU).toSet())
-                        bySeat[Seat.AI]?.let { put(GameSession.AI, it.toSet()) }
+                    bySeat.entries.associate { (seat, sides) ->
+                        val player =
+                            when (seat) {
+                                Seat.Ai -> GameSession.AI
+                                is Seat.Player -> GameSession.playerId(seat.number)
+                            }
+                        player to sides.toSet()
                     },
                 ),
             aiProfileId = difficulty.profileId,

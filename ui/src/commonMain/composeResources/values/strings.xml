@@ -52,7 +52,8 @@
     <string name="seat_you">Tú</string>
     <string name="seat_ai">IA</string>
     <string name="seat_ai_difficulty">IA · %1$s</string>
-    <string name="sides_hint">Toca un bando para cambiar entre Tú e IA.</string>
+    <string name="seat_player">Jugador %1$d</string>
+    <string name="sides_hint">Toca un bando para cambiar entre Tú, otro jugador en este dispositivo (hotseat) e IA.</string>
     <string name="sides_need_yours">Elige al menos un bando para ti.</string>
     <string name="section_difficulty">Dificultad de la IA</string>
     <string name="difficulty_easy">Fácil</string>

@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.newgame
 
 import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.game.GameEngine
+import com.jesuslcorominas.wwii.core.game.PlayerId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
@@ -138,6 +139,50 @@ class NewGameModelTest {
         val session = allYours.start(seed = 1)
         assertNull(session.seats.seats[GameSession.AI])
         assertEquals("normal", session.aiProfileId)
+    }
+
+    @Test
+    fun tappingASeatGoesThroughThePlayersAndThenTheAi() {
+        val sides = library.setups.first().sides
+        val side = sides.first()
+        var model = NewGameModel.initial(library)
+        val visited =
+            (1..sides.size + 1).map {
+                model = model.selectSeat(side, model.nextSeat(side))
+                model.seats.getValue(side)
+            }
+        val players = (2..sides.size).map { Seat.Player(it) }
+        assertEquals(players + Seat.AI + Seat.YOU, visited)
+    }
+
+    @Test
+    fun oneHumanPlayerIsNotHotseat() {
+        val sides = library.setups.first().sides
+        val single = NewGameModel.initial(library).selectSeat(sides[1], Seat.YOU)
+        assertFalse(single.isHotseat)
+        val session = single.start(seed = 3)
+        assertFalse(session.isHotseat)
+        assertEquals(listOf(GameSession.YOU), session.humanPlayers)
+        assertEquals(setOf(sides[0], sides[1]), session.yourSides)
+    }
+
+    @Test
+    fun hotseatSeatsGoToNumberedPlayers() {
+        val sides = library.setups.first().sides
+        val model = NewGameModel.initial(library).selectSeat(sides[1], Seat.Player(2))
+        assertTrue(model.isHotseat)
+        assertTrue(model.canStart)
+        val session = model.start(seed = 5)
+        val second = GameSession.playerId(2)
+        assertEquals(PlayerId("local-2"), second)
+        assertEquals(setOf(sides[0]), session.seats.sidesOf(GameSession.YOU))
+        assertEquals(setOf(sides[1]), session.seats.sidesOf(second))
+        assertEquals(sides.drop(2).toSet(), session.seats.sidesOf(GameSession.AI))
+        assertTrue(session.isHotseat)
+        assertEquals(listOf(GameSession.YOU, second), session.humanPlayers)
+        assertEquals(setOf(sides[0], sides[1]), session.yourSides)
+        assertEquals(2, GameSession.playerNumber(second))
+        assertNull(GameSession.playerNumber(GameSession.AI))
     }
 
     @Test
