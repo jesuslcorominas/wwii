@@ -242,7 +242,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Los tokens de diseño (`docs/diseno/tokens/tokens.json`) siguen la especificación estable DTCG
   2025.10 y la CI los valida en cada PR.
 - CI: el build completo en macOS (`./gradlew build`) ya no corre en las PR ni bloquea `CI Gate`. Corre
-  después de cada merge a `develop`, en `develop-build.yml`, y solo construye el último merge.
+  después de cada merge a `develop`, en `develop-build.yml`. Un merge nuevo no cancela el build en
+  curso: de los que llegan mientras, solo se construye el último. Si falla, se abre una issue con la
+  etiqueta `develop-build` (o se comenta en la abierta), que se cierra cuando vuelve a verde.
 - Pantalla de partida: en vertical la barra superior tiene tres líneas y muestra quién juega y todas las
   fases del turno; las barras de objetivos distinguen el relleno de cada bando de la pista; el registro de
   partida es una lista perezosa y nombra el despliegue en lugar de «Turno 0»; el aviso de fichas sin mover

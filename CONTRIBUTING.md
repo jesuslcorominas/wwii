@@ -53,9 +53,12 @@ cambia documentación o plantillas pasa sin él.
 El build completo en macOS (`./gradlew build`) no corre en las PR. Lo lanza
 [`develop-build.yml`](.github/workflows/develop-build.yml) después de cada merge a `develop` que toca
 `ui`, los lanzadores, el build de Gradle o el código de iOS, y también se puede lanzar a mano desde
-Actions. Un push nuevo cancela el build en curso, así que solo se construye el último merge. Si falla,
-el commit de `develop` queda en rojo: `./gradlew build` está roto y hay que abrir una PR que lo
-arregle.
+Actions. Un push nuevo no cancela el build en curso: espera a que termine, y de los merges que llegan
+mientras solo se construye el último. Si falla, el commit de `develop` queda en rojo y el job
+**Notify develop status** abre una issue con la etiqueta `develop-build` (o comenta en la que ya está
+abierta) con el enlace a la ejecución y los cambios desde el último build verde: `./gradlew build` está
+roto y hay que abrir una PR que lo arregle. Cuando un build vuelve a salir verde, la issue se cierra
+sola. Un job cancelado (sin runner de macOS, por timeout o a mano) no avisa.
 
 La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
 publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción

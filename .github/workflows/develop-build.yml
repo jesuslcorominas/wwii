@@ -9,7 +9,8 @@ name: Develop build
 # develop: lint and the tests only cover the JVM and Wasm, so nothing else compiles
 # every Kotlin/Native target and the release variants.
 #
-# A failure leaves the develop commit red, and someone opens a fix.
+# A failure leaves the develop commit red, and the notify job keeps one issue open with the
+# label develop-build until a build is green again (see .github/scripts/develop-build-notify.sh).
 
 on:
   push:
@@ -33,10 +34,13 @@ on:
       - '!mapeditor/**'
   workflow_dispatch:
 
-# Only the latest merge is built: a new push cancels the build in progress.
+# A new push never cancels the build in progress: cancelling it would hide a broken merge, or
+# leave its failure to the next commit. GitHub keeps at most one run pending per group, the
+# latest, so a burst of merges costs at most one extra build. The issue links the comparison
+# from the last green build, which covers the merges that were never built on their own.
 concurrency:
   group: develop-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -105,3 +109,37 @@ jobs:
           name: macos-build-reports
           path: '**/build/reports/**'
           retention-days: 7
+
+  # Opens, comments on or closes the develop-build issue from the result of build-macos. Only
+  # on develop: a manual run on another branch never touches the issue. `failure` notifies;
+  # `cancelled` (no runner, a timeout, a manual cancel) and `skipped` do not, so runner
+  # trouble makes no noise. It runs no code from the build: only .github/scripts.
+  notify:
+    name: Notify develop status
+    needs: build-macos
+    if: always() && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Test the notify logic
+        run: bash .github/scripts/develop-build-notify-test.sh
+
+      - name: Update the develop-build issue
+        env:
+          BUILD_RESULT: ${{ needs.build-macos.result }}
+          BUILD_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SERVER_URL: ${{ github.server_url }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/develop-build-notify.sh
