@@ -21,7 +21,12 @@ class GameLibraryTest {
 
     @Test
     fun thePresetsOfTheDataKeepTheirOrder() {
-        val presets = GameLibrary.of(documents).setups.single().presets
+        val presets =
+            GameLibrary
+                .of(documents)
+                .setups
+                .single()
+                .presets
 
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), presets.map { it.id })
     }
@@ -33,7 +38,11 @@ class GameLibraryTest {
         val unordered = RulesJson.encode(RulesPreset("test-unordered", "Unordered", source.config))
         val library = GameLibrary.of(documents.copy(rulesets = listOf(unordered) + documents.rulesets))
 
-        val ids = library.setups.single().presets.map { it.id }
+        val ids =
+            library.setups
+                .single()
+                .presets
+                .map { it.id }
 
         assertEquals("test-unordered", ids.last())
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), ids.dropLast(1))
