@@ -58,7 +58,11 @@ mientras solo se construye el último. Si falla, el commit de `develop` queda en
 **Notify develop status** abre una issue con la etiqueta `develop-build` (o comenta en la que ya está
 abierta) con el enlace a la ejecución y los cambios desde el último build verde: `./gradlew build` está
 roto y hay que abrir una PR que lo arregle. Cuando un build vuelve a salir verde, la issue se cierra
-sola. Un job cancelado (sin runner de macOS, por timeout o a mano) no avisa.
+sola. Un job cancelado (sin runner de macOS, por timeout o a mano) no avisa. El timeout entra ahí
+porque GitHub cancela el job que pasa su `timeout-minutes` (así lo dice la
+[sintaxis de workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes)).
+Un build que choque una y otra vez con los 90 minutos aparece como ejecuciones canceladas en
+`develop`, sin issue: conviene mirarlas en Actions.
 
 La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
 publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción
@@ -79,6 +83,10 @@ Para cambiar las reglas, edita los dos ficheros y comprueba en local:
 ```bash
 bash .github/scripts/ci-gate-test.sh
 ```
+
+El mismo job corre también el test de tabla del aviso de `develop`,
+[`develop-build-notify-test.sh`](.github/scripts/develop-build-notify-test.sh): ese aviso solo se
+ejecuta después de un merge, y así un cambio en su script se prueba en la PR.
 
 #### Cadena de suministro
 

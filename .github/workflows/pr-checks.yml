@@ -50,7 +50,7 @@ jobs:
           # Sin lista de ficheros no se puede decidir: se asume que sí hace falta.
           if [ -z "$FILES" ]; then
             echo "::warning::No se pudo listar los ficheros de la PR, se ejecuta el build de iOS por precaución."
-            echo "needs_ios_build=true" >> $GITHUB_OUTPUT
+            echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -59,11 +59,11 @@ jobs:
           SCOPED=$(echo "$FILES" | grep -v '^mapeditor/' || true)
 
           IOS_PATTERN='^(iosApp|core|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
-          if echo "$SCOPED" | grep -qE "$IOS_PATTERN"; then
-            echo "needs_ios_build=true" >> $GITHUB_OUTPUT
+          if grep -qE "$IOS_PATTERN" <<< "$SCOPED"; then
+            echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
             echo "::notice::La PR toca código que se compila para iOS, se ejecuta el job de iOS."
           else
-            echo "needs_ios_build=false" >> $GITHUB_OUTPUT
+            echo "needs_ios_build=false" >> "$GITHUB_OUTPUT"
             echo "::notice::La PR no toca código de iOS, se omite el job de iOS."
           fi
 
@@ -186,9 +186,9 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
         run: |
           if [ -n "$BOT_TOKEN" ]; then
-            echo "available=true" >> $GITHUB_OUTPUT
+            echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "available=false" >> $GITHUB_OUTPUT
+            echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::warning::BOTOMINAS_TOKEN no está configurado, se omite el comentario de cobertura."
           fi
 
@@ -382,6 +382,11 @@ jobs:
 
       - name: Test the gate logic
         run: bash .github/scripts/ci-gate-test.sh
+
+      # The notice of develop-build.yml runs only after a merge: its table test runs here so a
+      # change to the script is checked before it lands.
+      - name: Test the develop-build notice
+        run: bash .github/scripts/develop-build-notify-test.sh
 
       - name: Check required jobs
         env:
