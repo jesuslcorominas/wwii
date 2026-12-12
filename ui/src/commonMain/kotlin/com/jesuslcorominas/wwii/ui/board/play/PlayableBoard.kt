@@ -59,8 +59,8 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * phase), with the height that is left: it scrolls its own content. [panelFooter] stays at its foot in all
  * cases (the main action, under the thumb). Without [idlePanel], the panel only shows while a human side
  * moves or fights. A tap that neither the movement nor the combat uses (an empty hex, a hex out of reach,
- * any hex outside one's own turn) goes to [onHexInspect]. [camera] is the caller's when it moves the map itself. [overlay] draws over the map.
- * [marks], when not empty, are what the map highlights in place of the selection (the plays of the AI).
+ * any hex outside one's own turn) goes to [onHexInspect]. [camera] is the caller's when it moves the map
+ * itself. [overlay] draws over the map. [marks], when not empty, are what the map highlights in place of the selection (the plays of the AI).
  */
 @Composable
 fun PlayableBoard(
