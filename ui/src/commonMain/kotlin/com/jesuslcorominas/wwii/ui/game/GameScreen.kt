@@ -276,13 +276,14 @@ internal fun GameHud(
     val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
     val events = remember(log) { EventLog.of(log) }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
-    // Looking for the counters that can still move searches the reach of each one: off the composition. The
-    // last count stays while the one of a new log is worked out; out of the movement phase there is none.
+    // Looking for the counters that can still move searches the reach of each one: off the composition, for
+    // the text under the button. A count is kept with the log it was worked out for and shown only with that
+    // log: while the one of a new log is on its way, the text says nothing. The tap does not decide with it.
     val moving = !state.isOver && state.phase == log.undoablePhase
-    val counted by produceState(0, log, compute) {
-        if (moving) value = withContext(compute) { PhaseAdvance.unmovedCounters(log) }
+    val counted by produceState<Pair<PlayLog, Int>?>(null, log, compute) {
+        if (moving) value = log to withContext(compute) { PhaseAdvance.unmovedCounters(log) }
     }
-    val unmoved = if (moving) counted else 0
+    val unmoved = counted?.takeIf { moving && it.first === log }?.second ?: 0
     val unplaced = remember(log) { PhaseAdvance.unplacedCounters(log) }
     val warning = PendingWarning.of(unplaced)
     val deploying = remember(log) { PlacementPhase.of(log) == PlacementPhase.DEPLOYMENT }
@@ -336,6 +337,9 @@ internal fun GameHud(
             PhaseButton(
                 next = next,
                 pending = if (unplaced > 0) unplaced else unmoved,
+                // On a tap, what is pending in the log on screen, worked out then: the count of the text may still
+                // be on its way, and a phase closed without asking cannot be undone.
+                pendingNow = { if (unplaced > 0) unplaced else PhaseAdvance.unmovedCounters(log) },
                 confirm = warning.asks(confirm),
                 // The deployment does not close while a counter can still be placed: the engine refuses it.
                 enabled = !state.isOver && !(deploying && unplaced > 0),
