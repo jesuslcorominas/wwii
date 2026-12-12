@@ -33,8 +33,9 @@ class RulesJsonTest {
     @Test
     fun theOrderIsOptionalAndRoundTrips() {
         val scaled = TestRulesets.scaled()
-        // Without the key the order is 0, and an order of 0 is not written: the files of version 2 read as before.
-        assertEquals(0, scaled.order)
+        // Without the key the preset goes last, and that default is not written: the files of version 2 read
+        // as before.
+        assertEquals(RulesPreset.LAST, scaled.order)
         assertTrue("\"order\"" !in RulesJson.encode(scaled))
 
         val placed = scaled.copy(order = 3)
