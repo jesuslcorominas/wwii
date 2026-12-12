@@ -212,7 +212,8 @@ GitHub Actions:
   check obligatorio para mergear.
 - **Push a `develop`** ([`develop-build.yml`](.github/workflows/develop-build.yml)): build completo en
   macOS (`./gradlew build`) después de cada merge que toca el build de las apps. No bloquea las PR; si
-  falla, el commit de `develop` queda en rojo.
+  falla, el commit de `develop` queda en rojo y se abre una issue con la etiqueta `develop-build`, que
+  se cierra sola cuando el build vuelve a verde.
 - **PR a `main`** ([`release.yml`](.github/workflows/release.yml)): job **`Tests & Lint`**, obligatorio
   en `main`.
 - Acciones fijadas por SHA, wrapper de Gradle verificado y sin secretos en los jobs que ejecutan código
