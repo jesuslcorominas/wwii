@@ -128,7 +128,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Size only, never the content: shows in the run summary whether PR-Agent left its output.
+          # The notice gives only the size, to show in the run summary whether PR-Agent left its
+          # output. The step log still lists the whole env, REVIEW_JSON and COMMENT_BODY
+          # included; neither is secret.
           if [ -n "$REVIEW_JSON" ]; then
             echo "::notice title=PR-Agent output::review: ${#REVIEW_JSON} characters"
           else

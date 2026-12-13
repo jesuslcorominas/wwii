@@ -18,9 +18,11 @@
 #   - A review was asked for when the event is pull_request (automatic review) or the comment
 #     starts with /review or /improve (the same review since PR-Agent 0.51).
 #   - success with a JSON object: verdict from its findings. Each item of key_issues_to_review
-#     is one finding, and so is a security_concerns other than "No". The severity is the first
-#     P0, P1 or P2 in issue_header, else in issue_content; the verdict names the highest one,
-#     or none if no finding carries it.
+#     is one finding, and so is a security_concerns that is not a "no" by the rule of PR-Agent
+#     (is_value_no in pr_agent/algo/utils.py): empty or false, or "no", "none" or "false" once
+#     trimmed and lowercased. "No." is not a "no" there, so it counts here too. The severity
+#     is the first P0, P1 or P2 in issue_header, else in issue_content; the verdict names the
+#     highest one, or none if no finding carries it.
 #   - success without output: nothing (a command that does not review, such as /ask, or a
 #     review PR-Agent skipped).
 #   - success with an output that is not a JSON object, or failure: "sin resultado" when a
@@ -69,6 +71,13 @@ fi
 # Prints "<findings> <highest severity digit or empty>" for a JSON object, fails otherwise.
 summarize() {
   jq -er '
+    # is_value_no of PR-Agent 0.51: a falsy value, or "no", "none" or "false" once trimmed and
+    # lowercased.
+    def is_no:
+      if . == null or . == false or . == "" or . == 0 or . == [] or . == {} then true
+      else (tostring | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $v
+        | $v == "no" or $v == "none" or $v == "false"
+      end;
     def severity:
       [(.issue_header // "" | tostring), (.issue_content // "" | tostring)]
       | map([match("\\bP([0-2])\\b").captures[0].string] | first)
@@ -77,10 +86,9 @@ summarize() {
     if type != "object" or length == 0 then error("not a review") else . end
     | (.key_issues_to_review // [] | if type == "array" then map(select(type == "object")) else [] end)
         as $issues
-      | (.security_concerns // "" | tostring | gsub("^\\s+|\\s+$"; "") | ascii_downcase)
-        as $security
+      | (.security_concerns | is_no) as $no_security
       | ([$issues[] | severity] | map(select(. != null)) | min) as $highest
-      | ($issues | length) + (if $security == "" or $security == "no" or $security == "no." or $security == "false" then 0 else 1 end)
+      | ($issues | length) + (if $no_security then 0 else 1 end)
       | "\(.) \($highest // "")"
   ' <<< "$1"
 }

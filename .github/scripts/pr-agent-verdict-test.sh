@@ -120,6 +120,24 @@ check 0 "security concern counts as a finding" \
 check 0 "security concern alone" \
   "cambios recomendados \(1 hallazgo\)\*\*" \
   -- REVIEW_JSON="$(review "Inyección: ...")"
+
+# security_concerns follows is_value_no of PR-Agent 0.51: a falsy value, or "no", "none" or
+# "false" once trimmed and lowercased, is no concern. "No." is not in that list, so it counts.
+for no in "No" "no" " NO " "None" "none" "NONE" "False" "false" ""; do
+  check 0 "security_concerns '$no': no concern" "${POST}\*\*✅" \
+    -- REVIEW_JSON="$(review "$no")"
+done
+for no in 'null' 'false' '0' '[]' '{}'; do
+  check 0 "security_concerns $no (JSON): no concern" "${POST}\*\*✅" \
+    -- REVIEW_JSON="{\"security_concerns\":$no,\"key_issues_to_review\":[]}"
+done
+check 0 "security_concerns absent: no concern" "${POST}\*\*✅" \
+  -- REVIEW_JSON='{"key_issues_to_review":[]}'
+for concern in "No." "Ninguno" "true"; do
+  check 0 "security_concerns '$concern': a concern, as in PR-Agent" \
+    "cambios recomendados \(1 hallazgo\)\*\*" \
+    -- REVIEW_JSON="$(review "$concern")"
+done
 check 0 "/review comment: verdict" "${POST}\*\*✅" \
   -- EVENT_NAME=issue_comment COMMENT_BODY="/review" REVIEW_JSON="$CLEAN"
 check 0 "/improve comment: verdict" "${POST}\*\*✅" \
