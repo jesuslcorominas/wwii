@@ -35,6 +35,7 @@ import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -91,7 +92,7 @@ class GameHudTapTest {
                     WwiiTheme {
                         val cam = rememberBoardCamera(data)
                         camera = cam
-                        GameHud(data, session, log, camera = cam) { log = it }
+                        GameHud(data, session, log, camera = cam, compute = Dispatchers.Unconfined) { log = it }
                     }
                 }
             }

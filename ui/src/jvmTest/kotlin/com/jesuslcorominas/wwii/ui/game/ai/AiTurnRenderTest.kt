@@ -81,7 +81,17 @@ class AiTurnRenderTest {
         val width = (widthDp * density).toInt()
         val height = (heightDp * density).toInt()
         ImageComposeScene(width, height, Density(density)) {
-            SettingsHost(settings) { WwiiTheme { GameHud(data, session, log, ai = AiTurnUi(activity) {}) {} } }
+            SettingsHost(settings) {
+                WwiiTheme {
+                    GameHud(
+                        data,
+                        session,
+                        log,
+                        ai = AiTurnUi(activity) {},
+                        compute = Dispatchers.Unconfined,
+                    ) {}
+                }
+            }
         }.use { scene ->
             repeat(FRAMES) { scene.render(it * FRAME_NANOS) }
             val image = scene.render(FRAMES * FRAME_NANOS)

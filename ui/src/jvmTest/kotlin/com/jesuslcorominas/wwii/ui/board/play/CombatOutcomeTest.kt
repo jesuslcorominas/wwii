@@ -47,4 +47,23 @@ class CombatOutcomeTest {
         assertEquals(listOf(first, second), outcome.attackersRetreated)
         assertEquals(listOf(bystander), outcome.standChecks.map { it.counter })
     }
+
+    @Test
+    fun aLoserRetreatedByAStandCheckAndThenEliminatedIsToldOnceAsEliminated() {
+        // The first loser retreats through the hex of the second, which fails to hold and retreats; then, as a
+        // loser of its own, the second finds no way out and is eliminated.
+        val events =
+            listOf(
+                CombatEvent.CounterRetreated(first, HexCoord(0, 0), HexCoord(2, 0)),
+                CombatEvent.StandCheck(second, face = 6, held = false),
+                CombatEvent.CounterRetreated(second, HexCoord(1, 0), HexCoord(2, -1)),
+                CombatEvent.CounterEliminated(second, HexCoord(2, -1)),
+            )
+
+        val outcome = CombatPanelModel.Outcome.of(CombatResult(battle, events))
+
+        assertEquals(listOf(first), outcome.attackersRetreated)
+        assertEquals(listOf(second), outcome.attackersEliminated)
+        assertEquals(emptyList(), outcome.standChecks)
+    }
 }
