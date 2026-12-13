@@ -39,8 +39,12 @@ summary() {
   fi
 }
 
+# The REST list of issues, not `gh issue list --label`: that one goes through the search API,
+# whose index can lag behind an issue opened moments ago. The list also returns pull requests,
+# which are left out.
 open_issue() {
-  gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty'
+  gh api "repos/$GH_REPO/issues?labels=$LABEL&state=open&per_page=100" \
+    --jq '[.[] | select(.pull_request == null)][0].number // empty'
 }
 
 # Comparison from the last green build of develop to this commit, or nothing.

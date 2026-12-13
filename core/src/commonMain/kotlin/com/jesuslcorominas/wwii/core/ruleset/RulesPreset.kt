@@ -12,13 +12,19 @@ data class RulesPreset(
     val config: RulesConfig,
     /**
      * Place of this preset where players choose one: lower first, and equal ones in the order of the data.
-     * Data, like the name: the code never asks which preset is which.
+     * Data, like the name: the code never asks which preset is which. A preset that does not give one
+     * ([LAST]) goes after those that do.
      */
-    val order: Int = 0,
+    val order: Int = LAST,
 ) {
     init {
         require(id.isNotBlank()) { "Preset id must not be blank" }
         require(name.isNotBlank()) { "Preset name must not be blank" }
+    }
+
+    companion object {
+        /** [order] of a preset that gives none: after every preset that does. */
+        const val LAST: Int = Int.MAX_VALUE
     }
 
     /**

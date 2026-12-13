@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Table test for develop-build-notify.sh with a fake gh. Runs in the notify job of
-# develop-build.yml before the real notice, and locally:
+# Table test for develop-build-notify.sh with a fake gh. Runs in CI Gate (pr-checks.yml), in
+# the notify job of develop-build.yml before the real notice, and locally:
 #   bash .github/scripts/develop-build-notify-test.sh
 #
 # The fake gh logs every call, one per line, and answers from the environment:
-#   FAKE_OPEN_ISSUE   number printed by `gh issue list` (empty: no open issue)
+#   FAKE_OPEN_ISSUE   number printed by `gh api repos/.../issues?...` (empty: no open issue)
 #   FAKE_LAST_GREEN   sha printed by `gh run list` (empty: no green build yet)
 #   FAKE_FAIL         `gh` fails when its arguments contain this text
 
@@ -22,7 +22,7 @@ if [[ -n "${FAKE_FAIL:-}" && "$*" == *"$FAKE_FAIL"* ]]; then
   exit 1
 fi
 case "$1 $2" in
-  "issue list") echo "${FAKE_OPEN_ISSUE:-}" ;;
+  "api repos/"*"/issues?"*) echo "${FAKE_OPEN_ISSUE:-}" ;;
   "run list") echo "${FAKE_LAST_GREEN:-}" ;;
 esac
 exit 0
@@ -96,7 +96,8 @@ check 0 "success, open issue: comment and close" \
   "!issue create" "!run list" \
   -- BUILD_RESULT=success FAKE_OPEN_ISSUE=42
 check 0 "success, no issue: nothing" \
-  "^issue list" "!issue (create|comment|close)" "!^label" \
+  "^api repos/o/r/issues\?labels=develop-build&state=open&per_page=100 --jq " \
+  "!issue (create|comment|close)" "!^label" \
   -- BUILD_RESULT=success
 
 # No notice at all: gh is never called.
@@ -105,7 +106,7 @@ for result in cancelled skipped; do
 done
 
 # A failing gh call fails the script.
-check 1 "issue list fails" "!issue create" -- FAKE_FAIL="issue list"
+check 1 "issue lookup fails" "!issue create" -- FAKE_FAIL="/issues?"
 check 1 "run list fails" "!issue create" -- FAKE_FAIL="run list"
 check 1 "issue create fails" -- FAKE_FAIL="issue create"
 check 1 "issue close fails" -- BUILD_RESULT=success FAKE_OPEN_ISSUE=42 FAKE_FAIL="issue close"

@@ -158,6 +158,62 @@ class CombatModifiersTest {
     }
 
     @Test
+    fun aCombinedAttackOnAMountainAppliesTheMountainToTheFixedFactor() {
+        for (rules in presets) {
+            // Rules that allow it: the mountain then works on the fixed factor of the defender.
+            val allowed =
+                rules.copy(
+                    combat =
+                        rules.combat.copy(
+                            combinedAttack = rules.combat.combinedAttack.copy(allowedAgainstMountain = true),
+                        ),
+                )
+            val combined = allowed.combat.combinedAttack
+            val defense = allowed.mountain.defense
+            // (6, 2) is a mountain.
+            val placed = mapOf(aaLand1 to hex(5, 2), aaAir to hex(6, 1), bbLand1 to hex(6, 2))
+
+            val battle = battle(allowed, placed, hex(6, 2), listOf(aaLand1, aaAir))
+
+            battle.attackers.forEach {
+                assertValues(it, combined.attackerFactor, combined.attackerFactor, 0)
+            }
+            val defender = battle.defenders.single()
+            assertEquals(
+                listOf(CombatModifier.Combined(combined.defenderFactor), CombatModifier.Mountain(defense)),
+                defender.modifiers,
+            )
+            val fixed = combined.defenderFactor
+            when (defense) {
+                is MountainDefense.MultiplyFactor -> assertValues(defender, fixed * defense.factor, fixed, 0)
+                is MountainDefense.AddToRoll -> assertValues(defender, fixed, fixed, defense.bonus)
+            }
+        }
+    }
+
+    @Test
+    fun aCombinedAttackAcrossARiverGivesTheDefenderTheRiverOnTopOfTheFixedFactor() {
+        for (rules in presets) {
+            val combined = rules.combat.combinedAttack
+            val bonus = rules.combat.riverDefenseBonus
+            // The river runs between (1, 0) and (2, 0); the plane at (2, 1) has no river between, and planes do
+            // not count for it.
+            val placed = mapOf(aaLand1 to hex(1, 0), aaAir to hex(2, 1), bbLand1 to hex(2, 0))
+
+            val battle = battle(rules, placed, hex(2, 0), listOf(aaLand1, aaAir))
+
+            battle.attackers.forEach {
+                assertEquals(listOf<CombatModifier>(CombatModifier.Combined(combined.attackerFactor)), it.modifiers)
+                assertValues(it, combined.attackerFactor, combined.attackerFactor, 0)
+            }
+            val defender = battle.defenders.single()
+            val river = if (bonus > 0) listOf(CombatModifier.River(bonus)) else emptyList()
+            assertEquals(listOf(CombatModifier.Combined(combined.defenderFactor)) + river, defender.modifiers)
+            assertValues(defender, combined.defenderFactor, combined.defenderFactor, bonus)
+        }
+    }
+
+    @Test
     fun aNavalDefenderOfACombinedAttackUsesTheNavalFactor() {
         for (rules in presets) {
             val combined = rules.combat.combinedAttack

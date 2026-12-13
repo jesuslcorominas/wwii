@@ -113,7 +113,11 @@ jobs:
   # Opens, comments on or closes the develop-build issue from the result of build-macos. Only
   # on develop: a manual run on another branch never touches the issue. `failure` notifies;
   # `cancelled` (no runner, a timeout, a manual cancel) and `skipped` do not, so runner
-  # trouble makes no noise. It runs no code from the build: only .github/scripts.
+  # trouble makes no noise. A timeout counts as cancelled because GitHub cancels a job that
+  # passes its timeout-minutes (workflow syntax, jobs.<job_id>.timeout-minutes); the docs do not
+  # spell out the needs result. So a build that keeps hitting the 90 minutes shows up as
+  # cancelled runs on develop, with no issue. It runs no code from the build: only
+  # .github/scripts.
   notify:
     name: Notify develop status
     needs: build-macos
@@ -130,6 +134,8 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          # gh gets its token from GH_TOKEN: the checkout keeps none in .git/config.
+          persist-credentials: false
 
       - name: Test the notify logic
         run: bash .github/scripts/develop-build-notify-test.sh
