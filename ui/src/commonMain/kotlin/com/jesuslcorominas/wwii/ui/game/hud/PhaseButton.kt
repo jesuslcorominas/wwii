@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +51,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The «next phase» button (DESIGN: brass outline, `warning` text, «→», with what is pending under it). With
  * [pending] counters and [confirm] on, it asks first; the dialog's «do not ask again» calls [onStopAsking].
+ * [pending] is what the text under the button says; a tap decides with [pendingNow], what is pending at that
+ * moment, which the dialog tells.
  * [refused] says the last tap could not close the phase. [pendingText] and [confirmText] say what is pending
  * (counters not moved, by default).
  */
@@ -63,10 +66,12 @@ internal fun PhaseButton(
     onAdvance: () -> Unit,
     onStopAsking: () -> Unit,
     modifier: Modifier = Modifier,
+    pendingNow: () -> Int = { pending },
     pendingText: PluralStringResource = Res.plurals.phase_pending_unmoved,
     confirmText: PluralStringResource = Res.plurals.phase_confirm_text,
 ) {
-    var asking by remember { mutableStateOf(false) }
+    // What was pending when the tap asked (0: not asking).
+    var asking by remember { mutableIntStateOf(0) }
     val label =
         when (next) {
             is NextStop.Phase -> stringResource(Res.string.phase_next, phaseName(next.phase).lowercase())
@@ -82,7 +87,8 @@ internal fun PhaseButton(
                 .clip(shape)
                 .border(1.5.dp, AppColors.primary, shape)
                 .clickable(enabled = enabled, role = Role.Button) {
-                    if (pending > 0 && confirm) asking = true else onAdvance()
+                    val now = if (confirm) pendingNow() else 0
+                    if (now > 0) asking = now else onAdvance()
                 }.padding(horizontal = AppSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
@@ -101,16 +107,16 @@ internal fun PhaseButton(
                 )
         }
     }
-    if (asking) {
+    if (asking > 0) {
         PendingDialog(
-            pending = pending,
+            pending = asking,
             text = confirmText,
             onConfirm = { stopAsking ->
-                asking = false
+                asking = 0
                 if (stopAsking) onStopAsking()
                 onAdvance()
             },
-            onCancel = { asking = false },
+            onCancel = { asking = 0 },
         )
     }
 }

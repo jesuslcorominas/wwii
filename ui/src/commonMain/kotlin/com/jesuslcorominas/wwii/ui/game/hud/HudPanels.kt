@@ -152,7 +152,7 @@ private fun ObjectivesBar(objectives: ObjectivesSummary) {
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(AppRadii.full))
-            .background(BAR_TRACK),
+            .barTrack(),
     ) {
         for (side in objectives.sides) {
             if (side.objectiveCities > 0) {
@@ -180,8 +180,18 @@ private fun SideFill(
     )
 }
 
-/** The empty part of the objectives bars: the darkest surface, under every side fill. */
-private val BAR_TRACK: Color get() = AppColors["surface"]
+/**
+ * The empty part of the objectives bars, under every side fill: a surface lighter than the panel, so the part
+ * no side holds and the bar of a side with no objectives still show the whole.
+ */
+internal val BAR_TRACK: Color get() = AppColors["surface-container-high"]
+
+/** The edge of the track, where the bar ends. */
+private val BAR_TRACK_EDGE: Color get() = AppColors["outline-variant"]
+
+/** The track of an objectives bar: its surface and its edge. */
+private fun Modifier.barTrack(): Modifier =
+    background(BAR_TRACK).border(1.dp, BAR_TRACK_EDGE, RoundedCornerShape(AppRadii.full))
 
 /**
  * The game log, most recent turn and line first, with the turn above its lines (the deployment by name). A
@@ -342,7 +352,7 @@ internal fun ColumnScope.ObjectivesPanel(
                     .weight(1f)
                     .height(8.dp)
                     .clip(RoundedCornerShape(AppRadii.full))
-                    .background(BAR_TRACK),
+                    .barTrack(),
             ) {
                 if (side.objectiveCities > 0) {
                     SideFill(side.side, Modifier.fillMaxWidth(side.objectiveCities.toFloat() / total).fillMaxHeight())

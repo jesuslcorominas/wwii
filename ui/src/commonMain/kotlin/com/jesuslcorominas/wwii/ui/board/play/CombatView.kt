@@ -247,7 +247,13 @@ data class CombatPanelModel(
                 val attackers = battle.attackers.map { it.id }.toSet()
                 val defenders = battle.defenders.map { it.id }.toSet()
                 val eliminated = result.events.filterIsInstance<CombatEvent.CounterEliminated>().map { it.counter }
-                val retreated = result.events.filterIsInstance<CombatEvent.CounterRetreated>().map { it.counter }
+                // A loser that retreated through a failed stand check and then had no way out of its own retreat
+                // ends eliminated: it is told once, as such.
+                val retreated =
+                    result.events
+                        .filterIsInstance<CombatEvent.CounterRetreated>()
+                        .map { it.counter }
+                        .filterNot { it in eliminated }
                 return Outcome(
                     kind = battle.kind,
                     attackers = battle.attackers,

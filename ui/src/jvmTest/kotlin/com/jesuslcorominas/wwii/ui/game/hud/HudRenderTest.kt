@@ -17,6 +17,7 @@ import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -54,7 +55,9 @@ class HudRenderTest {
         val width = (widthDp * density).toInt()
         val height = (heightDp * density).toInt()
         ImageComposeScene(width, height, Density(density)) {
-            SettingsHost(settings) { WwiiTheme { GameHud(data, session, log, panel) {} } }
+            SettingsHost(
+                settings,
+            ) { WwiiTheme { GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {} } }
         }.use { scene ->
             repeat(FRAMES) { scene.render(it * FRAME_NANOS) }
             val image = scene.render(FRAMES * FRAME_NANOS)

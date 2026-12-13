@@ -296,7 +296,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - IA en la partida: tras cerrar a mano una fase atascada sigue jugando si la siguiente también es suya, y
   un fallo al preparar una fase se avisa y deja la partida al inicio de esa fase en lugar de cerrar la
   pantalla.
-- Resultado del combate: una ficha perdedora por cuyo hex se retira otra ya no sale dos veces.
+- Resultado del combate: una ficha perdedora por cuyo hex se retira otra ya no sale dos veces, tampoco
+  cuando se retira por el chequeo y después queda eliminada: sale solo como eliminada.
+- Pantalla de partida: la pista de las barras de objetivos tiene un tono propio y borde, así que la parte
+  sin dueño y la barra de un bando sin objetivos se ven sobre el panel. El recuento de fichas sin mover se
+  hace fuera del hilo principal, y seleccionar una ficha calcula sus movimientos una sola vez.
 - Guardado: si no se puede leer el espacio libre del disco, un fallo de escritura ya no se presenta como
   disco lleno.
 
