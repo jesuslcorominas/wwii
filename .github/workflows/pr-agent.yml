@@ -3,10 +3,17 @@ name: PR Agent
 # Advisory AI review of pull requests with PR-Agent and Gemini (Google AI Studio).
 # It is not a required check and never blocks the merge: CI Gate stays the only gate.
 #
-# Security: this job gets the GEMINI_API_KEY secret, but it runs no code from the PR. There is
-# no checkout: PR-Agent reads the diff through the GitHub API. That matches the policy in
-# pr-checks.yml (only jobs that run no PR code get secrets). It uses `pull_request`, never
-# `pull_request_target`, and skips fork PRs, drafts, bots and comments from outsiders.
+# Security: this job gets the GEMINI_API_KEY secret, but it runs no code from the PR. PR-Agent
+# reads the diff through the GitHub API, and the only checkout is .github/scripts from develop,
+# after PR-Agent has run, for the verdict. That matches the policy in pr-checks.yml (only jobs
+# that run no PR code get secrets). It uses `pull_request`, never `pull_request_target`, and
+# skips fork PRs, drafts, bots and comments from outsiders.
+#
+# Verdict: after the review, .github/scripts/pr-agent-verdict.sh posts a COMMENT review with a
+# one-line verdict (approval or changes recommended, or no result if PR-Agent failed), so a
+# review without findings is visible too. It reads the `review` output that PR-Agent writes for
+# each run, so it makes no extra model call. It never approves: the approval that counts is the
+# one of the required reviewer.
 #
 # The reviewer settings live in .pr_agent.toml, which PR-Agent reads from the default branch
 # (develop), so a PR cannot change its own review instructions.
@@ -68,7 +75,25 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # The head the review runs on, read now: PR-Agent reads it at the same moment. A comment
+      # event does not carry it. Without it the review still runs, and only the verdict fails.
+      - name: Resolve the reviewed head
+        id: head
+        continue-on-error: true
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$EVENT_HEAD_SHA"
+          if [ -z "$sha" ]; then
+            sha=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Run PR-Agent
+        id: pr_agent
         uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd # v0.51.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -79,3 +104,40 @@ jobs:
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"
           github_action_config.auto_improve: "false"
+
+      # The script comes from develop, never from the PR, as in the notify job of
+      # develop-build.yml. Checked out after PR-Agent, so its run sees no files at all.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: ${{ !cancelled() }}
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+          # gh gets its token from GH_TOKEN: the checkout keeps none in .git/config.
+          persist-credentials: false
+
+      - name: Publish the verdict
+        if: ${{ !cancelled() }}
+        env:
+          REVIEW_JSON: ${{ steps.pr_agent.outputs.review }}
+          AGENT_OUTCOME: ${{ steps.pr_agent.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          HEAD_SHA: ${{ steps.head.outputs.sha }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The notice gives only the size, to show in the run summary whether PR-Agent left its
+          # output. The step log still lists the whole env, REVIEW_JSON and COMMENT_BODY
+          # included; neither is secret.
+          if [ -n "$REVIEW_JSON" ]; then
+            echo "::notice title=PR-Agent output::review: ${#REVIEW_JSON} characters"
+          else
+            echo "::notice title=PR-Agent output::review: vacía"
+          fi
+          if [ ! -f .github/scripts/pr-agent-verdict.sh ]; then
+            echo "::notice title=PR-Agent verdict::The verdict script is not on develop yet: no verdict."
+            exit 0
+          fi
+          bash .github/scripts/pr-agent-verdict.sh

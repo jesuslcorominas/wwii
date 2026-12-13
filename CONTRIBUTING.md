@@ -120,6 +120,13 @@ bloquea el merge, y sus comentarios se pueden descartar con criterio.
 
 - Revisa una vez por PR, al abrirla, reabrirla o sacarla de borrador. Los push posteriores no la
   repiten.
+- Tras cada revisión deja un **veredicto** como review de tipo comentario, también cuando no
+  encuentra nada: «✅ aprobación recomendada», «⚠️ cambios recomendados» (con el número de
+  observaciones y la severidad más alta, si la indican) o «⚪ sin resultado» si PR-Agent falla. Dice
+  sobre qué commit se emitió, y al repetir la revisión los veredictos anteriores quedan marcados como
+  sustituidos. Sale de la propia revisión, sin otra llamada al modelo.
+- El veredicto es **consultivo**: nunca aprueba ni pide cambios en GitHub, y la aprobación que vale
+  para el merge sigue siendo la del revisor obligatorio.
 - Comandos, en un comentario de la PR (solo para owner, miembros y colaboradores):
   - `/review` vuelve a revisar la PR.
   - `/improve` es, desde PR-Agent 0.51, otro nombre de `/review`: lanza la misma revisión. Las

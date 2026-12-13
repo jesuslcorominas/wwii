@@ -388,6 +388,11 @@ jobs:
       - name: Test the develop-build notice
         run: bash .github/scripts/develop-build-notify-test.sh
 
+      # The verdict of pr-agent.yml runs its script from develop: its table test runs here so a
+      # change to it is checked before it lands.
+      - name: Test the PR-Agent verdict
+        run: bash .github/scripts/pr-agent-verdict-test.sh
+
       - name: Check required jobs
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
