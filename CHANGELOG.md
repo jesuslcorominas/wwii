@@ -249,6 +249,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   fases del turno; las barras de objetivos distinguen el relleno de cada bando de la pista; el registro de
   partida es una lista perezosa y nombra el despliegue en lugar de «Turno 0»; el aviso de fichas sin mover
   solo cuenta las que pueden moverse; el de refuerzos sin colocar tiene su propio ajuste.
+- Aviso de `develop` en rojo: la issue abierta se busca con la API REST de listado, sin el retraso de la
+  de búsqueda; su test de tabla corre también en `CI Gate`, y el checkout del job de aviso no guarda
+  credenciales.
+- Un reglamento de datos sin `order` va detrás de los que lo llevan en el selector, en lugar de delante.
+- Guardado en Android y escritorio: una sola implementación de ficheros para las dos plataformas.
 
 ### Corregido
 
@@ -292,6 +297,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   un fallo al preparar una fase se avisa y deja la partida al inicio de esa fase en lugar de cerrar la
   pantalla.
 - Resultado del combate: una ficha perdedora por cuyo hex se retira otra ya no sale dos veces.
+- Guardado: si no se puede leer el espacio libre del disco, un fallo de escritura ya no se presenta como
+  disco lleno.
 
 ### Seguridad
 

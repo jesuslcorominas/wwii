@@ -555,8 +555,8 @@ La configuración tiene el mismo formato en dos sitios:
   { "formatVersion": 2, "id": "europe-1939-classic", "name": "Clásico", "order": 1, "rules": { … } }
   ```
 
-  `order` (opcional, por defecto 0) es el puesto del preset en el selector de reglamento: primero el
-  menor y, a igualdad, en el orden de los ficheros. Es un dato más, como el nombre: el código no pregunta
+  `order` (opcional) es el puesto del preset en el selector de reglamento: primero el menor y, a
+  igualdad, en el orden de los ficheros. Sin la clave, el preset va detrás de todos los que la llevan. Es un dato más, como el nombre: el código no pregunta
   qué preset es cuál. Al ser opcional, no cambia `formatVersion`: un fichero sin la clave se lee igual
   que antes.
 

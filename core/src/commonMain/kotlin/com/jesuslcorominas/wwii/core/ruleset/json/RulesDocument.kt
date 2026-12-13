@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.core.ruleset.json
 
+import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +14,7 @@ internal data class RulesetDocument(
     val id: String,
     val name: String,
     val rules: RulesDto,
-    val order: Int = 0,
+    val order: Int = RulesPreset.LAST,
 )
 
 @Serializable

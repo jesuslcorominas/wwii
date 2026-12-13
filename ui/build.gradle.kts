@@ -9,6 +9,21 @@ plugins {
 kotlin {
     jvmToolchain(17)
 
+    // The default hierarchy plus jvmAndAndroidMain, for the code that only the JVM targets share (the
+    // file storage of saved games). Declaring the group here keeps the default source sets.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmAndAndroid") {
+                withJvm()
+                // The Android library target of the AGP plugin is not a KotlinAndroidTarget, so
+                // withAndroidTarget() misses it: match it by platform.
+                withCompilations {
+                    it.target.platformType == org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm
+                }
+            }
+        }
+    }
+
     jvm()
 
     android {

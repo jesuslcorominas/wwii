@@ -95,6 +95,24 @@ class FileSaveStorageTest {
     }
 
     @Test
+    fun aFailedWriteWithNoFreeSpaceAtAllIsFull() {
+        dir.mkdirs()
+        dir.setWritable(false)
+        val empty = FileSaveStorage(dir, usableSpace = { 0 })
+
+        assertTrue(assertIs<StorageResult.Failed>(empty.write("a.save", "text")).full)
+    }
+
+    @Test
+    fun aFailedWriteIsNotFullWhenTheFreeSpaceCannotBeRead() {
+        dir.mkdirs()
+        dir.setWritable(false)
+        val unknown = FileSaveStorage(dir, usableSpace = { null })
+
+        assertFalse(assertIs<StorageResult.Failed>(unknown.write("a.save", "text")).full)
+    }
+
+    @Test
     fun theFreeSpaceIsReadFromTheFirstFolderThatExists() {
         val read = mutableListOf<File>()
         root.setWritable(false)
