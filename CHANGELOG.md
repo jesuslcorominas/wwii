@@ -214,6 +214,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   asignación se guarda con la partida y la lista de guardadas la marca como hotseat (ADR 0038).
 - Revisor automático de PR con PR-Agent y Gemini (`pr-agent.yml` y `.pr_agent.toml`): orientativo y fuera de
   `CI Gate`. Revisa al abrir la PR y responde a `/review`, `/improve` y `/ask`.
+- Veredicto del revisor automático: tras cada revisión, PR-Agent deja una review de tipo comentario
+  con «aprobación recomendada», «cambios recomendados» o «sin resultado», y el commit revisado. Es
+  consultivo y no sustituye a la aprobación del revisor obligatorio.
 
 ### Cambiado
 
