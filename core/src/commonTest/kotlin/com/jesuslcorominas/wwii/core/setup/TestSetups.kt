@@ -51,5 +51,11 @@ object TestSetups {
         }
         """
 
+    /** [VALID] in the current format: version 2, with `lastTurn` in place of `turns`. */
+    val VALID_V2: String =
+        VALID
+            .replace("\"formatVersion\": 1,", "\"formatVersion\": 2,")
+            .replace("\"turns\": 4,", "\"lastTurn\": 4,")
+
     fun valid(): GameSetup = SetupJson.decode(VALID, TestCatalogs.valid())
 }

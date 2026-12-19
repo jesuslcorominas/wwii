@@ -22,9 +22,9 @@ class Europe1939SetupTest {
         CatalogJson.decode(File(dataDir, "catalogs/europe-1939.json").readText())
     }
 
-    private val setup: GameSetup by lazy {
-        SetupJson.decode(File(dataDir, "setup/europe-1939.json").readText(), catalog)
-    }
+    private val text: String by lazy { File(dataDir, "setup/europe-1939.json").readText() }
+
+    private val setup: GameSetup by lazy { SetupJson.decode(text, catalog) }
 
     private fun counts(nation: String) = setup.baseTotalOf(NationId(nation))
 
@@ -33,6 +33,25 @@ class Europe1939SetupTest {
         assertEquals("europe-1939", setup.id)
         assertEquals("europe-1939", setup.catalogId)
         assertEquals(18, setup.lastTurn)
+    }
+
+    @Test
+    fun isTheWholeCampaignInTheCurrentFormat() {
+        // The same document in version 1, as it was written before the scenario fields existed.
+        val legacy =
+            text
+                .replace("\"formatVersion\": 2,", "\"formatVersion\": 1,")
+                .replace("\"lastTurn\": 18,", "\"turns\": 18,")
+        val map = MapJson.decode(File(dataDir, "maps/europe-1939.json").readText())
+
+        assertTrue("\"formatVersion\": ${SetupJson.FORMAT_VERSION}," in text)
+        assertEquals(SetupJson.decode(legacy, catalog), setup)
+        assertEquals(1, setup.firstTurn)
+        assertEquals(null, setup.region)
+        assertEquals(null, setup.activeNations)
+        assertEquals(null, setup.victory)
+        assertTrue(setup.initialCityOwners.isEmpty() && setup.initialStatus.isEmpty())
+        assertEquals(emptyList(), SetupMapValidator.validate(setup, catalog, map))
     }
 
     @Test
