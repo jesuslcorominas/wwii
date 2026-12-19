@@ -26,7 +26,7 @@ el reglamento con la partida. El modelo está en
   mostrar y su `RulesConfig`, y se carga con `RulesJson.decode`.
 - Al crear un `GameContext` se comprueba con `RulesContextValidator` que la configuración encaja con
   los datos: las naciones de la entrada en guerra están en el catálogo, no son neutrales y entran dentro
-  de la campaña (`earliestTurn` no pasa de `setup.turns`); toda nación de entrada tardía del catálogo
+  de la campaña (`earliestTurn` no pasa de `setup.lastTurn`); toda nación de entrada tardía del catálogo
   tiene su entrada; las ciudades de la victoria están en el mapa, los especiales que nombra la selección
   en el setup, y el orden de turno juega todos los bandos del catálogo dentro de la campaña (ver
   [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
@@ -186,7 +186,7 @@ Lo implementa `ScheduledTurnSequence` a partir de `turnOrder` (ver
 - Los turnos de más siguen la regla del último tramo del orden de turno (`ruleFor`), sea fija o de
   iniciativa, y el calendario sigue sumando periodos: en Europa 1939 el turno 19 es septiembre-diciembre
   de 1945. La entrada en guerra programada no cambia: todas las entradas ya han llegado.
-- La secuencia admite turnos por encima de `setup.turns` solo con `KEEP_PLAYING`; con `DRAW`, un estado en
+- La secuencia admite turnos por encima de `setup.lastTurn` solo con `KEEP_PLAYING`; con `DRAW`, un estado en
   un turno así es una posición imposible.
 
 ## Movimiento y zona de control

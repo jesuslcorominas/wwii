@@ -1,7 +1,9 @@
-# Despliegue y refuerzos: modelo y formato JSON
+# Despliegue, refuerzos y escenarios: modelo y formato JSON
 
 Qué fichas pone cada nación al empezar la partida y en qué territorios, qué fichas recibe en cada
-turno y qué refuerzos especiales ofrecen las reglas opcionales. El código está en
+turno y qué refuerzos especiales ofrecen las reglas opcionales. El mismo documento describe el
+escenario: qué turnos se juegan, en qué parte del mapa, con qué naciones, cómo están al empezar y qué
+ciudades deciden la victoria. La campaña completa es un escenario sin ninguna de esas restricciones. El código está en
 `core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/setup/` y los datos de la campaña de Europa
 en [`data/setup/europe-1939.json`](../data/setup/europe-1939.json). El porqué de cada cifra está en
 [Diseño de la tabla de refuerzos y del despliegue inicial](diseno-refuerzos.md), y las decisiones de
@@ -21,10 +23,11 @@ fondo en [0013. Despliegue y refuerzos como dato](decisiones/0013-despliegue-y-r
 |---|---|
 | `CounterCounts(land, naval, air)` | Cantidad de fichas de cada tipo |
 | `Deployment(nation, territory, counts)` | Fichas de una nación en un territorio al empezar |
-| `Reinforcement(turn, nation, counts)` | Fichas que recibe una nación al principio de un turno (1 a `turns`) |
+| `Reinforcement(turn, nation, counts)` | Fichas que recibe una nación al principio de un turno (`firstTurn` a `lastTurn`) |
 | `SpecialReinforcement(id, name, effect)` | Regla opcional con un `SpecialId` estable |
 | `CampaignCalendar(start, monthsPerTurn)` | Fechas de la campaña: el turno 1 empieza en el mes `start` (`YearMonth`) y cada turno dura `monthsPerTurn` meses. Opcional |
-| `GameSetup` | Todo lo anterior para un catálogo y un número de turnos. Solo existe validado |
+| `StartingStatus(side, atWar)` | Bando y estado de guerra con que empieza una nación cuando no es el de su catálogo |
+| `GameSetup` | Todo lo anterior para un catálogo, con los turnos y los campos de escenario. Solo existe validado |
 
 Efectos de los especiales (`SpecialEffect`):
 
@@ -40,7 +43,26 @@ estable (un slug como `suez` o `gibraltar`, el id de la ciudad en el mapa).
 
 Consultas de `GameSetup`: `deploymentOf(nación)`, `reinforcementsAt(turno)`,
 `reinforcementsOf(nación)`, `deployedCountOf`, `reinforcementCountOf`, `baseTotalOf` (despliegue más
-refuerzos base) y `special(id)`.
+refuerzos base), `special(id)`, `turnCount` (turnos que se juegan, de `firstTurn` a `lastTurn`),
+`isActive(nación)`, `inRegion(territorio)` y `startingSideOf(nación, catálogo)` (el bando de
+`initialStatus` o, si no lo hay, el inicial del catálogo).
+
+## Escenario
+
+Campos de `GameSetup` que acotan la partida. Sin ellos (`null` o vacíos), el setup es la campaña
+completa.
+
+| Campo | Qué es | Sin él |
+|---|---|---|
+| `firstTurn`, `lastTurn` | Primer y último turno que se juegan tras el despliegue (turno 0). Se conserva la numeración de la campaña: un escenario del turno 7 al 10 usa el orden de turno, las entradas en guerra y el calendario de esos turnos | `firstTurn` = 1 |
+| `region` | Territorios que forman la zona jugable: la tierra de esos territorios más los hexes de mar y de lago vecinos | El mapa entero |
+| `activeNations` | Naciones que toman parte | Todas las del catálogo |
+| `initialCityOwners` | Dueño de las ciudades que al empezar no son de la nación de su territorio | Cada ciudad es de la nación de su territorio |
+| `initialStatus` | Bando y estado de guerra de las naciones que no empiezan como dice su catálogo | Bando inicial del catálogo |
+| `victory` | Condiciones de ciudades del escenario (`HoldAll`, `HoldAtLeastAtEnd`). **Sustituyen** a las de ciudades del reglamento; la rendición, la aniquilación y la superioridad siguen igual | Las del reglamento |
+
+El motor todavía no lee estos campos: el formato y la validación existen, y jugarlos es el paso
+siguiente.
 
 `calendar.periodOf(turno)` da los meses que cubre un turno de campaña (`TurnPeriod`, primer y último
 mes, los dos incluidos). El turno 0, el despliegue, no tiene periodo. Europa 1939 empieza en septiembre
@@ -51,11 +73,11 @@ agosto de 1945.
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "europe-1939",
   "name": "Campaña de Europa 1939-1945",
   "catalog": "europe-1939",
-  "turns": 18,
+  "lastTurn": 18,
   "calendar": { "startYear": 1939, "startMonth": 9, "monthsPerTurn": 4 },
   "deployment": [
     { "nation": "DEU", "territory": "DEU", "land": 12, "naval": 2, "air": 3 }
@@ -77,7 +99,29 @@ agosto de 1945.
 }
 ```
 
-- `formatVersion`: hoy solo existe la 1. Cualquier otra se rechaza.
+Un escenario añade sus campos, todos opcionales:
+
+```json
+{
+  "formatVersion": 2,
+  "firstTurn": 7, "lastTurn": 10,
+  "region": ["DEU", "POL"],
+  "nations": ["DEU", "POL", "SUN"],
+  "cityOwners": { "<cityId>": "DEU" },
+  "nationStatus": [ { "nation": "SUN", "side": "ussr", "atWar": true } ],
+  "victory": [
+    { "type": "hold_all", "cities": ["<cityId>"] },
+    { "type": "hold_at_least_at_end", "cities": ["<cityId>", "<cityId>"], "minimum": 1 }
+  ]
+}
+```
+
+- `formatVersion`: la actual es la 2, y `encode` siempre la escribe. La 1 se sigue leyendo: es la
+  misma campaña con `turns` en lugar de `lastTurn` y sin campos de escenario (con alguno se rechaza
+  como mal formada). Cualquier otra versión se rechaza.
+- `firstTurn` vale 1 si se omite, y `encode` no lo escribe en ese caso; tampoco escribe los campos
+  de escenario vacíos.
+- `victory` usa la misma forma que las condiciones de ciudades del reglamento.
 - `catalog`: id del catálogo para el que están escritos los datos. Tiene que coincidir con el que se
   pasa a `decode`.
 - `calendar` es opcional; sin él, los turnos no tienen fecha. `startMonth` va de 1 a 12 y
@@ -94,10 +138,14 @@ agosto de 1945.
 
 | Problema | Cuándo |
 |---|---|
-| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido, id de nación, territorio, especial o ciudad en blanco |
+| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido (también una clave de escenario en la versión 1), id de nación, territorio, especial o ciudad en blanco, condición de victoria sin ciudades, con ciudades repetidas o con un mínimo fuera de rango |
 | `CatalogMismatch` | `catalog` no es el id del catálogo recibido |
-| `NonPositiveTurns`, `TurnOutOfRange` | Campaña sin turnos, o turno fuera de `1..turns` |
-| `UnknownNation` | Nación que no está en el catálogo |
+| `InvalidTurnRange`, `TurnOutOfRange` | `firstTurn` menor que 1 o `lastTurn` antes que `firstTurn`, o turno de un refuerzo o especial fuera de `firstTurn..lastTurn` |
+| `UnknownNation` | Nación que no está en el catálogo (también en `nations`, `nationStatus` y como dueña en `cityOwners`) |
+| `EmptyActiveNations`, `DuplicateActiveNation` | `nations` vacía o con una nación repetida |
+| `InactiveNation` | Con `nations`, un despliegue, refuerzo, especial, `nationStatus` o dueño de `cityOwners` de una nación que no está en la lista |
+| `DuplicateNationStatus` | `nationStatus` da dos veces el estado de una nación |
+| `NeutralAtWar` | Una nación empieza neutral y en guerra |
 | `InvalidCounts` | Cantidad negativa o entrada vacía |
 | `DuplicateDeployment`, `DuplicateReinforcement`, `DuplicateSpecial` | Misma nación y territorio, mismo turno y nación, o mismo id dos veces |
 | `NotDeployable` | Despliegue de una nación de entrada tardía o fuera del mapa |
@@ -107,7 +155,7 @@ agosto de 1945.
 | `DeferredWithoutDeployment` | Se aplaza una nación que no despliega nada |
 | `DuplicateDeferral` | Una nación se aplaza más de una vez, en un mismo especial o en varios |
 | `WithheldExceedsDeployment` | Todos los voluntarios de una nación juntos retiran más fichas de las que despliega (la suma no se desborda con cantidades enormes) |
-| `InvalidSide` | Voluntarios o cambio de bando hacia `neutral` o hacia el bando que ya tiene la nación; cambio de bando con una condición de otro bando; bonificación para una nación neutral o que no es del bando de la condición |
+| `InvalidSide` | Voluntarios o cambio de bando hacia `neutral` o hacia el bando con que empieza la nación; cambio de bando con una condición de otro bando; bonificación para una nación neutral o que no es del bando de la condición. El bando es el inicial del escenario (`nationStatus`) o, si no lo da, el del catálogo |
 
 ## Validación contra el mapa
 
@@ -116,12 +164,16 @@ agosto de 1945.
 | Problema | Cuándo |
 |---|---|
 | `UnknownTerritory` | El territorio del despliegue no está en el mapa |
-| `TerritoryOfAnotherSide` | El territorio es de una nación de otro bando inicial, o de otro neutral |
+| `TerritoryOfAnotherSide` | El territorio es de una nación de otro bando inicial, o de otro neutral, salvo que `cityOwners` dé todas sus ciudades a naciones del bando de quien despliega. Los bandos son los iniciales del escenario |
 | `NoCoast` | Hay fichas navales y el territorio no tiene costa |
 | `NoAirport` | Hay fichas aéreas y el territorio no tiene aeropuerto ni ciudad |
-| `UnknownCity` | Un refuerzo especial cita un id de ciudad que el mapa no tiene |
+| `UnknownCity` | Un especial, `cityOwners` o `victory` cita un id de ciudad que el mapa no tiene; el problema dice cuál de ellos |
+| `UnknownRegionTerritory`, `DuplicateRegionTerritory` | Un territorio de `region` no está en el mapa o se repite |
+| `DeploymentOutsideRegion` | Con `region`, un despliegue en un territorio que no está en ella |
+| `CityOutsideRegion` | Con `region`, una ciudad de un especial, de `cityOwners` o de `victory` que queda fuera |
 
 Desplegar en territorio de un aliado del mismo bando es válido (por ejemplo, tropas británicas en
 Francia en 1939).
 
-Las ciudades de los especiales se buscan por su `City.id` en el mapa (`HexMap.cityHex`).
+Las ciudades de los especiales, de `cityOwners` y de `victory` se buscan por su `City.id` en el mapa
+(`HexMap.cityHex`).
