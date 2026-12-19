@@ -1,7 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board.play
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.GameAction
@@ -40,11 +39,45 @@ sealed interface Selection {
         val newWars: List<NationId>,
     ) : Selection
 
-    /** [preview] brings nations into the war: the player has to confirm it in a dialog. */
+    /**
+     * [preview] brings nations into the war: the player has to confirm it in a dialog. Cancelling goes back
+     * to [back]: the preview itself, or the route being edited.
+     */
     data class ConfirmWar(
         val preview: Preview,
+        val back: Selection = preview,
+    ) : Selection
+
+    /**
+     * The route of [original] is being edited stop by stop ([edit]). [preview] is the edited move as the
+     * engine plays it now; [refusal] is why the last stop tapped was not added.
+     */
+    data class EditRoute(
+        val original: Preview,
+        val edit: RouteEdit,
+        val preview: Preview,
+        val refusal: RouteRefusal? = null,
     ) : Selection
 }
+
+/** The selected counter of this selection, or null if there is none. */
+fun Selection.pickedOrNull(): Selection.Picked? =
+    when (this) {
+        is Selection.Picked -> this
+        is Selection.Preview -> picked
+        is Selection.ConfirmWar -> preview.picked
+        is Selection.EditRoute -> preview.picked
+        Selection.None -> null
+    }
+
+/** The move shown before it is played, or null if no target is previewed. */
+fun Selection.previewOrNull(): Selection.Preview? =
+    when (this) {
+        is Selection.Preview -> this
+        is Selection.ConfirmWar -> preview
+        is Selection.EditRoute -> preview
+        else -> null
+    }
 
 /** The selected counter cannot end its move in [hex], for [reason] ([Movement.explain]). */
 data class MoveRefusal(
@@ -108,6 +141,7 @@ class MoveInteraction(
         val state = log.state
         if (!canPlay(log)) return Outcome(Selection.None)
         val picked = selection.picked()
+        if (selection is Selection.EditRoute) return tapWhileEditing(log, selection, hex, closeEnough)
         if (!closeEnough) {
             val worthZooming = picked?.options?.get(hex) != null || ownCounterAt(log, hex) != null
             return Outcome(selection, if (worthZooming) Effect.ZoomTo(hex) else Effect.Nothing)
@@ -172,28 +206,111 @@ class MoveInteraction(
         return Outcome(picked.copy(counter = carrier, options = options, refusal = null))
     }
 
-    /** The «Move» button: plays the previewed target, after the dialog if it brings nations into the war. */
+    /**
+     * The «Move» button: plays the previewed target (or the edited route), after the dialog if it brings
+     * nations into the war.
+     */
     fun confirm(selection: Selection): Outcome =
         when (selection) {
-            is Selection.Preview ->
-                if (selection.newWars.isEmpty()) {
-                    Outcome(Selection.None, Effect.Apply(selection.target.action))
-                } else {
-                    Outcome(Selection.ConfirmWar(selection))
-                }
+            is Selection.Preview -> play(selection, back = selection)
+            is Selection.EditRoute -> play(selection.preview, back = selection)
             is Selection.ConfirmWar -> Outcome(Selection.None, Effect.Apply(selection.preview.target.action))
             else -> Outcome(selection)
         }
 
-    /** Back one step: the dialog to the preview, the preview to the selected counter, that to nothing. */
+    private fun play(
+        preview: Selection.Preview,
+        back: Selection,
+    ): Outcome =
+        if (preview.newWars.isEmpty()) {
+            Outcome(Selection.None, Effect.Apply(preview.target.action))
+        } else {
+            Outcome(Selection.ConfirmWar(preview, back))
+        }
+
+    /**
+     * Back one step: the dialog to what it came from, the route edit to its preview, the preview to the
+     * selected counter, that to nothing.
+     */
     fun cancel(selection: Selection): Outcome =
         Outcome(
             when (selection) {
-                is Selection.ConfirmWar -> selection.preview
+                is Selection.ConfirmWar -> selection.back
+                is Selection.EditRoute -> selection.original
                 is Selection.Preview -> selection.picked
                 else -> Selection.None
             },
         )
+
+    /** Whether the route of [selection] can be edited stop by stop: the preview of a move. */
+    fun canEditRoute(selection: Selection): Boolean =
+        selection is Selection.Preview && selection.target.kind == TargetKind.MOVE
+
+    /**
+     * The «Change route» button: the previewed move is edited stop by stop, starting with its own route and
+     * no stop. Anything else, or a move the engine no longer accepts, stays as it is.
+     */
+    fun editRoute(
+        log: PlayLog,
+        selection: Selection,
+    ): Outcome {
+        if (!canPlay(log) || !canEditRoute(selection)) return Outcome(selection)
+        selection as Selection.Preview
+        return when (val built = RouteEdit.start(log, selection.picked.counter, selection.target)) {
+            is RouteEdit.Built.Ok -> Outcome(editing(selection, built, previous = null))
+            is RouteEdit.Built.Refused -> Outcome(selection)
+        }
+    }
+
+    /** The «Remove stop» button: the edited route without its last stop. */
+    fun removeStop(
+        log: PlayLog,
+        selection: Selection,
+    ): Outcome {
+        if (selection !is Selection.EditRoute || !canPlay(log)) return Outcome(selection)
+        return when (val built = selection.edit.withoutLastStop(log)) {
+            is RouteEdit.Built.Ok -> Outcome(editing(selection.original, built, previous = selection))
+            is RouteEdit.Built.Refused -> Outcome(selection.copy(refusal = built.refusal))
+        }
+    }
+
+    /**
+     * A tap while editing a route: the destination plays it, a hex that can be the next stop adds it (or
+     * keeps the route with why not) and any other hex changes nothing. Below the play zoom it only zooms in
+     * on those hexes.
+     */
+    private fun tapWhileEditing(
+        log: PlayLog,
+        selection: Selection.EditRoute,
+        hex: HexCoord,
+        closeEnough: Boolean,
+    ): Outcome {
+        val edit = selection.edit
+        val relevant = hex == edit.destination || hex in edit.waypoints
+        if (!closeEnough) return Outcome(selection, if (relevant) Effect.ZoomTo(hex) else Effect.Nothing)
+        if (hex == edit.destination) return confirm(selection)
+        if (hex !in edit.waypoints) return Outcome(selection)
+        return when (val built = edit.withStop(log, hex)) {
+            is RouteEdit.Built.Ok -> Outcome(editing(selection.original, built, previous = selection))
+            is RouteEdit.Built.Refused -> Outcome(selection.copy(refusal = built.refusal))
+        }
+    }
+
+    /** The route edit of [original] after [built], keeping the preview of [previous] when nothing changed. */
+    private fun editing(
+        original: Selection.Preview,
+        built: RouteEdit.Built.Ok,
+        previous: Selection.EditRoute?,
+    ): Selection.EditRoute {
+        val result = built.result
+        val preview =
+            if (result == null) {
+                previous?.preview ?: original
+            } else {
+                Selection.Preview(original.picked, built.edit.target, result, newWarsOf(result))
+            }
+        return Selection.EditRoute(original, built.edit, preview)
+    }
 
     private fun preview(
         log: PlayLog,
@@ -201,8 +318,7 @@ class MoveInteraction(
         target: MoveTarget,
     ): Outcome {
         val result = log.preview(target.action) as? ActionResult.Applied ?: return Outcome(picked)
-        val newWars = result.events.filterIsInstance<DiplomacyEvent.NationEnteredWar>().map { it.nation }
-        return Outcome(Selection.Preview(picked.copy(refusal = null), target, result, newWars))
+        return Outcome(Selection.Preview(picked.copy(refusal = null), target, result, newWarsOf(result)))
     }
 
     /**
@@ -244,11 +360,5 @@ class MoveInteraction(
         counter: CounterId,
     ): HexCoord? = (state.locationOf(counter) as? CounterLocation.OnMap)?.hex
 
-    private fun Selection.picked(): Selection.Picked? =
-        when (this) {
-            is Selection.Picked -> this
-            is Selection.Preview -> picked
-            is Selection.ConfirmWar -> preview.picked
-            Selection.None -> null
-        }
+    private fun Selection.picked(): Selection.Picked? = pickedOrNull()
 }

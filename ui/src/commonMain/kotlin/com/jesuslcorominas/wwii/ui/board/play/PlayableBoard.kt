@@ -279,6 +279,9 @@ fun PlayableBoard(
                         onCancel = { handle(interaction.cancel(selection)) },
                         onConfirm = { handle(interaction.confirm(selection)) },
                         modifier = bodyModifier,
+                        canEditRoute = interaction.canEditRoute(selection),
+                        onEditRoute = { handle(interaction.editRoute(log, selection)) },
+                        onRemoveStop = { handle(interaction.removeStop(log, selection)) },
                     )
                 else ->
                     // Not scrolled here: [idlePanel] gets the height that is left and scrolls what it needs to,
