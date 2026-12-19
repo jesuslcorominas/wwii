@@ -28,7 +28,7 @@ class SetupMapValidatorTest {
             base.id,
             base.name,
             base.catalogId,
-            base.turns,
+            base.lastTurn,
             deployment,
             base.reinforcements,
             specials,

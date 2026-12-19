@@ -52,13 +52,13 @@ internal fun RuleBlock.label(): StringResource =
 /** «18 turnos · 1939–1945»: length and years of a campaign or scenario, from its data. */
 @Composable
 internal fun setupFacts(setup: GameSetup): String {
-    val turns = pluralStringResource(Res.plurals.turns, setup.turns, setup.turns)
+    val turns = pluralStringResource(Res.plurals.turns, setup.turnCount, setup.turnCount)
     val calendar = setup.calendar ?: return turns
     val years =
         stringResource(
             Res.string.years_range,
             calendar.periodOf(1).first.year,
-            calendar.periodOf(setup.turns).last.year,
+            calendar.periodOf(setup.lastTurn).last.year,
         )
     return "$turns · $years"
 }

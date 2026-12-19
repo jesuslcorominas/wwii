@@ -236,7 +236,7 @@ class SavedGames(
                 setupName = playable.setup.name,
                 rulesName = playable.presets.firstOrNull { it.id == header.rules }?.name ?: header.rules,
                 turn = header.turn,
-                turns = playable.setup.turns,
+                turns = playable.setup.lastTurn,
                 yourSides = yourSides,
                 aiSides = aiSides,
                 players = header.players,

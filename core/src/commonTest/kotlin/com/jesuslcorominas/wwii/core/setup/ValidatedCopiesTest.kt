@@ -62,7 +62,7 @@ class ValidatedCopiesTest {
                 valid.id,
                 valid.name,
                 valid.catalogId,
-                valid.turns,
+                valid.lastTurn,
                 deployment,
                 reinforcements,
                 specials,

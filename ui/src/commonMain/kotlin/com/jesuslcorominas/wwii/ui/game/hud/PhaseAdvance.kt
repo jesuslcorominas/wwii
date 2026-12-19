@@ -49,12 +49,12 @@ object PhaseAdvance {
     ): NextStop {
         val sequence = context.ruleset.turnSequence
         val current = state.position
-        var step = sequence.next(current, state.turnOrder, context.setup.turns)
+        var step = sequence.next(current, state.turnOrder, context.setup.lastTurn)
         while (true) {
             val position = (step as? TurnStep.Within)?.position ?: return NextStop.EndOfTurn
             if (!position.sameTurnOf(current)) return NextStop.EndOfTurn
             if (!context.ruleset.closesItself(position.phase)) return NextStop.Phase(position.phase)
-            step = sequence.next(position, state.turnOrder, context.setup.turns)
+            step = sequence.next(position, state.turnOrder, context.setup.lastTurn)
         }
     }
 

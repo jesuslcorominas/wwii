@@ -11,7 +11,7 @@ data class Deployment(
     val counts: CounterCounts,
 )
 
-/** [counts] that [nation] receives at the start of [turn] (1-based). */
+/** [counts] that [nation] receives at the start of [turn], a turn of the setup ([GameSetup.firstTurn] on). */
 data class Reinforcement(
     val turn: Int,
     val nation: NationId,
@@ -31,14 +31,22 @@ class GameSetup private constructor(
     val name: String,
     /** Id of the [NationCatalog] these data are written for. */
     val catalogId: String,
-    /** Number of turns of the campaign; reinforcement turns go from 1 to [turns]. */
-    val turns: Int,
+    /**
+     * Last turn of the game. Turns keep the numbering of the campaign: a scenario that covers part of it
+     * starts in [firstTurn] and ends here. Reinforcement turns go from [firstTurn] to [lastTurn].
+     */
+    val lastTurn: Int,
     val deployment: List<Deployment>,
     val reinforcements: List<Reinforcement>,
     val specials: List<SpecialReinforcement>,
     /** Dates of the campaign turns, or null when the setup gives none. */
     val calendar: CampaignCalendar?,
+    /** First turn played after the initial deployment (turn 0). The whole campaign starts in turn 1. */
+    val firstTurn: Int,
 ) {
+    /** How many turns are played, from [firstTurn] to [lastTurn]. */
+    val turnCount: Int get() = lastTurn - firstTurn + 1
+
     fun deploymentOf(nation: NationId): List<Deployment> = deployment.filter { it.nation == nation }
 
     fun reinforcementsAt(turn: Int): List<Reinforcement> = reinforcements.filter { it.turn == turn }
@@ -62,17 +70,18 @@ class GameSetup private constructor(
             id == other.id &&
             name == other.name &&
             catalogId == other.catalogId &&
-            turns == other.turns &&
+            firstTurn == other.firstTurn &&
+            lastTurn == other.lastTurn &&
             deployment == other.deployment &&
             reinforcements == other.reinforcements &&
             specials == other.specials &&
             calendar == other.calendar
 
     override fun hashCode(): Int =
-        listOf(id, name, catalogId, turns, deployment, reinforcements, specials, calendar).hashCode()
+        listOf(id, name, catalogId, firstTurn, lastTurn, deployment, reinforcements, specials, calendar).hashCode()
 
     override fun toString(): String =
-        "GameSetup($id, $turns turns, ${deployment.size} deployments, ${reinforcements.size} reinforcements, " +
+        "GameSetup($id, turns $firstTurn..$lastTurn, ${deployment.size} deployments, ${reinforcements.size} reinforcements, " +
             "${specials.size} specials)"
 
     companion object {
@@ -81,12 +90,13 @@ class GameSetup private constructor(
             id: String,
             name: String,
             catalogId: String,
-            turns: Int,
+            lastTurn: Int,
             deployment: List<Deployment>,
             reinforcements: List<Reinforcement>,
             specials: List<SpecialReinforcement>,
             catalog: NationCatalog,
             calendar: CampaignCalendar? = null,
+            firstTurn: Int = 1,
         ): GameSetup {
             // Copied before validating, so what is checked is what is kept.
             val setup =
@@ -94,11 +104,12 @@ class GameSetup private constructor(
                     id = id,
                     name = name,
                     catalogId = catalogId,
-                    turns = turns,
+                    lastTurn = lastTurn,
                     deployment = deployment.toList(),
                     reinforcements = reinforcements.toList(),
                     specials = specials.map { it.copy(effect = it.effect.ownCopy()) },
                     calendar = calendar,
+                    firstTurn = firstTurn,
                 )
             val issues = SetupValidator.validate(setup, catalog)
             if (issues.isNotEmpty()) throw InvalidSetupException(issues)

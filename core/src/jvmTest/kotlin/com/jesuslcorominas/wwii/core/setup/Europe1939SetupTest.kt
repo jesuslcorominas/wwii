@@ -32,7 +32,7 @@ class Europe1939SetupTest {
     fun loadsWithoutIssues() {
         assertEquals("europe-1939", setup.id)
         assertEquals("europe-1939", setup.catalogId)
-        assertEquals(18, setup.turns)
+        assertEquals(18, setup.lastTurn)
     }
 
     @Test

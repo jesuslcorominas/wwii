@@ -19,7 +19,7 @@ class GameSetupTest {
     fun loadsTheTestSetup() {
         assertEquals("test-small", setup.id)
         assertEquals("test-small", setup.catalogId)
-        assertEquals(4, setup.turns)
+        assertEquals(4, setup.lastTurn)
         assertEquals(3, setup.deployment.size)
         assertEquals(1, setup.reinforcements.size)
         assertEquals(4, setup.specials.size)

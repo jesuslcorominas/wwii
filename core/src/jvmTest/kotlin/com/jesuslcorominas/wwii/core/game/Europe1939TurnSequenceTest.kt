@@ -155,8 +155,8 @@ class Europe1939TurnSequenceTest {
 
         assertEquals(TurnPeriod(YearMonth(1939, 9), YearMonth(1939, 12)), calendar.periodOf(1))
         assertEquals(TurnPeriod(YearMonth(1942, 1), YearMonth(1942, 4)), calendar.periodOf(8))
-        assertEquals(TurnPeriod(YearMonth(1945, 5), YearMonth(1945, 8)), calendar.periodOf(setup.turns))
-        assertEquals(18, setup.turns)
+        assertEquals(TurnPeriod(YearMonth(1945, 5), YearMonth(1945, 8)), calendar.periodOf(setup.lastTurn))
+        assertEquals(18, setup.lastTurn)
     }
 
     private companion object {

@@ -31,19 +31,22 @@ sealed class SetupIssue {
         override val message get() = "Setup is written for catalog $expected but was validated against $found"
     }
 
-    data class NonPositiveTurns(
-        val turns: Int,
+    /** The first turn is not at least 1, or the last turn comes before the first. */
+    data class InvalidTurnRange(
+        val firstTurn: Int,
+        val lastTurn: Int,
     ) : SetupIssue() {
-        override val message get() = "The campaign must have at least one turn, has $turns"
+        override val message get() = "Turns $firstTurn..$lastTurn are not a valid range: it needs 1 <= first <= last"
     }
 
     /** [where] says which entry: "reinforcement", or the id of a special. */
     data class TurnOutOfRange(
         val where: String,
         val turn: Int,
-        val turns: Int,
+        val firstTurn: Int,
+        val lastTurn: Int,
     ) : SetupIssue() {
-        override val message get() = "Turn $turn of $where is outside 1..$turns"
+        override val message get() = "Turn $turn of $where is outside $firstTurn..$lastTurn"
     }
 
     data class UnknownNation(

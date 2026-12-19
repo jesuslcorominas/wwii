@@ -17,7 +17,7 @@ internal object SetupValidator {
     ): List<SetupIssue> {
         val issues = mutableListOf<SetupIssue>()
         if (setup.catalogId != catalog.id) issues += SetupIssue.CatalogMismatch(setup.catalogId, catalog.id)
-        if (setup.turns <= 0) issues += SetupIssue.NonPositiveTurns(setup.turns)
+        if (!setup.hasValidTurns) issues += SetupIssue.InvalidTurnRange(setup.firstTurn, setup.lastTurn)
 
         issues += unknownNations(setup, catalog)
         issues += deploymentIssues(setup, catalog)
@@ -51,11 +51,19 @@ internal object SetupValidator {
         counts: CounterCounts,
     ): SetupIssue? = if (counts.hasNegative || counts.isEmpty) SetupIssue.InvalidCounts(where, nation, counts) else null
 
+    private val GameSetup.hasValidTurns: Boolean get() = firstTurn >= 1 && lastTurn >= firstTurn
+
+    /** Out of the turns of [setup]; not checked while the range itself is invalid. */
     private fun turnIssue(
         where: String,
         turn: Int,
-        turns: Int,
-    ): SetupIssue? = if (turns > 0 && turn !in 1..turns) SetupIssue.TurnOutOfRange(where, turn, turns) else null
+        setup: GameSetup,
+    ): SetupIssue? =
+        if (setup.hasValidTurns && turn !in setup.firstTurn..setup.lastTurn) {
+            SetupIssue.TurnOutOfRange(where, turn, setup.firstTurn, setup.lastTurn)
+        } else {
+            null
+        }
 
     private fun deploymentIssues(
         setup: GameSetup,
@@ -83,7 +91,7 @@ internal object SetupValidator {
     ): List<SetupIssue> {
         val issues = mutableListOf<SetupIssue>()
         setup.reinforcements.forEach {
-            turnIssue(REINFORCEMENT, it.turn, setup.turns)?.let(issues::add)
+            turnIssue(REINFORCEMENT, it.turn, setup)?.let(issues::add)
             countsIssue(REINFORCEMENT, it.nation, it.counts)?.let(issues::add)
         }
         setup.reinforcements
@@ -119,7 +127,7 @@ internal object SetupValidator {
                 is SpecialEffect.DeferredEntry -> {
                     if (effect.nations.isEmpty()) issues += SetupIssue.EmptySpecial(id)
                     for (deferred in effect.nations) {
-                        turnIssue(where, deferred.turn, setup.turns)?.let(issues::add)
+                        turnIssue(where, deferred.turn, setup)?.let(issues::add)
                         if (deferred.nation in catalog && setup.deployedCountOf(deferred.nation).isEmpty) {
                             issues += SetupIssue.DeferredWithoutDeployment(id, deferred.nation)
                         }
@@ -127,7 +135,7 @@ internal object SetupValidator {
                 }
 
                 is SpecialEffect.Volunteers -> {
-                    turnIssue(where, effect.turn, setup.turns)?.let(issues::add)
+                    turnIssue(where, effect.turn, setup)?.let(issues::add)
                     countsIssue(where, effect.nation, effect.counts)?.let(issues::add)
                     sideIssue(id, effect.nation, effect.side, catalog)?.let(issues::add)
                 }
