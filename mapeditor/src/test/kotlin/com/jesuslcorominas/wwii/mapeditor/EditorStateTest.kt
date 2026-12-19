@@ -385,6 +385,34 @@ class EditorStateTest {
     }
 
     @Test
+    fun aHexAddedExportedAndThenRemovedLeavesNoRetouch() {
+        val (state, file) = openTestMap()
+        val target = File(file.parentFile, "test-small.retouches.json")
+        val far = HexCoord(9, 9)
+        state.selectTool(Tool.SEA)
+        state.click(far)
+        assertTrue(state.exportRetouches(target))
+        assertEquals(listOf(far), RetouchesFiles.read(target).addedHexes.map { it.coord })
+        state.selectTool(Tool.ERASE)
+        state.click(far)
+        assertNull(state.draft.hexAt(far))
+        assertTrue(state.exportRetouches(target))
+        // Never "remove a hex that is not there": the generator would stop with an error.
+        assertTrue(RetouchesFiles.read(target).isEmpty, target.readText())
+    }
+
+    @Test
+    fun aSessionExportsToOneFileOnly() {
+        val (state, file) = openTestMap()
+        state.setCity(HexCoord(1, 0), kilo)
+        assertTrue(state.exportRetouches(File(file.parentFile, "a.json")))
+        val other = File(file.parentFile, "b.json")
+        assertFalse(state.exportRetouches(other))
+        assertFalse(other.exists())
+        assertTrue("ya se exportaron a a.json" in state.status, state.status)
+    }
+
+    @Test
     fun changesTheFileDoesNotCoverAreNotExported() {
         val (state, file) = openTestMap()
         state.setMetadata("test-small", "Otro nombre")

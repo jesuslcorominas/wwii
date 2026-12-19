@@ -11,6 +11,9 @@ Only the Python standard library is needed. --relief also writes the relief back
 (docs/formato-relieve.md) to <dir>. --reference also draws a PNG of the real geography under the
 grid, plus its calibration for the map editor; that part needs Pillow.
 
+At the end of a run the generator applies the retouches file the theatre module declares in
+RETOUCHES (exported by the map editor; format in tools/mapgen/README.md).
+
 See docs/mapa-europa-1939.md.
 """
 

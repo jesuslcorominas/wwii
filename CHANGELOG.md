@@ -217,6 +217,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Veredicto del revisor automático: tras cada revisión, PR-Agent deja una review de tipo comentario
   con «aprobación recomendada», «cambios recomendados» o «sin resultado», y el commit revisado. Es
   consultivo y no sustituye a la aprobación del revisor obligatorio.
+- Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 
 ### Cambiado
 
