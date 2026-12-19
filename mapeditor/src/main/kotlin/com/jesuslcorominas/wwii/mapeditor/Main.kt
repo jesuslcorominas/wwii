@@ -85,6 +85,10 @@ private fun FrameWindowScope.EditorMenu(
             }
             Item("Guardar", shortcut = shortcut(Key.S)) { saveOrAsk(state) }
             Item("Guardar como…", shortcut = shortcut(Key.S, shift = true)) { saveAs(state) }
+            Item("Exportar retoques…", enabled = state.canExportRetouches) {
+                chooseFile(window, "Exportar retoques", FileDialog.SAVE, "${state.draft.id}.retouches.json")
+                    ?.let { state.exportRetouches(it) }
+            }
             Separator()
             Item("Cargar imagen de referencia…", shortcut = shortcut(Key.I)) {
                 chooseFile(window, "Imagen de referencia", FileDialog.LOAD, null)?.let { state.loadImage(it) }
