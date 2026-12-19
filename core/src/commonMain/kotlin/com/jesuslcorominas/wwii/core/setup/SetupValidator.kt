@@ -10,6 +10,8 @@ import com.jesuslcorominas.wwii.core.nation.Side
 internal object SetupValidator {
     private const val REINFORCEMENT = "reinforcement"
     private const val DEPLOYMENT = "deployment"
+    private const val NATION_STATUS = "nationStatus"
+    private const val CITY_OWNERS = "cityOwners"
 
     fun validate(
         setup: GameSetup,
@@ -17,27 +19,68 @@ internal object SetupValidator {
     ): List<SetupIssue> {
         val issues = mutableListOf<SetupIssue>()
         if (setup.catalogId != catalog.id) issues += SetupIssue.CatalogMismatch(setup.catalogId, catalog.id)
-        if (setup.turns <= 0) issues += SetupIssue.NonPositiveTurns(setup.turns)
+        if (!setup.hasValidTurns) issues += SetupIssue.InvalidTurnRange(setup.firstTurn, setup.lastTurn)
 
+        issues += activeNationList(setup)
         issues += unknownNations(setup, catalog)
         issues += deploymentIssues(setup, catalog)
         issues += reinforcementIssues(setup, catalog)
         issues += specialIssues(setup, catalog)
         issues += catalogLimits(setup, catalog)
+        issues += inactiveNations(setup)
+        issues += statusIssues(setup)
         return issues
     }
 
+    /** The list of active nations, when the setup has one, is not empty and does not repeat. */
+    private fun activeNationList(setup: GameSetup): List<SetupIssue> {
+        val active = setup.activeNations ?: return emptyList()
+        if (active.isEmpty()) return listOf(SetupIssue.EmptyActiveNations)
+        return active
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+            .map { SetupIssue.DuplicateActiveNation(it) }
+    }
+
+    /** Every nation the setup names, by the entry that names it, in the order of the document. */
+    private fun namedNations(setup: GameSetup): List<Pair<NationId, String>> =
+        setup.deployment.map { it.nation to DEPLOYMENT } +
+            setup.reinforcements.map { it.nation to REINFORCEMENT } +
+            setup.specials.flatMap { special -> nationsOf(special.effect).map { it to "special ${special.id}" } } +
+            setup.initialStatus.keys.map { it to NATION_STATUS } +
+            setup.initialCityOwners.values.map { it to CITY_OWNERS }
+
+    /**
+     * With a list of active nations, nothing in the setup can name a nation out of it. An empty list is
+     * already a problem of its own, so it does not turn every entry into one.
+     */
+    private fun inactiveNations(setup: GameSetup): List<SetupIssue> {
+        if (setup.activeNations.isNullOrEmpty()) return emptyList()
+        return namedNations(setup)
+            .distinct()
+            .filter { (nation, _) -> !setup.isActive(nation) }
+            .map { (nation, where) -> SetupIssue.InactiveNation(nation, where) }
+    }
+
+    /** A nation that starts neutral is not at war. */
+    private fun statusIssues(setup: GameSetup): List<SetupIssue> =
+        setup.initialStatus
+            .filter { (_, status) -> status.side == Side.NEUTRAL && status.atWar }
+            .keys
+            .map { SetupIssue.NeutralAtWar(it) }
+
+    private fun nationsOf(effect: SpecialEffect): List<NationId> =
+        when (effect) {
+            is SpecialEffect.DeferredEntry -> effect.nations.map { it.nation }
+            is SpecialEffect.Volunteers -> listOf(effect.nation)
+            is SpecialEffect.KeyCityBonus -> effect.bonuses.map { it.nation }
+            is SpecialEffect.JoinSide -> listOf(effect.nation)
+        }
+
     private fun referencedNations(setup: GameSetup): List<NationId> =
-        setup.deployment.map { it.nation } +
-            setup.reinforcements.map { it.nation } +
-            setup.specials.flatMap { special ->
-                when (val effect = special.effect) {
-                    is SpecialEffect.DeferredEntry -> effect.nations.map { it.nation }
-                    is SpecialEffect.Volunteers -> listOf(effect.nation)
-                    is SpecialEffect.KeyCityBonus -> effect.bonuses.map { it.nation }
-                    is SpecialEffect.JoinSide -> listOf(effect.nation)
-                }
-            }
+        setup.activeNations.orEmpty() + namedNations(setup).map { it.first }
 
     private fun unknownNations(
         setup: GameSetup,
@@ -51,11 +94,19 @@ internal object SetupValidator {
         counts: CounterCounts,
     ): SetupIssue? = if (counts.hasNegative || counts.isEmpty) SetupIssue.InvalidCounts(where, nation, counts) else null
 
+    private val GameSetup.hasValidTurns: Boolean get() = firstTurn >= 1 && lastTurn >= firstTurn
+
+    /** Out of the turns of [setup]; not checked while the range itself is invalid. */
     private fun turnIssue(
         where: String,
         turn: Int,
-        turns: Int,
-    ): SetupIssue? = if (turns > 0 && turn !in 1..turns) SetupIssue.TurnOutOfRange(where, turn, turns) else null
+        setup: GameSetup,
+    ): SetupIssue? =
+        if (setup.hasValidTurns && turn !in setup.firstTurn..setup.lastTurn) {
+            SetupIssue.TurnOutOfRange(where, turn, setup.firstTurn, setup.lastTurn)
+        } else {
+            null
+        }
 
     private fun deploymentIssues(
         setup: GameSetup,
@@ -83,7 +134,7 @@ internal object SetupValidator {
     ): List<SetupIssue> {
         val issues = mutableListOf<SetupIssue>()
         setup.reinforcements.forEach {
-            turnIssue(REINFORCEMENT, it.turn, setup.turns)?.let(issues::add)
+            turnIssue(REINFORCEMENT, it.turn, setup)?.let(issues::add)
             countsIssue(REINFORCEMENT, it.nation, it.counts)?.let(issues::add)
         }
         setup.reinforcements
@@ -119,7 +170,7 @@ internal object SetupValidator {
                 is SpecialEffect.DeferredEntry -> {
                     if (effect.nations.isEmpty()) issues += SetupIssue.EmptySpecial(id)
                     for (deferred in effect.nations) {
-                        turnIssue(where, deferred.turn, setup.turns)?.let(issues::add)
+                        turnIssue(where, deferred.turn, setup)?.let(issues::add)
                         if (deferred.nation in catalog && setup.deployedCountOf(deferred.nation).isEmpty) {
                             issues += SetupIssue.DeferredWithoutDeployment(id, deferred.nation)
                         }
@@ -127,16 +178,16 @@ internal object SetupValidator {
                 }
 
                 is SpecialEffect.Volunteers -> {
-                    turnIssue(where, effect.turn, setup.turns)?.let(issues::add)
+                    turnIssue(where, effect.turn, setup)?.let(issues::add)
                     countsIssue(where, effect.nation, effect.counts)?.let(issues::add)
-                    sideIssue(id, effect.nation, effect.side, catalog)?.let(issues::add)
+                    sideIssue(id, effect.nation, effect.side, setup, catalog)?.let(issues::add)
                 }
 
                 is SpecialEffect.KeyCityBonus -> {
                     if (effect.bonuses.isEmpty()) issues += SetupIssue.EmptySpecial(id)
                     for (bonus in effect.bonuses) {
                         countsIssue(where, bonus.nation, bonus.counts)?.let(issues::add)
-                        val nationSide = catalog.nation(bonus.nation)?.initialSide
+                        val nationSide = setup.startingSideOf(bonus.nation, catalog)
                         if (nationSide != null && (nationSide != bonus.condition.side || nationSide == Side.NEUTRAL)) {
                             issues += SetupIssue.InvalidSide(id, bonus.nation, bonus.condition.side)
                         }
@@ -149,7 +200,7 @@ internal object SetupValidator {
                             is SpecialCondition.ControlsCity -> condition.side
                         }
                     val issue =
-                        sideIssue(id, effect.nation, effect.side, catalog)
+                        sideIssue(id, effect.nation, effect.side, setup, catalog)
                             ?: if (conditionSide !=
                                 effect.side
                             ) {
@@ -205,14 +256,15 @@ internal object SetupValidator {
         return issues
     }
 
-    /** A nation can only be moved to a fighting side other than the one it starts on. */
+    /** A nation can only be moved to a fighting side other than the one it starts on in the setup. */
     private fun sideIssue(
         id: SpecialId,
         nation: NationId,
         side: Side,
+        setup: GameSetup,
         catalog: NationCatalog,
     ): SetupIssue? {
-        val initial = catalog.nation(nation)?.initialSide ?: return null
+        val initial = setup.startingSideOf(nation, catalog) ?: return null
         val invalid = side == Side.NEUTRAL || side == initial
         return if (invalid) SetupIssue.InvalidSide(id, nation, side) else null
     }

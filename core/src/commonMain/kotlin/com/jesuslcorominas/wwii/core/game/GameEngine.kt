@@ -147,7 +147,7 @@ class GameEngine(
         // Checked first: when the position has nothing after it, the phase does not close and the hook does not
         // run. The end of the campaign is a step: its hook runs, so the last turn is conquered and judged.
         val step =
-            sequence.next(state.position, state.turnOrder, context.setup.turns)
+            sequence.next(state.position, state.turnOrder, context.setup.lastTurn)
                 ?: return ActionResult.Rejected(EngineRejection.NoNextPhase(state.position))
         val closed = ruleset.onPhaseEnd(context, state, step, dice)
         if (closed !is ActionResult.Applied) return closed
@@ -182,7 +182,7 @@ class GameEngine(
 
     private fun invalidPosition(state: GameState): Rejection? =
         ruleset.turnSequence
-            .check(state.position, state.turnOrder, context.setup.turns)
+            .check(state.position, state.turnOrder, context.setup.lastTurn)
             ?.let { EngineRejection.InvalidPosition(state.position, state.turnOrder, it) }
 
     private fun contextMismatch(state: GameState): Rejection? {

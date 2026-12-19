@@ -63,7 +63,7 @@ data class ObjectivesSummary(
                         )
                     },
                 turn = state.turn,
-                lastTurn = context.setup.turns,
+                lastTurn = context.setup.lastTurn,
                 afterLastTurn = state.rules.victory.afterLastTurn,
             )
         }

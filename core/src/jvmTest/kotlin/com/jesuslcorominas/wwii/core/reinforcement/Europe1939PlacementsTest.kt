@@ -153,7 +153,7 @@ class Europe1939PlacementsTest {
     ): GameState {
         val engine = GameEngine(context)
         val placed = engine.withDeploymentPlaced(engine.start(seed = 1939))
-        for (turn in 1..setup.turns) {
+        for (turn in 1..setup.lastTurn) {
             val order =
                 preset.config.turnOrder
                     .ruleFor(turn)

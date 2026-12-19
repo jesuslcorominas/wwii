@@ -110,7 +110,7 @@ object Victory {
                     val turn = (schedule.arrivalOf(id) as? Arrival.OnTurn)?.turn
                     turn != null &&
                         turn > state.turn &&
-                        turn <= context.setup.turns &&
+                        turn <= context.setup.lastTurn &&
                         !conquered.getOrPut(nation) { Conquest.isConquered(context, state, nation) }
                 }
             }
@@ -197,7 +197,7 @@ object Victory {
         val holdAll = cityConditions.filterIsInstance<CityVictoryCondition.HoldAll>()
         // The majority only counts from the last turn of the campaign on.
         val holdAtEnd =
-            if (state.turn >= context.setup.turns) {
+            if (state.turn >= context.setup.lastTurn) {
                 cityConditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
             } else {
                 emptyList()
