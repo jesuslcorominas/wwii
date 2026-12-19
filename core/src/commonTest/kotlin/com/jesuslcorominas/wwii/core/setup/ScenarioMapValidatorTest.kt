@@ -1,0 +1,142 @@
+package com.jesuslcorominas.wwii.core.setup
+
+import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.map.TestMaps
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The scenario fields of a setup checked against the map. */
+class ScenarioMapValidatorTest {
+    private val base = TestSetups.valid()
+    private val catalog = TestCatalogs.valid()
+    private val map = TestMaps.valid()
+    private val aa = NationId("AA")
+    private val bb = NationId("BB")
+    private val territoryAa = TerritoryId("AA")
+    private val territoryBb = TerritoryId("BB")
+    private val colony = TerritoryId("BC")
+
+    /** The base deployment with one land counter of AA moved to [territory]: the catalog has no spare one. */
+    private fun withAlfaIn(territory: TerritoryId): List<Deployment> =
+        base.deployment.map {
+            if (it.nation ==
+                aa
+            ) {
+                it.copy(counts = it.counts.copy(land = it.counts.land - 1))
+            } else {
+                it
+            }
+        } +
+            Deployment(aa, territory, CounterCounts(land = 1))
+
+    private fun issuesOf(
+        region: List<TerritoryId>? = null,
+        initialCityOwners: Map<CityId, NationId> = emptyMap(),
+        initialStatus: Map<NationId, StartingStatus> = emptyMap(),
+        victory: List<CityVictoryCondition>? = null,
+        deployment: List<Deployment> = base.deployment,
+        specials: List<SpecialReinforcement> = base.specials,
+    ): List<SetupMapIssue> {
+        val setup =
+            GameSetup.build(
+                base.id,
+                base.name,
+                base.catalogId,
+                base.lastTurn,
+                deployment,
+                base.reinforcements,
+                specials,
+                catalog,
+                region = region,
+                initialCityOwners = initialCityOwners,
+                initialStatus = initialStatus,
+                victory = victory,
+            )
+        return SetupMapValidator.validate(setup, catalog, map)
+    }
+
+    @Test
+    fun regionTerritoriesExistAndDoNotRepeat() {
+        assertEquals(
+            listOf<SetupMapIssue>(
+                SetupMapIssue.DuplicateRegionTerritory(territoryAa),
+                SetupMapIssue.UnknownRegionTerritory(TerritoryId("ZZ")),
+            ),
+            issuesOf(region = listOf(territoryAa, territoryAa, TerritoryId("ZZ"), territoryBb, colony)),
+        )
+    }
+
+    @Test
+    fun deploymentsAndCitiesStayInTheRegion() {
+        // Without the colony: BB deploys there, and the special that makes BB join names its town.
+        assertEquals(
+            listOf<SetupMapIssue>(
+                SetupMapIssue.DeploymentOutsideRegion(bb, colony),
+                SetupMapIssue.CityOutsideRegion("special bravo-joins-axis", "colony-town"),
+                SetupMapIssue.CityOutsideRegion("cityOwners", "colony-town"),
+                SetupMapIssue.CityOutsideRegion("victory", "colony-town"),
+            ),
+            issuesOf(
+                region = listOf(territoryAa, territoryBb),
+                initialCityOwners = mapOf(CityId("colony-town") to aa),
+                victory = listOf(CityVictoryCondition.HoldAll(listOf(CityId("bravo-city"), CityId("colony-town")))),
+            ),
+        )
+    }
+
+    @Test
+    fun scenarioCitiesExistOnTheMap() {
+        assertEquals(
+            listOf<SetupMapIssue>(
+                SetupMapIssue.UnknownCity("cityOwners", "atlantis"),
+                SetupMapIssue.UnknownCity("victory", "nowhere"),
+            ),
+            issuesOf(
+                initialCityOwners = mapOf(CityId("atlantis") to aa),
+                victory = listOf(CityVictoryCondition.HoldAtLeastAtEnd(listOf(CityId("nowhere")), 1)),
+            ),
+        )
+    }
+
+    @Test
+    fun aNationDeploysWhereItsSideHoldsEveryCity() {
+        // AA deploys in the colony of BB, whose only city starts in the hands of AA.
+        val deployment = withAlfaIn(colony)
+
+        assertEquals(
+            emptyList(),
+            issuesOf(
+                deployment = deployment,
+                initialCityOwners =
+                    mapOf(
+                        CityId("colony-town") to aa,
+                    ),
+            ),
+        )
+        assertEquals(
+            listOf<SetupMapIssue>(SetupMapIssue.TerritoryOfAnotherSide(aa, colony, bb)),
+            issuesOf(deployment = deployment),
+        )
+    }
+
+    @Test
+    fun territoriesOfANationThatChangedSideCountForItsNewSide() {
+        // BB starts on the Axis: AA can deploy in its homeland. Its specials would move it to the side it
+        // already has, so they are left out.
+        val deployment = withAlfaIn(territoryBb)
+
+        assertEquals(
+            emptyList(),
+            issuesOf(
+                deployment = deployment,
+                initialStatus = mapOf(bb to StartingStatus(Side.AXIS, atWar = true)),
+                specials = base.specials.filter { it.id == SpecialId("key-cities") },
+            ),
+        )
+    }
+}

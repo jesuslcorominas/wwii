@@ -147,8 +147,8 @@ class SetupMapValidatorTest {
         val setup = setupWith(specials = listOf(unknown, joins))
         assertEquals(
             listOf<SetupMapIssue>(
-                SetupMapIssue.UnknownCity(SpecialId("lost-city"), "atlantis"),
-                SetupMapIssue.UnknownCity(SpecialId("joins"), "nowhere"),
+                SetupMapIssue.UnknownCity("special lost-city", "atlantis"),
+                SetupMapIssue.UnknownCity("special joins", "nowhere"),
             ),
             SetupMapValidator.validate(setup, catalog, map),
         )

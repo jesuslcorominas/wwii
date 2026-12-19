@@ -49,6 +49,39 @@ sealed class SetupIssue {
         override val message get() = "Turn $turn of $where is outside $firstTurn..$lastTurn"
     }
 
+    /** The setup lists its active nations, but the list is empty. */
+    data object EmptyActiveNations : SetupIssue() {
+        override val message get() = "The list of active nations is empty"
+    }
+
+    data class DuplicateActiveNation(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Active nation $nation is listed more than once"
+    }
+
+    /** [where] names a nation that is not in the list of active nations: an entry or a scenario field. */
+    data class InactiveNation(
+        val nation: NationId,
+        val where: String,
+    ) : SetupIssue() {
+        override val message get() = "Nation $nation of $where is not an active nation of the setup"
+    }
+
+    /** The starting status of a nation is given more than once. */
+    data class DuplicateNationStatus(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Starting status of $nation is declared more than once"
+    }
+
+    /** A nation starts neutral and at war at the same time. */
+    data class NeutralAtWar(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Nation $nation cannot start neutral and at war"
+    }
+
     data class UnknownNation(
         val nation: NationId,
     ) : SetupIssue() {
