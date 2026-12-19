@@ -15,6 +15,10 @@ data class ReachableHex(
 /**
  * Where [counter] can end its move from [from] this turn, and the cheapest path to each hex. Every path
  * of [pathTo] is accepted by `MoveCounter`, and no hex outside [destinations] is.
+ *
+ * A reach that continues a route already fixed ([via], from `Movement.reachableVia`) also lists the
+ * hexes the counter can go through and keep moving ([waypoints]); every path of [pathTo] then starts with
+ * [via].
  */
 class Reach internal constructor(
     val counter: CounterId,
@@ -25,10 +29,19 @@ class Reach internal constructor(
     private val coords: List<HexCoord>,
     private val endState: Map<HexCoord, Int>,
     private val previous: Map<Int, Int>,
+    /** The fixed start of every path, without [from]: empty for a plain reach. */
+    val via: List<HexCoord> = emptyList(),
+    private val throughState: Map<HexCoord, Int> = emptyMap(),
 ) {
+    /**
+     * Hexes the counter can go through after [via] and still keep moving (not an enemy zone of control),
+     * whether or not it could end there: the stops a route can be built with. Empty for a plain reach.
+     */
+    val waypoints: Set<HexCoord> get() = throughState.keys
+
     operator fun contains(hex: HexCoord): Boolean = hex in destinations
 
-    /** This reach with only the destinations that pass [keep]; the paths to them do not change. */
+    /** This reach with only the destinations that pass [keep]; the paths and the waypoints do not change. */
     internal fun onlyAt(keep: (HexCoord) -> Boolean): Reach =
         Reach(
             counter = counter,
@@ -38,11 +51,16 @@ class Reach internal constructor(
             coords = coords,
             endState = endState.filterKeys(keep),
             previous = previous,
+            via = via,
+            throughState = throughState,
         )
 
-    /** The cheapest path from [from] to [hex], without [from], or null if the counter cannot end there. */
+    /**
+     * The cheapest path from [from] to [hex] (starting with [via]), without [from], or null if the counter
+     * cannot end there nor go through it.
+     */
     fun pathTo(hex: HexCoord): List<HexCoord>? {
-        var state = endState[hex] ?: return null
+        var state = endState[hex] ?: throughState[hex] ?: return null
         val path = ArrayList<HexCoord>()
         while (true) {
             val before = previous[state] ?: break
@@ -50,9 +68,22 @@ class Reach internal constructor(
             state = before
         }
         path.reverse()
-        return path
+        return if (via.isEmpty()) path else via + path
     }
 }
+
+/**
+ * Where a search starts when it continues a fixed route: the hex [at] the route reaches, the points
+ * already [spent] on it (mountain penalty aside), whether it already used the one-off mountain [penalty],
+ * the hexes it already visited ([visited], never entered again) and the route itself ([via]).
+ */
+internal class ReachStart(
+    val at: Int,
+    val spent: Int,
+    val penalty: Boolean,
+    val visited: Set<Int>,
+    val via: List<HexCoord>,
+)
 
 /**
  * Cheapest-path search over (hex, mountain penalty used) with a bucket queue: costs are small integers,
@@ -67,14 +98,19 @@ internal class ReachSearch(
     private val before = IntArray(graph.size * 2)
     private val bridges = board.hasBridges
 
-    fun run(mover: Mover): Reach {
+    /** The reach of [mover]: from its own hex, or continuing the route of [start] if given. */
+    fun run(
+        mover: Mover,
+        start: ReachStart? = null,
+    ): Reach {
         cost.fill(UNREACHED)
         val buckets = List(mover.allowance + 1) { IntList() }
         val touched = IntList()
-        val origin = mover.start * 2
-        cost[origin] = 0
+        val origin = (start?.at ?: mover.start) * 2 + if (start?.penalty == true) 1 else 0
+        val spentBefore = start?.spent ?: 0
+        cost[origin] = spentBefore
         before[origin] = NO_STATE
-        buckets[0].add(origin)
+        buckets[spentBefore].add(origin)
         touched.add(origin)
         for (spent in 0..mover.allowance) {
             val bucket = buckets[spent]
@@ -87,18 +123,20 @@ internal class ReachSearch(
                 for (direction in 0 until MapGraph.DIRECTIONS) {
                     val next = graph.neighbor(at, direction)
                     if (next == MapGraph.NONE) continue
+                    if (start != null && next in start.visited) continue
                     relax(mover, state, spent, next, board.stepCost(mover, at, direction, next), buckets, touched)
                 }
                 if (bridges) {
                     val links = graph.bridgesFrom(at)
                     for (link in links.indices step 2) {
                         val next = links[link + 1]
+                        if (start != null && next in start.visited) continue
                         relax(mover, state, spent, next, board.bridgeCost(mover, links[link], next), buckets, touched)
                     }
                 }
             }
         }
-        return collect(mover, touched)
+        return collect(mover, touched, start)
     }
 
     /** Reaches [next] from [state] if [step] is a legal cost and the result is cheaper than what is known. */
@@ -126,21 +164,29 @@ internal class ReachSearch(
     private fun collect(
         mover: Mover,
         touched: IntList,
+        start: ReachStart?,
     ): Reach {
+        val origin = start?.at ?: mover.start
         val best = HashMap<Int, Int>()
         val bestCost = HashMap<Int, Int>()
+        val through = HashMap<Int, Int>()
+        val throughCost = HashMap<Int, Int>()
         val previous = HashMap<Int, Int>()
         for (i in 0 until touched.size) {
             val state = touched[i]
             if (before[state] != NO_STATE) previous[state] = before[state]
             val at = state / 2
-            if (at == mover.start || board.endIssue(mover, at) != null) continue
             val total = cost[state] + (state % 2) * board.mountainPenalty
-            val known = bestCost[at]
-            if (known == null || total < known || (total == known && state < best.getValue(at))) {
-                best[at] = state
-                bestCost[at] = total
+            if (start != null &&
+                at != origin &&
+                !board.stopsIn(mover, at)
+            ) {
+                keepCheapest(through, throughCost, at, state, total)
             }
+            if (at == mover.start || board.endIssue(mover, at) != null) continue
+            // The last hex of a fixed route is itself a destination: the route as it is.
+            if (at == origin && start?.via.isNullOrEmpty()) continue
+            keepCheapest(best, bestCost, at, state, total)
         }
         val destinations = LinkedHashMap<HexCoord, ReachableHex>()
         val endState = HashMap<HexCoord, Int>()
@@ -157,7 +203,24 @@ internal class ReachSearch(
             coords = graph.coords,
             endState = endState,
             previous = previous,
+            via = start?.via.orEmpty(),
+            throughState = through.entries.associate { (at, state) -> graph.coords[at] to state },
         )
+    }
+
+    /** Keeps in [best] the cheapest state of [at] (the lowest state on a tie, so the result is stable). */
+    private fun keepCheapest(
+        best: HashMap<Int, Int>,
+        bestCost: HashMap<Int, Int>,
+        at: Int,
+        state: Int,
+        total: Int,
+    ) {
+        val known = bestCost[at]
+        if (known == null || total < known || (total == known && state < best.getValue(at))) {
+            best[at] = state
+            bestCost[at] = total
+        }
     }
 
     private companion object {

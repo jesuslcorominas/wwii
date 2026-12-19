@@ -73,6 +73,38 @@ class TransportReachTest {
     }
 
     @Test
+    fun aLoadedPlaneContinuingARouteEndsOnlyOnAirportsButGoesThroughAnyHex() {
+        val state = state(mapOf(aaPlane1 to hex(0, 0)), aboard = mapOf(aaLand1 to aaPlane1))
+        val via = listOf(hex(1, 0))
+
+        val all = assertNotNull(Movement.reachableVia(context, state, aaPlane1, via))
+        val reach = assertNotNull(Transport.reachableVia(context, state, aaPlane1, via))
+
+        assertEquals(
+            all.destinations.keys
+                .filter { it == hex(2, 0) }
+                .toSet(),
+            reach.destinations.keys,
+        )
+        assertEquals(all.waypoints, reach.waypoints)
+        assertTrue(reach.waypoints.any { it !in reach.destinations }, "it can fly over hexes it cannot land on")
+        val path = assertNotNull(reach.pathTo(hex(2, 0)))
+        assertEquals(via, path.take(1))
+        assertIs<ActionResult.Applied>(moveTo(state, aaPlane1, path))
+    }
+
+    @Test
+    fun withoutAFixedRouteTheContinuationIsThePlainReach() {
+        val state = state(mapOf(aaPlane1 to hex(0, 0)), aboard = mapOf(aaLand1 to aaPlane1))
+
+        val plain = assertNotNull(Transport.reachable(context, state, aaPlane1))
+        val via = assertNotNull(Transport.reachableVia(context, state, aaPlane1, emptyList()))
+
+        assertEquals(plain.destinations, via.destinations)
+        for (hex in plain.destinations.keys) assertEquals(plain.pathTo(hex), via.pathTo(hex))
+    }
+
+    @Test
     fun aLoadedShipReachesWhatTheMovementRulesSay() {
         val state = state(mapOf(aaShip1 to hex(5, 1)), aboard = mapOf(aaLand1 to aaShip1))
 
