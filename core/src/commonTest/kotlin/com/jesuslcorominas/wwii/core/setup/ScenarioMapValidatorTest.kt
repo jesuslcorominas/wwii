@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.setup
 
 import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
+import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.map.TestMaps
@@ -137,6 +138,42 @@ class ScenarioMapValidatorTest {
                 initialStatus = mapOf(bb to StartingStatus(Side.AXIS, atWar = true)),
                 specials = base.specials.filter { it.id == SpecialId("key-cities") },
             ),
+        )
+    }
+
+    @Test
+    fun aNeutralOnlyDeploysInItsOwnTerritoriesWhoeverHoldsThem() {
+        // Two neutrals: AA deploys in BB, whose cities the scenario gives to AA. Neutrals are nobody's
+        // allies, so the cities do not make the territory AA's.
+        val neutrals =
+            CatalogJson.decode(
+                """
+                {
+                  "formatVersion": 2, "id": "test-small", "name": "Neutrals",
+                  "nations": [
+                    { "id": "AA", "name": "Alfa", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } },
+                    { "id": "BB", "name": "Bravo", "role": "neutral", "side": "neutral", "joinsWhenAttacked": { "axis": "western_allies", "western_allies": "axis", "ussr": "axis" } }
+                  ],
+                  "counters": [ { "nation": "AA", "type": "land", "count": 1 } ]
+                }
+                """,
+            )
+        val setup =
+            GameSetup.build(
+                "n",
+                "N",
+                "test-small",
+                4,
+                listOf(Deployment(aa, territoryBb, CounterCounts(land = 1))),
+                emptyList(),
+                emptyList(),
+                neutrals,
+                initialCityOwners = mapOf(CityId("bravo-city") to aa, CityId("bravo-port") to aa),
+            )
+
+        assertEquals(
+            listOf<SetupMapIssue>(SetupMapIssue.TerritoryOfAnotherSide(aa, territoryBb, bb)),
+            SetupMapValidator.validate(setup, neutrals, map),
         )
     }
 }

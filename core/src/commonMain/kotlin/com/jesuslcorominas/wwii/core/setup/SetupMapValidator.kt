@@ -110,12 +110,12 @@ object SetupMapValidator {
             if (!setup.inRegion(territory.id)) issues += SetupMapIssue.DeploymentOutsideRegion(nation, territory.id)
             val ownSide = setup.startingSideOf(nation, catalog)
             val ownerSide = setup.startingSideOf(territory.nation, catalog)
-            // Neutrals are nobody's allies: a neutral only deploys in its own territories.
+            // Neutrals are nobody's allies: a neutral only deploys in its own territories, whoever holds them.
             val foreign =
                 ownSide != null &&
                     ownerSide != null &&
                     (ownSide != ownerSide || (ownSide == Side.NEUTRAL && nation != territory.nation)) &&
-                    !heldBy(ownSide, territory.id, setup, catalog, map)
+                    (ownSide == Side.NEUTRAL || !heldBy(ownSide, territory.id, setup, catalog, map))
             if (foreign) {
                 issues += SetupMapIssue.TerritoryOfAnotherSide(nation, territory.id, territory.nation)
             }

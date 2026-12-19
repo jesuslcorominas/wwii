@@ -5,10 +5,8 @@ import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
-import com.jesuslcorominas.wwii.core.ruleset.json.CityVictoryDto
-import com.jesuslcorominas.wwii.core.ruleset.json.HoldAllDto
-import com.jesuslcorominas.wwii.core.ruleset.json.HoldAtLeastAtEndDto
+import com.jesuslcorominas.wwii.core.ruleset.json.toDomain
+import com.jesuslcorominas.wwii.core.ruleset.json.toDto
 import com.jesuslcorominas.wwii.core.setup.CampaignCalendar
 import com.jesuslcorominas.wwii.core.setup.CityBonus
 import com.jesuslcorominas.wwii.core.setup.CounterCounts
@@ -174,18 +172,6 @@ object SetupJson {
         val turns = root["turns"] ?: throw malformed("missing turns")
         return JsonObject(root.filterKeys { it != "turns" } + ("lastTurn" to turns))
     }
-
-    private fun CityVictoryDto.toDomain(): CityVictoryCondition =
-        when (this) {
-            is HoldAllDto -> CityVictoryCondition.HoldAll(cities.map(::CityId))
-            is HoldAtLeastAtEndDto -> CityVictoryCondition.HoldAtLeastAtEnd(cities.map(::CityId), minimum)
-        }
-
-    private fun CityVictoryCondition.toDto(): CityVictoryDto =
-        when (this) {
-            is CityVictoryCondition.HoldAll -> HoldAllDto(cities.map { it.value })
-            is CityVictoryCondition.HoldAtLeastAtEnd -> HoldAtLeastAtEndDto(cities.map { it.value }, minimum)
-        }
 
     private fun malformed(detail: String) = InvalidSetupException(listOf(SetupIssue.MalformedDocument(detail)))
 

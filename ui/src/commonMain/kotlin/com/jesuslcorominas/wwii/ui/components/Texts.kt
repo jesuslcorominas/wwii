@@ -57,7 +57,7 @@ internal fun setupFacts(setup: GameSetup): String {
     val years =
         stringResource(
             Res.string.years_range,
-            calendar.periodOf(1).first.year,
+            calendar.periodOf(setup.firstTurn).first.year,
             calendar.periodOf(setup.lastTurn).last.year,
         )
     return "$turns · $years"
