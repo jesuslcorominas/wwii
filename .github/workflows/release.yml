@@ -84,9 +84,9 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
         run: |
           if [ -n "$BOT_TOKEN" ]; then
-            echo "available=true" >> $GITHUB_OUTPUT
+            echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "available=false" >> $GITHUB_OUTPUT
+            echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::warning::BOTOMINAS_TOKEN no está configurado, se omite el comentario de cobertura."
           fi
 

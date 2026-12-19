@@ -556,9 +556,9 @@ La configuración tiene el mismo formato en dos sitios:
   ```
 
   `order` (opcional) es el puesto del preset en el selector de reglamento: primero el menor y, a
-  igualdad, en el orden de los ficheros. Sin la clave, el preset va detrás de todos los que la llevan. Es un dato más, como el nombre: el código no pregunta
-  qué preset es cuál. Al ser opcional, no cambia `formatVersion`: un fichero sin la clave se lee igual
-  que antes.
+  igualdad, en el orden de los ficheros. Sin la clave, el preset va detrás de todos los que la llevan.
+  Es un dato más, como el nombre: el código no pregunta qué preset es cuál. Al ser opcional, no cambia
+  `formatVersion`: un fichero sin la clave se lee igual que antes.
 
   Un fichero de otra versión o mal formado lanza `InvalidRulesetException` con la lista de problemas.
 - **Partida guardada:** el estado guarda la configuración completa en la clave `rules` (ver

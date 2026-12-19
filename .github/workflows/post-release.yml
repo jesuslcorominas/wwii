@@ -33,7 +33,7 @@ jobs:
             echo "❌ app.versionName no encontrado en gradle.properties"
             exit 1
           fi
-          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -66,9 +66,9 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
         run: |
           if [ -n "$BOT_TOKEN" ]; then
-            echo "available=true" >> $GITHUB_OUTPUT
+            echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "available=false" >> $GITHUB_OUTPUT
+            echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::warning::BOTOMINAS_TOKEN no está configurado, no se abre la PR de sync main → develop."
           fi
 
