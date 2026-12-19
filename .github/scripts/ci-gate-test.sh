@@ -26,7 +26,7 @@ check() {
   else
     failed=$((failed + 1))
     echo "FAIL: $description (expected exit $expected, got $actual)"
-    echo "$output" | sed 's/^/    /'
+    echo "    ${output//$'\n'/$'\n'    }"
   fi
 }
 

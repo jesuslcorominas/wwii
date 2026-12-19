@@ -36,7 +36,7 @@ jobs:
             exit 0
           fi
 
-          BODY=$(printf '## Release v%s\n\n---\n\n> La CI ejecutará `Tests & Lint` antes de permitir el merge.' "$VERSION")
+          BODY=$(printf "## Release v%s\n\n---\n\n> La CI ejecutará \`Tests & Lint\` antes de permitir el merge." "$VERSION")
 
           gh pr create \
             --base main \
