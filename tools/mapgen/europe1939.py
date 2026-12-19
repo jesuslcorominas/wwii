@@ -203,6 +203,9 @@ HEX_OVERRIDES = {
     (33, 0): None,
 }
 
+# Retouches exported from the map editor (tools/mapgen/README.md), applied at the end of a run.
+RETOUCHES = "europe-1939.retouches.json"
+
 # ------------------------------------------------------------------ straits
 # (name, sea hex, shore A, shore B) in axial (q, r), chosen by looking at the generated grid: the
 # sea hex is forced to sea and both shores must be land next to it.
