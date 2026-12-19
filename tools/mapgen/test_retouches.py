@@ -170,6 +170,20 @@ class LoadTest(unittest.TestCase):
         self.write({"formatVersion": 1, "map": "test-map", "hexes": {"moved": []}})
         self.assertStops("hexes must be an object")
 
+    def test_malformed_entries_stop_naming_the_entry(self):
+        cases = [
+            ({"cities": {"added": [{"q": 0, "r": 0, "id": "x"}]}}, "cities.added entry", "missing name"),
+            ({"hexes": {"changed": [{"r": 1}]}}, "hexes.changed entry", "missing q"),
+            ({"hexes": {"removed": [[1]]}}, "hexes.removed entry [1]", "expected [q, r]"),
+            ({"rivers": {"added": [{"a": [0, 0]}]}}, "rivers.added entry", "missing b"),
+            ({"straits": {"added": [{"q": 0, "r": 0, "shores": [[0, 1]]}]}}, "straits.added entry", "[q, r] pairs"),
+            ({"cities": {"removed": [3]}}, "cities.removed entry 3", "expected a city id"),
+        ]
+        for sections, *parts in cases:
+            with self.subTest(sections=sections):
+                self.write(dict({"formatVersion": 1, "map": "test-map"}, **sections))
+                self.assertStops(*parts)
+
     def test_invalid_json_stops(self):
         with open(self.path, "w", encoding="utf-8") as f:
             f.write("{")

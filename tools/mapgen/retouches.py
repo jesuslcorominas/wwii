@@ -59,8 +59,47 @@ def parse(data, map_id, source="retouches"):
             items = part.get(key, [])
             if not isinstance(items, list):
                 sys.exit(f"{source}: {section}.{key} must be a list")
+            for item in items:
+                check_entry(section, key, item, source)
             out[section][key] = items
     return out
+
+
+# What every entry needs, by section and list: a coordinate pair, a text, or an object with these keys.
+ENTRY_KEYS = {
+    ("hexes", "added"): ("q", "r", "terrain"),
+    ("hexes", "changed"): ("q", "r"),
+    ("cities", "added"): ("q", "r", "id", "name"),
+    ("straits", "added"): ("q", "r", "shores"),
+    ("rivers", "removed"): ("a", "b"),
+    ("rivers", "added"): ("a", "b"),
+}
+
+
+def is_coord(value):
+    return isinstance(value, list) and len(value) == 2 and all(isinstance(v, int) for v in value)
+
+
+def check_entry(section, key, item, source):
+    where = f"{source}: {section}.{key} entry {json.dumps(item, ensure_ascii=False)}"
+    if (section, key) in (("hexes", "removed"), ("straits", "removed")):
+        if not is_coord(item):
+            sys.exit(f"{where}: expected [q, r]")
+        return
+    if (section, key) == ("cities", "removed"):
+        if not isinstance(item, str) or not item:
+            sys.exit(f"{where}: expected a city id")
+        return
+    if not isinstance(item, dict):
+        sys.exit(f"{where}: expected an object")
+    missing = [k for k in ENTRY_KEYS[(section, key)] if k not in item]
+    if missing:
+        sys.exit(f"{where}: missing {', '.join(missing)}")
+    if "q" in item and not (isinstance(item["q"], int) and isinstance(item["r"], int)):
+        sys.exit(f"{where}: q and r must be integers")
+    coords = [item[k] for k in ("a", "b") if k in item] + list(item.get("shores", []))
+    if not all(is_coord(c) for c in coords) or ("shores" in item and len(item["shores"]) != 2):
+        sys.exit(f"{where}: coordinates must be [q, r] pairs")
 
 
 def coord(value):

@@ -402,6 +402,16 @@ class EditorStateTest {
     }
 
     @Test
+    fun exportingWithoutDifferencesLeavesAnExistingFileUntouched() {
+        val (state, file) = openTestMap()
+        val text = "{\"formatVersion\": 1, \"map\": \"test-small\"}"
+        val target = File(file.parentFile, "r.json").apply { writeText(text) }
+        assertTrue(state.exportRetouches(target))
+        assertEquals(text, target.readText())
+        assertTrue("no se ha tocado" in state.status, state.status)
+    }
+
+    @Test
     fun aSessionExportsToOneFileOnly() {
         val (state, file) = openTestMap()
         state.setCity(HexCoord(1, 0), kilo)

@@ -255,20 +255,23 @@ class EditorState {
             status = "No se exportan los retoques: ${target.name} es del mapa «${older.mapId}», no de «${base.id}»"
             return false
         }
-        val retouches = older.then(diff)
-        try {
-            RetouchesFiles.write(target, retouches)
-        } catch (e: IOException) {
-            status = "No se pudo escribir ${target.path}: ${e.message}"
-            return false
+        // With nothing new, an existing file is left as it is, byte for byte.
+        val unchanged = diff.isEmpty && target.exists()
+        if (!unchanged) {
+            try {
+                RetouchesFiles.write(target, older.then(diff))
+            } catch (e: IOException) {
+                status = "No se pudo escribir ${target.path}: ${e.message}"
+                return false
+            }
         }
         retouchBase = draft
         retouchFile = target
         status =
-            if (diff.isEmpty) {
-                "Sin diferencias nuevas; ${target.name} queda igual"
-            } else {
-                "Retoques exportados a ${target.name}: " + summary(diff)
+            when {
+                unchanged -> "Sin diferencias nuevas; ${target.name} no se ha tocado"
+                diff.isEmpty -> "Sin diferencias; ${target.name} creado sin retoques"
+                else -> "Retoques exportados a ${target.name}: " + summary(diff)
             }
         return true
     }
