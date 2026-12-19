@@ -212,6 +212,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   IA, y una persona puede llevar varios bandos. Cuando el turno pasa a otra persona, «Pasa el dispositivo»
   tapa el tablero hasta que confirma. También sale al empezar o al cargar una partida hotseat. La
   asignación se guarda con la partida y la lista de guardadas la marca como hotseat (ADR 0038).
+- Edición de la ruta de un movimiento por etapas: «Cambiar ruta» en la vista previa fija hexes de paso, y
+  el panel avisa cuando la ruta gasta un puente de estrecho (ADR 0040).
 - Revisor automático de PR con PR-Agent y Gemini (`pr-agent.yml` y `.pr_agent.toml`): orientativo y fuera de
   `CI Gate`. Revisa al abrir la PR y responde a `/review`, `/improve` y `/ask`.
 - Veredicto del revisor automático: tras cada revisión, PR-Agent deja una review de tipo comentario
