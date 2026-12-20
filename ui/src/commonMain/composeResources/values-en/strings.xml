@@ -24,12 +24,11 @@
 
     <!-- New game -->
     <string name="new_game_title">New game</string>
-    <string name="section_campaign">Campaign</string>
+    <string name="section_campaign">Campaign or scenario</string>
     <plurals name="turns">
         <item quantity="one">%1$d turn</item>
         <item quantity="other">%1$d turns</item>
     </plurals>
-    <string name="years_range">%1$d–%2$d</string>
     <string name="section_rules">Rules</string>
     <string name="section_options">Options</string>
     <string name="options_show">Show options</string>

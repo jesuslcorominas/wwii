@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
 import com.jesuslcorominas.wwii.core.setup.GameSetup
+import com.jesuslcorominas.wwii.core.setup.TurnPeriod
+import com.jesuslcorominas.wwii.ui.game.hud.periodText
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.block_city_capture
 import com.jesuslcorominas.wwii.ui.resources.block_city_victory
@@ -17,7 +19,6 @@ import com.jesuslcorominas.wwii.ui.resources.block_war_entry
 import com.jesuslcorominas.wwii.ui.resources.list_last_separator
 import com.jesuslcorominas.wwii.ui.resources.list_separator
 import com.jesuslcorominas.wwii.ui.resources.turns
-import com.jesuslcorominas.wwii.ui.resources.years_range
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -49,16 +50,11 @@ internal fun RuleBlock.label(): StringResource =
         RuleBlock.WAR_ENTRY -> Res.string.block_war_entry
     }
 
-/** «18 turnos · 1939–1945»: length and years of a campaign or scenario, from its data. */
+/** «18 turnos · Sep 1939 – ago 1945»: length and period of a campaign or scenario, from its data. */
 @Composable
 internal fun setupFacts(setup: GameSetup): String {
     val turns = pluralStringResource(Res.plurals.turns, setup.turnCount, setup.turnCount)
     val calendar = setup.calendar ?: return turns
-    val years =
-        stringResource(
-            Res.string.years_range,
-            calendar.periodOf(setup.firstTurn).first.year,
-            calendar.periodOf(setup.lastTurn).last.year,
-        )
-    return "$turns · $years"
+    val period = TurnPeriod(calendar.periodOf(setup.firstTurn).first, calendar.periodOf(setup.lastTurn).last)
+    return "$turns · ${periodText(period)}"
 }

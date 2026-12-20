@@ -54,6 +54,13 @@ class ScreensRenderTest {
 
     private val phone = Window("phone", 390, 844, 2f)
     private val wide = Window("wide", 1280, 800, 1.5f)
+    private val small = Window("small", 360, 640, 2f)
+
+    /** The test scenario alone, so «Nueva partida» opens with it chosen. */
+    private val scenarioLibrary by lazy {
+        GameLibrary(library.setups.filter { it.setup.id == "prueba-frente-oeste" })
+    }
+    private val scenarioSession by lazy { NewGameModel.initial(scenarioLibrary).start(seed = 5) }
 
     private fun finishedState() =
         session.initialState.let { state ->
@@ -105,6 +112,7 @@ class ScreensRenderTest {
         language: AppLanguage,
         textScalePercent: Int = 100,
         withSaves: Boolean = name.contains("saves") || name.contains("saved") || name.contains("load"),
+        library: GameLibrary = this.library,
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { it.copy(language = language, textScalePercent = textScalePercent) }
@@ -156,6 +164,20 @@ class ScreensRenderTest {
             render("$name-es-phone", destination, phone, AppLanguage.SPANISH)
             render("$name-en-phone", destination, phone, AppLanguage.ENGLISH)
             render("$name-es-wide", destination, wide, AppLanguage.SPANISH)
+        }
+    }
+
+    @Test
+    fun theScenarioRendersInNewGameAndOnTheBoard() {
+        val scenes =
+            mapOf(
+                "scenario-new-game" to Destination.NewGame,
+                "scenario-game" to Destination.Game(scenarioSession, SAVE_ID),
+            )
+        scenes.forEach { (name, destination) ->
+            for (window in listOf(phone, wide, small)) {
+                render("$name-es-${window.name}", destination, window, AppLanguage.SPANISH, library = scenarioLibrary)
+            }
         }
     }
 
