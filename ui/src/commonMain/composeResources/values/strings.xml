@@ -75,7 +75,7 @@
     <string name="reason_annihilation">El enemigo no tiene fichas en juego ni por llegar.</string>
     <string name="reason_force_ratio">Los ganadores tienen al menos %1$d veces las fichas en juego del enemigo.</string>
     <string name="reason_hold_all_cities">Los ganadores controlan todas las ciudades de una condición de victoria.</string>
-    <string name="reason_hold_cities_at_end">Los ganadores controlan las ciudades objetivo que exige el reglamento.</string>
+    <string name="reason_hold_cities_at_end">Los ganadores controlan las ciudades objetivo que exige la partida.</string>
     <string name="reason_campaign_over">Ha terminado el último turno sin ganador.</string>
     <string name="reason_simultaneous_victory">Las dos coaliciones han cumplido la misma condición a la vez.</string>
     <string name="breakdown">Desglose</string>
