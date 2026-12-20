@@ -176,4 +176,24 @@ class ScenarioMapValidatorTest {
             SetupMapValidator.validate(setup, neutrals, map),
         )
     }
+
+    @Test
+    fun everyScenarioIssueSaysWhatIsWrong() {
+        assertEquals(
+            listOf(
+                "Region territory ZZ is not on the map",
+                "Region territory AA is listed more than once",
+                "Nation AA deploys in BC, which is outside the region",
+                "City colony-town of victory is outside the region",
+                "City nowhere of cityOwners is not on the map",
+            ),
+            listOf(
+                SetupMapIssue.UnknownRegionTerritory(TerritoryId("ZZ")),
+                SetupMapIssue.DuplicateRegionTerritory(territoryAa),
+                SetupMapIssue.DeploymentOutsideRegion(aa, colony),
+                SetupMapIssue.CityOutsideRegion("victory", "colony-town"),
+                SetupMapIssue.UnknownCity("cityOwners", "nowhere"),
+            ).map { it.message },
+        )
+    }
 }

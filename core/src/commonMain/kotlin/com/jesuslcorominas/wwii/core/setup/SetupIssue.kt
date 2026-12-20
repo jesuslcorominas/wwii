@@ -49,6 +49,11 @@ sealed class SetupIssue {
         override val message get() = "Turn $turn of $where is outside $firstTurn..$lastTurn"
     }
 
+    /** The setup has a region, but it names no territory: there would be nothing to play on. */
+    data object EmptyRegion : SetupIssue() {
+        override val message get() = "The region is empty"
+    }
+
     /** The setup lists its active nations, but the list is empty. */
     data object EmptyActiveNations : SetupIssue() {
         override val message get() = "The list of active nations is empty"

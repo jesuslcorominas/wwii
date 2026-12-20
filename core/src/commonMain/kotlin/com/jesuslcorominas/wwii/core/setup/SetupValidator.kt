@@ -21,6 +21,7 @@ internal object SetupValidator {
         if (setup.catalogId != catalog.id) issues += SetupIssue.CatalogMismatch(setup.catalogId, catalog.id)
         if (!setup.hasValidTurns) issues += SetupIssue.InvalidTurnRange(setup.firstTurn, setup.lastTurn)
 
+        if (setup.region?.isEmpty() == true) issues += SetupIssue.EmptyRegion
         issues += activeNationList(setup)
         issues += unknownNations(setup, catalog)
         issues += deploymentIssues(setup, catalog)

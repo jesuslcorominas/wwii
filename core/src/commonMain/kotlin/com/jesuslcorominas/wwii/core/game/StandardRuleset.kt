@@ -219,7 +219,8 @@ class ScheduledTurnSequence(
     }
 
     /** Sides of [rule] that play, in its order. */
-    private fun playing(rule: TurnOrderRule): List<Side> = sides?.let { s -> rule.sides.filter { it in s } } ?: rule.sides
+    private fun playing(rule: TurnOrderRule): List<Side> =
+        sides?.let { s -> rule.sides.filter { it in s } } ?: rule.sides
 
     override fun deploymentOrder(): List<Side> = playing(order.ruleFor(firstTurn))
 

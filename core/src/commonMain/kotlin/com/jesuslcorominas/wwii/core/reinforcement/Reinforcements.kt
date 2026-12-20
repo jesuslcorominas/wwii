@@ -161,7 +161,7 @@ object Reinforcements {
         context: GameContext,
         state: GameState,
     ): List<CounterId> {
-        if (state.turn < 1 || state.turn > context.setup.lastTurn) return emptyList()
+        if (state.turn < context.setup.firstTurn || state.turn > context.setup.lastTurn) return emptyList()
         val schedule = context.reinforcementSchedule
         return state
             .countersIn(CounterLocation.Reserve)

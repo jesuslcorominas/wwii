@@ -92,7 +92,12 @@ class GameContextTest {
     fun onlyTheSidesOfTheActiveNationsPlay() {
         val campaign = GameContext(fullMap, catalog, TestSetups.valid(), StandardRuleset(TestRulesets.scaled().config))
         val scenario =
-            GameContext(fullMap, catalog, SetupJson.decode(bravoScenario, catalog), StandardRuleset(TestRulesets.scaled().config))
+            GameContext(
+                fullMap,
+                catalog,
+                SetupJson.decode(bravoScenario, catalog),
+                StandardRuleset(TestRulesets.scaled().config),
+            )
 
         assertEquals(BELLIGERENT_SIDES, campaign.playingSides)
         assertEquals(listOf(Side.WESTERN_ALLIES), scenario.playingSides)
@@ -104,7 +109,12 @@ class GameContextTest {
         val rules = StandardRuleset(TestRulesets.unitRolls().config)
         val campaign = GameContext(fullMap, catalog, TestSetups.valid(), rules)
         val scenario =
-            GameContext(fullMap, catalog, SetupJson.decode(bravoScenario, catalog), StandardRuleset(TestRulesets.scaled().config))
+            GameContext(
+                fullMap,
+                catalog,
+                SetupJson.decode(bravoScenario, catalog),
+                StandardRuleset(TestRulesets.scaled().config),
+            )
 
         assertEquals(rules.config.cityVictory.conditions, campaign.cityVictory)
         assertEquals(listOf(CityVictoryCondition.HoldAll(listOf(CityId("bravo-city")))), scenario.cityVictory)

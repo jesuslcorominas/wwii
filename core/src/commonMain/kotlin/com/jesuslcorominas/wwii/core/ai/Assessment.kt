@@ -28,11 +28,11 @@ internal class Assessment(
     private val map = context.map
 
     /**
-     * The cities the rules make objectives: those named by the city victory conditions or, when the rules
-     * have none, the national capitals of the map.
+     * The cities the game makes objectives: those named by its city victory conditions (the scenario's or the
+     * rules') or, when it has none, the national capitals of the map.
      */
     val objectives: Set<CityId> =
-        context.ruleset.config.cityVictory.conditions
+        context.cityVictory
             .flatMap { it.cities }
             .toSet()
             .ifEmpty {
@@ -42,7 +42,7 @@ internal class Assessment(
             }
 
     private val keyCities: Set<CityId> =
-        context.ruleset.config.cityVictory.conditions
+        context.cityVictory
             .filterIsInstance<CityVictoryCondition.HoldAll>()
             .flatMap { it.cities }
             .toSet()
