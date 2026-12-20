@@ -35,6 +35,7 @@ class ResourceGameDataTest {
     @Test
     fun libraryFromResourcesOffersTheRealCampaign() {
         val library = runBlocking { ResourceGameData.library() }
-        assertEquals(listOf("europe-1939"), library.setups.map { it.setup.id })
+        // The campaign first, then the test scenario.
+        assertEquals(listOf("europe-1939", "prueba-frente-oeste"), library.setups.map { it.setup.id })
     }
 }

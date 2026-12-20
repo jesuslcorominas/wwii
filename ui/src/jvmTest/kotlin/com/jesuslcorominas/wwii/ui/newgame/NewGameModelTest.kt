@@ -23,7 +23,7 @@ class NewGameModelTest {
 
     @Test
     fun optionsComeFromTheRealData() {
-        val setup = library.setups.single()
+        val setup = library.setups.first()
         assertEquals("europe-1939", setup.setup.id)
         assertEquals(18, setup.setup.lastTurn)
         // Every preset of data/rulesets/ fits the campaign, in the order the data give them.
@@ -52,7 +52,7 @@ class NewGameModelTest {
             GameLibrary.of(
                 documents.copy(catalogs = listOf(twoSideCatalog), setups = twoSideSetups, rulesets = twoSideRules),
             )
-        val setup = twoSides.setups.single()
+        val setup = twoSides.setups.first()
         assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), setup.sides)
         assertTrue(setup.presets.isNotEmpty())
         val model = NewGameModel.initial(twoSides)
@@ -64,7 +64,7 @@ class NewGameModelTest {
     fun presetsComeInTheOrderOfTheirDataNotOfTheFiles() {
         val byOrder =
             library.setups
-                .single()
+                .first()
                 .presets
                 .map { it.id }
 
@@ -73,7 +73,7 @@ class NewGameModelTest {
         assertEquals(
             byOrder,
             reversed.setups
-                .single()
+                .first()
                 .presets
                 .map { it.id },
         )
@@ -86,7 +86,7 @@ class NewGameModelTest {
             GameLibrary
                 .of(documents.copy(rulesets = unordered))
                 .setups
-                .single()
+                .first()
                 .presets
                 .map { it.id },
         )

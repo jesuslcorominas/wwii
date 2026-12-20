@@ -26,6 +26,13 @@ object Europe1939AiWorld {
 
     fun context(preset: RulesPreset) = GameContext(map, catalog, setup, StandardRuleset(preset.config))
 
+    /** The test scenario of the data: a short game on part of the map with some of the nations. */
+    val scenario by lazy {
+        SetupJson.decode(File(dataDir, "setup/prueba-frente-oeste.json").readText(), catalog)
+    }
+
+    fun scenarioContext(preset: RulesPreset) = GameContext(map, catalog, scenario, StandardRuleset(preset.config))
+
     /**
      * A game played by one player for every side, with the turn each action was played in and the time of each
      * side's turn in nanoseconds.
