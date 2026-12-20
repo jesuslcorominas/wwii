@@ -145,6 +145,12 @@
     <string name="move_confirm">Move</string>
     <string name="move_cancel">Cancel</string>
     <string name="move_undo">Undo</string>
+    <string name="move_change_route">Change route</string>
+    <string name="move_remove_stop">Remove stop</string>
+    <string name="move_hint_route">Tap a highlighted hex to go through it. Tap the destination or press «Move» to confirm.</string>
+    <string name="move_bridge">The route crosses a strait and uses one passage of the bridge.</string>
+    <string name="move_route_unreachable">The destination cannot be reached from that stop.</string>
+    <string name="move_route_refused">The engine does not accept that route.</string>
     <string name="move_war_title">Go to war?</string>
     <string name="move_war_text">This move brings into the war: %1$s.</string>
     <string name="section_game">Game</string>
