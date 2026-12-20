@@ -28,7 +28,8 @@ código puede saber qué nación, bando o ciudad juega cada uno.
   vez. En una regla de iniciativa solo tiran ellos, y las coaliciones de la victoria solo los agrupan a ellos.
 - **Naciones inactivas fuera del juego.** Sus fichas empiezan en `CounterLocation.Eliminated`, que ya
   significa «fuera del juego». Nada las devuelve ni las cuenta, no generan eventos (y por eso no salen como
-  bajas) y sus entradas en guerra no se aplican.
+  bajas) y sus entradas en guerra no se aplican. Sus territorios no pueden estar en la zona jugable
+  (`InactiveNationTerritory`): un escenario que deja fuera naciones del mapa declara una región sin ellos.
 - **Estado inicial.** Las ciudades de la zona tienen el dueño del escenario o el de su territorio. Una nación
   con estado en el escenario empieza con él. Sin él, empieza con su bando del catálogo y en guerra si el
   reglamento la pone en guerra al empezar o si su entrada programada es anterior al primer turno: esas

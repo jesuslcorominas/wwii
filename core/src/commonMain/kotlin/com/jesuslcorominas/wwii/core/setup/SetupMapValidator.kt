@@ -57,14 +57,16 @@ sealed class SetupMapIssue {
     }
 
     /**
-     * A territory of the region belongs to a nation that does not take part: its cities would start with that
-     * nation, and entering it would bring the nation into the war.
+     * A territory of the playable area (the region or, without one, the whole map) belongs to a nation that does
+     * not take part: its cities would start with that nation, and entering it would bring the nation into the
+     * war. A scenario that leaves nations of the map out declares a region without their territories.
      */
-    data class InactiveNationTerritoryInRegion(
+    data class InactiveNationTerritory(
         val territory: TerritoryId,
         val nation: NationId,
     ) : SetupMapIssue() {
-        override val message get() = "Region territory $territory belongs to $nation, which is not an active nation"
+        override val message get() =
+            "Territory $territory of the playable area belongs to $nation, which is not an active nation"
     }
 
     data class DeploymentOutsideRegion(
@@ -110,7 +112,7 @@ object SetupMapValidator {
         catalog: NationCatalog,
         map: HexMap,
     ): List<SetupMapIssue> {
-        val issues = regionIssues(setup, map).toMutableList()
+        val issues = (regionIssues(setup, map) + inactiveTerritories(setup, map)).toMutableList()
         for (deployment in setup.deployment) {
             val nation = deployment.nation
             val territory = map.territory(deployment.territory)
@@ -175,13 +177,19 @@ object SetupMapValidator {
                 .distinct()
                 .filterNot(map.territoryIds()::contains)
                 .map { SetupMapIssue.UnknownRegionTerritory(it) }
-        val inactive =
-            region
-                .distinct()
-                .mapNotNull { map.territory(it) }
-                .filterNot { setup.isActive(it.nation) }
-                .map { SetupMapIssue.InactiveNationTerritoryInRegion(it.id, it.nation) }
-        return repeated + unknown + inactive
+        return repeated + unknown
+    }
+
+    /** Territories of the playable area whose nation does not take part. Without a list of nations, none. */
+    private fun inactiveTerritories(
+        setup: GameSetup,
+        map: HexMap,
+    ): List<SetupMapIssue> {
+        if (setup.activeNations == null) return emptyList()
+        val area = setup.region?.distinct()?.mapNotNull { map.territory(it) } ?: map.territories
+        return area
+            .filterNot { setup.isActive(it.nation) }
+            .map { SetupMapIssue.InactiveNationTerritory(it.id, it.nation) }
     }
 
     private fun HexMap.territoryIds(): Set<TerritoryId> = territories.mapTo(mutableSetOf()) { it.id }

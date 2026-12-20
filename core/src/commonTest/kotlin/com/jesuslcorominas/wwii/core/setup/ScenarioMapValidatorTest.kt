@@ -74,7 +74,10 @@ class ScenarioMapValidatorTest {
 
     @Test
     fun theRegionHasOnlyTerritoriesOfActiveNations() {
-        fun issuesWith(active: List<NationId>): List<SetupMapIssue> {
+        fun issuesWith(
+            active: List<NationId>,
+            region: List<TerritoryId>? = listOf(territoryAa, territoryBb, colony),
+        ): List<SetupMapIssue> {
             val setup =
                 GameSetup.build(
                     base.id,
@@ -85,7 +88,7 @@ class ScenarioMapValidatorTest {
                     emptyList(),
                     emptyList(),
                     catalog,
-                    region = listOf(territoryAa, territoryBb, colony),
+                    region = region,
                     activeNations = active,
                 )
             return SetupMapValidator.validate(setup, catalog, map)
@@ -94,12 +97,40 @@ class ScenarioMapValidatorTest {
         // Without Bravo, its homeland and its colony would start as Bravo's and bring it into the war.
         assertEquals(
             listOf<SetupMapIssue>(
-                SetupMapIssue.InactiveNationTerritoryInRegion(territoryBb, bb),
-                SetupMapIssue.InactiveNationTerritoryInRegion(colony, bb),
+                SetupMapIssue.InactiveNationTerritory(territoryBb, bb),
+                SetupMapIssue.InactiveNationTerritory(colony, bb),
             ),
             issuesWith(listOf(aa)),
         )
         assertEquals(emptyList(), issuesWith(listOf(aa, bb)))
+        assertEquals(emptyList(), issuesWith(listOf(aa), region = listOf(territoryAa)))
+    }
+
+    @Test
+    fun withoutRegionTheWholeMapHasOnlyTerritoriesOfActiveNations() {
+        val setup =
+            GameSetup.build(
+                base.id,
+                base.name,
+                base.catalogId,
+                base.lastTurn,
+                base.deployment.filter { it.nation == aa },
+                emptyList(),
+                emptyList(),
+                catalog,
+                activeNations = listOf(aa),
+            )
+
+        // Leaving Bravo out without a region keeps its territories in play: the scenario has to declare a region.
+        assertEquals(
+            listOf<SetupMapIssue>(
+                SetupMapIssue.InactiveNationTerritory(territoryBb, bb),
+                SetupMapIssue.InactiveNationTerritory(colony, bb),
+            ),
+            SetupMapValidator.validate(setup, catalog, map),
+        )
+        // The campaign lists no nations: every nation takes part and nothing is checked.
+        assertEquals(emptyList(), SetupMapValidator.validate(base, catalog, map))
     }
 
     @Test
@@ -216,7 +247,7 @@ class ScenarioMapValidatorTest {
                 "Nation AA deploys in BC, which is outside the region",
                 "City colony-town of victory is outside the region",
                 "City nowhere of cityOwners is not on the map",
-                "Region territory BB belongs to BB, which is not an active nation",
+                "Territory BB of the playable area belongs to BB, which is not an active nation",
             ),
             listOf(
                 SetupMapIssue.UnknownRegionTerritory(TerritoryId("ZZ")),
@@ -224,7 +255,7 @@ class ScenarioMapValidatorTest {
                 SetupMapIssue.DeploymentOutsideRegion(aa, colony),
                 SetupMapIssue.CityOutsideRegion("victory", "colony-town"),
                 SetupMapIssue.UnknownCity("cityOwners", "nowhere"),
-                SetupMapIssue.InactiveNationTerritoryInRegion(territoryBb, bb),
+                SetupMapIssue.InactiveNationTerritory(territoryBb, bb),
             ).map { it.message },
         )
     }
