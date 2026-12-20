@@ -204,8 +204,10 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
     pantalla de carga.
   - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
     ficheros generado (`files/data/index.json`).
-- Las opciones de nueva partida (campañas, reglamentos, bloques, bandos y turnos) salen siempre de los
-  datos. El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
+- Las opciones de nueva partida (campañas y escenarios, reglamentos, bloques, bandos y turnos) salen siempre
+  de los datos. Cada setup da sus turnos y su periodo con mes y año, y solo se asigna jugador a los bandos
+  que lo juegan: los del catálogo con alguna nación activa por su bando inicial (`GameSetup.playingSides`).
+  El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
 - Los textos están en recursos de cadenas, en español (por defecto) e inglés.
 
 Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md)
@@ -222,6 +224,14 @@ y [0034. Formato de partida guardada, versionado y almacén por plataforma](deci
 - El build copia a los recursos de Compose los ficheros de `data/` que usa el tablero y los tokens de
   diseño. Colores y medidas salen de los tokens, y lo que va por bando y por tipo de ficha, de
   `files/board/board-style.json`.
+- Un escenario con región se dibuja sobre el mapa completo (`GameContext.fullMap`). Lo que queda fuera de la
+  zona jugable (`GameContext.map`) lleva encima un velo (`scenario` en `board-style.json`: color
+  `map-out-of-scenario` al 72 %), que tapa también ciudades y etiquetas, y el límite se marca con el trazo
+  `scenarioBoundary` (latón, 3 dp). Fuera de la zona no hay tinte de control ni selección. La cámara
+  (`CameraLimits`) trabaja sobre un rectángulo del mundo, `BoardData.cameraBounds`: el relieve entero en la
+  campaña y la zona jugable en un escenario. Arranca encuadrándolo en la proporción de la ventana y no se
+  sale más de medio hex. En la campaña las capas del escenario quedan vacías y el tablero se ve como
+  siempre.
 - El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida o que
   se carga de las guardadas, con su menú de partida. La partida nueva se despliega con acciones del motor
   (`AutoDeployment`) hasta que haya pantalla de despliegue. La campaña de muestra (`SampleBoard`) solo se
