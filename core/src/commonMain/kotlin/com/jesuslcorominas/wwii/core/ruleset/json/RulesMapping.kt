@@ -121,13 +121,7 @@ internal fun RulesConfig.toRulesDto() =
                 CityCaptureRule.OCCUPIED_AT_END_OF_TURN -> CityCaptureDto.OCCUPIED_AT_END_OF_TURN
             },
         cityVictory =
-            cityVictory.conditions.map { condition ->
-                val cities = condition.cities.map { it.value }
-                when (condition) {
-                    is CityVictoryCondition.HoldAll -> HoldAllDto(cities)
-                    is CityVictoryCondition.HoldAtLeastAtEnd -> HoldAtLeastAtEndDto(cities, condition.minimum)
-                }
-            },
+            cityVictory.conditions.map { it.toDto() },
         specials =
             when (val selection = specials) {
                 SpecialSelection.None -> SpecialsNoneDto
@@ -237,13 +231,7 @@ internal fun RulesDto.toRulesConfig(): RulesConfig {
             },
         cityVictory =
             CityVictoryRules(
-                cityVictory.map { condition ->
-                    val cities = condition.cities.map(::CityId)
-                    when (condition) {
-                        is HoldAllDto -> CityVictoryCondition.HoldAll(cities)
-                        is HoldAtLeastAtEndDto -> CityVictoryCondition.HoldAtLeastAtEnd(cities, condition.minimum)
-                    }
-                },
+                cityVictory.map { it.toDomain() },
             ),
         specials =
             when (specials) {
@@ -287,3 +275,21 @@ private fun RulesSideDto.toDomain() =
         RulesSideDto.USSR -> Side.USSR
         RulesSideDto.NEUTRAL -> Side.NEUTRAL
     }
+
+/** A city condition in the JSON form shared by the rules and the scenarios of the setup. */
+internal fun CityVictoryCondition.toDto(): CityVictoryDto {
+    val cities = cities.map { it.value }
+    return when (this) {
+        is CityVictoryCondition.HoldAll -> HoldAllDto(cities)
+        is CityVictoryCondition.HoldAtLeastAtEnd -> HoldAtLeastAtEndDto(cities, minimum)
+    }
+}
+
+/** The city condition of [CityVictoryDto]. Throws [IllegalArgumentException] if it is not a valid one. */
+internal fun CityVictoryDto.toDomain(): CityVictoryCondition {
+    val cities = cities.map(::CityId)
+    return when (this) {
+        is HoldAllDto -> CityVictoryCondition.HoldAll(cities)
+        is HoldAtLeastAtEndDto -> CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum)
+    }
+}

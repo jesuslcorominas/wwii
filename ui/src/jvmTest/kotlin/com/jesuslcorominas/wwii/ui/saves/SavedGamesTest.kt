@@ -95,7 +95,7 @@ class SavedGamesTest {
         assertEquals(playable.setup.name, summary.setupName)
         assertEquals(first.rules.base.name, summary.rulesName)
         assertEquals(1, summary.turn)
-        assertEquals(playable.setup.turns, summary.turns)
+        assertEquals(playable.setup.lastTurn, summary.turns)
         assertEquals(first.sides.filter { it in first.yourSides }, summary.yourSides)
         assertEquals(first.sides.filter { it !in first.yourSides }, summary.aiSides)
         assertEquals(0, entries.first().turn)

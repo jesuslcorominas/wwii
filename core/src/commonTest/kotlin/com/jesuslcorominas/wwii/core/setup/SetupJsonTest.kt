@@ -1,12 +1,18 @@
 package com.jesuslcorominas.wwii.core.setup
 
 import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
+import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SetupJsonTest {
@@ -33,11 +39,58 @@ class SetupJsonTest {
     }
 
     @Test
-    fun unsupportedVersion() {
+    fun aMinimalVersionTwoDocumentIsTheWholeCampaign() {
+        val setup = SetupJson.decode(TestSetups.VALID_V2, catalog)
+
+        assertEquals(1, setup.firstTurn)
+        assertEquals(4, setup.lastTurn)
+        assertNull(setup.region)
+        assertNull(setup.activeNations)
+        assertNull(setup.victory)
+        assertTrue(setup.initialCityOwners.isEmpty())
+        assertTrue(setup.initialStatus.isEmpty())
+    }
+
+    @Test
+    fun scenarioFieldsAreReadAndWritten() {
+        val setup = SetupJson.decode(SCENARIO, catalog)
+
+        assertEquals(2, setup.firstTurn)
+        assertEquals(4, setup.lastTurn)
+        assertEquals(listOf("AA", "BB", "BC").map(::TerritoryId), setup.region)
+        assertEquals(listOf("AA", "BB", "CC").map(::NationId), setup.activeNations)
+        assertEquals(mapOf(CityId("bravo-port") to NationId("AA")), setup.initialCityOwners)
         assertEquals(
-            listOf<SetupIssue>(SetupIssue.UnsupportedFormatVersion(2, 1)),
-            issuesOf(TestSetups.VALID.replace("\"formatVersion\": 1", "\"formatVersion\": 2")),
+            mapOf(NationId("BB") to StartingStatus(Side.WESTERN_ALLIES, atWar = true)),
+            setup.initialStatus,
         )
+        assertEquals(
+            listOf(
+                CityVictoryCondition.HoldAll(listOf(CityId("alfa-city"))),
+                CityVictoryCondition.HoldAtLeastAtEnd(listOf(CityId("bravo-city"), CityId("bravo-port")), 1),
+            ),
+            setup.victory,
+        )
+        assertEquals(setup, SetupJson.decode(SetupJson.encode(setup), catalog))
+        assertEquals(setup, SetupJson.decode(SetupJson.encode(setup, prettyPrint = true), catalog))
+    }
+
+    @Test
+    fun aNationGetsOneStartingStatus() {
+        val twice =
+            SCENARIO.replace(
+                "\"nationStatus\": [",
+                "\"nationStatus\": [ { \"nation\": \"BB\", \"side\": \"axis\", \"atWar\": false },",
+            )
+
+        assertEquals(listOf<SetupIssue>(SetupIssue.DuplicateNationStatus(NationId("BB"))), issuesOf(twice))
+    }
+
+    @Test
+    fun invalidVictoryConditionsAreMalformed() {
+        val text = SCENARIO.replace("\"minimum\": 1", "\"minimum\": 0")
+
+        assertIs<SetupIssue.MalformedDocument>(issuesOf(text).single())
     }
 
     @Test
@@ -53,7 +106,7 @@ class SetupJsonTest {
 
     @Test
     fun unknownKeysAreRejected() {
-        val text = TestSetups.VALID.replace("\"turns\": 4,", "\"turns\": 4, \"extra\": true,")
+        val text = TestSetups.VALID_V2.replace("\"lastTurn\": 4,", "\"lastTurn\": 4, \"extra\": true,")
         assertIs<SetupIssue.MalformedDocument>(issuesOf(text).single())
     }
 
@@ -85,5 +138,24 @@ class SetupJsonTest {
     fun issueMessagesAreReadable() {
         val e = assertFailsWith<InvalidSetupException> { SetupJson.decode("[]", catalog) }
         assertTrue(e.message!!.startsWith("Invalid game setup (1 issue(s))"))
+    }
+
+    private companion object {
+        /** [TestSetups.VALID_V2] as a scenario that uses every scenario field. */
+        val SCENARIO =
+            TestSetups.VALID_V2.replace(
+                "\"lastTurn\": 4,",
+                """
+                "firstTurn": 2, "lastTurn": 4,
+                "region": ["AA", "BB", "BC"],
+                "nations": ["AA", "BB", "CC"],
+                "cityOwners": { "bravo-port": "AA" },
+                "nationStatus": [ { "nation": "BB", "side": "western_allies", "atWar": true } ],
+                "victory": [
+                  { "type": "hold_all", "cities": ["alfa-city"] },
+                  { "type": "hold_at_least_at_end", "cities": ["bravo-city", "bravo-port"], "minimum": 1 }
+                ],
+                """,
+            )
     }
 }

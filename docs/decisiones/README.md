@@ -46,6 +46,7 @@ se descartaron y sus consecuencias.
 | [0037](0037-reglamento-y-ayuda-desde-las-reglas.md) | Reglamento de la app escrito desde la configuración y ayuda con los motivos del motor | Aceptada |
 | [0038](0038-hotseat-jugadores-numerados.md) | Hotseat: bandos asignados a jugadores numerados y pantalla de pasa el dispositivo | Aceptada |
 | [0040](0040-edicion-de-ruta-por-etapas.md) | Edición de la ruta por etapas: alcance con prefijo en el motor | Aceptada |
+| [0041](0041-retoques-del-mapa-exportados-desde-el-editor.md) | Retoques del mapa exportados desde el editor como parche de datos del generador | Aceptada |
 
 ## Cómo añadir un ADR
 

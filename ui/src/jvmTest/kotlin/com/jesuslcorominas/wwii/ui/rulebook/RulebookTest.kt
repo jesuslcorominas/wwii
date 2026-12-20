@@ -64,7 +64,7 @@ class RulebookTest {
                 CounterType.entries.map(config.combat::factorOf),
                 numbers(chapters.sectionOf(Res.string.rb_combat_factors)),
             )
-            assertEquals(listOf(campaign.setup.turns), numbers(chapters.sectionOf(Res.string.rb_turn_campaign)))
+            assertEquals(listOf(campaign.setup.turnCount), numbers(chapters.sectionOf(Res.string.rb_turn_campaign)))
         }
     }
 

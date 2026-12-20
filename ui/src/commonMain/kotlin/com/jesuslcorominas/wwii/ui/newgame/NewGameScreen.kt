@@ -245,7 +245,7 @@ private fun NewGameOptions(
             }
         }
         Text(
-            stringResource(Res.string.after_last_turn, model.setup.setup.turns),
+            stringResource(Res.string.after_last_turn, model.setup.setup.lastTurn),
             style = AppTheme.type.labelLg,
             color = AppColors.onSurface,
             modifier = Modifier.padding(top = AppSpacing.lg, bottom = AppSpacing.xs),

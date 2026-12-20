@@ -1,9 +1,12 @@
 package com.jesuslcorominas.wwii.core.setup.json
 
 import com.jesuslcorominas.wwii.core.catalog.NationCatalog
+import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.json.toDomain
+import com.jesuslcorominas.wwii.core.ruleset.json.toDto
 import com.jesuslcorominas.wwii.core.setup.CampaignCalendar
 import com.jesuslcorominas.wwii.core.setup.CityBonus
 import com.jesuslcorominas.wwii.core.setup.CounterCounts
@@ -17,6 +20,7 @@ import com.jesuslcorominas.wwii.core.setup.SpecialCondition
 import com.jesuslcorominas.wwii.core.setup.SpecialEffect
 import com.jesuslcorominas.wwii.core.setup.SpecialId
 import com.jesuslcorominas.wwii.core.setup.SpecialReinforcement
+import com.jesuslcorominas.wwii.core.setup.StartingStatus
 import com.jesuslcorominas.wwii.core.setup.YearMonth
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
@@ -26,14 +30,21 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * Reads and writes game setups (initial deployment, reinforcement table and special reinforcements) in
- * the JSON format described in `docs/formato-despliegue.md`.
+ * Reads and writes game setups (initial deployment, reinforcement table, special reinforcements and the
+ * scenario fields) in the JSON format described in `docs/formato-despliegue.md`.
  *
  * The engine does not read files: callers pass the text, and the catalog the setup is validated against.
  */
 object SetupJson {
-    /** Version written by [encode] and the only one [decode] accepts. */
-    const val FORMAT_VERSION = 1
+    /** Version written by [encode]. [decode] also reads [LEGACY_VERSION]. */
+    const val FORMAT_VERSION = 2
+
+    /** Version 1: a campaign with `turns` and no scenario fields; it reads as version 2 with `lastTurn`. */
+    private const val LEGACY_VERSION = 1
+
+    /** Keys that only exist from version 2 on. */
+    private val SCENARIO_KEYS =
+        setOf("firstTurn", "lastTurn", "region", "nations", "cityOwners", "nationStatus", "victory")
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -58,26 +69,47 @@ object SetupJson {
         catalog: NationCatalog,
     ): GameSetup {
         val document = parse(text)
-        return try {
-            GameSetup.build(
-                id = document.id,
-                name = document.name,
-                catalogId = document.catalog,
-                turns = document.turns,
-                deployment = document.deployment.map { it.toDomain() },
-                reinforcements = document.reinforcements.map { it.toDomain() },
-                specials = document.specials.map { it.toDomain() },
-                catalog = catalog,
-                calendar =
-                    document.calendar?.let {
-                        CampaignCalendar(YearMonth(it.startYear, it.startMonth), it.monthsPerTurn)
-                    },
-            )
-        } catch (e: InvalidSetupException) {
-            throw e
-        } catch (e: IllegalArgumentException) {
-            throw malformed(e.message ?: "invalid value")
-        }
+        // A map keeps one status per nation: the repeated ones are reported here, with the rest.
+        val repeatedStatus =
+            document.nationStatus
+                .groupingBy { it.nation }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+                .map { SetupIssue.DuplicateNationStatus(NationId(it)) }
+        val setup =
+            try {
+                GameSetup.build(
+                    id = document.id,
+                    name = document.name,
+                    catalogId = document.catalog,
+                    lastTurn = document.lastTurn,
+                    deployment = document.deployment.map { it.toDomain() },
+                    reinforcements = document.reinforcements.map { it.toDomain() },
+                    specials = document.specials.map { it.toDomain() },
+                    catalog = catalog,
+                    calendar =
+                        document.calendar?.let {
+                            CampaignCalendar(YearMonth(it.startYear, it.startMonth), it.monthsPerTurn)
+                        },
+                    firstTurn = document.firstTurn,
+                    region = document.region?.map(::TerritoryId),
+                    activeNations = document.nations?.map(::NationId),
+                    initialCityOwners =
+                        document.cityOwners.entries.associate { (city, nation) -> CityId(city) to NationId(nation) },
+                    initialStatus =
+                        document.nationStatus.associate {
+                            NationId(it.nation) to StartingStatus(it.side.toDomain(), it.atWar)
+                        },
+                    victory = document.victory?.map { it.toDomain() },
+                )
+            } catch (e: InvalidSetupException) {
+                throw InvalidSetupException(repeatedStatus + e.issues)
+            } catch (e: IllegalArgumentException) {
+                throw malformed(e.message ?: "invalid value")
+            }
+        if (repeatedStatus.isNotEmpty()) throw InvalidSetupException(repeatedStatus)
+        return setup
     }
 
     /** Writes [setup] in the current format. Decoding the result gives back an equal setup. */
@@ -91,7 +123,16 @@ object SetupJson {
                 id = setup.id,
                 name = setup.name,
                 catalog = setup.catalogId,
-                turns = setup.turns,
+                firstTurn = setup.firstTurn,
+                lastTurn = setup.lastTurn,
+                region = setup.region?.map { it.value },
+                nations = setup.activeNations?.map { it.value },
+                cityOwners = setup.initialCityOwners.entries.associate { (city, nation) -> city.value to nation.value },
+                nationStatus =
+                    setup.initialStatus.map { (nation, status) ->
+                        NationStatusDto(nation.value, status.side.toDto(), status.atWar)
+                    },
+                victory = setup.victory?.map { it.toDto() },
                 deployment = setup.deployment.map { it.toDto() },
                 reinforcements = setup.reinforcements.map { it.toDto() },
                 specials = setup.specials.map { it.toDto() },
@@ -108,13 +149,28 @@ object SetupJson {
             val version =
                 (root["formatVersion"] as? JsonPrimitive)?.intOrNull
                     ?: throw malformed("missing integer formatVersion")
-            if (version != FORMAT_VERSION) {
-                throw InvalidSetupException(listOf(SetupIssue.UnsupportedFormatVersion(version, FORMAT_VERSION)))
-            }
-            return compact.decodeFromJsonElement(SetupDocument.serializer(), root)
+            val current =
+                when (version) {
+                    FORMAT_VERSION -> root
+                    LEGACY_VERSION -> fromLegacy(root)
+                    else ->
+                        throw InvalidSetupException(
+                            listOf(SetupIssue.UnsupportedFormatVersion(version, FORMAT_VERSION)),
+                        )
+                }
+            return compact.decodeFromJsonElement(SetupDocument.serializer(), current)
         } catch (e: SerializationException) {
             throw malformed(e.message ?: "invalid JSON")
         }
+    }
+
+    /** A version 1 document as version 2: `turns` becomes `lastTurn`. It cannot have scenario keys. */
+    private fun fromLegacy(root: JsonObject): JsonObject {
+        root.keys.firstOrNull { it in SCENARIO_KEYS }?.let {
+            throw malformed("key $it does not exist in formatVersion $LEGACY_VERSION")
+        }
+        val turns = root["turns"] ?: throw malformed("missing turns")
+        return JsonObject(root.filterKeys { it != "turns" } + ("lastTurn" to turns))
     }
 
     private fun malformed(detail: String) = InvalidSetupException(listOf(SetupIssue.MalformedDocument(detail)))

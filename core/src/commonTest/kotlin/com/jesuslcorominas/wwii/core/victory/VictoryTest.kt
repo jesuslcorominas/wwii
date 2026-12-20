@@ -198,10 +198,10 @@ class VictoryTest {
         assertNull(Victory.judge(context, axisOnly))
 
         // Past the last turn of their arrival nothing is to come, and then the axis wins.
-        val late = axisOnly.copy(position = axisOnly.position.copy(turn = context.setup.turns))
+        val late = axisOnly.copy(position = axisOnly.position.copy(turn = context.setup.lastTurn))
         assertFalse(Victory.hasCountersToCome(context, late, westernAllies))
         assertEquals(
-            GameResult.Won(listOf(Side.AXIS), VictoryReason.ANNIHILATION, context.setup.turns),
+            GameResult.Won(listOf(Side.AXIS), VictoryReason.ANNIHILATION, context.setup.lastTurn),
             Victory.judge(context, late),
         )
     }

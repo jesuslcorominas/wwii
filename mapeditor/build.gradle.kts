@@ -31,3 +31,10 @@ compose.desktop {
 tasks.withType<JavaExec>().configureEach {
     workingDir = rootProject.projectDir
 }
+
+// The retouches tests read the fixtures of tools/mapgen, the same ones the generator's tests use.
+tasks.withType<Test>().configureEach {
+    val repoRoot = rootProject.projectDir
+    systemProperty("repoRoot", repoRoot.absolutePath)
+    inputs.dir(repoRoot.resolve("tools/mapgen/testdata/retouches"))
+}

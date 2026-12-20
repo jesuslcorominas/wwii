@@ -57,7 +57,7 @@ data class HudModel(
         ): HudModel {
             val turn = state.turn
             val setup = context.setup
-            val pastLast = turn > setup.turns && state.rules.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING
+            val pastLast = turn > setup.lastTurn && state.rules.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING
             val visible =
                 context.ruleset.turnSequence
                     .phasesOf(turn)
@@ -65,7 +65,7 @@ data class HudModel(
             val activeIndex = visible.indexOf(state.phase)
             return HudModel(
                 turn = turn,
-                lastTurn = if (pastLast) null else setup.turns,
+                lastTurn = if (pastLast) null else setup.lastTurn,
                 period = if (turn >= 1) setup.calendar?.periodOf(turn) else null,
                 activeSide = state.activeSide,
                 yours = state.activeSide in yourSides,
