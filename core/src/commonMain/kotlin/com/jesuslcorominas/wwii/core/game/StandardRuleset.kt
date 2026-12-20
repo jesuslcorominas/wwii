@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.Nation
+import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.combat.CombatLog
 import com.jesuslcorominas.wwii.core.conquest.Conquest
@@ -45,6 +46,26 @@ class StandardRuleset(
             DEPLOYMENT,
             keepPlaying = config.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING,
         )
+
+    /**
+     * The campaign sequence for a setup that starts in turn 1 with every nation; otherwise the same order of turn
+     * starting in the [GameSetup.firstTurn] of the scenario and played only by the sides that have an active
+     * nation on their starting side.
+     */
+    override fun turnSequenceFor(
+        setup: GameSetup,
+        catalog: NationCatalog,
+    ): TurnSequence {
+        if (setup.firstTurn == 1 && setup.activeNations == null) return turnSequence
+        return ScheduledTurnSequence(
+            config.turnOrder,
+            PHASES,
+            DEPLOYMENT,
+            keepPlaying = config.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING,
+            firstTurn = setup.firstTurn,
+            sides = setup.playingSides(catalog),
+        )
+    }
 
     /** Nations with a delayed entry start out of the war; the rest, as by default. */
     override fun atWarAtStart(nation: Nation): Boolean =
@@ -175,27 +196,43 @@ class StandardRuleset(
 
 /**
  * A turn sequence that follows a [TurnOrder]: in turn 0 each side places its deployment in the reference
- * order of turn 1; from turn 1 to the last, the sides play every phase of [phases] in the order of their
- * turn. A [TurnOrderRule.Fixed] turn always has the same order; in a [TurnOrderRule.Initiative] turn each
+ * order of [firstTurn]; from [firstTurn] to the last, the sides play every phase of [phases] in the order of
+ * their turn. A [TurnOrderRule.Fixed] turn always has the same order; in a [TurnOrderRule.Initiative] turn each
  * side rolls the die of the rule when the turn starts, and [InitiativeOrder] turns the rolls into the order.
  * With [keepPlaying], the turns after the last one follow the rule of the last segment.
+ *
+ * With [sides], only those sides play: every rule keeps its order without the others, and only they roll for
+ * initiative. Null means every side of the rule.
  */
 class ScheduledTurnSequence(
     val order: TurnOrder,
     phases: List<PhaseId>,
     deploymentPhase: PhaseId,
     keepPlaying: Boolean = false,
-) : PhasedTurnSequence(phases, deploymentPhase, keepPlaying) {
-    override fun deploymentOrder(): List<Side> = order.ruleFor(1).sides
+    firstTurn: Int = 1,
+    val sides: Set<Side>? = null,
+) : PhasedTurnSequence(phases, deploymentPhase, keepPlaying, firstTurn) {
+    init {
+        require(order.segments.all { playing(it.rule).isNotEmpty() }) {
+            "Every rule of the turn order needs at least one of the sides that play ($sides)"
+        }
+    }
+
+    /** Sides of [rule] that play, in its order. */
+    private fun playing(rule: TurnOrderRule): List<Side> = sides?.let { s -> rule.sides.filter { it in s } } ?: rule.sides
+
+    override fun deploymentOrder(): List<Side> = playing(order.ruleFor(firstTurn))
 
     override fun fits(
         turn: Int,
         order: List<Side>,
     ): Boolean {
         if (turn == DEPLOYMENT_TURN) return order == deploymentOrder()
-        return when (val rule = this.order.ruleFor(turn)) {
-            is TurnOrderRule.Fixed -> order == rule.sides
-            is TurnOrderRule.Initiative -> order.size == rule.sides.size && order.toSet() == rule.sides.toSet()
+        val rule = this.order.ruleFor(turn)
+        val sides = playing(rule)
+        return when (rule) {
+            is TurnOrderRule.Fixed -> order == sides
+            is TurnOrderRule.Initiative -> order.size == sides.size && order.toSet() == sides.toSet()
         }
     }
 
@@ -205,9 +242,9 @@ class ScheduledTurnSequence(
         dice: Dice,
     ): TurnStart =
         when (val rule = order.ruleFor(turn)) {
-            is TurnOrderRule.Fixed -> TurnStart(startOf(turn, rule.sides), rule.sides)
+            is TurnOrderRule.Fixed -> playing(rule).let { TurnStart(startOf(turn, it), it) }
             is TurnOrderRule.Initiative -> {
-                val rolls = rule.sides.map { InitiativeRoll(it, rule.faces[dice.roll(rule.faces.size) - 1]) }
+                val rolls = playing(rule).map { InitiativeRoll(it, rule.faces[dice.roll(rule.faces.size) - 1]) }
                 val played = InitiativeOrder.resolve(rolls, previousOrder, rule.tieBreak)
                 TurnStart(startOf(turn, played), played, rolls)
             }

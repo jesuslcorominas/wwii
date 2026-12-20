@@ -47,7 +47,7 @@ object PhaseAdvance {
         context: GameContext,
         state: GameState,
     ): NextStop {
-        val sequence = context.ruleset.turnSequence
+        val sequence = context.turnSequence
         val current = state.position
         var step = sequence.next(current, state.turnOrder, context.setup.lastTurn)
         while (true) {

@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.Nation
+import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.catalog.NationRole
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
@@ -27,8 +28,19 @@ interface Ruleset {
      */
     val config: RulesConfig
 
-    /** Order of turns, sides and phases. */
+    /** Order of turns, sides and phases of the whole campaign. */
     val turnSequence: TurnSequence
+
+    /**
+     * Order of turns, sides and phases of a game of [setup]: the one of [turnSequence] adapted to the first turn
+     * and the active nations of a scenario. `GameContext` keeps it; the engine and the players read it there. By
+     * default, [turnSequence]. A ruleset that delegates to another (`by`) and overrides [turnSequence] has to
+     * override this too: the delegate would answer with its own sequence.
+     */
+    fun turnSequenceFor(
+        setup: GameSetup,
+        catalog: NationCatalog,
+    ): TurnSequence = turnSequence
 
     /** Whether [nation] is at war when the game starts. By default, every nation that is not neutral or late entry. */
     fun atWarAtStart(nation: Nation): Boolean = nation.role != NationRole.NEUTRAL && !nation.lateEntry
@@ -166,8 +178,11 @@ sealed interface PositionIssue {
     data class TurnOutOfRange(
         val turn: Int,
         val lastTurn: Int,
+        /** First turn played after the deployment: turns 1 to the one before it are out of range too. */
+        val firstTurn: Int = 1,
     ) : PositionIssue {
-        override val message get() = "Turn $turn is outside 0..$lastTurn"
+        override val message get() =
+            if (firstTurn == 1) "Turn $turn is outside 0..$lastTurn" else "Turn $turn is outside 0 and $firstTurn..$lastTurn"
     }
 
     data class OrderDoesNotFitTurn(
@@ -194,17 +209,20 @@ sealed interface PositionIssue {
 
 /**
  * The walk shared by the turn sequences of this package: in turn 0 each side of the order places its
- * deployment in [deploymentPhase]; from turn 1 to the last, each side of the order plays every phase of
- * [phases]. With [keepPlaying], turns go on after the last one, without limit, until the game ends; without
- * it, the campaign is over after the last turn. Subclasses say which orders each turn admits and how a turn
- * starts.
+ * deployment in [deploymentPhase]; from [firstTurn] to the last, each side of the order plays every phase of
+ * [phases]. Turns keep the numbering of the campaign: a scenario that covers part of it starts in a later
+ * [firstTurn], and the turns before it are never played. With [keepPlaying], turns go on after the last one,
+ * without limit, until the game ends; without it, the campaign is over after the last turn. Subclasses say
+ * which orders each turn admits and how a turn starts.
  */
 abstract class PhasedTurnSequence(
     val phases: List<PhaseId>,
     val deploymentPhase: PhaseId,
     val keepPlaying: Boolean = false,
+    val firstTurn: Int = 1,
 ) : TurnSequence {
     init {
+        require(firstTurn >= 1) { "The first turn must be 1 or later" }
         require(phases.isNotEmpty()) { "A turn sequence needs at least one phase" }
         require(phases.distinct().size == phases.size) { "Phases must not repeat" }
         require(deploymentPhase !in phases) { "The deployment phase must not be one of the turn phases" }
@@ -236,7 +254,7 @@ abstract class PhasedTurnSequence(
             return when {
                 current.phase != deploymentPhase -> null
                 nextSide != null -> TurnStep.Within(TurnPosition(DEPLOYMENT_TURN, nextSide, deploymentPhase))
-                lastTurn >= 1 -> TurnStep.NewTurn(1)
+                lastTurn >= firstTurn -> TurnStep.NewTurn(firstTurn)
                 else -> null
             }
         }
@@ -258,7 +276,8 @@ abstract class PhasedTurnSequence(
         val turn = position.turn
         val turnPhases = phasesOf(turn)
         return when {
-            turn < DEPLOYMENT_TURN || (turn > lastTurn && !keepPlaying) -> PositionIssue.TurnOutOfRange(turn, lastTurn)
+            turn < DEPLOYMENT_TURN || turn in 1 until firstTurn || (turn > lastTurn && !keepPlaying) ->
+                PositionIssue.TurnOutOfRange(turn, lastTurn, firstTurn)
             order.distinct().size != order.size || !fits(turn, order) -> PositionIssue.OrderDoesNotFitTurn(order, turn)
             position.side !in order -> PositionIssue.SideNotInOrder(position.side, order)
             position.phase !in turnPhases -> PositionIssue.PhaseNotInTurn(position.phase, turn)

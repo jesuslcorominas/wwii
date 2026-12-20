@@ -194,11 +194,11 @@ class GameLayers(
         }
 
         /**
-         * The cities named by the city victory conditions of the rules. A ruleset without them has no
-         * objective cities to mark.
+         * The cities named by the city victory conditions of the game (those of the scenario or of the rules).
+         * A game without them has no objective cities to mark.
          */
         fun objectivesOf(context: GameContext): Set<CityId> =
-            context.ruleset.config.cityVictory.conditions
+            context.cityVictory
                 .flatMap { it.cities }
                 .toSet()
 
