@@ -25,7 +25,7 @@ class GameLibraryTest {
             GameLibrary
                 .of(documents)
                 .setups
-                .single()
+                .first { it.setup.id == CAMPAIGN }
                 .presets
 
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), presets.map { it.id })
@@ -40,11 +40,22 @@ class GameLibraryTest {
 
         val ids =
             library.setups
-                .single()
+                .first { it.setup.id == CAMPAIGN }
                 .presets
                 .map { it.id }
 
         assertEquals("test-unordered", ids.last())
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), ids.dropLast(1))
+    }
+
+    @Test
+    fun theTestScenarioIsOfferedWithBothRulesets() {
+        val scenario = GameLibrary.of(documents).setups.first { it.setup.id == "prueba-frente-oeste" }
+
+        assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), scenario.presets.map { it.id })
+    }
+
+    private companion object {
+        const val CAMPAIGN = "europe-1939"
     }
 }

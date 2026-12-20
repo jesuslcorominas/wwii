@@ -45,6 +45,7 @@ se descartaron y sus consecuencias.
 | [0036](0036-turno-de-la-ia-en-la-interfaz.md) | Turno de la IA en la interfaz: cálculo por fase fuera del hilo y reproducción al ritmo de las animaciones | Aceptada |
 | [0037](0037-reglamento-y-ayuda-desde-las-reglas.md) | Reglamento de la app escrito desde la configuración y ayuda con los motivos del motor | Aceptada |
 | [0038](0038-hotseat-jugadores-numerados.md) | Hotseat: bandos asignados a jugadores numerados y pantalla de pasa el dispositivo | Aceptada |
+| [0039](0039-escenarios-en-el-motor.md) | Escenarios en el motor: zona jugable recortada en el contexto, secuencia por escenario y condiciones de ciudades que sustituyen | Aceptada |
 | [0040](0040-edicion-de-ruta-por-etapas.md) | Edición de la ruta por etapas: alcance con prefijo en el motor | Aceptada |
 | [0041](0041-retoques-del-mapa-exportados-desde-el-editor.md) | Retoques del mapa exportados desde el editor como parche de datos del generador | Aceptada |
 

@@ -90,6 +90,13 @@ sealed class RulesContextIssue {
  * every city of the city victory is on the map, every special the selection names is in the setup, and
  * the turn order makes every side with nations play and starts its segments within the campaign. The
  * config is valid on its own; this is the cross check a game runs before using them together.
+ *
+ * Rules are written for the whole campaign. Whether an entry or a turn order segment comes after the last turn
+ * ([RulesContextIssue.EntryAfterLastTurn], [RulesContextIssue.TurnOrderSegmentAfterLastTurn]) is only checked
+ * against a setup shaped as a campaign: one that starts in turn 1 with the whole map and every nation. A
+ * scenario covers only part of the campaign, and what the rules schedule after its last turn simply never
+ * comes. The campaign of the same data is still checked, since it is validated with every ruleset it is
+ * offered with. Entries of nations the setup leaves out are never checked against its turns: they do not play.
  */
 object RulesContextValidator {
     fun validate(
@@ -99,6 +106,7 @@ object RulesContextValidator {
         setup: GameSetup,
     ): List<RulesContextIssue> {
         val delayed = config.warEntry.delayed
+        val campaign = setup.firstTurn == 1 && setup.region == null && setup.activeNations == null
         val nations =
             delayed.flatMap { entry ->
                 val nation = catalog.nation(entry.nation)
@@ -107,7 +115,7 @@ object RulesContextValidator {
                     nation.role == NationRole.NEUTRAL -> listOf(RulesContextIssue.DelayedNeutral(entry.nation))
                     else -> emptyList()
                 } +
-                    if (entry.earliestTurn > setup.lastTurn) {
+                    if (campaign && setup.isActive(entry.nation) && entry.earliestTurn > setup.lastTurn) {
                         listOf(RulesContextIssue.EntryAfterLastTurn(entry.nation, entry.earliestTurn, setup.lastTurn))
                     } else {
                         emptyList()
@@ -130,13 +138,15 @@ object RulesContextValidator {
                 .sortedBy { it.value }
                 .filter { setup.special(it) == null }
                 .map(RulesContextIssue::UnknownSpecial)
-        return nations + withoutTurn + cities + specials + turnOrder(config.turnOrder, catalog, setup.lastTurn)
+        return nations + withoutTurn + cities + specials +
+            turnOrder(config.turnOrder, catalog, setup.lastTurn, campaign)
     }
 
     private fun turnOrder(
         order: TurnOrder,
         catalog: NationCatalog,
         lastTurn: Int,
+        campaign: Boolean,
     ): List<RulesContextIssue> {
         val playing =
             catalog.nations
@@ -146,7 +156,7 @@ object RulesContextValidator {
         return order.segments.flatMap { segment ->
             val sides = segment.rule.sides
             val late =
-                if (segment.fromTurn > lastTurn) {
+                if (campaign && segment.fromTurn > lastTurn) {
                     listOf(RulesContextIssue.TurnOrderSegmentAfterLastTurn(segment.fromTurn, lastTurn))
                 } else {
                     emptyList()

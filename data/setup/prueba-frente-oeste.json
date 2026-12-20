@@ -1,0 +1,32 @@
+{
+  "formatVersion": 2,
+  "id": "prueba-frente-oeste",
+  "name": "Escenario de prueba: frente oeste",
+  "catalog": "europe-1939",
+  "firstTurn": 3,
+  "lastTurn": 5,
+  "calendar": {"startYear": 1939, "startMonth": 9, "monthsPerTurn": 4},
+  "region": ["DEU", "FRA", "BEL", "NLD"],
+  "nations": ["DEU", "FRA", "GBR", "BEL", "NLD"],
+  "victory": [
+    {"type": "hold_all", "cities": ["paris", "berlin"]},
+    {
+      "type": "hold_at_least_at_end",
+      "cities": ["paris", "berlin", "brussels", "amsterdam", "rotterdam", "antwerp", "lille", "cologne", "essen", "frankfurt"],
+      "minimum": 6
+    }
+  ],
+  "deployment": [
+    {"nation": "DEU", "territory": "DEU", "land": 10, "naval": 1, "air": 3},
+    {"nation": "FRA", "territory": "FRA", "land": 5, "naval": 1, "air": 1},
+    {"nation": "GBR", "territory": "FRA", "land": 2, "air": 1},
+    {"nation": "NLD", "territory": "NLD", "land": 1},
+    {"nation": "BEL", "territory": "BEL", "land": 1}
+  ],
+  "reinforcements": [
+    {"turn": 4, "nation": "DEU", "land": 2},
+    {"turn": 4, "nation": "FRA", "land": 1},
+    {"turn": 5, "nation": "DEU", "land": 1}
+  ],
+  "specials": []
+}

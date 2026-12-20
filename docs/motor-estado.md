@@ -42,6 +42,17 @@ comprueba que el setup es del catálogo y encaja con el mapa (`SetupMapValidator
 `IllegalArgumentException`, porque es un error de configuración y no una regla. El estado guarda los
 ids de los cuatro, y `apply` rechaza un estado de otro contexto (`ContextMismatch`).
 
+El contexto también calcula una vez lo que depende del escenario del setup, y las reglas lo leen de ahí
+([ADR 0039](decisiones/0039-escenarios-en-el-motor.md)):
+
+| Miembro | Qué es |
+|---|---|
+| `fullMap` | El mapa recibido. Contra él se validan el setup y el reglamento |
+| `map` | El mapa en el que se juega: la zona jugable de la región (`ScenarioMap.crop`), con el id del completo. Sin región es `fullMap`. Movimiento, retirada, transporte, colocación, conquista, victoria e IA leen este, así que nada sale de la zona |
+| `turnSequence` | La secuencia de la partida: `ruleset.turnSequenceFor(setup, catalog)` |
+| `playingSides` | Bandos que juegan: los beligerantes o, con lista de naciones, los que tienen alguna nación activa por su bando inicial |
+| `cityVictory` | Condiciones de ciudades: las del escenario, que sustituyen a las del reglamento, o las del reglamento |
+
 ## Estado (`GameState`)
 
 | Campo | Qué es |
@@ -95,10 +106,15 @@ versión anterior se migra o se rechaza con su motivo. Ver la
 - Recorre el catálogo por nación y tipo. Las primeras fichas de cada tipo van, en el orden del
   despliegue del setup, a `PendingDeployment` en su territorio; el resto queda en `Reserve`. Las fichas
   de un tipo son iguales, así que el reparto de ids es arbitrario pero siempre el mismo.
-- Cada ciudad es de la nación del territorio de su hex.
-- Cada nación empieza en su bando del catálogo. Está en guerra si el reglamento lo dice
-  (`Ruleset.atWarAtStart`); por defecto, las que no son neutrales ni de entrada tardía.
-- La posición y el orden son los de `ruleset.turnSequence.first()` (el despliegue, sin dados) y el
+- Las fichas de las naciones que el escenario deja fuera (`setup.isActive`) empiezan en `Eliminated`. Nada
+  las devuelve ni las cuenta, y no generan eventos, así que tampoco salen como bajas.
+- Cada ciudad de la zona jugable es del dueño que da el escenario (`initialCityOwners`) o, si no lo da, de la
+  nación del territorio de su hex. Las ciudades de fuera de la región no tienen dueño.
+- Cada nación empieza con el bando y el estado de guerra del escenario (`initialStatus`). Si no los da,
+  empieza en su bando del catálogo y en guerra si el reglamento lo dice (`Ruleset.atWarAtStart`; por
+  defecto, las que no son neutrales ni de entrada tardía) o si su entrada programada es anterior al primer
+  turno del escenario.
+- La posición y el orden son los de `context.turnSequence.first()` (el despliegue, sin dados) y el
   generador empieza en la semilla.
 - Una nación cuyo despliegue aplaza el reglamento (`Ruleset.deploysAtStart`, por defecto ninguna) no
   despliega: todas sus fichas empiezan en `Reserve`. Los demás especiales del Avanzado se aplican al jugar
@@ -165,7 +181,8 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 |---|---|
 | `id` | Qué implementación es (`standard`). Lo guarda el estado |
 | `config` | Valores de las reglas. `GameContext` comprueba que encajan con los datos, `start` los copia a `GameState.rules` y `apply` rechaza un estado con otros (`RulesMismatch`, con las partes que difieren) |
-| `turnSequence` | Orden de turnos, bandos y fases (`TurnSequence`, ver abajo) |
+| `turnSequence` | Orden de turnos, bandos y fases de la campaña (`TurnSequence`, ver abajo) |
+| `turnSequenceFor(setup, catalog)` | La secuencia de una partida de ese setup. Por defecto, `turnSequence`. `StandardRuleset` devuelve la misma para la campaña y, para un escenario, la que empieza en su primer turno y solo juegan sus bandos. Un reglamento que delega en otro (`by`) y sobrescribe `turnSequence` tiene que sobrescribir también esta |
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
 | `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
@@ -357,8 +374,11 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#trans
 | `check(posición, orden, últimoTurno)` | Por qué la posición no puede darse (`PositionIssue`), o `null` |
 | `phasesOf(turno)` | Fases que juega cada bando en ese turno, en orden: la del despliegue en el turno 0 y las del turno en los demás. Pura; la usa la barra de la partida |
 
-En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del turno 1 al último
-(`setup.lastTurn`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese
+En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del primer turno (`firstTurn`, 1 en la
+campaña) al último (`setup.lastTurn`), cada bando del orden juega todas sus fases seguidas. Los turnos
+conservan la numeración de la campaña: un escenario que empieza en el 3 pasa del despliegue al turno 3, y el
+despliegue sigue el orden del tramo de ese turno. `ScheduledTurnSequence` admite también `sides`: solo esos
+bandos juegan, cada tramo conserva su orden sin los demás y en un tramo de iniciativa solo tiran ellos. `PhasedTurnSequence` reúne ese
 recorrido; `FixedTurnSequence(sides, phases, deploymentPhase)` lo usa con un orden fijo y
 `ScheduledTurnSequence` (la de `StandardRuleset`) con el orden por tramos de la configuración, tirando
 la iniciativa en los tramos que la piden. Con `keepPlaying` (`StandardRuleset` lo activa con
@@ -371,7 +391,7 @@ Antes de cualquier acción, el motor pasa `check` y rechaza con `EngineRejection
 
 | `PositionIssue` | Cuándo |
 |---|---|
-| `TurnOutOfRange` | Turno negativo, o mayor que `setup.lastTurn` si la partida no sigue tras el último turno |
+| `TurnOutOfRange` | Turno negativo, anterior al primero del escenario (salvo el despliegue), o mayor que `setup.lastTurn` si la partida no sigue tras el último turno |
 | `OrderDoesNotFitTurn` | Orden con bandos repetidos, o que no es el del tramo (fijo: exactamente sus bandos; iniciativa: cualquier orden de sus bandos; despliegue: el orden de referencia del turno 1) |
 | `SideNotInOrder` | El bando activo no juega en ese orden |
 | `PhaseNotInTurn` | Fase que no es la del despliegue en el turno 0, o que no es del turno en los demás |
@@ -398,7 +418,7 @@ quien llega a su turno. Las decisiones están en la
 |---|---|
 | `aggression(context, state, agresor, objetivo)` | El agresor ataca al objetivo. Devuelve `ActionResult`: la regla que la llama (combate) rechaza su acción con el mismo motivo o encadena el estado y los eventos |
 | `entry(context, state, agresor, hex)` | Una ficha del agresor entra en un hex. En el mar o en territorio propio o aliado no pasa nada; si no, es una agresión contra la nación del territorio. La llamará el movimiento |
-| `startOfTurn(context, state, turno)` | Mete en guerra, por orden de id, a las naciones con entrada retrasada que tocan. Lo llama `StandardRuleset.onPhaseEnd` |
+| `startOfTurn(context, state, turno)` | Mete en guerra, por orden de id, a las naciones con entrada retrasada que tocan. Las entradas anteriores al primer turno del escenario ya están resueltas en el estado inicial y no se disparan, y las naciones inactivas nunca entran. Lo llama `StandardRuleset.onPhaseEnd` |
 | `canAttack(state, nación)` | Solo puede atacar una nación en guerra |
 | `alliedTerritories(context, state, nación)` | Territorios de las naciones del bando actual de la nación: donde refuerza EEUU, que no está en el mapa |
 
@@ -464,11 +484,11 @@ decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-t
 |---|---|
 | `Victory.endOfTurn(context, state)` | Comprueba las condiciones al final del turno y guarda el resultado, si lo hay. Lo llama `StandardRuleset.onPhaseEnd` al cerrar la fase `end` del último bando del turno, después de la conquista |
 | `Victory.judge(context, state)` | El resultado que dan las condiciones ahora, o `null` |
-| `Victory.coalitions()` | Los bandos aliados entre sí agrupados |
+| `Victory.coalitions(context)` | Los bandos que juegan, agrupados por alianza. `coalitions()` agrupa todos los beligerantes |
 | `Victory.countersInPlay(context, state, bandos)` | Fichas en el tablero o transportadas de las naciones de esos bandos |
 | `Victory.hasCountersToCome(context, state, bandos)` | Si les quedan fichas por llegar: esperando al despliegue, o en la reserva con llegada por turno posterior al actual y no después del último, de una nación no conquistada |
 | `Victory.hasSurrendered(context, state, bandos)` | Si están conquistadas todas sus naciones mayores con territorio con ciudades |
-| `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría o, sin ella, todas |
+| `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría de la partida (`context.cityVictory`) o, sin ella, todas |
 | `Victory.breakdown(context, state, bandos)` | `SideShare(bando, ciudades objetivo, fichas en juego)` de cada bando ganador |
 
 | `GameResult` | Campos |

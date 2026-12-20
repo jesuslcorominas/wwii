@@ -1,11 +1,13 @@
 package com.jesuslcorominas.wwii.core.game
 
+import com.jesuslcorominas.wwii.core.catalog.NationCatalog
 import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.game.json.GameJson
 import com.jesuslcorominas.wwii.core.game.json.SavedGameReading
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import java.io.File
 import kotlin.test.Test
@@ -31,6 +33,12 @@ class Europe1939ReplayTest {
             override val config = Europe1939Rulesets.classic.config
             override val turnSequence =
                 FixedTurnSequence(sides, listOf(TestRuleset.MOVEMENT, TestRuleset.COMBAT), TestRuleset.DEPLOYMENT)
+
+            // Delegation would answer with the sequence of TestRuleset, not the one above.
+            override fun turnSequenceFor(
+                setup: GameSetup,
+                catalog: NationCatalog,
+            ): TurnSequence = turnSequence
         }
 
     private val engine = GameEngine(GameContext(map, catalog, setup, ruleset))

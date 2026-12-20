@@ -30,7 +30,9 @@ el reglamento con la partida. El modelo está en
   tiene su entrada; las ciudades de la victoria están en el mapa, los especiales que nombra la selección
   en el setup, y el orden de turno juega todos los bandos del catálogo dentro de la campaña (ver
   [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
-  (`IllegalArgumentException`), igual que un setup que no encaja con el mapa.
+  (`IllegalArgumentException`), igual que un setup que no encaja con el mapa. Las entradas y los tramos
+  posteriores al último turno solo se señalan en un setup con forma de campaña: los reglamentos son de
+  campaña y un escenario cubre solo una parte (ver [Formato del despliegue](formato-despliegue.md#escenario)).
 
 ## Bloques
 
@@ -173,7 +175,7 @@ Lo implementa `ScheduledTurnSequence` a partir de `turnOrder` (ver
   [Formato del despliegue](formato-despliegue.md). En Europa 1939, el turno 1 es septiembre-diciembre
   de 1939 y el 18, mayo-agosto de 1945.
 - **Comprobado contra los datos** (`RulesContextValidator`): ningún tramo empieza después del último
-  turno del setup, cada bando con naciones en el catálogo juega en todos los tramos y ningún tramo nombra
+  turno del setup (solo en un setup con forma de campaña), cada bando con naciones en el catálogo juega en todos los tramos y ningún tramo nombra
   un bando sin naciones.
 
 ### Tras el último turno (#17)
@@ -505,7 +507,10 @@ como opción.
 
 - **Coaliciones.** Los bandos aliados ganan y pierden juntos: el Eje contra los Occidentales con la URSS.
   No hay victoria de uno solo de los aliados. Un neutral que entra en guerra cuenta para el bando al que
-  pasa; un neutral no gana nunca.
+  pasa; un neutral no gana nunca. En un escenario solo cuentan los bandos que juegan.
+- **Escenarios.** Un escenario con condiciones de ciudades propias las usa **en lugar de** las del
+  reglamento; la rendición, la aniquilación y la superioridad no cambian. La mayoría cuenta desde su último
+  turno (ver [Formato del despliegue](formato-despliegue.md#escenario)).
 - **Cuándo.** Al final de cada turno de campaña: al cerrar la fase `end` el último bando del orden del
   turno, después de su conquista. Nunca a mitad de turno ni en el despliegue.
 - **Fichas en juego.** Las del tablero y las transportadas de todas las naciones de la coalición, estén

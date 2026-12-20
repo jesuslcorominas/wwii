@@ -52,17 +52,45 @@ refuerzos base), `special(id)`, `turnCount` (turnos que se juegan, de `firstTurn
 Campos de `GameSetup` que acotan la partida. Sin ellos (`null` o vacíos), el setup es la campaña
 completa.
 
-| Campo | Qué es | Sin él |
+| Campo (clave JSON) | Qué es | Sin él |
 |---|---|---|
-| `firstTurn`, `lastTurn` | Primer y último turno que se juegan tras el despliegue (turno 0). Se conserva la numeración de la campaña: un escenario del turno 7 al 10 usa el orden de turno, las entradas en guerra y el calendario de esos turnos | `firstTurn` = 1 |
-| `region` | Territorios que forman la zona jugable: la tierra de esos territorios más los hexes de mar y de lago vecinos | El mapa entero |
-| `activeNations` | Naciones que toman parte | Todas las del catálogo |
-| `initialCityOwners` | Dueño de las ciudades que al empezar no son de la nación de su territorio | Cada ciudad es de la nación de su territorio |
-| `initialStatus` | Bando y estado de guerra de las naciones que no empiezan como dice su catálogo | Bando inicial del catálogo |
-| `victory` | Condiciones de ciudades del escenario (`HoldAll`, `HoldAtLeastAtEnd`). **Sustituyen** a las de ciudades del reglamento; la rendición, la aniquilación y la superioridad siguen igual | Las del reglamento |
+| `firstTurn`, `lastTurn` (`firstTurn`, `lastTurn`) | Primer y último turno que se juegan tras el despliegue (turno 0). Se conserva la numeración de la campaña: un escenario del turno 7 al 10 usa el orden de turno, las entradas en guerra y el calendario de esos turnos | `firstTurn` = 1 |
+| `region` (`region`) | Territorios que forman la zona jugable: la tierra de esos territorios más los hexes de mar y de lago vecinos | El mapa entero |
+| `activeNations` (`nations`) | Naciones que toman parte | Todas las del catálogo |
+| `initialCityOwners` (`cityOwners`) | Dueño de las ciudades que al empezar no son de la nación de su territorio | Cada ciudad es de la nación de su territorio |
+| `initialStatus` (`nationStatus`) | Bando y estado de guerra de las naciones que no empiezan como dice su catálogo | Bando inicial del catálogo |
+| `victory` (`victory`) | Condiciones de ciudades del escenario (`HoldAll`, `HoldAtLeastAtEnd`). **Sustituyen** a las de ciudades del reglamento; la rendición, la aniquilación y la superioridad siguen igual | Las del reglamento |
 
-El motor todavía no lee estos campos: el formato y la validación existen, y jugarlos es el paso
-siguiente.
+### Cómo los juega el motor
+
+- **Turnos.** Tras el despliegue empieza `firstTurn`; los turnos anteriores no se juegan y una posición en
+  ellos se rechaza. Los refuerzos por turno llegan de `firstTurn` a `lastTurn`, y la partida termina al
+  cerrar `lastTurn` como en la campaña.
+- **Región.** La partida se juega sobre la zona jugable: los hexes de tierra de los territorios de la
+  región, los de mar y lago vecinos, los ríos con los dos hexes dentro y los estrechos con las dos orillas
+  dentro (uno con una orilla fuera queda como mar). Nada se coloca, se mueve, se transporta ni se retira
+  fuera de ella, y solo sus ciudades tienen dueño y cuentan para la conquista y la victoria.
+- **Naciones.** Las fichas de las naciones que no están en `nations` empiezan fuera del juego, sin ningún
+  efecto: no vuelven, no cuentan para ninguna condición y no generan eventos. Juegan solo los bandos del
+  orden de turno que tienen alguna nación activa por su bando inicial; en una regla de iniciativa solo
+  tiran esos bandos. Las entradas en guerra de naciones inactivas no se aplican, y la zona jugable no puede
+  incluir territorios suyos: un escenario que deja fuera naciones del mapa declara una región sin ellos.
+- **Estado inicial.** Las ciudades empiezan con el dueño de `cityOwners` y, si no lo da, con la nación de su
+  territorio. Una nación con `nationStatus` empieza con ese bando y estado de guerra. Sin él, empieza con su
+  bando del catálogo, en guerra si el reglamento la pone en guerra al empezar o si su entrada en guerra
+  programada es anterior a `firstTurn`. Las entradas anteriores a `firstTurn` se dan por resueltas al
+  empezar y no se disparan; las de `firstTurn` en adelante se aplican como en la campaña.
+- **Victoria.** Con `victory`, sus condiciones de ciudades sustituyen a las del reglamento (también para
+  la IA y para las ciudades objetivo). Las coaliciones solo agrupan los bandos que juegan.
+
+Con el reglamento, las entradas en guerra y los tramos del orden de turno posteriores a `lastTurn` solo
+se señalan en un setup con forma de campaña (turno inicial 1, sin región y sin lista de naciones): un
+escenario cubre una parte de la campaña y lo que el reglamento programa después de su último turno
+simplemente no llega. La campaña de los mismos datos sigue comprobándose con cada reglamento con que se
+ofrece.
+
+`data/setup/prueba-frente-oeste.json` es un escenario de prueba de los turnos 3 a 5 sobre cuatro
+territorios, con cinco naciones y condiciones de ciudades propias.
 
 `calendar.periodOf(turno)` da los meses que cubre un turno de campaña (`TurnPeriod`, primer y último
 mes, los dos incluidos). El turno 0, el despliegue, no tiene periodo. Europa 1939 empieza en septiembre
@@ -142,6 +170,7 @@ Un escenario añade sus campos, todos opcionales:
 | `CatalogMismatch` | `catalog` no es el id del catálogo recibido |
 | `InvalidTurnRange`, `TurnOutOfRange` | `firstTurn` menor que 1 o `lastTurn` antes que `firstTurn`, o turno de un refuerzo o especial fuera de `firstTurn..lastTurn` |
 | `UnknownNation` | Nación que no está en el catálogo (también en `nations`, `nationStatus` y como dueña en `cityOwners`) |
+| `EmptyRegion` | `region` vacía |
 | `EmptyActiveNations`, `DuplicateActiveNation` | `nations` vacía o con una nación repetida |
 | `InactiveNation` | Con `nations`, un despliegue, refuerzo, especial, `nationStatus` o dueño de `cityOwners` de una nación que no está en la lista |
 | `DuplicateNationStatus` | `nationStatus` da dos veces el estado de una nación |
@@ -169,6 +198,7 @@ Un escenario añade sus campos, todos opcionales:
 | `NoAirport` | Hay fichas aéreas y el territorio no tiene aeropuerto ni ciudad |
 | `UnknownCity` | Un especial, `cityOwners` o `victory` cita un id de ciudad que el mapa no tiene; el problema dice cuál de ellos |
 | `UnknownRegionTerritory`, `DuplicateRegionTerritory` | Un territorio de `region` no está en el mapa o se repite |
+| `InactiveNationTerritory` | Con `nations`, un territorio de la zona jugable (la región o, sin ella, el mapa entero) es de una nación que no está en `nations`: sus ciudades empezarían con esa nación y entrar en él la metería en la guerra. Un escenario que deja fuera naciones del mapa tiene que declarar una región sin sus territorios |
 | `DeploymentOutsideRegion` | Con `region`, un despliegue en un territorio que no está en ella |
 | `CityOutsideRegion` | Con `region`, una ciudad de un especial, de `cityOwners` o de `victory` que queda fuera |
 

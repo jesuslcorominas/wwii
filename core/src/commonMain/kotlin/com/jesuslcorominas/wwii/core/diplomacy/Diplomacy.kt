@@ -88,7 +88,9 @@ object Diplomacy {
 
     /**
      * What happens when [turn] starts: every nation out of the war whose delayed entry is due by [turn]
-     * enters it on its side, in nation id order. Entries already made are not repeated.
+     * enters it on its side, in nation id order. Entries already made are not repeated. Entries due before the
+     * first turn of the setup are not made either: they are part of how the scenario starts (see `GameEngine.start`),
+     * and a nation the scenario starts out of the war stays out. Nations that do not take part never enter.
      */
     fun startOfTurn(
         context: GameContext,
@@ -100,6 +102,7 @@ object Diplomacy {
         for (entry in context.ruleset.config.warEntry.delayed) {
             val status = current.nations[entry.nation] ?: continue
             if (status.atWar || turn < entry.earliestTurn) continue
+            if (entry.earliestTurn < context.setup.firstTurn || !context.setup.isActive(entry.nation)) continue
             current = current.withNation(entry.nation, status.copy(atWar = true))
             events += DiplomacyEvent.NationEnteredWar(entry.nation, status.side, WarEntryCause.Scheduled(turn))
         }

@@ -59,7 +59,7 @@ data class HudModel(
             val setup = context.setup
             val pastLast = turn > setup.lastTurn && state.rules.victory.afterLastTurn == AfterLastTurn.KEEP_PLAYING
             val visible =
-                context.ruleset.turnSequence
+                context.turnSequence
                     .phasesOf(turn)
                     .filterNot(context.ruleset::closesItself)
             val activeIndex = visible.indexOf(state.phase)

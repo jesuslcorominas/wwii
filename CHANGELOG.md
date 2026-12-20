@@ -222,7 +222,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Escenarios en el formato del setup (versión 2): turnos de inicio y fin, región por territorios,
   naciones activas, estado inicial de ciudades y naciones y condiciones de victoria propias, con
   validación contra el catálogo y el mapa. La campaña de Europa es un escenario sin restricciones; la
-  versión 1 se sigue leyendo. El motor todavía no los juega.
+  versión 1 se sigue leyendo.
+- El motor juega los escenarios: empieza en su primer turno y acaba en el último, se juega solo en la
+  zona de su región, arranca con sus dueños de ciudades y el estado de sus naciones, deja fuera las
+  fichas y los bandos de las naciones que no participan y gana con sus condiciones de ciudades. Escenario
+  de prueba en `data/setup/prueba-frente-oeste.json`, que la IA juega entero con los dos reglamentos.
+  Una región vacía se rechaza.
 - Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 
 ### Cambiado

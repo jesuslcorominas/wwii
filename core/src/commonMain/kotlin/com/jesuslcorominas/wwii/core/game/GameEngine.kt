@@ -2,10 +2,12 @@ package com.jesuslcorominas.wwii.core.game
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.catalog.Nation
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.ruleset.differencesFrom
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 
 /**
  * The game engine: starts games and applies actions. Pure: the same state and action always give the
@@ -21,11 +23,17 @@ class GameEngine(
      * the ones of the initial deployment wait in their territory ([CounterLocation.PendingDeployment]),
      * the rest are in [CounterLocation.Reserve], as the whole deployment of a nation the ruleset defers
      * ([Ruleset.deploysAtStart]). Counter ids are given in catalog order, following
-     * the order of the deployment, so the same data always give the same state. Each city belongs to
-     * the nation of the territory of its hex.
+     * the order of the deployment, so the same data always give the same state.
+     *
+     * The scenario of the setup decides the rest. Each city of the playable area belongs to its owner in
+     * [GameSetup.initialCityOwners] or, if it has none there, to the nation of the territory of its hex. Each
+     * nation starts on its side and war status of [GameSetup.initialStatus] or, without one, on its side of the
+     * catalog and at war as the ruleset says or if a delayed entry of the rules fell before the first turn (it
+     * is part of how the scenario starts). The counters of inactive nations start out of the game, as
+     * [CounterLocation.Eliminated]: no rule brings them back, nothing counts them, and no event announces them.
      */
     fun start(seed: Long): GameState {
-        val start = ruleset.turnSequence.first()
+        val start = context.turnSequence.first()
         return GameState(
             mapId = context.map.id,
             catalogId = context.catalog.id,
@@ -38,11 +46,16 @@ class GameEngine(
             turnOrder = start.order,
             counters = initialCounters(),
             cityOwners = initialCityOwners(),
-            nations =
-                context.catalog.nations.associate {
-                    it.id to NationStatus(side = it.initialSide, atWar = ruleset.atWarAtStart(it))
-                },
+            nations = context.catalog.nations.associate { it.id to initialStatusOf(it) },
         )
+    }
+
+    private fun initialStatusOf(nation: Nation): NationStatus {
+        val setup = context.setup
+        setup.initialStatus[nation.id]?.let { return NationStatus(it.side, it.atWar) }
+        val entry = ruleset.config.warEntry.entryOf(nation.id)
+        val enteredBefore = entry != null && entry.earliestTurn < setup.firstTurn
+        return NationStatus(side = nation.initialSide, atWar = ruleset.atWarAtStart(nation) || enteredBefore)
     }
 
     /**
@@ -108,6 +121,10 @@ class GameEngine(
         val locations = LinkedHashMap<CounterId, CounterLocation>()
         for (nation in catalog.nations) {
             val counters = catalog.countersOf(nation.id)
+            if (!context.setup.isActive(nation.id)) {
+                counters.forEach { locations[it.id] = CounterLocation.Eliminated }
+                continue
+            }
             val deployments =
                 if (ruleset.deploysAtStart(
                         context.setup,
@@ -135,7 +152,10 @@ class GameEngine(
         context.map.hexes
             .mapNotNull { hex ->
                 val city = hex.city ?: return@mapNotNull null
-                val owner = context.map.territoryAt(hex.coord)?.nation ?: return@mapNotNull null
+                val owner =
+                    context.setup.initialCityOwners[city.id]
+                        ?: context.map.territoryAt(hex.coord)?.nation
+                        ?: return@mapNotNull null
                 city.id to owner
             }.toMap()
 
@@ -143,7 +163,7 @@ class GameEngine(
         state: GameState,
         dice: Dice,
     ): ActionResult {
-        val sequence = ruleset.turnSequence
+        val sequence = context.turnSequence
         // Checked first: when the position has nothing after it, the phase does not close and the hook does not
         // run. The end of the campaign is a step: its hook runs, so the last turn is conquered and judged.
         val step =
@@ -181,7 +201,7 @@ class GameEngine(
     ): ActionResult = ActionResult.Applied(state.copy(result = result), events + EngineEvent.GameEnded(result))
 
     private fun invalidPosition(state: GameState): Rejection? =
-        ruleset.turnSequence
+        context.turnSequence
             .check(state.position, state.turnOrder, context.setup.lastTurn)
             ?.let { EngineRejection.InvalidPosition(state.position, state.turnOrder, it) }
 

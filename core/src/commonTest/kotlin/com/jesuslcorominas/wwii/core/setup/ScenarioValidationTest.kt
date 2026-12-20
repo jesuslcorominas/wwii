@@ -1,6 +1,7 @@
 package com.jesuslcorominas.wwii.core.setup
 
 import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
+import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.core.nation.NationId
@@ -9,6 +10,7 @@ import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -177,5 +179,126 @@ class ScenarioValidationTest {
 
         assertTrue(SetupIssue.InvalidSide(SpecialId("bravo-joins-axis"), bb, Side.AXIS) in issues)
         assertTrue(SetupIssue.InvalidSide(SpecialId("bravo-volunteers"), bb, Side.AXIS) in issues)
+    }
+
+    @Test
+    fun anEmptyRegionIsRefused() {
+        val issues = assertFailsWith<InvalidSetupException> { build(region = emptyList()) }.issues
+
+        assertEquals(listOf<SetupIssue>(SetupIssue.EmptyRegion), issues)
+        assertEquals("The region is empty", SetupIssue.EmptyRegion.message)
+    }
+
+    @Test
+    fun theTurnCountGoesFromTheFirstTurnToTheLast() {
+        assertEquals(4, base.turnCount)
+        val scenario =
+            GameSetup.build(
+                base.id,
+                base.name,
+                base.catalogId,
+                lastTurn = 4,
+                deployment = base.deployment,
+                reinforcements = base.reinforcements,
+                specials = emptyList(),
+                catalog = catalog,
+                firstTurn = 3,
+            )
+        assertEquals(2, scenario.turnCount)
+    }
+
+    @Test
+    fun theSidesThatPlayAreThoseOfTheActiveNations() {
+        assertNull(base.playingSides(catalog))
+        val status = mapOf(bb to StartingStatus(Side.AXIS, atWar = true))
+
+        fun scenario(status: Map<NationId, StartingStatus> = emptyMap()) =
+            build(
+                activeNations = listOf(aa, bb),
+                initialStatus = status,
+                specials = emptyList(),
+                reinforcements = emptyList(),
+            )
+
+        assertEquals(setOf(Side.AXIS), scenario(status).playingSides(catalog))
+        assertEquals(setOf(Side.AXIS, Side.WESTERN_ALLIES), scenario().playingSides(catalog))
+    }
+
+    @Test
+    fun aSetupEqualsOnlyAnotherWithEveryFieldEqual() {
+        fun copy(
+            id: String = base.id,
+            name: String = base.name,
+            lastTurn: Int = base.lastTurn,
+            firstTurn: Int = 1,
+            deployment: List<Deployment> = base.deployment,
+            reinforcements: List<Reinforcement> = base.reinforcements,
+            specials: List<SpecialReinforcement> = emptyList(),
+            calendar: CampaignCalendar? = null,
+            region: List<TerritoryId>? = null,
+            activeNations: List<NationId>? = null,
+            initialCityOwners: Map<CityId, NationId> = emptyMap(),
+            initialStatus: Map<NationId, StartingStatus> = emptyMap(),
+            victory: List<CityVictoryCondition>? = null,
+        ) = GameSetup.build(
+            id,
+            name,
+            base.catalogId,
+            lastTurn,
+            deployment,
+            reinforcements,
+            specials,
+            catalog,
+            calendar = calendar,
+            firstTurn = firstTurn,
+            region = region,
+            activeNations = activeNations,
+            initialCityOwners = initialCityOwners,
+            initialStatus = initialStatus,
+            victory = victory,
+        )
+
+        val reference = copy()
+        val same = copy()
+        assertEquals(reference, same)
+        assertEquals(reference.hashCode(), same.hashCode())
+        assertEquals(
+            "GameSetup(test-small, turns 1..4, 3 deployments, 1 reinforcements, 0 specials)",
+            reference.toString(),
+        )
+
+        val other = CatalogJson.decode(TestCatalogs.VALID.replace("\"id\": \"test-small\"", "\"id\": \"test-other\""))
+        val otherCatalog =
+            GameSetup.build(
+                base.id,
+                base.name,
+                other.id,
+                base.lastTurn,
+                base.deployment,
+                base.reinforcements,
+                emptyList(),
+                other,
+            )
+        val different =
+            listOf(
+                copy(id = "other"),
+                copy(name = "Other"),
+                otherCatalog,
+                copy(lastTurn = 5),
+                copy(firstTurn = 2),
+                copy(deployment = base.deployment.take(1)),
+                copy(reinforcements = emptyList()),
+                copy(specials = base.specials.take(1)),
+                copy(calendar = CampaignCalendar(YearMonth(1939, 9), 4)),
+                copy(region = listOf(TerritoryId("AA"), TerritoryId("BB"), TerritoryId("BC"))),
+                copy(activeNations = listOf(aa, bb, cc)),
+                copy(initialCityOwners = mapOf(CityId("bravo-port") to aa)),
+                copy(initialStatus = mapOf(aa to StartingStatus(Side.AXIS, atWar = true))),
+                copy(victory = listOf(CityVictoryCondition.HoldAll(listOf(CityId("bravo-city"))))),
+            )
+        for (setup in different) {
+            assertNotEquals(reference, setup, setup.toString())
+        }
+        assertEquals(different.size, different.toSet().size)
     }
 }

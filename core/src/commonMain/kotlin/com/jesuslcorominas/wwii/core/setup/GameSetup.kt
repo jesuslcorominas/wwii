@@ -99,6 +99,16 @@ class GameSetup private constructor(
         catalog: NationCatalog,
     ): Side? = initialStatus[nation]?.side ?: catalog.nation(nation)?.initialSide
 
+    /**
+     * Sides that take turns: those of the [activeNations] on their starting side ([startingSideOf]), without
+     * neutrals; null when there is no such list and every side of the rules plays.
+     */
+    fun playingSides(catalog: NationCatalog): Set<Side>? =
+        activeNations
+            ?.mapNotNull { startingSideOf(it, catalog) }
+            ?.filter { it != Side.NEUTRAL }
+            ?.toSet()
+
     override fun equals(other: Any?): Boolean =
         other is GameSetup &&
             id == other.id &&

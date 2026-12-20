@@ -7,6 +7,7 @@ import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.setup.SpecialId
 import com.jesuslcorominas.wwii.core.setup.TestSetups
+import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -98,6 +99,63 @@ class RulesContextValidatorTest {
             )
 
         assertEquals(listOf(RulesContextIssue.EntryAfterLastTurn(NationId("AA"), 5, 4)), validate(config))
+    }
+
+    /** Entries and segments after the last turn of a short scenario: AA and CC enter in turn 5, a segment starts in 5. */
+    private val lateSchedule =
+        TestRulesets.scaled().config.copy(
+            warEntry =
+                WarEntryRules(listOf(DelayedEntry(NationId("AA"), 5, true), DelayedEntry(NationId("CC"), 5, false))),
+            turnOrder =
+                TurnOrder(
+                    listOf(
+                        TurnOrderSegment(1, TurnOrderRule.Fixed(listOf(Side.AXIS, Side.WESTERN_ALLIES))),
+                        TurnOrderSegment(5, TurnOrderRule.Fixed(listOf(Side.WESTERN_ALLIES, Side.AXIS))),
+                    ),
+                ),
+        )
+
+    private fun scenario(fields: String) =
+        SetupJson.decode(
+            """
+            {
+              "formatVersion": 2, "id": "test-scenario", "name": "Test scenario", "catalog": "test-small",
+              "lastTurn": 3, $fields
+              "deployment": [ { "nation": "AA", "territory": "AA", "land": 1 } ],
+              "reinforcements": [], "specials": []
+            }
+            """,
+            catalog,
+        )
+
+    @Test
+    fun aScenarioAdmitsEntriesAndSegmentsAfterItsLastTurn() {
+        for (fields in listOf("\"firstTurn\": 2,", "\"region\": [\"AA\"],", "\"nations\": [\"AA\", \"CC\"],")) {
+            assertEquals(
+                emptyList(),
+                RulesContextValidator.validate(lateSchedule, catalog, map, scenario(fields)),
+                fields,
+            )
+        }
+    }
+
+    @Test
+    fun aSetupShapedAsACampaignStillReportsThem() {
+        assertEquals(
+            listOf(
+                RulesContextIssue.EntryAfterLastTurn(NationId("AA"), 5, 3),
+                RulesContextIssue.EntryAfterLastTurn(NationId("CC"), 5, 3),
+                RulesContextIssue.TurnOrderSegmentAfterLastTurn(5, 3),
+            ),
+            RulesContextValidator.validate(lateSchedule, catalog, map, scenario("")),
+        )
+    }
+
+    @Test
+    fun anEntryOfAnInactiveNationIsNotCheckedAgainstTheTurns() {
+        val issues = RulesContextValidator.validate(lateSchedule, catalog, map, scenario("\"nations\": [\"AA\"],"))
+
+        assertEquals(emptyList(), issues.filterIsInstance<RulesContextIssue.EntryAfterLastTurn>())
     }
 
     @Test

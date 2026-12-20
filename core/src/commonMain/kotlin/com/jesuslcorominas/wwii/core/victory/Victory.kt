@@ -22,8 +22,9 @@ import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
  * Victory and end of the game. The conditions are checked at the end of every campaign turn, once the last
  * side of the turn has closed its end phase and taken its cities; never in the middle of a turn.
  *
- * Sides that are allied win and lose together: they form a coalition, a group of allied sides. The conditions,
- * in order of priority:
+ * Sides that are allied win and lose together: they form a coalition, a group of allied sides that play the game
+ * (`GameContext.playingSides`). The city conditions are those of the game (`GameContext.cityVictory`): the ones
+ * of the scenario replace those of the rules. The conditions, in order of priority:
  *
  * 1. [VictoryReason.SURRENDER]: every other coalition has surrendered ([hasSurrendered]).
  * 2. [VictoryReason.ANNIHILATION]: the other coalitions have no counter in play nor counters to come
@@ -53,7 +54,7 @@ object Victory {
         context: GameContext,
         state: GameState,
     ): GameResult? {
-        val coalitions = coalitions()
+        val coalitions = coalitions(context)
         for ((reason, metBy) in conditions(context, state, coalitions)) {
             val winners = coalitions.filter(metBy)
             when {
@@ -64,10 +65,18 @@ object Victory {
         return null
     }
 
-    /** The coalitions of the game: groups of belligerent sides allied with each other, in side order. */
-    fun coalitions(): List<List<Side>> {
+    /** The coalitions of a game with every belligerent side: groups of sides allied with each other, in side order. */
+    fun coalitions(): List<List<Side>> = coalitionsOf(BELLIGERENT_SIDES)
+
+    /**
+     * The coalitions of the game of [context]: groups of the sides that play it allied with each other, in side
+     * order. A side without active nations is no rival and does not stop the others from winning.
+     */
+    fun coalitions(context: GameContext): List<List<Side>> = coalitionsOf(context.playingSides)
+
+    private fun coalitionsOf(sides: List<Side>): List<List<Side>> {
         val groups = mutableListOf<MutableList<Side>>()
-        for (side in BELLIGERENT_SIDES) {
+        for (side in sides) {
             val group = groups.firstOrNull { it.first().isAlliedWith(side) }
             if (group != null) group += side else groups += mutableListOf(side)
         }
@@ -139,13 +148,13 @@ object Victory {
 
     /**
      * The cities that measure how much each side weighed: those of the first
-     * [CityVictoryCondition.HoldAtLeastAtEnd] of the rules or, if they have none, every city of the map.
+     * [CityVictoryCondition.HoldAtLeastAtEnd] of the game or, if it has none, every city of the map.
      */
     fun objectiveCities(
         context: GameContext,
         state: GameState,
     ): Collection<CityId> =
-        context.ruleset.config.cityVictory.conditions
+        context.cityVictory
             .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
             .firstOrNull()
             ?.cities ?: state.cityOwners.keys
@@ -193,7 +202,7 @@ object Victory {
             cities: List<CityId>,
         ) = cities.count { state.controllerOf(it) in coalition }
 
-        val cityConditions = context.ruleset.config.cityVictory.conditions
+        val cityConditions = context.cityVictory
         val holdAll = cityConditions.filterIsInstance<CityVictoryCondition.HoldAll>()
         // The majority only counts from the last turn of the campaign on.
         val holdAtEnd =
