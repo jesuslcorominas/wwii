@@ -45,6 +45,7 @@ se descartaron y sus consecuencias.
 | [0036](0036-turno-de-la-ia-en-la-interfaz.md) | Turno de la IA en la interfaz: cálculo por fase fuera del hilo y reproducción al ritmo de las animaciones | Aceptada |
 | [0037](0037-reglamento-y-ayuda-desde-las-reglas.md) | Reglamento de la app escrito desde la configuración y ayuda con los motivos del motor | Aceptada |
 | [0038](0038-hotseat-jugadores-numerados.md) | Hotseat: bandos asignados a jugadores numerados y pantalla de pasa el dispositivo | Aceptada |
+| [0041](0041-retoques-del-mapa-exportados-desde-el-editor.md) | Retoques del mapa exportados desde el editor como parche de datos del generador | Aceptada |
 
 ## Cómo añadir un ADR
 

@@ -19,9 +19,13 @@ import com.jesuslcorominas.wwii.core.map.TerritoryId
 import com.jesuslcorominas.wwii.mapeditor.model.AtomicFiles
 import com.jesuslcorominas.wwii.mapeditor.model.Calibration
 import com.jesuslcorominas.wwii.mapeditor.model.History
+import com.jesuslcorominas.wwii.mapeditor.model.InvalidRetouchesException
 import com.jesuslcorominas.wwii.mapeditor.model.IssueLocator
 import com.jesuslcorominas.wwii.mapeditor.model.MapFiles
 import com.jesuslcorominas.wwii.mapeditor.model.Point
+import com.jesuslcorominas.wwii.mapeditor.model.RetouchDiff
+import com.jesuslcorominas.wwii.mapeditor.model.Retouches
+import com.jesuslcorominas.wwii.mapeditor.model.RetouchesFiles
 import com.jesuslcorominas.wwii.mapeditor.model.addTerritory
 import com.jesuslcorominas.wwii.mapeditor.model.clearStrait
 import com.jesuslcorominas.wwii.mapeditor.model.hexAt
@@ -119,6 +123,21 @@ class EditorState {
     var canRedo by mutableStateOf(false)
         private set
 
+    /**
+     * The map the retouches file describes: the draft as read from disk, and after each export the
+     * exported draft. Saving does not change it. Null for a new map, which has nothing to retouch.
+     */
+    var retouchBase by mutableStateOf<MapDraft?>(null)
+        private set
+
+    // The file exported to in this session: later exports go there, composed with what it holds.
+    private var retouchFile: File? = null
+
+    val canExportRetouches: Boolean get() = retouchBase != null
+
+    /** Whether the draft has changes that no export carries yet. */
+    val hasUnexportedChanges: Boolean get() = retouchBase.let { it != null && it != draft }
+
     val title: String get() = (file?.name ?: "Sin guardar") + (if (dirty) " *" else "") + " — Editor del mapa"
 
     // ---- Files -----------------------------------------------------------------------------
@@ -140,6 +159,7 @@ class EditorState {
                 return
             }
         resetTo(loaded, target)
+        retouchBase = loaded
         val warnings = mutableListOf<String>()
         val sidecar = Calibration.sidecarOf(target)
         if (sidecar.isFile) {
@@ -185,9 +205,84 @@ class EditorState {
             return false
         }
         dirty = false
-        status = "Guardado ${destination.name}" + issuesSuffix()
+        status = "Guardado ${destination.name}" + issuesSuffix() + unexportedSuffix()
         return true
     }
+
+    private fun unexportedSuffix(): String =
+        if (hasUnexportedChanges) {
+            ". Aviso: hay cambios sin exportar como retoques; si no se exportan en esta sesión, no saldrán en " +
+                "una exportación posterior"
+        } else {
+            ""
+        }
+
+    /**
+     * Writes to [target] the retouches from the map as loaded to the draft, composed with the ones
+     * [target] already holds. Writes nothing (and says why in the status line) when the draft changes
+     * what the file does not cover, or when [target] cannot be read or belongs to another map.
+     */
+    fun exportRetouches(target: File): Boolean {
+        val base = retouchBase ?: return false
+        val previous = retouchFile
+        if (previous != null && previous.absoluteFile != target.absoluteFile) {
+            status = "Los retoques de esta sesión ya se exportaron a ${previous.name}: exporta ahí"
+            return false
+        }
+        val diff =
+            when (val result = Retouches.between(base, draft)) {
+                is RetouchDiff.NotExportable -> {
+                    status = "No se exportan los retoques: " + result.reasons.joinToString(" ")
+                    return false
+                }
+                is RetouchDiff.Exportable -> result.retouches
+            }
+        val older =
+            if (!target.exists()) {
+                Retouches(base.id)
+            } else {
+                try {
+                    RetouchesFiles.read(target)
+                } catch (e: InvalidRetouchesException) {
+                    status = "No se exportan los retoques: ${target.name} no es un fichero de retoques (${e.message})"
+                    return false
+                } catch (e: IOException) {
+                    status = "No se pudo leer ${target.path}: ${e.message}"
+                    return false
+                }
+            }
+        if (older.mapId != base.id) {
+            status = "No se exportan los retoques: ${target.name} es del mapa «${older.mapId}», no de «${base.id}»"
+            return false
+        }
+        // With nothing new, an existing file is left as it is, byte for byte.
+        val unchanged = diff.isEmpty && target.exists()
+        if (!unchanged) {
+            try {
+                RetouchesFiles.write(target, older.then(diff))
+            } catch (e: IOException) {
+                status = "No se pudo escribir ${target.path}: ${e.message}"
+                return false
+            }
+        }
+        retouchBase = draft
+        retouchFile = target
+        status =
+            when {
+                unchanged -> "Sin diferencias nuevas; ${target.name} no se ha tocado"
+                diff.isEmpty -> "Sin diferencias; ${target.name} creado sin retoques"
+                else -> "Retoques exportados a ${target.name}: " + summary(diff)
+            }
+        return true
+    }
+
+    private fun summary(r: Retouches): String =
+        listOf(
+            "hexes" to r.removedHexes.size + r.addedHexes.size + r.changedHexes.size,
+            "ciudades" to r.removedCities.size + r.addedCities.size,
+            "estrechos" to r.removedStraits.size + r.addedStraits.size,
+            "ríos" to r.removedRivers.size + r.addedRivers.size,
+        ).filter { it.second > 0 }.joinToString(", ") { "${it.first} ${it.second}" }
 
     /** Loads the reference image; false (with a status message) if it cannot be read. */
     fun loadImage(
@@ -212,6 +307,8 @@ class EditorState {
     ) {
         draft = newDraft
         file = newFile
+        retouchBase = null
+        retouchFile = null
         dirty = false
         history.clear()
         syncHistory()

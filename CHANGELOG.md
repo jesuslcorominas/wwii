@@ -221,6 +221,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   naciones activas, estado inicial de ciudades y naciones y condiciones de victoria propias, con
   validación contra el catálogo y el mapa. La campaña de Europa es un escenario sin restricciones; la
   versión 1 se sigue leyendo. El motor todavía no los juega.
+- Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 
 ### Cambiado
 

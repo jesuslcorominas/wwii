@@ -15,8 +15,8 @@ La ruta puede ser relativa a la raíz del repo, por ejemplo `data/maps/europe-19
 > **El generador es la fuente del mapa.** `data/maps/europe-1939.json` lo escribe `tools/mapgen`
 > ([0012](decisiones/0012-mapa-generado-desde-geografia-publica.md), que sustituye en parte a
 > [0010](decisiones/0010-borradores-de-mapa-para-el-editor.md)). El editor sirve para revisar el
-> mapa, ver los problemas del validador y probar cambios; un retoque hecho solo aquí se pierde al
-> regenerar, salvo que se pase a los datos del generador (#59).
+> mapa, ver los problemas del validador y probar cambios. Un retoque dura si se exporta al fichero de
+> retoques del generador (ver [Exportar retoques](#exportar-retoques)).
 
 ## Imagen de referencia
 
@@ -136,6 +136,23 @@ hexes y los resalta.
   por defecto.
 - Si hay cambios sin guardar, el editor pregunta antes de cerrar, abrir otro mapa o empezar uno nuevo,
   también a mitad de un trazo.
+
+## Exportar retoques
+
+**Archivo › Exportar retoques…** escribe las diferencias entre el mapa tal como se abrió y el borrador
+en un fichero de retoques, que `tools/mapgen` aplica al final de la generación (formato en el
+[README de mapgen](../tools/mapgen/README.md#retoques), flujo en
+[mapa-europa-1939.md](mapa-europa-1939.md#retoques)). El nombre propuesto es `<id del mapa>.retouches.json`.
+
+- Si el fichero ya existe, sus retoques se componen con los nuevos: el resultado lleva del mapa sin
+  retocar al borrador. Tras exportar, la base pasa a ser el borrador exportado, así que exportar dos
+  veces seguidas deja el fichero igual. En una sesión se exporta a un solo fichero.
+- No exporta nada, y dice por qué, si cambian la lista de territorios, el id o el nombre del mapa, si
+  queda tierra sin territorio, o si el fichero elegido no se puede leer o es de otro mapa. La marca
+  `discontiguous` no cuenta: la calcula el generador.
+- Un mapa nuevo no tiene base y no exporta.
+- Guardar no cambia la base. Si al guardar hay cambios sin exportar, la barra de estado lo avisa: en otra
+  sesión esos cambios ya formarían parte de la base y no saldrían en el fichero.
 
 ## Código
 
