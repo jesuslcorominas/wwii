@@ -27,20 +27,28 @@ import androidx.compose.ui.unit.sp
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
 import com.jesuslcorominas.wwii.core.game.GameContext
+import com.jesuslcorominas.wwii.core.movement.MovementRejection
 import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.wwii.core.transport.TransportEvent
 import com.jesuslcorominas.wwii.ui.board.BoardStyle
 import com.jesuslcorominas.wwii.ui.resources.Res
 import com.jesuslcorominas.wwii.ui.resources.move_aboard
+import com.jesuslcorominas.wwii.ui.resources.move_bridge
 import com.jesuslcorominas.wwii.ui.resources.move_cancel
 import com.jesuslcorominas.wwii.ui.resources.move_carrier_row
+import com.jesuslcorominas.wwii.ui.resources.move_change_route
 import com.jesuslcorominas.wwii.ui.resources.move_confirm
 import com.jesuslcorominas.wwii.ui.resources.move_hint_disembark
 import com.jesuslcorominas.wwii.ui.resources.move_hint_embark
 import com.jesuslcorominas.wwii.ui.resources.move_hint_nothing
+import com.jesuslcorominas.wwii.ui.resources.move_hint_route
 import com.jesuslcorominas.wwii.ui.resources.move_hint_select
 import com.jesuslcorominas.wwii.ui.resources.move_hint_stack
 import com.jesuslcorominas.wwii.ui.resources.move_hint_target
 import com.jesuslcorominas.wwii.ui.resources.move_hint_zone
+import com.jesuslcorominas.wwii.ui.resources.move_remove_stop
+import com.jesuslcorominas.wwii.ui.resources.move_route_refused
+import com.jesuslcorominas.wwii.ui.resources.move_route_unreachable
 import com.jesuslcorominas.wwii.ui.resources.move_type_air
 import com.jesuslcorominas.wwii.ui.resources.move_type_land
 import com.jesuslcorominas.wwii.ui.resources.move_type_naval
@@ -69,20 +77,13 @@ fun MovementPanel(
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    canEditRoute: Boolean = false,
+    onEditRoute: () -> Unit = {},
+    onRemoveStop: () -> Unit = {},
 ) {
-    val picked =
-        when (selection) {
-            is Selection.Picked -> selection
-            is Selection.Preview -> selection.picked
-            is Selection.ConfirmWar -> selection.preview.picked
-            Selection.None -> null
-        }
-    val target =
-        when (selection) {
-            is Selection.Preview -> selection.target
-            is Selection.ConfirmWar -> selection.preview.target
-            else -> null
-        }
+    val picked = selection.pickedOrNull()
+    val target = selection.previewOrNull()?.target
+    val editing = selection as? Selection.EditRoute
     Column(
         modifier
             .background(style.floatingSurface.copy(alpha = 1f))
@@ -114,15 +115,40 @@ fun MovementPanel(
                 }
             }
             val refusal = picked?.refusal?.takeIf { target == null }
-            if (refusal != null) {
-                RuleHelpLine(movementHelp(refusal.reason), style.floatingContent)
-            } else {
-                Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            val routeRefusal = editing?.refusal
+            when {
+                refusal != null -> RuleHelpLine(movementHelp(refusal.reason), style.floatingContent)
+                routeRefusal != null -> RouteRefusalLine(routeRefusal, style)
+                editing != null ->
+                    Text(
+                        stringResource(Res.string.move_hint_route),
+                        color = style.floatingContent,
+                        fontSize = 14.sp,
+                    )
+                else -> Text(stringResource(hintOf(picked, target)), color = style.floatingContent, fontSize = 14.sp)
+            }
+            if (crossesBridge(selection)) {
+                Text(stringResource(Res.string.move_bridge), color = style.floatingContent, fontSize = 14.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onUndo, Modifier.weight(1f).heightIn(min = 44.dp), enabled = canUndo) {
-                Text(stringResource(Res.string.move_undo), maxLines = 1)
+            if (editing != null) {
+                OutlinedButton(
+                    onRemoveStop,
+                    Modifier.weight(1f).heightIn(min = 44.dp),
+                    enabled = editing.edit.stops.isNotEmpty(),
+                ) {
+                    Text(stringResource(Res.string.move_remove_stop), maxLines = 1)
+                }
+            } else if (canEditRoute) {
+                // In the place of «Undo», which waits until the preview is cancelled: the panel keeps its height.
+                OutlinedButton(onEditRoute, Modifier.weight(1f).heightIn(min = 44.dp)) {
+                    Text(stringResource(Res.string.move_change_route), maxLines = 1)
+                }
+            } else {
+                OutlinedButton(onUndo, Modifier.weight(1f).heightIn(min = 44.dp), enabled = canUndo) {
+                    Text(stringResource(Res.string.move_undo), maxLines = 1)
+                }
             }
             if (picked != null) {
                 OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 44.dp)) {
@@ -134,6 +160,27 @@ fun MovementPanel(
         Button(onConfirm, Modifier.fillMaxWidth().heightIn(min = 44.dp), enabled = target != null) {
             Text(stringResource(Res.string.move_confirm), maxLines = 1)
         }
+    }
+}
+
+/** Whether the previewed move of [selection] crosses a strait over a bridge, as the engine's dry run says. */
+internal fun crossesBridge(selection: Selection): Boolean =
+    selection
+        .previewOrNull()
+        ?.result
+        ?.events
+        ?.any { it is TransportEvent.StraitCrossed } == true
+
+/** Why the last stop tapped was not added to the route: the engine's reason, or that no route goes on. */
+@Composable
+private fun RouteRefusalLine(
+    refusal: RouteRefusal,
+    style: BoardStyle,
+) {
+    when (val reason = refusal.reason) {
+        is MovementRejection -> RuleHelpLine(movementHelp(reason), style.floatingContent)
+        null -> Text(stringResource(Res.string.move_route_unreachable), color = style.floatingContent, fontSize = 14.sp)
+        else -> Text(stringResource(Res.string.move_route_refused), color = style.floatingContent, fontSize = 14.sp)
     }
 }
 

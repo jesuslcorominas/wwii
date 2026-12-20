@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -13,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.game.CounterLocation
@@ -65,11 +68,23 @@ class MovementRenderTest {
         return interaction.tap(log, picked, target.hex, true).selection as Selection.Preview
     }
 
+    /** The preview of [previewWithZone] with its route being edited, after one stop. */
+    private fun editingWithAStop(): Selection.EditRoute {
+        val edit = interaction.editRoute(log, previewWithZone()).selection as Selection.EditRoute
+        val stop =
+            edit.edit.waypoints.sortedBy { it }.first { hex ->
+                (interaction.tap(log, edit, hex, true).selection as Selection.EditRoute).refusal == null
+            }
+        return interaction.tap(log, edit, stop, true).selection as Selection.EditRoute
+    }
+
     @Composable
     private fun Screen(
-        selection: Selection.Preview,
+        selection: Selection,
         landscape: Boolean,
         onCamera: (BoardCamera) -> Unit,
+        onPanelHeight: (Int) -> Unit = {},
+        panelMaxHeight: Dp = Dp.Unspecified,
     ) {
         val view = SelectionView.of(data.context, log.state, selection)
         val camera = rememberBoardCamera(data)
@@ -85,7 +100,19 @@ class MovementRenderTest {
             )
         }
         val panel: @Composable (Modifier) -> Unit = {
-            MovementPanel(data.context, data.style, selection, true, {}, {}, {}, {}, {}, it)
+            MovementPanel(
+                data.context,
+                data.style,
+                selection,
+                true,
+                {},
+                {},
+                {},
+                {},
+                {},
+                it.heightIn(max = panelMaxHeight).onGloballyPositioned { layout -> onPanelHeight(layout.size.height) },
+                canEditRoute = interaction.canEditRoute(selection),
+            )
         }
         MaterialTheme(colorScheme = darkColorScheme()) {
             Surface(Modifier.fillMaxSize()) {
@@ -109,17 +136,19 @@ class MovementRenderTest {
         width: Int,
         height: Int,
         landscape: Boolean,
+        selection: Selection = previewWithZone(),
+        density: Float = 2f,
+        onPanelHeight: (Int) -> Unit = {},
+        panelMaxHeight: Dp = Dp.Unspecified,
     ): File {
-        val selection = previewWithZone()
-        val density = 2f
         var camera: BoardCamera? = null
         val scene =
             ImageComposeScene(width, height, Density(density)) {
-                Screen(selection, landscape) { camera = it }
+                Screen(selection, landscape, { camera = it }, onPanelHeight, panelMaxHeight)
             }
         try {
             scene.render(0)
-            camera!!.zoomToPlay(data, selection.target.hex, density)
+            camera!!.zoomToPlay(data, selection.previewOrNull()!!.target.hex, density)
             var image = scene.render(1_000_000_000L)
             // Let the relief tiles of the view arrive.
             repeat(20) { frame ->
@@ -143,5 +172,31 @@ class MovementRenderTest {
     @Test
     fun theMovementScreenDrawsInPortrait() {
         assertTrue(render("portrait", 780, 1600, landscape = false).length() > 0)
+    }
+
+    @Test
+    fun editingARouteDrawsOnASixInchPhoneWithThePanelWithinItsShare() {
+        // 360 × 640 dp in portrait; the panel gets at most its share of the height, as in [PlayableBoard].
+        val maxPanel = (PHONE_HEIGHT_DP * PORTRAIT_PANEL_SHARE).dp
+        for ((name, selection) in listOf("phone-preview" to previewWithZone(), "phone-edit" to editingWithAStop())) {
+            var panel = 0
+            val out =
+                render(
+                    name,
+                    PHONE_WIDTH_DP * 2,
+                    PHONE_HEIGHT_DP * 2,
+                    landscape = false,
+                    selection = selection,
+                    onPanelHeight = { panel = it },
+                    panelMaxHeight = maxPanel,
+                )
+            assertTrue(out.length() > 0, name)
+            assertTrue(panel in 1..(maxPanel.value * 2).toInt(), "$name: the panel is $panel px")
+        }
+    }
+
+    private companion object {
+        const val PHONE_WIDTH_DP = 360
+        const val PHONE_HEIGHT_DP = 640
     }
 }

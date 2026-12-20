@@ -194,6 +194,30 @@ object Transport {
         belligerence: Belligerence = DiplomaticBelligerence,
     ): Reach? {
         val reach = Movement.reachable(context, state, counter, belligerence) ?: return null
+        return onlyAirfieldsIfLoaded(context, state, counter, reach)
+    }
+
+    /**
+     * [Movement.reachableVia] with the same filter as [reachable]: an aircraft carrying cargo can only end
+     * on an airfield of its side. The hexes it can go through ([Reach.waypoints]) are not filtered.
+     */
+    fun reachableVia(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        via: List<HexCoord>,
+        belligerence: Belligerence = DiplomaticBelligerence,
+    ): Reach? {
+        val reach = Movement.reachableVia(context, state, counter, via, belligerence) ?: return null
+        return onlyAirfieldsIfLoaded(context, state, counter, reach)
+    }
+
+    private fun onlyAirfieldsIfLoaded(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        reach: Reach,
+    ): Reach {
         val loadedAircraft =
             context.counter(counter)?.type == CounterType.AIR && state.countersAboard(counter).isNotEmpty()
         if (!loadedAircraft) return reach

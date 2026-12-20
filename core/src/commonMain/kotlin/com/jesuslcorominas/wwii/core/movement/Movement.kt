@@ -38,6 +38,29 @@ object Movement {
     }
 
     /**
+     * Where [counter] can end its move along a route that starts with [via], and the hexes it can go
+     * through after it ([Reach.waypoints]): every path of the result starts with [via], and the cheapest
+     * continuation follows it. An empty [via] gives the destinations, costs and paths of [reachable].
+     * Null if the counter cannot move, or if [via] is not the legal start of a move (the same step rules as
+     * `MoveCounter`, within the allowance), so a route can be built stop by stop without repeating a rule.
+     */
+    fun reachableVia(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        via: List<HexCoord>,
+        belligerence: Belligerence = DiplomaticBelligerence,
+    ): Reach? {
+        if (state.movement.hasMoved(counter)) return null
+        if (via.any { it !in context.map }) return null
+        val board = MovementBoard(context, state, belligerence)
+        val mover = board.mover(counter) ?: return null
+        val walked = walkPrefix(board, mover, via, checkEnd = false) as? Prefix.Walked ?: return null
+        if (walked.total(board) > mover.allowance) return null
+        return ReachSearch(board).run(mover, ReachStart(walked.at, walked.spent, walked.penalty, walked.visited, via))
+    }
+
+    /**
      * Why [counter] cannot end its move in [hex] now, or null if it can: null exactly for the destinations
      * of [reachable] with the same [belligerence]. In order: it cannot move ([MovementRejection.AlreadyMoved],
      * [MovementRejection.NotOnMap]); [hex] itself does not take it ([MovementRejection.WrongTerrain],
@@ -155,6 +178,45 @@ object Movement {
         mover: Mover,
         path: List<HexCoord>,
     ): Walk {
+        val walked =
+            when (val prefix = walkPrefix(board, mover, path, checkEnd = true)) {
+                is Prefix.Illegal -> return Walk.Illegal(prefix.reason)
+                is Prefix.Walked -> prefix
+            }
+        val total = walked.total(board)
+        if (total > mover.allowance) return Walk.Illegal(MovementRejection.TooFar(total, mover.allowance))
+        return Walk.Legal(total)
+    }
+
+    internal sealed interface Prefix {
+        /**
+         * [path] followed up to [at] (a graph index), with [spent] points on its steps, whether it entered a
+         * mountain with the one-off [penalty] and the hexes it [visited] (the start included).
+         */
+        class Walked(
+            val at: Int,
+            val spent: Int,
+            val penalty: Boolean,
+            val visited: Set<Int>,
+        ) : Prefix {
+            fun total(board: MovementBoard): Int = spent + if (penalty) board.mountainPenalty else 0
+        }
+
+        data class Illegal(
+            val reason: MovementRejection,
+        ) : Prefix
+    }
+
+    /**
+     * The steps of [walk] without the allowance: its last hex is checked as a destination only if
+     * [checkEnd], since the fixed start of a route ([reachableVia]) may end where no counter can stop.
+     */
+    private fun walkPrefix(
+        board: MovementBoard,
+        mover: Mover,
+        path: List<HexCoord>,
+        checkEnd: Boolean,
+    ): Prefix {
         val graph = board.graph
         val visited = hashSetOf(mover.start)
         var at = mover.start
@@ -165,24 +227,24 @@ object Movement {
             val direction = HexDirections.between(graph.coords[at], hex)
             val strait = if (direction == null) board.openStrait(mover, at, next) else MapGraph.NONE
             if (direction == null && strait == MapGraph.NONE) {
-                return Walk.Illegal(MovementRejection.NotAdjacent(graph.coords[at], hex))
+                return Prefix.Illegal(MovementRejection.NotAdjacent(graph.coords[at], hex))
             }
-            if (!visited.add(next)) return Walk.Illegal(MovementRejection.RepeatedHex(hex))
+            if (!visited.add(next)) return Prefix.Illegal(MovementRejection.RepeatedHex(hex))
             if (at != mover.start && board.stopsIn(mover, at)) {
-                return Walk.Illegal(MovementRejection.StoppedByZoneOfControl(graph.coords[at]))
+                return Prefix.Illegal(MovementRejection.StoppedByZoneOfControl(graph.coords[at]))
             }
             // The last hex is checked as a destination first: an occupied one is reported as such.
             val isLast = step == path.lastIndex
-            if (isLast) board.endIssue(mover, next)?.let { return Walk.Illegal(stepIssue(it, mover, hex)) }
+            if (checkEnd && isLast) {
+                board.endIssue(mover, next)?.let { return Prefix.Illegal(stepIssue(it, mover, hex)) }
+            }
             val cost = direction?.let { board.stepCost(mover, at, it, next) } ?: board.bridgeCost(mover, strait, next)
-            if (cost < 0) return Walk.Illegal(stepIssue(cost, mover, hex))
+            if (cost < 0) return Prefix.Illegal(stepIssue(cost, mover, hex))
             spent += cost
             penalty = penalty || board.entersPenaltyMountain(mover, next)
             at = next
         }
-        val total = spent + if (penalty) board.mountainPenalty else 0
-        if (total > mover.allowance) return Walk.Illegal(MovementRejection.TooFar(total, mover.allowance))
-        return Walk.Legal(total)
+        return Prefix.Walked(at, spent, penalty, visited)
     }
 
     /**

@@ -2,11 +2,15 @@ package com.jesuslcorominas.wwii.mapeditor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.jesuslcorominas.wwii.core.map.City
+import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.Strait
 import com.jesuslcorominas.wwii.core.map.Terrain
 import com.jesuslcorominas.wwii.mapeditor.model.Calibration
 import com.jesuslcorominas.wwii.mapeditor.model.MapFiles
+import com.jesuslcorominas.wwii.mapeditor.model.PlacedCity
+import com.jesuslcorominas.wwii.mapeditor.model.RetouchesFiles
 import com.jesuslcorominas.wwii.mapeditor.model.hexAt
 import com.jesuslcorominas.wwii.mapeditor.ui.EditorState
 import com.jesuslcorominas.wwii.mapeditor.ui.Tool
@@ -338,5 +342,124 @@ class EditorStateTest {
                 assertTrue("calibración ignorada" in state.status, sidecar)
                 state.hover = state.hexAt(Offset(500f, 400f))
             }
+    }
+
+    // ---- Retouches ---------------------------------------------------------------------------
+
+    private val kilo = City(CityId("kilo"), "Kilo")
+
+    @Test
+    fun aNewMapCannotExportRetouches() {
+        val state = EditorState()
+        assertFalse(state.canExportRetouches)
+        state.newMap()
+        assertFalse(state.canExportRetouches)
+        assertFalse(state.exportRetouches(File(createTempDirectory("mapeditor").toFile(), "r.json")))
+    }
+
+    @Test
+    fun exportingWritesTheRetouchesFromTheMapAsLoaded() {
+        val (state, file) = openTestMap()
+        assertTrue(state.canExportRetouches)
+        state.setCity(HexCoord(1, 0), kilo)
+        val target = File(file.parentFile, "test-small.retouches.json")
+        assertTrue(state.exportRetouches(target))
+        val written = RetouchesFiles.read(target)
+        assertEquals("test-small", written.mapId)
+        assertEquals(listOf(PlacedCity(HexCoord(1, 0), kilo)), written.addedCities)
+        assertTrue(state.status.startsWith("Retoques exportados a test-small.retouches.json: ciudades 1"), state.status)
+    }
+
+    @Test
+    fun exportingTwiceComposesWithTheFileAndGivesTheSameText() {
+        val (state, file) = openTestMap()
+        val target = File(file.parentFile, "test-small.retouches.json")
+        state.setCity(HexCoord(1, 0), kilo)
+        assertTrue(state.exportRetouches(target))
+        val first = target.readText()
+        assertTrue(state.exportRetouches(target))
+        assertEquals(first, target.readText())
+        state.setCity(HexCoord(1, 0), null)
+        assertTrue(state.exportRetouches(target))
+        assertTrue(RetouchesFiles.read(target).isEmpty)
+    }
+
+    @Test
+    fun aHexAddedExportedAndThenRemovedLeavesNoRetouch() {
+        val (state, file) = openTestMap()
+        val target = File(file.parentFile, "test-small.retouches.json")
+        val far = HexCoord(9, 9)
+        state.selectTool(Tool.SEA)
+        state.click(far)
+        assertTrue(state.exportRetouches(target))
+        assertEquals(listOf(far), RetouchesFiles.read(target).addedHexes.map { it.coord })
+        state.selectTool(Tool.ERASE)
+        state.click(far)
+        assertNull(state.draft.hexAt(far))
+        assertTrue(state.exportRetouches(target))
+        // Never "remove a hex that is not there": the generator would stop with an error.
+        assertTrue(RetouchesFiles.read(target).isEmpty, target.readText())
+    }
+
+    @Test
+    fun exportingWithoutDifferencesLeavesAnExistingFileUntouched() {
+        val (state, file) = openTestMap()
+        val text = "{\"formatVersion\": 1, \"map\": \"test-small\"}"
+        val target = File(file.parentFile, "r.json").apply { writeText(text) }
+        assertTrue(state.exportRetouches(target))
+        assertEquals(text, target.readText())
+        assertTrue("no se ha tocado" in state.status, state.status)
+    }
+
+    @Test
+    fun aSessionExportsToOneFileOnly() {
+        val (state, file) = openTestMap()
+        state.setCity(HexCoord(1, 0), kilo)
+        assertTrue(state.exportRetouches(File(file.parentFile, "a.json")))
+        val other = File(file.parentFile, "b.json")
+        assertFalse(state.exportRetouches(other))
+        assertFalse(other.exists())
+        assertTrue("ya se exportaron a a.json" in state.status, state.status)
+    }
+
+    @Test
+    fun changesTheFileDoesNotCoverAreNotExported() {
+        val (state, file) = openTestMap()
+        state.setMetadata("test-small", "Otro nombre")
+        val target = File(file.parentFile, "r.json")
+        assertFalse(state.exportRetouches(target))
+        assertFalse(target.exists())
+        assertTrue("El nombre del mapa cambió" in state.status, state.status)
+    }
+
+    @Test
+    fun aFileOfAnotherMapOrUnreadableIsNotOverwritten() {
+        val (state, file) = openTestMap()
+        state.setCity(HexCoord(1, 0), kilo)
+        val other = File(file.parentFile, "other.json").apply { writeText("""{"formatVersion": 1, "map": "other"}""") }
+        assertFalse(state.exportRetouches(other))
+        assertEquals("""{"formatVersion": 1, "map": "other"}""", other.readText())
+        assertTrue("es del mapa «other»" in state.status, state.status)
+        val broken = File(file.parentFile, "broken.json").apply { writeText("{") }
+        assertFalse(state.exportRetouches(broken))
+        assertEquals("{", broken.readText())
+    }
+
+    @Test
+    fun savingWithUnexportedChangesWarns() {
+        val (state, file) = openTestMap()
+        state.setCity(HexCoord(1, 0), kilo)
+        assertTrue(state.save())
+        assertTrue("cambios sin exportar" in state.status, state.status)
+        assertTrue(state.exportRetouches(File(file.parentFile, "r.json")))
+        assertTrue(state.save())
+        assertFalse("cambios sin exportar" in state.status, state.status)
+    }
+
+    @Test
+    fun savingAnUntouchedMapDoesNotWarn() {
+        val (state, _) = openTestMap()
+        assertTrue(state.save())
+        assertFalse("cambios sin exportar" in state.status, state.status)
     }
 }

@@ -143,6 +143,12 @@
     <string name="move_confirm">Mover</string>
     <string name="move_cancel">Cancelar</string>
     <string name="move_undo">Deshacer</string>
+    <string name="move_change_route">Cambiar ruta</string>
+    <string name="move_remove_stop">Quitar etapa</string>
+    <string name="move_hint_route">Toca un hex resaltado para pasar por él. Toca el destino o pulsa «Mover» para confirmar.</string>
+    <string name="move_bridge">La ruta cruza un estrecho y gasta un paso del puente.</string>
+    <string name="move_route_unreachable">Desde esa etapa no se llega al destino.</string>
+    <string name="move_route_refused">El motor no acepta esa ruta.</string>
     <string name="move_war_title">¿Entrar en guerra?</string>
     <string name="move_war_text">Este movimiento mete en la guerra a: %1$s.</string>
     <string name="section_game">Partida</string>

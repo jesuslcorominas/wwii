@@ -19,34 +19,39 @@ data class SelectionView(
         /**
          * The selected hex (the counter's, or its carrier's), its targets split by kind (reach, the ones in
          * an enemy zone of control, landing coasts) and the route of the previewed target with the counter
-         * drawn at its end when it lands on the board.
+         * drawn at its end when it lands on the board. While a route is edited, the hexes highlighted are
+         * the ones that can be the next stop and the destination, and the stops already chosen are ringed
+         * like the selected hex.
          */
         fun of(
             context: GameContext,
             state: GameState,
             selection: Selection,
         ): SelectionView {
-            val picked =
-                when (selection) {
-                    is Selection.Picked -> selection
-                    is Selection.Preview -> selection.picked
-                    is Selection.ConfirmWar -> selection.preview.picked
-                    Selection.None -> return NONE
-                }
+            val picked = selection.pickedOrNull() ?: return NONE
+            val editing =
+                (
+                    selection as? Selection.EditRoute
+                        ?: (selection as? Selection.ConfirmWar)?.back as? Selection.EditRoute
+                )?.edit
             val targets = picked.options.targets.values
             val highlights =
-                BoardHighlights(
-                    reach = targets.filter { it.kind != TargetKind.DISEMBARK && !it.stopsInEnemyZone }.hexes(),
-                    zoneOfControl = targets.filter { it.kind == TargetKind.MOVE && it.stopsInEnemyZone }.hexes(),
-                    landing = targets.filter { it.kind == TargetKind.DISEMBARK }.hexes(),
-                    selected = setOf(picked.options.from),
-                )
-            val target =
-                when (selection) {
-                    is Selection.Preview -> selection.target
-                    is Selection.ConfirmWar -> selection.preview.target
-                    else -> null
+                if (editing != null) {
+                    val inZone = editing.target.stopsInEnemyZone
+                    BoardHighlights(
+                        reach = if (inZone) editing.waypoints else editing.waypoints + editing.destination,
+                        zoneOfControl = if (inZone) setOf(editing.destination) else emptySet(),
+                        selected = setOf(picked.options.from) + editing.stops,
+                    )
+                } else {
+                    BoardHighlights(
+                        reach = targets.filter { it.kind != TargetKind.DISEMBARK && !it.stopsInEnemyZone }.hexes(),
+                        zoneOfControl = targets.filter { it.kind == TargetKind.MOVE && it.stopsInEnemyZone }.hexes(),
+                        landing = targets.filter { it.kind == TargetKind.DISEMBARK }.hexes(),
+                        selected = setOf(picked.options.from),
+                    )
                 }
+            val target = selection.previewOrNull()?.target
             val preview =
                 target?.let {
                     val ghost = if (it.kind == TargetKind.EMBARK) null else markOf(context, state, picked)

@@ -113,8 +113,8 @@ Herramienta interna de escritorio para revisar y probar mapas (no se distribuye)
 Con un mapa ya existente: `./gradlew :mapeditor:run --args="<ruta al mapa>.json"`. Uso en
 [docs/editor-mapa.md](docs/editor-mapa.md).
 
-El mapa de `data/maps/` no se edita aquí: lo genera `tools/mapgen` (ADR 0012). Un retoque hecho solo
-en el editor se pierde al regenerar, salvo que se pase a los datos del generador (#59).
+El mapa de `data/maps/` no se edita aquí: lo genera `tools/mapgen` (ADR 0012). Un retoque hecho en el
+editor dura si se exporta al fichero de retoques que aplica el generador (ADR 0041).
 
 ### Regenerar el mapa
 

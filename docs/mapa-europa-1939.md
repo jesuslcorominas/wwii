@@ -98,7 +98,8 @@ Reglas del generador:
   y sus dos orillas de tierra.
 - **Retoques.** `FORCED_HEXES` (por longitud y latitud) y `HEX_OVERRIDES` (por `(q, r)`) cambian
   hexes concretos: Gibraltar, Malta, Rodas, el Marruecos español, la Tracia turca, la península de
-  Kerch, Flandes, Haifa y la isla de Kolguev.
+  Kerch, Flandes, Haifa y la isla de Kolguev. Al final se aplican los retoques exportados desde el
+  editor (`tools/mapgen/europe-1939.retouches.json`, ver [Retoques](#retoques)).
 - Las coordenadas siguen el editor: la fila `j` es `r = j` (hacia el sur) y la columna `i` es
   `q = i - (j - (j & 1)) / 2`; las filas impares van desplazadas medio hex a la derecha.
 - La salida es determinista y canónica: el mismo texto que escribe `:mapeditor` al guardar.
@@ -203,9 +204,24 @@ python3 -I tools/mapgen/mapgen.py /tmp/natural-earth data/maps/europe-1939.json 
 
 ### Retoques
 
-Un retoque hecho en el editor se pierde al regenerar. Para que dure, pásalo a `europe1939.py`:
-a `HEX_OVERRIDES` si es un hex, o a `CITIES`, `STRAITS`, `EXTRA_RIVER_SIDES` o
-`REMOVED_RIVER_SIDES`. Luego regenera. El editor sirve para ver y probar; el generador es la fuente.
+El generador es la fuente del mapa. Un retoque hecho en el editor dura si se exporta al fichero de
+retoques, que el generador aplica al final de cada generación
+([ADR 0041](decisiones/0041-retoques-del-mapa-exportados-desde-el-editor.md); formato y errores en el
+[README de mapgen](../tools/mapgen/README.md#retoques)):
+
+1. Regenera el mapa, o parte del `data/maps/europe-1939.json` versionado, que es salida del generador.
+2. Ábrelo en el editor y retócalo.
+3. **Archivo › Exportar retoques…** sobre `tools/mapgen/europe-1939.retouches.json`. El editor compone
+   las diferencias con lo que ya tiene el fichero; si cambiaste la lista de territorios o el id o el
+   nombre del mapa, no exporta nada y dice qué: eso se cambia en `europe1939.py`.
+4. Regenera. Con los retoques aplicados, el mapa generado es el borrador que exportaste. Si no tienes
+   Natural Earth, guarda también el mapa desde el editor: tiene el mismo contenido
+   que daría la regeneración, aunque los hexes nuevos quedan al final en vez de en su sitio.
+
+El mapa de `data/maps/` se retoca exportando. Guardarlo sin exportar sirve para probar, pero en una
+sesión posterior esos cambios ya forman parte de la base y no saldrían en el fichero: el editor avisa
+al guardar si hay cambios sin exportar. Los retoques complementan a `HEX_OVERRIDES` y a las demás listas
+de `europe1939.py`, que siguen valiendo para lo que se decide por diseño.
 
 ## Decisiones de diseño
 

@@ -62,7 +62,8 @@ valida por replay. El tablero dibuja sin asignaciones por fotograma
   aeropuerto fuera del motor. Por eso existe `Transport.reachable` en `core`.
 - **Mover al primer toque, confiando en deshacer.** En un móvil provoca jugadas por error.
 - **Editar la ruta por etapas.** Permitiría elegir entre rutas legales con otras diferencias (coste,
-  puente de estrecho). Queda como mejora posterior.
+  puente de estrecho). Queda como mejora posterior, resuelta después en el
+  [ADR 0040](0040-edicion-de-ruta-por-etapas.md).
 
 ## Consecuencias
 
@@ -70,7 +71,8 @@ valida por replay. El tablero dibuja sin asignaciones por fotograma
   comprueba, y comprueba también que los hexes no ofrecidos se rechazan.
 - La partida guardada sigue siendo estado inicial más acciones, sin rastro de lo deshecho.
 - Al mismo destino solo se ofrece una ruta. Las rutas alternativas que no cambian la agresión pero sí
-  otra cosa (gastar el paso de un puente de estrecho, por ejemplo) no se pueden elegir todavía.
+  otra cosa (gastar el paso de un puente de estrecho, por ejemplo) se eligen editando la ruta por etapas
+  ([ADR 0040](0040-edicion-de-ruta-por-etapas.md)).
 - La IA sigue usando `Movement.reachable` y puede intentar mover un aéreo con carga a un hex que el
   motor rechaza. No es un error, porque la IA descarta el rechazo, pero puede pasar a
   `Transport.reachable`.

@@ -11,6 +11,9 @@ Only the Python standard library is needed. --relief also writes the relief back
 (docs/formato-relieve.md) to <dir>. --reference also draws a PNG of the real geography under the
 grid, plus its calibration for the map editor; that part needs Pillow.
 
+At the end of a run the generator applies the retouches file the theatre module declares in
+RETOUCHES (exported by the map editor; format in tools/mapgen/README.md).
+
 See docs/mapa-europa-1939.md.
 """
 
@@ -28,6 +31,7 @@ sys.path.insert(0, HERE)
 
 import europe1939 as theatre  # noqa: E402
 import relief  # noqa: E402
+import retouches  # noqa: E402
 
 # ------------------------------------------------------------------ projection
 EARTH_R = 6371.0
@@ -544,9 +548,6 @@ class Generator:
             if kind != "city":
                 h["city"]["kind"] = kind
             self.city_hexes[name] = c
-        for name in theatre.OBJECTIVE_CITIES:
-            if name not in self.city_hexes:
-                self.error(f"objective city {name} is not on the map")
         for name, lon, lat in theatre.AIRPORTS:
             c = hex_at(*project(lon, lat))
             h = self.hexes.get(c)
@@ -656,6 +657,38 @@ class Generator:
         self.rivers = sorted(s for s in sides if self.hexes.get(s[0], {}).get("terrain") == "land"
                              and self.hexes.get(s[1], {}).get("terrain") == "land")
 
+    # ---- retouches from the map editor
+    def apply_retouches(self, data=None):
+        """Applies the retouches file the theatre declares (RETOUCHES, relative to this folder), or
+        `data` when given. Each retouch that does not fit the map is an error."""
+        if data is None:
+            name = getattr(theatre, "RETOUCHES", None)
+            if name is None:
+                return
+            data = retouches.load(os.path.join(HERE, name), theatre.MAP_ID)
+        else:
+            data = retouches.parse(data, theatre.MAP_ID)
+        rivers = set(self.rivers)
+        for e in retouches.apply(self.hexes, rivers, data):
+            self.error(e)
+        self.rivers = sorted(rivers)
+        straits = {}
+        for c, h in self.hexes.items():
+            if "strait" in h:
+                a, b = (tuple(s) for s in h["strait"])
+                straits[c] = (self.straits.get(c, (f"strait {c}",))[0], a, b)
+        self.straits = straits
+
+    def check_cities(self):
+        """What the map must keep after the retouches: the objective cities, and airports on free land."""
+        names = {h["city"]["name"] for h in self.hexes.values() if "city" in h}
+        for name in theatre.OBJECTIVE_CITIES:
+            if name not in names:
+                self.error(f"objective city {name} is not on the map")
+        for c, h in sorted(self.hexes.items()):
+            if h.get("airport") and "city" in h:
+                self.error(f"airport at {c} is not on free land: the hex has city {h['city']['id']}")
+
     # ---- territories
     def territories(self):
         used = {h.get("territory") for h in self.hexes.values()} - {None}
@@ -719,6 +752,8 @@ class Generator:
         self.drop_isolated_sea()
         self.place_cities()
         self.build_rivers()
+        self.apply_retouches()
+        self.check_cities()
         return self.document()
 
 
