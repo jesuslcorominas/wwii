@@ -6,16 +6,19 @@ import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.wwii.core.map.CityId
 import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.TestMaps
+import com.jesuslcorominas.wwii.core.movement.Movement
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.reinforcement.ReinforcementEvent
 import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.wwii.core.transport.Transport
 import com.jesuslcorominas.wwii.core.victory.Victory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -209,5 +212,33 @@ class ScenarioStartTest {
         val (end, _) = playToTheEnd(engine, engine.startPlaced(seed = 1))
 
         assertTrue(end.turn <= 5)
+    }
+
+    @Test
+    fun aMoveByStagesStaysInTheArea() {
+        val engine = engine()
+        val context = engine.context
+        val placed = engine.startPlaced(seed = 1)
+        val state =
+            placed.copy(
+                position = TurnPosition(4, Side.AXIS, StandardRuleset.MOVEMENT),
+                turnOrder = listOf(Side.AXIS, Side.WESTERN_ALLIES),
+            )
+        val counter =
+            state.counters.entries
+                .first { (id, location) -> location is CounterLocation.OnMap && context.counter(id)?.nation == aa }
+                .key
+
+        val reach = assertNotNull(Transport.reachable(context, state, counter))
+        assertTrue(reach.destinations.keys.all { it in context.map })
+        val stage = reach.destinations.keys.first()
+        val fromStage = assertNotNull(Transport.reachableVia(context, state, counter, listOf(stage)))
+        assertTrue(fromStage.destinations.keys.all { it in context.map }, "${fromStage.destinations.keys}")
+
+        // A stage outside the area is no stage: the whole map has the hex, the game does not.
+        val outside = HexCoord(2, 3)
+        assertTrue(outside in context.fullMap && outside !in context.map)
+        assertNull(Transport.reachableVia(context, state, counter, listOf(outside)))
+        assertNull(Movement.reachableVia(context, state, counter, listOf(outside)))
     }
 }
