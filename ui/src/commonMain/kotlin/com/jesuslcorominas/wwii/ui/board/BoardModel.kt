@@ -74,6 +74,8 @@ class MapLayers(
             geometry: BoardGeometry,
             playable: HexMap = map,
         ): MapLayers {
+            // A scenario with a region plays on a map of its own; without one, on this very map.
+            val hasRegion = playable !== map
             val seaGrid = ArrayList<HexEdge>()
             val landGrid = ArrayList<HexEdge>()
             val coast = ArrayList<HexEdge>()
@@ -115,15 +117,8 @@ class MapLayers(
                 straits = hexes.mapNotNull { h -> h.strait?.let { StraitMark(h.coord, it.shoreA, it.shoreB) } },
                 cities = hexes.mapNotNull { h -> h.city?.let { CityMark(it.id, h.coord, it.name, it.kind) } },
                 land = hexes.filter { it.isLand }.map { it.coord },
-                outsideScenario =
-                    if (playable ===
-                        map
-                    ) {
-                        emptyList()
-                    } else {
-                        hexes.map { it.coord }.filter { it !in playable }
-                    },
-                scenarioBoundary = if (playable === map) emptyList() else boundaryOf(playable),
+                outsideScenario = if (hasRegion) hexes.map { it.coord }.filter { it !in playable } else emptyList(),
+                scenarioBoundary = if (hasRegion) boundaryOf(playable) else emptyList(),
             )
         }
 

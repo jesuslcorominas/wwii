@@ -49,8 +49,8 @@ class ScenarioNewGameTest {
 
     @Test
     fun eachSetupGivesItsTurnsAndItsPeriodWithMonths() {
-        assertEquals("3 turnos · May 1940 – abr 1941", factsOf(scenario.setup, AppLanguage.SPANISH))
-        assertEquals("18 turnos · Sep 1939 – ago 1945", factsOf(campaign.setup, AppLanguage.SPANISH))
+        assertEquals("3 turnos · may 1940 – abr 1941", factsOf(scenario.setup, AppLanguage.SPANISH))
+        assertEquals("18 turnos · sep 1939 – ago 1945", factsOf(campaign.setup, AppLanguage.SPANISH))
         assertEquals("3 turns · May 1940 – Apr 1941", factsOf(scenario.setup, AppLanguage.ENGLISH))
     }
 

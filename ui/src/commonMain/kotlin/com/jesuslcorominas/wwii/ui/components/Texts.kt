@@ -50,11 +50,11 @@ internal fun RuleBlock.label(): StringResource =
         RuleBlock.WAR_ENTRY -> Res.string.block_war_entry
     }
 
-/** «18 turnos · Sep 1939 – ago 1945»: length and period of a campaign or scenario, from its data. */
+/** «18 turnos · sep 1939 – ago 1945»: length and period of a campaign or scenario, from its data. */
 @Composable
 internal fun setupFacts(setup: GameSetup): String {
     val turns = pluralStringResource(Res.plurals.turns, setup.turnCount, setup.turnCount)
     val calendar = setup.calendar ?: return turns
     val period = TurnPeriod(calendar.periodOf(setup.firstTurn).first, calendar.periodOf(setup.lastTurn).last)
-    return "$turns · ${periodText(period)}"
+    return "$turns · ${periodText(period, capitalized = false)}"
 }

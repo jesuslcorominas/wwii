@@ -34,13 +34,10 @@ class PlayableSetup(
      * Sides that play: those of the catalog ([NationCatalog.playingSides]) or, when the setup lists its nations,
      * only those with an active nation on their starting side ([GameSetup.playingSides]).
      */
-    val sides: List<Side> get() =
-        setup.playingSides(catalog).let { s ->
-            catalog.playingSides.filter {
-                s == null ||
-                    it in s
-            }
-        }
+    val sides: List<Side>
+        get() =
+            setup.playingSides(catalog)?.let { s -> catalog.playingSides.filter { it in s } }
+                ?: catalog.playingSides
 
     fun preset(id: String): RulesPreset = presets.first { it.id == id }
 }
