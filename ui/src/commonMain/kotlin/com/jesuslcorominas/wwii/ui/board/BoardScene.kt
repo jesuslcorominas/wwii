@@ -51,6 +51,9 @@ class StaticPaths(
     val lakes: Path,
     val offPlay: ChunkedPath,
     val offPlayHatch: OffPlayHatch,
+    /** The map outside the playable area of a scenario, and its limit; both empty without a region. */
+    val outsideScenario: ChunkedPath,
+    val scenarioBoundary: ChunkedLines,
 ) {
     companion object {
         fun of(
@@ -66,6 +69,8 @@ class StaticPaths(
                 lakes = hexesPath(layers.lakes, geometry),
                 offPlay = ChunkedPath.ofHexes(layers.offPlay, geometry),
                 offPlayHatch = OffPlayHatch(layers.offPlay, geometry),
+                outsideScenario = ChunkedPath.ofHexes(layers.outsideScenario, geometry),
+                scenarioBoundary = ChunkedLines.ofEdges(layers.scenarioBoundary, geometry),
             )
     }
 }

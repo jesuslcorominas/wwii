@@ -108,7 +108,7 @@ class TilePlanTest {
     @Test
     fun theCacheHoldsEveryTileAnyViewCanShow() {
         val geometry = RealData.board.geometry
-        val world = Size(geometry.width, geometry.height)
+        val world = geometry.bounds
         // Desktop full HD and 1440p, a phone in both orientations and a tablet.
         val viewports =
             listOf(Size(1920f, 1080f), Size(2560f, 1440f), Size(1080f, 2400f), Size(2400f, 1080f), Size(2048f, 1536f))

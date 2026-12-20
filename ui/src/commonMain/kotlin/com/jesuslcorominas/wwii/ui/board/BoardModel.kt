@@ -59,11 +59,20 @@ class MapLayers(
     val cities: List<CityMark>,
     /** Hexes of the map that are land. */
     val land: List<HexCoord>,
+    /** Hexes of the map outside the playable area of a scenario, under a veil; empty without a region. */
+    val outsideScenario: List<HexCoord> = emptyList(),
+    /** Sides between the playable area of a scenario and the rest: its limit. Empty without a region. */
+    val scenarioBoundary: List<HexEdge> = emptyList(),
 ) {
     companion object {
+        /**
+         * The layers of [map], the whole map. [playable] is the map the game is played on: the playable area of a
+         * scenario, or [map] itself, and then there is nothing outside it.
+         */
         fun of(
             map: HexMap,
             geometry: BoardGeometry,
+            playable: HexMap = map,
         ): MapLayers {
             val seaGrid = ArrayList<HexEdge>()
             val landGrid = ArrayList<HexEdge>()
@@ -106,8 +115,24 @@ class MapLayers(
                 straits = hexes.mapNotNull { h -> h.strait?.let { StraitMark(h.coord, it.shoreA, it.shoreB) } },
                 cities = hexes.mapNotNull { h -> h.city?.let { CityMark(it.id, h.coord, it.name, it.kind) } },
                 land = hexes.filter { it.isLand }.map { it.coord },
+                outsideScenario =
+                    if (playable ===
+                        map
+                    ) {
+                        emptyList()
+                    } else {
+                        hexes.map { it.coord }.filter { it !in playable }
+                    },
+                scenarioBoundary = if (playable === map) emptyList() else boundaryOf(playable),
             )
         }
+
+        /** Sides between a hex of [area] and one that is not, each once, in hex order. */
+        private fun boundaryOf(area: HexMap): List<HexEdge> =
+            area.hexes
+                .map { it.coord }
+                .sortedWith(compareBy({ it.r }, { it.q }))
+                .flatMap { coord -> coord.neighbors().filter { it !in area }.map { HexEdge.of(coord, it) } }
 
         private fun nationOf(
             map: HexMap,
