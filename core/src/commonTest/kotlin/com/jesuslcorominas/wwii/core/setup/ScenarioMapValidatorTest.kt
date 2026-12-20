@@ -73,6 +73,36 @@ class ScenarioMapValidatorTest {
     }
 
     @Test
+    fun theRegionHasOnlyTerritoriesOfActiveNations() {
+        fun issuesWith(active: List<NationId>): List<SetupMapIssue> {
+            val setup =
+                GameSetup.build(
+                    base.id,
+                    base.name,
+                    base.catalogId,
+                    base.lastTurn,
+                    base.deployment.filter { it.nation in active },
+                    emptyList(),
+                    emptyList(),
+                    catalog,
+                    region = listOf(territoryAa, territoryBb, colony),
+                    activeNations = active,
+                )
+            return SetupMapValidator.validate(setup, catalog, map)
+        }
+
+        // Without Bravo, its homeland and its colony would start as Bravo's and bring it into the war.
+        assertEquals(
+            listOf<SetupMapIssue>(
+                SetupMapIssue.InactiveNationTerritoryInRegion(territoryBb, bb),
+                SetupMapIssue.InactiveNationTerritoryInRegion(colony, bb),
+            ),
+            issuesWith(listOf(aa)),
+        )
+        assertEquals(emptyList(), issuesWith(listOf(aa, bb)))
+    }
+
+    @Test
     fun deploymentsAndCitiesStayInTheRegion() {
         // Without the colony: BB deploys there, and the special that makes BB join names its town.
         assertEquals(
@@ -186,6 +216,7 @@ class ScenarioMapValidatorTest {
                 "Nation AA deploys in BC, which is outside the region",
                 "City colony-town of victory is outside the region",
                 "City nowhere of cityOwners is not on the map",
+                "Region territory BB belongs to BB, which is not an active nation",
             ),
             listOf(
                 SetupMapIssue.UnknownRegionTerritory(TerritoryId("ZZ")),
@@ -193,6 +224,7 @@ class ScenarioMapValidatorTest {
                 SetupMapIssue.DeploymentOutsideRegion(aa, colony),
                 SetupMapIssue.CityOutsideRegion("victory", "colony-town"),
                 SetupMapIssue.UnknownCity("cityOwners", "nowhere"),
+                SetupMapIssue.InactiveNationTerritoryInRegion(territoryBb, bb),
             ).map { it.message },
         )
     }

@@ -73,7 +73,8 @@ completa.
 - **Naciones.** Las fichas de las naciones que no están en `nations` empiezan fuera del juego, sin ningún
   efecto: no vuelven, no cuentan para ninguna condición y no generan eventos. Juegan solo los bandos del
   orden de turno que tienen alguna nación activa por su bando inicial; en una regla de iniciativa solo
-  tiran esos bandos. Las entradas en guerra de naciones inactivas no se aplican.
+  tiran esos bandos. Las entradas en guerra de naciones inactivas no se aplican, y la región no puede
+  incluir territorios suyos.
 - **Estado inicial.** Las ciudades empiezan con el dueño de `cityOwners` y, si no lo da, con la nación de su
   territorio. Una nación con `nationStatus` empieza con ese bando y estado de guerra. Sin él, empieza con su
   bando del catálogo, en guerra si el reglamento la pone en guerra al empezar o si su entrada en guerra
@@ -197,6 +198,7 @@ Un escenario añade sus campos, todos opcionales:
 | `NoAirport` | Hay fichas aéreas y el territorio no tiene aeropuerto ni ciudad |
 | `UnknownCity` | Un especial, `cityOwners` o `victory` cita un id de ciudad que el mapa no tiene; el problema dice cuál de ellos |
 | `UnknownRegionTerritory`, `DuplicateRegionTerritory` | Un territorio de `region` no está en el mapa o se repite |
+| `InactiveNationTerritoryInRegion` | Con `region` y `nations`, un territorio de la región es de una nación que no está en `nations`: sus ciudades empezarían con esa nación y entrar en él la metería en la guerra |
 | `DeploymentOutsideRegion` | Con `region`, un despliegue en un territorio que no está en ella |
 | `CityOutsideRegion` | Con `region`, una ciudad de un especial, de `cityOwners` o de `victory` que queda fuera |
 

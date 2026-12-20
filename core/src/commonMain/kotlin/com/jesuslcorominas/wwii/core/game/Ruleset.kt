@@ -182,12 +182,9 @@ sealed interface PositionIssue {
         val firstTurn: Int = 1,
     ) : PositionIssue {
         override val message get() =
-            if (firstTurn ==
-                1
-            ) {
-                "Turn $turn is outside 0..$lastTurn"
-            } else {
-                "Turn $turn is outside 0 and $firstTurn..$lastTurn"
+            when (firstTurn) {
+                1 -> "Turn $turn is outside 0..$lastTurn"
+                else -> "Turn $turn is outside 0 and $firstTurn..$lastTurn"
             }
     }
 

@@ -56,6 +56,17 @@ sealed class SetupMapIssue {
         override val message get() = "Region territory $territory is listed more than once"
     }
 
+    /**
+     * A territory of the region belongs to a nation that does not take part: its cities would start with that
+     * nation, and entering it would bring the nation into the war.
+     */
+    data class InactiveNationTerritoryInRegion(
+        val territory: TerritoryId,
+        val nation: NationId,
+    ) : SetupMapIssue() {
+        override val message get() = "Region territory $territory belongs to $nation, which is not an active nation"
+    }
+
     data class DeploymentOutsideRegion(
         val nation: NationId,
         val territory: TerritoryId,
@@ -164,7 +175,13 @@ object SetupMapValidator {
                 .distinct()
                 .filterNot(map.territoryIds()::contains)
                 .map { SetupMapIssue.UnknownRegionTerritory(it) }
-        return repeated + unknown
+        val inactive =
+            region
+                .distinct()
+                .mapNotNull { map.territory(it) }
+                .filterNot { setup.isActive(it.nation) }
+                .map { SetupMapIssue.InactiveNationTerritoryInRegion(it.id, it.nation) }
+        return repeated + unknown + inactive
     }
 
     private fun HexMap.territoryIds(): Set<TerritoryId> = territories.mapTo(mutableSetOf()) { it.id }
