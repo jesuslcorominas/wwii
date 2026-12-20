@@ -358,7 +358,7 @@ Reglas y valores de cada preset en [Reglamento configurable](reglamento.md#trans
 | `phasesOf(turno)` | Fases que juega cada bando en ese turno, en orden: la del despliegue en el turno 0 y las del turno en los demás. Pura; la usa la barra de la partida |
 
 En el turno 0 cada bando coloca su despliegue en `deploymentPhase`; del turno 1 al último
-(`setup.turns`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese
+(`setup.lastTurn`), cada bando del orden juega todas sus fases seguidas. `PhasedTurnSequence` reúne ese
 recorrido; `FixedTurnSequence(sides, phases, deploymentPhase)` lo usa con un orden fijo y
 `ScheduledTurnSequence` (la de `StandardRuleset`) con el orden por tramos de la configuración, tirando
 la iniciativa en los tramos que la piden. Con `keepPlaying` (`StandardRuleset` lo activa con
@@ -371,7 +371,7 @@ Antes de cualquier acción, el motor pasa `check` y rechaza con `EngineRejection
 
 | `PositionIssue` | Cuándo |
 |---|---|
-| `TurnOutOfRange` | Turno negativo, o mayor que `setup.turns` si la partida no sigue tras el último turno |
+| `TurnOutOfRange` | Turno negativo, o mayor que `setup.lastTurn` si la partida no sigue tras el último turno |
 | `OrderDoesNotFitTurn` | Orden con bandos repetidos, o que no es el del tramo (fijo: exactamente sus bandos; iniciativa: cualquier orden de sus bandos; despliegue: el orden de referencia del turno 1) |
 | `SideNotInOrder` | El bando activo no juega en ese orden |
 | `PhaseNotInTurn` | Fase que no es la del despliegue en el turno 0, o que no es del turno en los demás |

@@ -1,10 +1,12 @@
 package com.jesuslcorominas.wwii.core.setup.json
 
+import com.jesuslcorominas.wwii.core.ruleset.json.CityVictoryDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Serialized form of a game setup (see docs/formato-despliegue.md). Kept apart from the domain model so
-// the file format can evolve on its own. Polymorphic entries use the "type" key.
+// the file format can evolve on its own. Polymorphic entries use the "type" key. Version 1 documents are
+// read by renaming `turns` to `lastTurn` (see SetupJson); the scenario keys only exist in version 2.
 
 @Serializable
 internal data class SetupDocument(
@@ -12,11 +14,25 @@ internal data class SetupDocument(
     val id: String,
     val name: String,
     val catalog: String,
-    val turns: Int,
+    val firstTurn: Int = 1,
+    val lastTurn: Int,
+    val region: List<String>? = null,
+    val nations: List<String>? = null,
+    val cityOwners: Map<String, String> = emptyMap(),
+    val nationStatus: List<NationStatusDto> = emptyList(),
+    // Same form as the city conditions of the rules (hold_all, hold_at_least_at_end).
+    val victory: List<CityVictoryDto>? = null,
     val deployment: List<DeploymentDto> = emptyList(),
     val reinforcements: List<ReinforcementDto> = emptyList(),
     val specials: List<SpecialDto> = emptyList(),
     val calendar: CalendarDto? = null,
+)
+
+@Serializable
+internal data class NationStatusDto(
+    val nation: String,
+    val side: SetupSideDto,
+    val atWar: Boolean,
 )
 
 @Serializable

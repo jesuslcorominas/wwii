@@ -31,19 +31,55 @@ sealed class SetupIssue {
         override val message get() = "Setup is written for catalog $expected but was validated against $found"
     }
 
-    data class NonPositiveTurns(
-        val turns: Int,
+    /** The first turn is not at least 1, or the last turn comes before the first. */
+    data class InvalidTurnRange(
+        val firstTurn: Int,
+        val lastTurn: Int,
     ) : SetupIssue() {
-        override val message get() = "The campaign must have at least one turn, has $turns"
+        override val message get() = "Turns $firstTurn..$lastTurn are not a valid range: it needs 1 <= first <= last"
     }
 
     /** [where] says which entry: "reinforcement", or the id of a special. */
     data class TurnOutOfRange(
         val where: String,
         val turn: Int,
-        val turns: Int,
+        val firstTurn: Int,
+        val lastTurn: Int,
     ) : SetupIssue() {
-        override val message get() = "Turn $turn of $where is outside 1..$turns"
+        override val message get() = "Turn $turn of $where is outside $firstTurn..$lastTurn"
+    }
+
+    /** The setup lists its active nations, but the list is empty. */
+    data object EmptyActiveNations : SetupIssue() {
+        override val message get() = "The list of active nations is empty"
+    }
+
+    data class DuplicateActiveNation(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Active nation $nation is listed more than once"
+    }
+
+    /** [where] names a nation that is not in the list of active nations: an entry or a scenario field. */
+    data class InactiveNation(
+        val nation: NationId,
+        val where: String,
+    ) : SetupIssue() {
+        override val message get() = "Nation $nation of $where is not an active nation of the setup"
+    }
+
+    /** The starting status of a nation is given more than once. */
+    data class DuplicateNationStatus(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Starting status of $nation is declared more than once"
+    }
+
+    /** A nation starts neutral and at war at the same time. */
+    data class NeutralAtWar(
+        val nation: NationId,
+    ) : SetupIssue() {
+        override val message get() = "Nation $nation cannot start neutral and at war"
     }
 
     data class UnknownNation(

@@ -36,12 +36,39 @@ sealed class SetupMapIssue {
         override val message get() = "Nation $nation deploys naval counters in $territory, which has no coast"
     }
 
-    /** A special reinforcement refers to a city id that the map does not have. */
+    /** [where] (a special, `cityOwners` or `victory`) refers to a city id that the map does not have. */
     data class UnknownCity(
-        val special: SpecialId,
+        val where: String,
         val cityId: String,
     ) : SetupMapIssue() {
-        override val message get() = "Special $special references unknown city $cityId"
+        override val message get() = "City $cityId of $where is not on the map"
+    }
+
+    data class UnknownRegionTerritory(
+        val territory: TerritoryId,
+    ) : SetupMapIssue() {
+        override val message get() = "Region territory $territory is not on the map"
+    }
+
+    data class DuplicateRegionTerritory(
+        val territory: TerritoryId,
+    ) : SetupMapIssue() {
+        override val message get() = "Region territory $territory is listed more than once"
+    }
+
+    data class DeploymentOutsideRegion(
+        val nation: NationId,
+        val territory: TerritoryId,
+    ) : SetupMapIssue() {
+        override val message get() = "Nation $nation deploys in $territory, which is outside the region"
+    }
+
+    /** [where] (a special, `cityOwners` or `victory`) refers to a city outside the region. */
+    data class CityOutsideRegion(
+        val where: String,
+        val cityId: String,
+    ) : SetupMapIssue() {
+        override val message get() = "City $cityId of $where is outside the region"
     }
 
     data class NoAirport(
@@ -57,6 +84,12 @@ sealed class SetupMapIssue {
  * same starting side, naval counters go to territories with coast and air counters to territories
  * with an airport, and every city a special reinforcement refers to exists on the map.
  *
+ * For a scenario, it also checks that the territories of the region exist and do not repeat, that the
+ * deployment and every city the setup names (specials, starting owners, victory) are inside the region,
+ * and that the cities of the starting owners and of the victory exist. Sides are those the nations start
+ * the scenario with, and a territory also counts as of a side when the scenario gives all its cities to
+ * nations of that side.
+ *
  * The setup is valid against its catalog on its own; this is the cross check a game or scenario
  * runs before using setup, catalog and map together.
  */
@@ -66,7 +99,7 @@ object SetupMapValidator {
         catalog: NationCatalog,
         map: HexMap,
     ): List<SetupMapIssue> {
-        val issues = mutableListOf<SetupMapIssue>()
+        val issues = regionIssues(setup, map).toMutableList()
         for (deployment in setup.deployment) {
             val nation = deployment.nation
             val territory = map.territory(deployment.territory)
@@ -74,13 +107,15 @@ object SetupMapValidator {
                 issues += SetupMapIssue.UnknownTerritory(nation, deployment.territory)
                 continue
             }
-            val ownSide = catalog.nation(nation)?.initialSide
-            val ownerSide = catalog.nation(territory.nation)?.initialSide
-            // Neutrals are nobody's allies: a neutral only deploys in its own territories.
+            if (!setup.inRegion(territory.id)) issues += SetupMapIssue.DeploymentOutsideRegion(nation, territory.id)
+            val ownSide = setup.startingSideOf(nation, catalog)
+            val ownerSide = setup.startingSideOf(territory.nation, catalog)
+            // Neutrals are nobody's allies: a neutral only deploys in its own territories, whoever holds them.
             val foreign =
                 ownSide != null &&
                     ownerSide != null &&
-                    (ownSide != ownerSide || (ownSide == Side.NEUTRAL && nation != territory.nation))
+                    (ownSide != ownerSide || (ownSide == Side.NEUTRAL && nation != territory.nation)) &&
+                    (ownSide == Side.NEUTRAL || !heldBy(ownSide, territory.id, setup, catalog, map))
             if (foreign) {
                 issues += SetupMapIssue.TerritoryOfAnotherSide(nation, territory.id, territory.nation)
             }
@@ -92,13 +127,59 @@ object SetupMapValidator {
                 issues += SetupMapIssue.NoAirport(nation, territory.id)
             }
         }
-        for (special in setup.specials) {
-            citiesOf(special.effect)
-                .distinct()
-                .filter { map.cityHex(CityId(it)) == null }
-                .forEach { issues += SetupMapIssue.UnknownCity(special.id, it) }
+        val cities =
+            setup.specials.map { "special ${it.id}" to citiesOf(it.effect) } +
+                (CITY_OWNERS to setup.initialCityOwners.keys.map { it.value }) +
+                (VICTORY to setup.victory.orEmpty().flatMap { condition -> condition.cities.map { it.value } })
+        for ((where, ids) in cities) {
+            for (id in ids.distinct()) {
+                val hex = map.cityHex(CityId(id))
+                if (hex == null) {
+                    issues += SetupMapIssue.UnknownCity(where, id)
+                } else if (setup.region != null && map.territoryAt(hex)?.let { setup.inRegion(it.id) } != true) {
+                    issues += SetupMapIssue.CityOutsideRegion(where, id)
+                }
+            }
         }
         return issues
+    }
+
+    private const val CITY_OWNERS = "cityOwners"
+    private const val VICTORY = "victory"
+
+    private fun regionIssues(
+        setup: GameSetup,
+        map: HexMap,
+    ): List<SetupMapIssue> {
+        val region = setup.region ?: return emptyList()
+        val repeated =
+            region
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+                .map { SetupMapIssue.DuplicateRegionTerritory(it) }
+        val unknown =
+            region
+                .distinct()
+                .filterNot(map.territoryIds()::contains)
+                .map { SetupMapIssue.UnknownRegionTerritory(it) }
+        return repeated + unknown
+    }
+
+    private fun HexMap.territoryIds(): Set<TerritoryId> = territories.mapTo(mutableSetOf()) { it.id }
+
+    /** Whether the scenario gives every city of [territory] (it has at least one) to nations of [side]. */
+    private fun heldBy(
+        side: Side,
+        territory: TerritoryId,
+        setup: GameSetup,
+        catalog: NationCatalog,
+        map: HexMap,
+    ): Boolean {
+        val cities = map.hexesOf(territory).mapNotNull { map.hex(it)?.city?.id }
+        return cities.isNotEmpty() &&
+            cities.all { city -> setup.initialCityOwners[city]?.let { setup.startingSideOf(it, catalog) } == side }
     }
 
     private fun citiesOf(effect: SpecialEffect): List<String> =

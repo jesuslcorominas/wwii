@@ -217,6 +217,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Veredicto del revisor automático: tras cada revisión, PR-Agent deja una review de tipo comentario
   con «aprobación recomendada», «cambios recomendados» o «sin resultado», y el commit revisado. Es
   consultivo y no sustituye a la aprobación del revisor obligatorio.
+- Escenarios en el formato del setup (versión 2): turnos de inicio y fin, región por territorios,
+  naciones activas, estado inicial de ciudades y naciones y condiciones de victoria propias, con
+  validación contra el catálogo y el mapa. La campaña de Europa es un escenario sin restricciones; la
+  versión 1 se sigue leyendo. El motor todavía no los juega.
 - Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 
 ### Cambiado

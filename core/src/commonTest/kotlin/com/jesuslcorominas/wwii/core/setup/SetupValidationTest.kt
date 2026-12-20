@@ -22,14 +22,25 @@ class SetupValidationTest {
 
     private fun issuesOf(
         catalogId: String = base.catalogId,
-        turns: Int = base.turns,
+        lastTurn: Int = base.lastTurn,
         deployment: List<Deployment> = base.deployment,
         reinforcements: List<Reinforcement> = base.reinforcements,
         specials: List<SpecialReinforcement> = base.specials,
         against: NationCatalog = catalog,
+        firstTurn: Int = base.firstTurn,
     ): List<SetupIssue> =
         assertFailsWith<InvalidSetupException> {
-            GameSetup.build("x", "X", catalogId, turns, deployment, reinforcements, specials, against)
+            GameSetup.build(
+                "x",
+                "X",
+                catalogId,
+                lastTurn,
+                deployment,
+                reinforcements,
+                specials,
+                against,
+                firstTurn = firstTurn,
+            )
         }.issues
 
     private fun special(
@@ -46,16 +57,37 @@ class SetupValidationTest {
     }
 
     @Test
-    fun nonPositiveTurnsSkipsTurnRangeChecks() {
-        assertEquals(listOf<SetupIssue>(SetupIssue.NonPositiveTurns(0)), issuesOf(turns = 0))
+    fun invalidTurnRangeSkipsTurnRangeChecks() {
+        assertEquals(listOf<SetupIssue>(SetupIssue.InvalidTurnRange(1, 0)), issuesOf(lastTurn = 0))
+    }
+
+    @Test
+    fun firstTurnMustBePositive() {
+        assertEquals(listOf<SetupIssue>(SetupIssue.InvalidTurnRange(0, 4)), issuesOf(firstTurn = 0))
+    }
+
+    @Test
+    fun lastTurnMustNotComeBeforeTheFirst() {
+        assertEquals(listOf<SetupIssue>(SetupIssue.InvalidTurnRange(5, 4)), issuesOf(firstTurn = 5))
+    }
+
+    @Test
+    fun turnsBeforeTheFirstTurnAreOutOfRange() {
+        assertEquals(
+            listOf<SetupIssue>(
+                SetupIssue.TurnOutOfRange("reinforcement", 2, 3, 4),
+                SetupIssue.TurnOutOfRange("special late-bravo", 2, 3, 4),
+            ),
+            issuesOf(firstTurn = 3, reinforcements = listOf(Reinforcement(2, cc, CounterCounts(land = 1)))),
+        )
     }
 
     @Test
     fun turnOutOfRange() {
         assertEquals(
             listOf<SetupIssue>(
-                SetupIssue.TurnOutOfRange("reinforcement", 5, 4),
-                SetupIssue.TurnOutOfRange("special late", 0, 4),
+                SetupIssue.TurnOutOfRange("reinforcement", 5, 1, 4),
+                SetupIssue.TurnOutOfRange("special late", 0, 1, 4),
             ),
             issuesOf(
                 reinforcements = listOf(Reinforcement(5, cc, CounterCounts(land = 1))),
@@ -216,7 +248,7 @@ class SetupValidationTest {
         val volunteers = SpecialEffect.Volunteers(bb, Side.AXIS, 9, CounterCounts.NONE)
         assertEquals(
             listOf<SetupIssue>(
-                SetupIssue.TurnOutOfRange("special v", 9, 4),
+                SetupIssue.TurnOutOfRange("special v", 9, 1, 4),
                 SetupIssue.InvalidCounts("special v", bb, CounterCounts.NONE),
             ),
             issuesOf(specials = listOf(special("v", volunteers))),
@@ -267,7 +299,7 @@ class SetupValidationTest {
             listOf<SetupIssue>(
                 SetupIssue.CatalogMismatch("other", "test-small"),
                 SetupIssue.UnknownNation(zz),
-                SetupIssue.TurnOutOfRange("reinforcement", 7, 4),
+                SetupIssue.TurnOutOfRange("reinforcement", 7, 1, 4),
             ),
             issues,
         )

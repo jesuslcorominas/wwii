@@ -25,7 +25,7 @@ class NewGameModelTest {
     fun optionsComeFromTheRealData() {
         val setup = library.setups.single()
         assertEquals("europe-1939", setup.setup.id)
-        assertEquals(18, setup.setup.turns)
+        assertEquals(18, setup.setup.lastTurn)
         // Every preset of data/rulesets/ fits the campaign, in the order the data give them.
         assertEquals(presetIds.toSet(), setup.presets.map { it.id }.toSet())
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), setup.presets.map { it.id })

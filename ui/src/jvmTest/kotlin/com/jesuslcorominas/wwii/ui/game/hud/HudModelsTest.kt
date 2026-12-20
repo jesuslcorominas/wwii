@@ -52,7 +52,7 @@ class HudModelsTest {
         val hud = hud(start)
 
         assertEquals(1, hud.turn)
-        assertEquals(context.setup.turns, hud.lastTurn)
+        assertEquals(context.setup.lastTurn, hud.lastTurn)
         assertEquals(TurnPeriod(YearMonth(1939, 9), YearMonth(1939, 12)), hud.period)
         assertEquals(start.state.activeSide, hud.activeSide)
         assertEquals(start.state.activeSide in session.yourSides, hud.yours)
@@ -240,6 +240,6 @@ class HudModelsTest {
             assertEquals(share.countersInPlay, side.countersInPlay)
             assertEquals(share.objectiveCities, side.cities.size)
         }
-        assertEquals(context.setup.turns, summary.lastTurn)
+        assertEquals(context.setup.lastTurn, summary.lastTurn)
     }
 }

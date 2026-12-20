@@ -286,7 +286,7 @@ object Rulebook {
                     }
                 }
             return listOf(
-                section(Res.string.rb_turn_campaign, number(source.setup.turns)),
+                section(Res.string.rb_turn_campaign, number(source.setup.turnCount)),
                 section(Res.string.rb_turn_phases),
             ) + order
         }

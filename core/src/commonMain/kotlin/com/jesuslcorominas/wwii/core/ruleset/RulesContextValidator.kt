@@ -107,8 +107,8 @@ object RulesContextValidator {
                     nation.role == NationRole.NEUTRAL -> listOf(RulesContextIssue.DelayedNeutral(entry.nation))
                     else -> emptyList()
                 } +
-                    if (entry.earliestTurn > setup.turns) {
-                        listOf(RulesContextIssue.EntryAfterLastTurn(entry.nation, entry.earliestTurn, setup.turns))
+                    if (entry.earliestTurn > setup.lastTurn) {
+                        listOf(RulesContextIssue.EntryAfterLastTurn(entry.nation, entry.earliestTurn, setup.lastTurn))
                     } else {
                         emptyList()
                     }
@@ -130,7 +130,7 @@ object RulesContextValidator {
                 .sortedBy { it.value }
                 .filter { setup.special(it) == null }
                 .map(RulesContextIssue::UnknownSpecial)
-        return nations + withoutTurn + cities + specials + turnOrder(config.turnOrder, catalog, setup.turns)
+        return nations + withoutTurn + cities + specials + turnOrder(config.turnOrder, catalog, setup.lastTurn)
     }
 
     private fun turnOrder(
