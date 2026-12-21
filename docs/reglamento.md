@@ -298,8 +298,9 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
   atacantes no pueden combatir (una aérea junto a la terrestre de un hex, contra fichas de superficie).
   Si hay varios combates que cumplen (con cupo de dos y tres objetivos, cualquier pareja), vale
   cualquiera. Los que ya atacaron otras fichas propias dejan de estar abiertos. La obligación **decae**
-  si la ficha, sola, no puede atacar legalmente ninguno de sus objetivos abiertos: entonces ningún
-  combate puede cumplirla. La fase de combate no se cierra (`EndPhase`) mientras una ficha obligada
+  si la ficha, sola, no puede atacar legalmente ninguno de sus objetivos abiertos: la obligación no
+  exige buscar apoyo aéreo para hacer posible un ataque (por ejemplo, un combinado contra un hex con
+  una aérea). La fase de combate no se cierra (`EndPhase`) mientras una ficha obligada
   siga en el tablero, no haya combatido y tenga una obligación que no ha decaído, así que siempre se
   puede cerrar. Las fichas de un neutral
   que entra en guerra por la propia ruta del movimiento no generan obligación: la zona de control se

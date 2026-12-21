@@ -224,7 +224,8 @@ internal object BattleSetup {
         for (attacker in action.attackers) {
             val targets = state.movement.mustAttack[attacker] ?: continue
             val open = openTargets(context, state, attacker, targets)
-            // A lapsed obligation (no combat can include any of its targets) binds nothing.
+            // A lapsed obligation (the counter alone may attack none of its targets) binds nothing: the
+            // obligation never asks for air support to make an attack possible.
             if (open.none { canFight(context, state, attacker, it) }) continue
             if (open.none { it in declared }) return CombatRejection.ObligationIgnored(attacker, open)
             when (context.ruleset.config.combat.multipleZones) {
@@ -253,10 +254,9 @@ internal object BattleSetup {
     }
 
     /**
-     * Whether [counter] alone may attack [hex], not counting the zone of control obligations. Adding attackers
-     * or targets can only make a combat illegal, except the combined attack, which a counter alone already
-     * makes against its single defender; so when this is false for every open target of a counter, no
-     * combat can meet its obligation.
+     * Whether [counter] alone may attack [hex], not counting the zone of control obligations. When this is
+     * false for every open target of a counter, its obligation lapses: it never asks for other counters to make
+     * an attack possible, as an aircraft of its own would in a combined attack against a hex with an aircraft.
      */
     fun canFight(
         context: GameContext,
@@ -273,8 +273,9 @@ internal object BattleSetup {
     /**
      * The largest group of [targets] that [counter] alone may attack, built in their order: each hex joins if
      * the combat stays legal, not counting the obligations. A hex left out cannot join later either, because
-     * more targets only make a combat less legal; so with `all_engaged` the group leaves out nothing that is
-     * [addable] and meets the obligation of the counter. Empty when the counter may attack none of them.
+     * for a counter alone more targets only make a combat less legal; so with `all_engaged` the group leaves
+     * out nothing that is [addable] and meets the obligation of the counter. Empty when the counter may attack
+     * none of them.
      */
     fun largestGroup(
         context: GameContext,

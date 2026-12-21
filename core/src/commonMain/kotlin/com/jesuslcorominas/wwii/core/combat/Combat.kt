@@ -142,8 +142,8 @@ object Combat {
 
     /**
      * Why the combat phase cannot close yet: a counter that stopped in an enemy zone of control is still on
-     * the board, has not fought and has open targets (hexes with an enemy that has not fought) that some
-     * legal combat could include. Null when every obligation is met or has lapsed.
+     * the board, has not fought and has open targets (hexes with an enemy that has not fought), one of which
+     * at least it may attack alone. Null when every obligation is met or has lapsed.
      */
     fun closePhase(
         context: GameContext,
@@ -157,7 +157,8 @@ object Combat {
      * The zone of control obligations still open, in counter id order: each counter that stopped in an enemy
      * zone of control, is still on the board and has not fought, with its open targets (hexes of its list
      * with an enemy that has not fought). An obligation lapses when the counter alone may attack none of its
-     * open targets: then no combat can meet it. The combat phase closes when it is empty ([closePhase]).
+     * open targets: it never asks for air support to make an attack possible. The combat phase closes when it is
+     * empty ([closePhase]).
      */
     fun openObligations(
         context: GameContext,
