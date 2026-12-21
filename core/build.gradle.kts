@@ -55,3 +55,23 @@ tasks.named<Test>("jvmTest") {
     systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
     systemProperty("wwii.testDataDir", testDataDir.asFile.absolutePath)
 }
+
+// Balance of the scenarios: many AI games per scenario and ruleset. Slow, so `check` leaves it out: without
+// wwii.balance the test returns without playing. The report goes to build/reports/scenario-balance.md.
+val scenarioBalance by tasks.registering(Test::class) {
+    description = "Plays every scenario of the data many times, AI against AI, and checks its balance."
+    group = "verification"
+    val jvmTest = tasks.named<Test>("jvmTest").get()
+    testClassesDirs = jvmTest.testClassesDirs
+    classpath = jvmTest.classpath
+    filter { includeTestsMatching("*.ScenarioBalanceTest") }
+    inputs.dir(gameDataDir).withPropertyName("gameData")
+    systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
+    systemProperty("wwii.testDataDir", testDataDir.asFile.absolutePath)
+    systemProperty("wwii.balance", "true")
+    providers.gradleProperty("balanceSeeds").orNull?.let { systemProperty("wwii.balanceSeeds", it) }
+    providers.gradleProperty("balanceScenario").orNull?.let { systemProperty("wwii.balanceScenario", it) }
+    outputs.upToDateWhen { false }
+    testLogging.showStandardStreams = true
+    maxHeapSize = "2g"
+}

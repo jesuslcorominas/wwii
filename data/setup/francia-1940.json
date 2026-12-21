@@ -1,0 +1,40 @@
+{
+  "formatVersion": 2,
+  "id": "francia-1940",
+  "name": "Francia 1940",
+  "description": "Mayo de 1940. Tras meses de calma en el frente occidental, Alemania ataca a la vez los Países Bajos, Bélgica y Francia. Las divisiones blindadas cruzan las Ardenas mientras el grueso aliado avanza hacia Bélgica. Si París cae, la campaña se decide en semanas; si el frente aguanta, la guerra se alarga.",
+  "catalog": "europe-1939",
+  "firstTurn": 3,
+  "lastTurn": 6,
+  "calendar": {"startYear": 1939, "startMonth": 9, "monthsPerTurn": 4},
+  "region": ["DEU", "NLD", "BEL", "FRA", "GBR"],
+  "nations": ["DEU", "NLD", "BEL", "FRA", "GBR"],
+  "nationStatus": [
+    {"nation": "DEU", "side": "axis", "atWar": true},
+    {"nation": "NLD", "side": "western_allies", "atWar": true},
+    {"nation": "BEL", "side": "western_allies", "atWar": true},
+    {"nation": "FRA", "side": "western_allies", "atWar": true},
+    {"nation": "GBR", "side": "western_allies", "atWar": true}
+  ],
+  "victory": [
+    {"type": "hold_all", "cities": ["paris", "berlin"]},
+    {"type": "hold_at_least_at_end", "cities": ["paris", "lille", "reims", "dijon", "strasbourg", "le-havre", "brussels", "antwerp", "liege", "amsterdam", "rotterdam", "cologne", "essen", "frankfurt", "hamburg", "bremen", "hannover"], "minimum": 9}
+  ],
+  "deployment": [
+    {"nation": "DEU", "territory": "DEU", "land": 14, "naval": 2, "air": 4},
+    {"nation": "FRA", "territory": "FRA", "land": 5, "naval": 1, "air": 1},
+    {"nation": "GBR", "territory": "FRA", "land": 1, "air": 1},
+    {"nation": "GBR", "territory": "GBR", "land": 2, "naval": 3, "air": 2},
+    {"nation": "NLD", "territory": "NLD", "land": 1},
+    {"nation": "BEL", "territory": "BEL", "land": 1}
+  ],
+  "reinforcements": [
+    {"turn": 4, "nation": "DEU", "land": 1},
+    {"turn": 4, "nation": "FRA", "land": 1},
+    {"turn": 4, "nation": "GBR", "land": 1},
+    {"turn": 5, "nation": "DEU", "land": 2, "air": 1},
+    {"turn": 5, "nation": "GBR", "air": 1},
+    {"turn": 6, "nation": "DEU", "land": 1}
+  ],
+  "specials": []
+}

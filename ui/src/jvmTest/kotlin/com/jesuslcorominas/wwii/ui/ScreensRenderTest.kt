@@ -181,6 +181,24 @@ class ScreensRenderTest {
         }
     }
 
+    /** «Nueva partida» opened on each scenario of the data, with its description, in every window. */
+    @Test
+    fun eachScenarioOfTheDataRendersInNewGameWithItsDescription() {
+        val scenarios = library.setups.filter { it.setup.region != null }
+        scenarios.forEach { playable ->
+            val only = GameLibrary(listOf(playable))
+            for (window in listOf(phone, wide, small)) {
+                render(
+                    "${playable.setup.id}-new-game-es-${window.name}",
+                    Destination.NewGame,
+                    window,
+                    AppLanguage.SPANISH,
+                    library = only,
+                )
+            }
+        }
+    }
+
     @Test
     fun screensRenderWithTheLargestText() {
         listOf("menu" to Destination.MainMenu, "new-game" to Destination.NewGame, "settings" to Destination.Settings)

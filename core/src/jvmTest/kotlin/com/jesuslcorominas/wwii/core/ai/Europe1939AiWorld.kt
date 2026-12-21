@@ -14,6 +14,7 @@ import com.jesuslcorominas.wwii.core.map.HexCoord
 import com.jesuslcorominas.wwii.core.map.json.MapJson
 import com.jesuslcorominas.wwii.core.nation.NationId
 import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.core.setup.json.SetupJson
 import java.io.File
 
@@ -34,6 +35,21 @@ object Europe1939AiWorld {
     }
 
     fun scenarioContext(preset: RulesPreset) = GameContext(map, catalog, scenario, StandardRuleset(preset.config))
+
+    /** The scenarios the app offers: every setup of `data/setup/` with a region, by file name. */
+    val scenarios: List<GameSetup> by lazy {
+        File(dataDir, "setup")
+            .listFiles { file -> file.extension == "json" }
+            .orEmpty()
+            .sortedBy { it.name }
+            .map { SetupJson.decode(it.readText(), catalog) }
+            .filter { it.region != null }
+    }
+
+    fun context(
+        setup: GameSetup,
+        preset: RulesPreset,
+    ) = GameContext(map, catalog, setup, StandardRuleset(preset.config))
 
     /**
      * A game played by one player for every side, with the turn each action was played in and the time of each
