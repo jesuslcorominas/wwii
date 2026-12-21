@@ -65,6 +65,8 @@ class GameSetup private constructor(
     val initialStatus: Map<NationId, StartingStatus>,
     /** City conditions of the scenario, which replace those of the rules; null to keep those of the rules. */
     val victory: List<CityVictoryCondition>?,
+    /** Short text that puts the setup in context for the players, or null; never blank. */
+    val description: String?,
 ) {
     /** How many turns are played, from [firstTurn] to [lastTurn]. */
     val turnCount: Int get() = lastTurn - firstTurn + 1
@@ -124,7 +126,8 @@ class GameSetup private constructor(
             activeNations == other.activeNations &&
             initialCityOwners == other.initialCityOwners &&
             initialStatus == other.initialStatus &&
-            victory == other.victory
+            victory == other.victory &&
+            description == other.description
 
     override fun hashCode(): Int =
         listOf(
@@ -142,6 +145,7 @@ class GameSetup private constructor(
             initialCityOwners,
             initialStatus,
             victory,
+            description,
         ).hashCode()
 
     override fun toString(): String =
@@ -151,7 +155,8 @@ class GameSetup private constructor(
     companion object {
         /**
          * Validates against [catalog] and builds a setup. Throws [InvalidSetupException] listing every problem.
-         * The scenario fields default to the whole campaign.
+         * The scenario fields default to the whole campaign. Throws [IllegalArgumentException] if [description] is
+         * blank.
          */
         fun build(
             id: String,
@@ -169,7 +174,9 @@ class GameSetup private constructor(
             initialCityOwners: Map<CityId, NationId> = emptyMap(),
             initialStatus: Map<NationId, StartingStatus> = emptyMap(),
             victory: List<CityVictoryCondition>? = null,
+            description: String? = null,
         ): GameSetup {
+            require(description == null || description.isNotBlank()) { "description must not be blank" }
             // Copied before validating, so what is checked is what is kept.
             val setup =
                 GameSetup(
@@ -188,6 +195,7 @@ class GameSetup private constructor(
                     initialStatus = initialStatus.toMap(),
                     // City conditions keep their own copy of their cities (see ADR 0027).
                     victory = victory?.toList(),
+                    description = description,
                 )
             val issues = SetupValidator.validate(setup, catalog)
             if (issues.isNotEmpty()) throw InvalidSetupException(issues)

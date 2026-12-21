@@ -49,6 +49,24 @@ class SetupJsonTest {
         assertNull(setup.victory)
         assertTrue(setup.initialCityOwners.isEmpty())
         assertTrue(setup.initialStatus.isEmpty())
+        assertNull(setup.description)
+        assertFalse("description" in SetupJson.encode(setup))
+    }
+
+    @Test
+    fun theDescriptionIsReadAndWritten() {
+        val text = TestSetups.VALID_V2.replace("\"lastTurn\": 4,", "\"lastTurn\": 4, \"description\": \"Una línea.\",")
+        val setup = SetupJson.decode(text, catalog)
+
+        assertEquals("Una línea.", setup.description)
+        assertEquals(setup, SetupJson.decode(SetupJson.encode(setup), catalog))
+        assertTrue(""""description":"Una línea."""" in SetupJson.encode(setup))
+    }
+
+    @Test
+    fun aBlankDescriptionIsMalformed() {
+        val text = TestSetups.VALID_V2.replace("\"lastTurn\": 4,", "\"lastTurn\": 4, \"description\": \"  \",")
+        assertIs<SetupIssue.MalformedDocument>(issuesOf(text).single())
     }
 
     @Test

@@ -59,6 +59,7 @@ completa.
 | `activeNations` (`nations`) | Naciones que toman parte | Todas las del catálogo |
 | `initialCityOwners` (`cityOwners`) | Dueño de las ciudades que al empezar no son de la nación de su territorio | Cada ciudad es de la nación de su territorio |
 | `initialStatus` (`nationStatus`) | Bando y estado de guerra de las naciones que no empiezan como dice su catálogo | Bando inicial del catálogo |
+| `description` (`description`) | Texto breve que sitúa el setup (contexto histórico), en texto plano. «Nueva partida» lo muestra junto al setup elegido. Si se da, no puede estar en blanco | Sin texto |
 | `victory` (`victory`) | Condiciones de ciudades del escenario (`HoldAll`, `HoldAtLeastAtEnd`). **Sustituyen** a las de ciudades del reglamento; la rendición, la aniquilación y la superioridad siguen igual | Las del reglamento |
 
 ### Cómo los juega el motor
@@ -132,6 +133,7 @@ Un escenario añade sus campos, todos opcionales:
 ```json
 {
   "formatVersion": 2,
+  "description": "<contexto del escenario>",
   "firstTurn": 7, "lastTurn": 10,
   "region": ["DEU", "POL"],
   "nations": ["DEU", "POL", "SUN"],
@@ -166,7 +168,7 @@ Un escenario añade sus campos, todos opcionales:
 
 | Problema | Cuándo |
 |---|---|
-| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido (también una clave de escenario en la versión 1), id de nación, territorio, especial o ciudad en blanco, condición de victoria sin ciudades, con ciudades repetidas o con un mínimo fuera de rango |
+| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido (también una clave de escenario en la versión 1), id de nación, territorio, especial o ciudad en blanco, `description` en blanco, condición de victoria sin ciudades, con ciudades repetidas o con un mínimo fuera de rango |
 | `CatalogMismatch` | `catalog` no es el id del catálogo recibido |
 | `InvalidTurnRange`, `TurnOutOfRange` | `firstTurn` menor que 1 o `lastTurn` antes que `firstTurn`, o turno de un refuerzo o especial fuera de `firstTurn..lastTurn` |
 | `UnknownNation` | Nación que no está en el catálogo (también en `nations`, `nationStatus` y como dueña en `cityOwners`) |
