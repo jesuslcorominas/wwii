@@ -4,13 +4,14 @@
 # Inputs (environment, filled from the `needs` context):
 #   SCOPE_RESULT       result of `scope`
 #   NEEDS_IOS_BUILD    `scope` output: "true" when the PR needs ios-build
-#   LINT_RESULT, TESTS_RESULT, BUILD_APPS_RESULT, IOS_RESULT
+#   NEEDS_MAPGEN_TESTS `scope` output: "true" when the PR needs mapgen-tests
+#   LINT_RESULT, TESTS_RESULT, BUILD_APPS_RESULT, IOS_RESULT, MAPGEN_RESULT
 #
 # Rules:
 #   - scope, lint, test-and-coverage and build-apps must succeed. Anything else fails,
 #     `cancelled` and `skipped` included: none of them is ever skipped on purpose.
-#   - ios-build must succeed, or be skipped because scope succeeded and asked to skip it.
-#     `cancelled` fails too (a runner that cancels it does not let the PR through).
+#   - ios-build and mapgen-tests must succeed, or be skipped because scope succeeded and asked
+#     to skip them. `cancelled` fails too (a runner that cancels it does not let the PR through).
 #
 # The full `./gradlew build` on macOS is not part of the gate: it runs after the merge,
 # in develop-build.yml.
@@ -43,14 +44,22 @@ require_success "Build apps (Linux)" "${BUILD_APPS_RESULT:-}"
 scope_ok=false
 [[ "${SCOPE_RESULT:-}" == "success" ]] && scope_ok=true
 
-ios="${IOS_RESULT:-}"
-if [[ "$ios" == "success" ]]; then
-  echo "✅ iOS build (simulator): success"
-elif [[ "$ios" == "skipped" && "$scope_ok" == "true" && "${NEEDS_IOS_BUILD:-}" == "false" ]]; then
-  echo "⏩ iOS build (simulator): skipped, the PR does not touch code built for iOS"
-else
-  fail "iOS build (simulator): ${ios:-missing} (scope: ${SCOPE_RESULT:-missing}, needs_ios_build: ${NEEDS_IOS_BUILD:-missing})"
-fi
+# A job that scope can skip: success, or skipped when scope succeeded and said it was not needed.
+require_scoped() {
+  local name="$1" result="$2" output="$3" needed="$4" why="$5"
+  if [[ "$result" == "success" ]]; then
+    echo "✅ $name: success"
+  elif [[ "$result" == "skipped" && "$scope_ok" == "true" && "$needed" == "false" ]]; then
+    echo "⏩ $name: skipped, $why"
+  else
+    fail "$name: ${result:-missing} (scope: ${SCOPE_RESULT:-missing}, $output: ${needed:-missing})"
+  fi
+}
+
+require_scoped "iOS build (simulator)" "${IOS_RESULT:-}" needs_ios_build "${NEEDS_IOS_BUILD:-}" \
+  "the PR does not touch code built for iOS"
+require_scoped "Map generator tests" "${MAPGEN_RESULT:-}" needs_mapgen_tests "${NEEDS_MAPGEN_TESTS:-}" \
+  "the PR does not touch tools/mapgen"
 
 if [[ "$failed" -ne 0 ]]; then
   echo "CI Gate failed"

@@ -50,6 +50,10 @@ ficheros de la PR: corre cuando la PR toca `core`, `ui`, `iosApp`, el build de G
 workflow, y si no puede listar los ficheros lo lanza por precaución. Es bloqueante. Una PR que solo
 cambia documentación o plantillas pasa sin él.
 
+**Map generator tests** sigue la misma regla: corre los unittest de `tools/mapgen` (solo biblioteca
+estándar) cuando la PR toca `tools/mapgen/` o el propio workflow, o si no se pueden listar los
+ficheros. Es bloqueante cuando corre.
+
 El build completo en macOS (`./gradlew build`) no corre en las PR. Lo lanza
 [`develop-build.yml`](.github/workflows/develop-build.yml) después de cada merge a `develop` que toca
 `ui`, los lanzadores, el build de Gradle o el código de iOS, y también se puede lanzar a mano desde
@@ -75,8 +79,9 @@ La decisión está en [`.github/scripts/ci-gate.sh`](.github/scripts/ci-gate.sh)
 
 - **Detect change scope**, **Lint**, **Tests & Coverage** y **Build apps** tienen que terminar en
   `success`. Fallido, cancelado o saltado hace fallar el gate.
-- **iOS build** tiene que terminar en `success`. Saltado solo vale si el scope terminó bien y decidió
-  que la PR no lo necesita. Cancelado (por ejemplo, por el runner) hace fallar el gate.
+- **iOS build** y **Map generator tests** tienen que terminar en `success`. Saltado solo vale si el
+  scope terminó bien y decidió que la PR no lo necesita. Cancelado (por ejemplo, por el runner) hace
+  fallar el gate.
 
 Para cambiar las reglas, edita los dos ficheros y comprueba en local:
 
