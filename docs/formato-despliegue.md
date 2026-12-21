@@ -90,6 +90,7 @@ escenario cubre una parte de la campaña y lo que el reglamento programa despué
 simplemente no llega. La campaña de los mismos datos sigue comprobándose con cada reglamento con que se
 ofrece.
 
+Los escenarios que ofrece la app están en `data/setup/` y su diseño en [Escenarios](escenarios.md).
 `data-test/setup/prueba-frente-oeste.json` es un escenario de prueba de los turnos 3 a 5 sobre cuatro
 territorios, con cinco naciones y condiciones de ciudades propias. Vive fuera de `data/` porque solo lo
 usan los tests: la app no lo ofrece.

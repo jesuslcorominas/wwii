@@ -196,6 +196,8 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   refuerzos por turno, refuerzos especiales y su validación.
 - [Diseño de la tabla de refuerzos](docs/diseno-refuerzos.md): el porqué de cada cifra y cómo
   reequilibrarlas.
+- [Escenarios](docs/escenarios.md): diseño de cada escenario, cómo se mide su equilibrio y la última
+  medición.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
 - [Registro de decisiones](docs/decisiones/README.md): una nota (ADR) por cada decisión vigente.

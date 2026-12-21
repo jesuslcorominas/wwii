@@ -231,6 +231,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 - Escenarios en la interfaz: el tablero enseña el mapa completo con la zona jugable destacada y la cámara la
   encuadra, y «Nueva partida» da el periodo de cada setup y solo pide jugador para los bandos que juegan.
+- Escenarios Francia 1940, Barbarroja 1941 y Norte de África 1941-1942, con su contexto histórico en «Nueva
+  partida» y una tarea de equilibrio fuera de `check` (`:core:scenarioBalance`); el escenario de prueba pasa
+  a `data-test/` y deja de ofrecerse.
 
 ### Cambiado
 
