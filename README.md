@@ -173,7 +173,8 @@ iosApp/       Lanzador de iOS (proyecto Xcode, no es módulo de Gradle)
 desktopApp/   Lanzador de escritorio (JVM)
 webApp/       Lanzador web (Kotlin/Wasm)
 mapeditor/    Editor del mapa: herramienta interna de escritorio (JVM), no se distribuye
-data/         Datos del juego (mapa, catálogo de naciones, despliegue y refuerzos, reglamentos; más adelante, escenarios)
+data/         Datos del juego (mapa, catálogo de naciones, despliegue y refuerzos, escenarios, reglamentos)
+data-test/   Datos que solo usan los tests (escenario de prueba); la app no los copia
 tools/mapgen/ Generador del mapa a partir de Natural Earth (Python, sin dependencias)
 docs/         Arquitectura, registro de decisiones y diseño (docs/diseno)
 ```

@@ -53,7 +53,10 @@ En junio de 1941 Alemania invade la Unión Soviética con Rumanía y Finlandia a
 despliega en la Polonia ocupada, que con todas sus ciudades en manos alemanas cuenta como territorio
 conquistado: ahí despliega y recibe refuerzos el Eje. Alemania no está en la región, así que el frente es
 el de 1941 y la partida no se decide en Berlín. La URSS empieza con menos fichas en la frontera pero
-recibe más refuerzos cada turno. El Eje tiene que tomar seis de las ciudades soviéticas de la lista.
+recibe más refuerzos cada turno. El Eje tiene que tomar seis de las ciudades soviéticas de la lista. Las
+ciudades clave son dos de cada bando: el Eje gana de inmediato con Moscú y Leningrado si conserva Varsovia y
+Cracovia, y la URSS, al revés. Como cada ciudad tiene un solo dueño, los dos bandos no pueden cumplirlas a
+la vez, y la mayoría (lista impar de 15, mínimo 8) siempre da un ganador al final: no hay empate posible.
 
 ## Norte de África 1941-1942
 

@@ -273,7 +273,8 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
 - **Cobertura:** se mide solo sobre `core`, con Kover.
-- **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/`: geometría, baldosas, cámara, capas
+- **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/` y, donde hace falta, el escenario de
+  prueba de `data-test/`: geometría, baldosas, cámara, capas
   y estilo del tablero; modelos de pantalla, navegación, ajustes, tema contra los tokens, traducciones,
   datos leídos como recursos, y guardar, listar, cargar y rehacer partidas (también dañadas o en formato
   8), con el almacén de ficheros sobre una carpeta temporal. Un test renderiza todas las pantallas fuera de pantalla y deja las
