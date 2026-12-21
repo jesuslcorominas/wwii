@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -67,6 +68,12 @@ class BoardPainter(
     private val selectionStroke = Stroke(width = dp(style.selectionRingWidth))
     private val selectionCorner = CornerRadius(dp(SELECTION_CORNER))
     private val placed = ArrayList<Rect>()
+    private val placedLabels = ArrayList<PlacedLabel>()
+    private val outside = layers.outsideScenario.toHashSet()
+
+    // A label outside the playable area is veiled as a whole: these are the colours of the veil over it.
+    private val veiledInk = style.scenarioOutside.compositeOver(style.ink)
+    private val veiledHalo = style.scenarioOutside.compositeOver(style.labelHalo.color)
     private var orderedFor: Pair<GameLayers, List<CityMark>>? = null
     private val linePaint =
         Paint().apply {
@@ -129,9 +136,10 @@ class BoardPainter(
             if (preview != null) drawGhost(camera, preview, hexPx)
             if (highlights != null) drawSelectionRings(camera, highlights, hexPx)
         }
-        drawLabels(camera, visible, level, game)
+        val cityLabels = placeLabels(camera, visible, level, game)
 
-        // Last, so the veil also covers the glyphs and labels outside the playable area of a scenario.
+        // Over everything but the labels, so it covers the glyphs and counters outside the playable area of
+        // a scenario. A label is veiled whole or not at all, and no limit crosses it out.
         withTransform({
             translate(camera.offset.x, camera.offset.y)
             scale(camera.scale, camera.scale, pivot = Offset.Zero)
@@ -139,6 +147,7 @@ class BoardPainter(
             drawChunks(static.outsideScenario, view, style.scenarioOutside, Fill)
             drawLines(static.scenarioBoundary, view, style.scenarioBoundary, toWorld)
         }
+        drawLabels(cityLabels)
     }
 
     private fun DrawScope.drawChunks(
@@ -453,47 +462,81 @@ class BoardPainter(
         }
     }
 
-    private fun DrawScope.drawLabels(
+    /** The city labels a frame of [size] pixels shows through [camera], in the order they are placed. */
+    internal fun placeLabels(
+        camera: CameraState,
+        size: Size,
+        game: GameLayers,
+    ): List<PlacedLabel> {
+        val level = DetailLevel.of(geometry.hexWidth * camera.scale / screen.density)
+        val view = camera.worldViewport(size)
+        val margin = geometry.hexWidth
+        val visible = Rect(view.left - margin, view.top - margin, view.right + margin, view.bottom + margin)
+        return placeLabels(camera, visible, level, game)
+    }
+
+    private fun placeLabels(
         camera: CameraState,
         visible: Rect,
         level: DetailLevel,
         game: GameLayers,
-    ) {
+    ): List<PlacedLabel> {
         placed.clear()
+        placedLabels.clear()
         for (city in labelOrder(game)) {
             val world = geometry.center(city.coord)
             if (!visible.contains(world)) continue
             if (!isShown(city, level, city.id in game.objectives)) continue
-            val (halo, text) = labels.getOrPut(city.id) { measureLabel(city) }
+            val (_, text) = labels.getOrPut(city.id) { measureLabel(city) }
             val at = camera.toScreen(world)
             val topLeft = Offset(at.x - text.size.width / 2f, at.y + dp(LABEL_GAP))
-            // A label that would cover one already drawn is left out: the more important go first.
+            // A label that would cover one already placed is left out: the more important go first.
             val box = Rect(topLeft, Size(text.size.width.toFloat(), text.size.height.toFloat()))
             if (placed.any { it.overlaps(box) }) continue
             placed += box
+            placedLabels += PlacedLabel(city, box, city.coord in outside)
+        }
+        return placedLabels
+    }
+
+    private fun DrawScope.drawLabels(cityLabels: List<PlacedLabel>) {
+        for (label in cityLabels) {
+            val (halo, text) = labels.getValue(label.city.id)
+            val topLeft = label.box.topLeft
             drawText(
                 halo,
+                color = if (label.veiled) veiledHalo else Color.Unspecified,
                 topLeft = topLeft,
                 drawStyle = haloStroke,
             )
             // The stroke of the halo stays on the shared paint on some platforms: fill explicitly.
-            drawText(text, topLeft = topLeft, drawStyle = Fill)
+            drawText(
+                text,
+                color = if (label.veiled) veiledInk else Color.Unspecified,
+                topLeft = topLeft,
+                drawStyle = Fill,
+            )
         }
     }
 
-    /** Cities by label priority: national capitals, territory capitals, objectives, the rest. */
+    /**
+     * Cities by label priority: those inside the playable area first, so one outside never takes the place of
+     * one inside; then national capitals, territory capitals, objectives, the rest.
+     */
     private fun labelOrder(game: GameLayers): List<CityMark> {
         val cached = orderedFor
         if (cached != null && cached.first === game) return cached.second
         val ordered =
-            layers.cities.sortedBy { city ->
-                when {
-                    city.kind == CityKind.NATIONAL_CAPITAL -> 0
-                    city.kind == CityKind.TERRITORY_CAPITAL -> 1
-                    city.id in game.objectives -> 2
-                    else -> 3
-                }
-            }
+            layers.cities.sortedWith(
+                compareBy<CityMark> { it.coord in outside }.thenBy { city ->
+                    when {
+                        city.kind == CityKind.NATIONAL_CAPITAL -> 0
+                        city.kind == CityKind.TERRITORY_CAPITAL -> 1
+                        city.id in game.objectives -> 2
+                        else -> 3
+                    }
+                },
+            )
         orderedFor = game to ordered
         return ordered
     }
@@ -547,6 +590,13 @@ class BoardPainter(
         const val SELECTION_CORNER = 6f
     }
 }
+
+/** A city label placed on screen in [box]; [veiled] when its city is outside the playable area of a scenario. */
+internal class PlacedLabel(
+    val city: CityMark,
+    val box: Rect,
+    val veiled: Boolean,
+)
 
 /** A world-space stroke of [widthDp] and [dash], made for the scale [toWorld]. */
 private class StrokeEntry(
