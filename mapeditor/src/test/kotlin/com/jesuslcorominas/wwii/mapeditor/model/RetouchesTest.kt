@@ -99,6 +99,25 @@ class RetouchesTest {
     }
 
     @Test
+    fun aHexOfTheMapReplacedLaterIsStillReplaced() {
+        val newer =
+            Retouches("m", removedHexes = listOf(c(3, 1)), addedHexes = listOf(Hex(c(3, 1), Terrain.LAKE)))
+        val composed = Retouches("m").then(newer)
+        assertEquals(listOf(c(3, 1)), composed.removedHexes)
+        assertEquals(listOf(Hex(c(3, 1), Terrain.LAKE)), composed.addedHexes)
+    }
+
+    @Test
+    fun anAddedHexReplacedLaterIsStillAdded() {
+        val older = Retouches("m", addedHexes = listOf(Hex(c(9, 9), Terrain.SEA)))
+        val newer =
+            Retouches("m", removedHexes = listOf(c(9, 9)), addedHexes = listOf(Hex(c(9, 9), Terrain.LAKE)))
+        val composed = older.then(newer)
+        assertEquals(emptyList(), composed.removedHexes)
+        assertEquals(listOf(Hex(c(9, 9), Terrain.LAKE)), composed.addedHexes)
+    }
+
+    @Test
     fun changesOnAnAddedHexGoIntoIt() {
         val older = Retouches("m", addedHexes = listOf(Hex(c(9, 9), Terrain.LAND, bb)))
         val newer = Retouches("m", changedHexes = listOf(HexChange(c(9, 9), mountain = true)))
