@@ -52,7 +52,9 @@ class BoardLabelsTest {
         val scenario = RealData.scenarioBoard
         val camera =
             CameraLimits(size, scenario.cameraBounds, scenario.geometry.hexWidth, MAX_HEX_DP * SMALL_DENSITY).fit()
-        val insideCentres = scenario.context.map.hexes.map { camera.toScreen(scenario.geometry.center(it.coord)) }
+        val insideCentres =
+            scenario.context.map.hexes
+                .map { camera.toScreen(scenario.geometry.center(it.coord)) }
 
         val crossing =
             labelsOf(scenario).filter { label -> label.veiled && insideCentres.any { label.box.contains(it) } }
