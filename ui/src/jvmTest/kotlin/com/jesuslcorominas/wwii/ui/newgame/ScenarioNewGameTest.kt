@@ -13,6 +13,7 @@ import com.jesuslcorominas.wwii.ui.settings.effectiveCode
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** «Nueva partida» with the test scenario: only the sides that play it, and its length and period. */
 class ScenarioNewGameTest {
@@ -46,6 +47,26 @@ class ScenarioNewGameTest {
         assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.USSR), campaign.sides)
         assertEquals(campaign.sides.toSet(), NewGameModel.initial(library).seats.keys)
     }
+
+    @Test
+    fun theChosenSetupBringsTheDescriptionOfItsData() {
+        val text = "Un texto de contexto."
+        val described = TestData.testScenario.replace("\"lastTurn\"", "\"description\": \"$text\", \"lastTurn\"")
+        val documents = TestData.documents().let { it.copy(setups = it.setups + described) }
+        val model = NewGameModel.initial(GameLibrary.of(documents))
+
+        assertEquals(text, describedSetup(model, TestData.TEST_SCENARIO))
+        // A setup without one gives none, so «Nueva partida» draws nothing for it.
+        assertNull(describedSetup(model, "europe-1939"))
+    }
+
+    private fun describedSetup(
+        model: NewGameModel,
+        id: String,
+    ): String? =
+        model
+            .selectSetup(id)
+            .setup.setup.description
 
     @Test
     fun eachSetupGivesItsTurnsAndItsPeriodWithMonths() {

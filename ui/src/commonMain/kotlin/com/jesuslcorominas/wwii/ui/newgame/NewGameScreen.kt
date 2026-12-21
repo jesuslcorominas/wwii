@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
+import com.jesuslcorominas.wwii.core.setup.GameSetup
 import com.jesuslcorominas.wwii.ui.components.Chevron
 import com.jesuslcorominas.wwii.ui.components.ChevronDirection
 import com.jesuslcorominas.wwii.ui.components.GroupRow
@@ -117,7 +118,8 @@ internal fun NewGameScreen(
                     SetupSummary(model, Modifier.weight(1f).fillMaxHeight().padding(top = AppSpacing.xxl))
                     Column(Modifier.width(MENU_COLUMN_WIDTH).fillMaxHeight()) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            NewGameOptions(model) { model = it }
+                            // The summary on the left already gives the description.
+                            NewGameOptions(model, withDescription = false) { model = it }
                         }
                         Spacer(Modifier.height(AppSpacing.lg))
                         PrimaryButton(stringResource(Res.string.start_game), start, enabled = model.canStart)
@@ -125,7 +127,7 @@ internal fun NewGameScreen(
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    NewGameOptions(model) { model = it }
+                    NewGameOptions(model, withDescription = true) { model = it }
                     Spacer(Modifier.height(AppSpacing.xxl))
                 }
                 PrimaryButton(
@@ -158,6 +160,7 @@ private fun SetupSummary(
         Text(playable.setup.name, style = AppTheme.type.headlineLg, color = AppColors.onSurface)
         Text(setupFacts(playable.setup), style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant)
         Text(playable.map.name, style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant)
+        SetupDescription(playable.setup)
         Spacer(Modifier.height(AppSpacing.sm))
         playable.sides.forEach { side ->
             Row(
@@ -178,6 +181,16 @@ private fun SetupSummary(
         Text(model.preset.name, style = AppTheme.type.titleLg, color = AppColors.onSurface)
         RulesChangedHint(model)
     }
+}
+
+/** The text that puts [setup] in context, as the data give it; nothing when it has none. */
+@Composable
+private fun SetupDescription(
+    setup: GameSetup,
+    modifier: Modifier = Modifier,
+) {
+    val description = setup.description ?: return
+    Text(description, style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant, modifier = modifier)
 }
 
 @Composable
@@ -206,6 +219,7 @@ private fun RulesChangedHint(model: NewGameModel) {
 @Composable
 private fun NewGameOptions(
     model: NewGameModel,
+    withDescription: Boolean,
     onChange: (NewGameModel) -> Unit,
 ) {
     val setups = model.library.setups
@@ -220,6 +234,7 @@ private fun NewGameOptions(
             )
         }
     }
+    if (withDescription) SetupDescription(model.setup.setup, Modifier.padding(top = AppSpacing.md))
 
     val presets = model.setup.presets
     SectionLabel(stringResource(Res.string.section_rules))
