@@ -46,7 +46,12 @@ kotlin {
 // engine itself always receives the text.
 val gameDataDir = rootProject.layout.projectDirectory.dir("data")
 
+// Data only the tests use (the test scenario), outside what the app ships.
+val testDataDir = rootProject.layout.projectDirectory.dir("data-test")
+
 tasks.named<Test>("jvmTest") {
     inputs.dir(gameDataDir).withPropertyName("gameData")
+    inputs.dir(testDataDir).withPropertyName("testData")
     systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
+    systemProperty("wwii.testDataDir", testDataDir.asFile.absolutePath)
 }

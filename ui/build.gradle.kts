@@ -158,9 +158,14 @@ compose.resources {
     )
 }
 
-// The JVM tests read the real data (data/) and design tokens (docs/diseno/tokens/) from the repo.
+// The JVM tests read the real data (data/), the data only the tests use (data-test/) and the design
+// tokens (docs/diseno/tokens/) from the repo.
+val testDataDir = rootProject.layout.projectDirectory.dir("data-test")
+
 tasks.named<Test>("jvmTest") {
     inputs.dir(gameDataDir).withPropertyName("gameData")
+    inputs.dir(testDataDir).withPropertyName("testData")
+    systemProperty("wwii.testDataDir", testDataDir.asFile.absolutePath)
     inputs.file(designTokensFile).withPropertyName("designTokens")
     systemProperty("wwii.dataDir", gameDataDir.asFile.absolutePath)
     systemProperty("wwii.tokensFile", designTokensFile.asFile.absolutePath)

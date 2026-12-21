@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board
 
+import com.jesuslcorominas.wwii.ui.TestData
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -9,20 +10,28 @@ object RealData {
         File(requireNotNull(System.getProperty(property)) { "$property is not set" })
 
     private val dataDir by lazy { dir("wwii.dataDir") }
+    private val testDataDir by lazy { dir("wwii.testDataDir") }
     private val tokensFile by lazy { dir("wwii.tokensFile") }
     private val resourcesDir by lazy { dir("wwii.uiResourcesDir") }
 
-    /** The text of a resource path, as `Res.readBytes` would give it in the app. */
+    /**
+     * The text of a resource path, as `Res.readBytes` would give it in the app. A data file the app does not ship
+     * (the test scenario) is read from the test data.
+     */
     fun read(path: String): String =
         when {
-            path.startsWith(DATA) -> File(dataDir, path.removePrefix(DATA)).readText()
+            path.startsWith(DATA) ->
+                File(dataDir, path.removePrefix(DATA))
+                    .takeIf { it.exists() }
+                    ?.readText()
+                    ?: File(testDataDir, path.removePrefix(DATA)).readText()
             path == BoardResources.TOKENS -> tokensFile.readText()
             else -> File(resourcesDir, path).readText()
         }
 
     val board: BoardData by lazy { runBlocking { BoardData.load(SampleCampaign.ids) { read(it) } } }
 
-    /** The test scenario of the data: a short game on part of the map. */
+    /** The test scenario: a short game on part of the map. */
     val scenarioBoard: BoardData by lazy {
         runBlocking { BoardData.load(SampleCampaign.ids.copy(setup = TEST_SCENARIO)) { read(it) } }
     }
@@ -33,5 +42,5 @@ object RealData {
 
     private const val DATA = "files/data/"
 
-    const val TEST_SCENARIO = "prueba-frente-oeste"
+    const val TEST_SCENARIO = TestData.TEST_SCENARIO
 }

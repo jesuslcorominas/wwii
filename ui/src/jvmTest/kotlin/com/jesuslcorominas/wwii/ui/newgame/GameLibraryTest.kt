@@ -50,7 +50,12 @@ class GameLibraryTest {
 
     @Test
     fun theTestScenarioIsOfferedWithBothRulesets() {
-        val scenario = GameLibrary.of(documents).setups.first { it.setup.id == "prueba-frente-oeste" }
+        val scenario =
+            GameLibrary
+                .of(
+                    TestData.withTestScenario(),
+                ).setups
+                .first { it.setup.id == TestData.TEST_SCENARIO }
 
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), scenario.presets.map { it.id })
     }

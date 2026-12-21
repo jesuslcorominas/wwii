@@ -58,7 +58,7 @@ class ScreensRenderTest {
 
     /** The test scenario alone, so «Nueva partida» opens with it chosen. */
     private val scenarioLibrary by lazy {
-        GameLibrary(library.setups.filter { it.setup.id == "prueba-frente-oeste" })
+        GameLibrary(GameLibrary.of(TestData.withTestScenario()).setups.filter { it.setup.id == TestData.TEST_SCENARIO })
     }
     private val scenarioSession by lazy { NewGameModel.initial(scenarioLibrary).start(seed = 5) }
 

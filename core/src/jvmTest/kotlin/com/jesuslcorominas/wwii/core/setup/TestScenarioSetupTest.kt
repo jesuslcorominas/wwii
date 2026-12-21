@@ -10,12 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** Integrity of the test scenario in `data/setup/prueba-frente-oeste.json` against the real data. */
+/** Integrity of the test scenario in `data-test/setup/prueba-frente-oeste.json` against the real data. */
 class TestScenarioSetupTest {
     private val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")) { "wwii.dataDir is not set" })
     private val catalog = CatalogJson.decode(File(dataDir, "catalogs/europe-1939.json").readText())
     private val map = MapJson.decode(File(dataDir, "maps/europe-1939.json").readText())
-    private val setup = SetupJson.decode(File(dataDir, "setup/prueba-frente-oeste.json").readText(), catalog)
+    private val testDataDir =
+        File(requireNotNull(System.getProperty("wwii.testDataDir")) { "wwii.testDataDir is not set" })
+    private val setup = SetupJson.decode(File(testDataDir, "setup/prueba-frente-oeste.json").readText(), catalog)
 
     @Test
     fun isAShortScenarioOnPartOfTheMap() {

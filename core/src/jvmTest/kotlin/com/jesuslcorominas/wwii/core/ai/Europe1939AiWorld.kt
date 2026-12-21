@@ -20,15 +20,17 @@ import java.io.File
 /** The real Europe 1939 data, whole games played by the AI on them and small scenes built on top. */
 object Europe1939AiWorld {
     private val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")) { "wwii.dataDir is not set" })
+    private val testDataDir =
+        File(requireNotNull(System.getProperty("wwii.testDataDir")) { "wwii.testDataDir is not set" })
     val map by lazy { MapJson.decode(File(dataDir, "maps/europe-1939.json").readText()) }
     val catalog by lazy { CatalogJson.decode(File(dataDir, "catalogs/europe-1939.json").readText()) }
     val setup by lazy { SetupJson.decode(File(dataDir, "setup/europe-1939.json").readText(), catalog) }
 
     fun context(preset: RulesPreset) = GameContext(map, catalog, setup, StandardRuleset(preset.config))
 
-    /** The test scenario of the data: a short game on part of the map with some of the nations. */
+    /** The test scenario (`data-test/`): a short game on part of the map with some of the nations. */
     val scenario by lazy {
-        SetupJson.decode(File(dataDir, "setup/prueba-frente-oeste.json").readText(), catalog)
+        SetupJson.decode(File(testDataDir, "setup/prueba-frente-oeste.json").readText(), catalog)
     }
 
     fun scenarioContext(preset: RulesPreset) = GameContext(map, catalog, scenario, StandardRuleset(preset.config))

@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 
 /** The HUD, the objectives and the end of a game of the test scenario (turns 3 to 5, axis against the west). */
 class ScenarioHudTest {
-    private val library by lazy { GameLibrary.of(TestData.documents()) }
+    private val library by lazy { GameLibrary.of(TestData.withTestScenario()) }
     private val session by lazy { NewGameModel.initial(library).selectSetup("prueba-frente-oeste").start(seed = 3) }
     private val playing = listOf(Side.AXIS, Side.WESTERN_ALLIES)
 

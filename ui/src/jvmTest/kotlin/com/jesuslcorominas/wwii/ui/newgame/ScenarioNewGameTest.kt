@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 
 /** «Nueva partida» with the test scenario: only the sides that play it, and its length and period. */
 class ScenarioNewGameTest {
-    private val library by lazy { GameLibrary.of(TestData.documents()) }
+    private val library by lazy { GameLibrary.of(TestData.withTestScenario()) }
     private val campaign get() = library.setups.first { it.setup.id == "europe-1939" }
     private val scenario get() = library.setups.first { it.setup.id == "prueba-frente-oeste" }
 
