@@ -42,7 +42,10 @@ class PlayableSetup(
     fun preset(id: String): RulesPreset = presets.first { it.id == id }
 }
 
-/** Every [PlayableSetup] of the game data, in the order of the setup files. */
+/**
+ * Every [PlayableSetup] of the game data: the campaigns (setups without a region) first, then the scenarios by their
+ * first turn, and in the order of the setup files when that ties.
+ */
 class GameLibrary(
     val setups: List<PlayableSetup>,
 ) {
@@ -70,7 +73,8 @@ class GameLibrary(
                     val fitting = presets.filter { fits(map, catalog, setup, it) }
                     if (fitting.isEmpty()) null else PlayableSetup(setup, catalog, map, fitting)
                 }
-            return GameLibrary(setups)
+            // Stable sort: the order of the files breaks the ties.
+            return GameLibrary(setups.sortedWith(compareBy({ it.setup.region != null }, { it.setup.firstTurn })))
         }
 
         private fun decodeOrNull(
