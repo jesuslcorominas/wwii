@@ -24,12 +24,11 @@
 
     <!-- New game -->
     <string name="new_game_title">Nueva partida</string>
-    <string name="section_campaign">Campaña</string>
+    <string name="section_campaign">Campaña o escenario</string>
     <plurals name="turns">
         <item quantity="one">%1$d turno</item>
         <item quantity="other">%1$d turnos</item>
     </plurals>
-    <string name="years_range">%1$d–%2$d</string>
     <string name="section_rules">Reglamento</string>
     <string name="section_options">Opciones</string>
     <string name="options_show">Mostrar opciones</string>
@@ -76,7 +75,7 @@
     <string name="reason_annihilation">El enemigo no tiene fichas en juego ni por llegar.</string>
     <string name="reason_force_ratio">Los ganadores tienen al menos %1$d veces las fichas en juego del enemigo.</string>
     <string name="reason_hold_all_cities">Los ganadores controlan todas las ciudades de una condición de victoria.</string>
-    <string name="reason_hold_cities_at_end">Los ganadores controlan las ciudades objetivo que exige el reglamento.</string>
+    <string name="reason_hold_cities_at_end">Los ganadores controlan las ciudades objetivo que exige la partida.</string>
     <string name="reason_campaign_over">Ha terminado el último turno sin ganador.</string>
     <string name="reason_simultaneous_victory">Las dos coaliciones han cumplido la misma condición a la vez.</string>
     <string name="breakdown">Desglose</string>

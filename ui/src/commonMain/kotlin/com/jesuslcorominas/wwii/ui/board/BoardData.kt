@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.board
 
+import androidx.compose.ui.geometry.Rect
 import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
 import com.jesuslcorominas.wwii.core.game.ActionResult
 import com.jesuslcorominas.wwii.core.game.CounterLocation
@@ -63,7 +64,28 @@ class BoardData(
     val style: BoardStyle,
 ) {
     val geometry: BoardGeometry = BoardGeometry.of(manifest)
-    val mapLayers: MapLayers = MapLayers.of(context.map, geometry)
+
+    /** The whole map, with the playable area of a scenario marked on it (see [MapLayers.of]). */
+    val mapLayers: MapLayers = MapLayers.of(context.fullMap, geometry, context.map)
+
+    /**
+     * What the camera frames and never leaves: the whole relief or, in a scenario with a region, the rectangle
+     * around the hexes of its playable area. The camera adds half a hex of margin.
+     */
+    val cameraBounds: Rect =
+        if (mapLayers.outsideScenario.isEmpty()) {
+            geometry.bounds
+        } else {
+            val centres = context.map.hexes.map { geometry.center(it.coord) }
+            val halfWidth = geometry.hexWidth / 2f
+            val halfHeight = geometry.hexHeight / 2f
+            Rect(
+                centres.minOf { it.x } - halfWidth,
+                centres.minOf { it.y } - halfHeight,
+                centres.maxOf { it.x } + halfWidth,
+                centres.maxOf { it.y } + halfHeight,
+            )
+        }
 
     companion object {
         /**

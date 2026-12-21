@@ -248,7 +248,7 @@ fun Board(
 /** The camera of a board of [data], kept across recompositions; pass it to [Board] to drive it from outside. */
 @Composable
 fun rememberBoardCamera(data: BoardData): BoardCamera =
-    remember(data) { BoardCamera(Size(data.geometry.width, data.geometry.height), data.geometry.hexWidth) }
+    remember(data) { BoardCamera(data.cameraBounds, data.geometry.hexWidth) }
 
 /** Whether the camera shows hexes big enough to play on (DESIGN: no playing below the play zoom). */
 fun BoardCamera.isAtPlayZoom(density: Float): Boolean = hexPx / density >= DetailLevel.PLAY_FROM_DP

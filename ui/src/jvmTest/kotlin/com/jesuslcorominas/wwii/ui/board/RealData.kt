@@ -22,9 +22,16 @@ object RealData {
 
     val board: BoardData by lazy { runBlocking { BoardData.load(SampleCampaign.ids) { read(it) } } }
 
+    /** The test scenario of the data: a short game on part of the map. */
+    val scenarioBoard: BoardData by lazy {
+        runBlocking { BoardData.load(SampleCampaign.ids.copy(setup = TEST_SCENARIO)) { read(it) } }
+    }
+
     val manifest: ReliefManifest get() = board.manifest
 
     val tokens: DesignTokens by lazy { DesignTokens.parse(read(BoardResources.TOKENS)) }
 
     private const val DATA = "files/data/"
+
+    const val TEST_SCENARIO = "prueba-frente-oeste"
 }

@@ -98,9 +98,15 @@ private val MONTHS =
         Res.string.month_12,
     )
 
-/** «Sep–dic 1939», or «Nov 1939 – feb 1940» when the period spans two years. */
+/**
+ * «Sep–dic 1939», or «Nov 1939 – feb 1940» when the period spans two years. With [capitalized] false the first
+ * letter is left as the month names have it, for a period that does not start the text.
+ */
 @Composable
-internal fun periodText(period: TurnPeriod): String {
+internal fun periodText(
+    period: TurnPeriod,
+    capitalized: Boolean = true,
+): String {
     val first = stringResource(MONTHS[period.first.month - 1])
     val last = stringResource(MONTHS[period.last.month - 1])
     val text =
@@ -113,7 +119,7 @@ internal fun periodText(period: TurnPeriod): String {
         } else {
             stringResource(Res.string.hud_period_two_years, first, period.first.year, last, period.last.year)
         }
-    return text.replaceFirstChar { it.uppercaseChar() }
+    return if (capitalized) text.replaceFirstChar { it.uppercaseChar() } else text
 }
 
 @Composable

@@ -179,6 +179,10 @@ class BoardStyle(
     val offPlayHatch: Color,
     val offPlaySpacing: Float,
     val offPlayWidth: Float,
+    /** Veil over the map outside the playable area of a scenario (DESIGN, «Escenarios»). */
+    val scenarioOutside: Color,
+    /** Line along the limit of the playable area of a scenario. */
+    val scenarioBoundary: StrokeStyle,
     val attackTintOpacity: Float,
     val ink: Color,
     val mountain: Color,
@@ -320,6 +324,7 @@ class BoardStyle(
                     Silhouette.named(v.jsonPrimitive.content)
                 }
             val offPlay = obj(style, "offPlay")
+            val scenario = obj(style, "scenario")
             val glyphs = obj(style, "glyphs")
             val mountain = obj(glyphs, "mountain")
             val strait = obj(glyphs, "strait")
@@ -347,6 +352,8 @@ class BoardStyle(
                 offPlayHatch = colorOf(str(offPlay, "hatch")),
                 offPlaySpacing = num(offPlay, "spacing"),
                 offPlayWidth = num(offPlay, "width"),
+                scenarioOutside = colorOf(str(scenario, "outside")).copy(alpha = num(scenario, "outsideOpacity")),
+                scenarioBoundary = stroke("scenarioBoundary"),
                 attackTintOpacity = num(style, "attackTintOpacity"),
                 ink = tokens.color("map-ink"),
                 mountain = tokens.color("map-mountain"),

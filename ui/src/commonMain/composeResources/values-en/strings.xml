@@ -24,12 +24,11 @@
 
     <!-- New game -->
     <string name="new_game_title">New game</string>
-    <string name="section_campaign">Campaign</string>
+    <string name="section_campaign">Campaign or scenario</string>
     <plurals name="turns">
         <item quantity="one">%1$d turn</item>
         <item quantity="other">%1$d turns</item>
     </plurals>
-    <string name="years_range">%1$d–%2$d</string>
     <string name="section_rules">Rules</string>
     <string name="section_options">Options</string>
     <string name="options_show">Show options</string>
@@ -76,7 +75,7 @@
     <string name="reason_annihilation">The enemy has no counters in play and none to come.</string>
     <string name="reason_force_ratio">The winners have at least %1$d times the enemy's counters in play.</string>
     <string name="reason_hold_all_cities">The winners hold every city of a victory condition.</string>
-    <string name="reason_hold_cities_at_end">The winners hold the objective cities the rules require.</string>
+    <string name="reason_hold_cities_at_end">The winners hold the objective cities the game requires.</string>
     <string name="reason_campaign_over">The last turn ended with no winner.</string>
     <string name="reason_simultaneous_victory">Both coalitions met the same condition at the same time.</string>
     <string name="breakdown">Breakdown</string>

@@ -24,13 +24,14 @@ data class CameraState(
 }
 
 /**
- * Limits of the camera over a world of [world] pixels seen through a viewport of [viewport] pixels.
- * The farthest zoom shows the whole world; the nearest makes a hex [maxHexPx] screen pixels wide. The
- * view never goes more than [margin] world pixels (half a hex) past the world's edge.
+ * Limits of the camera over the part [world] of the world (in world pixels) seen through a viewport of
+ * [viewport] pixels: the whole relief of the map, or the playable area of a scenario. The farthest zoom shows
+ * all of [world]; the nearest makes a hex [maxHexPx] screen pixels wide. The view never goes more than
+ * [margin] world pixels (half a hex) past the edge of [world].
  */
 data class CameraLimits(
     val viewport: Size,
-    val world: Size,
+    val world: Rect,
     val hexWidth: Float,
     val maxHexPx: Float,
 ) {
@@ -41,7 +42,7 @@ data class CameraLimits(
 
     val maxScale: Float get() = maxOf(minScale, maxHexPx / hexWidth)
 
-    /** The whole world, centred. */
+    /** All of [world], centred. */
     fun fit(): CameraState = clamp(CameraState(minScale, Offset.Zero))
 
     fun clamp(state: CameraState): CameraState {
@@ -49,8 +50,8 @@ data class CameraLimits(
         return CameraState(
             scale,
             Offset(
-                clampAxis(state.offset.x, scale, world.width, viewport.width),
-                clampAxis(state.offset.y, scale, world.height, viewport.height),
+                clampAxis(state.offset.x, scale, world.left, world.width, viewport.width),
+                clampAxis(state.offset.y, scale, world.top, world.height, viewport.height),
             ),
         )
     }
@@ -84,21 +85,25 @@ data class CameraLimits(
     private fun clampAxis(
         offset: Float,
         scale: Float,
+        worldStart: Float,
         worldLength: Float,
         viewportLength: Float,
     ): Float {
         val content = (worldLength + 2 * margin) * scale
-        if (content <= viewportLength) return (viewportLength - worldLength * scale) / 2f
-        val max = margin * scale
-        val min = viewportLength - (worldLength + margin) * scale
+        if (content <= viewportLength) return viewportLength / 2f - (worldStart + worldLength / 2f) * scale
+        val max = (margin - worldStart) * scale
+        val min = viewportLength - (worldStart + worldLength + margin) * scale
         return offset.coerceIn(min, max)
     }
 }
 
-/** The camera of one board on screen: its state and its limits, which change with the viewport. */
+/**
+ * The camera of one board on screen: its state and its limits, which change with the viewport. [world] is the
+ * part of the world it frames and never leaves (see [CameraLimits]).
+ */
 @Stable
 class BoardCamera(
-    private val world: Size,
+    private val world: Rect,
     private val hexWidth: Float,
 ) {
     var state by mutableStateOf(CameraState(1f, Offset.Zero))
@@ -110,7 +115,7 @@ class BoardCamera(
     /** Hex width in screen pixels. */
     val hexPx: Float get() = hexWidth * state.scale
 
-    /** Sets the viewport; the first time (or with [refit]) it frames the whole world. */
+    /** Sets the viewport; the first time (or with [refit]) it frames all of [world]. */
     fun setViewport(
         viewport: Size,
         maxHexPx: Float,

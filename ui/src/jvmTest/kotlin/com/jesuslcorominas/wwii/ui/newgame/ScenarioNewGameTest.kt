@@ -1,0 +1,66 @@
+package com.jesuslcorominas.wwii.ui.newgame
+
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.use
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.setup.GameSetup
+import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.wwii.ui.components.setupFacts
+import com.jesuslcorominas.wwii.ui.settings.AppLanguage
+import com.jesuslcorominas.wwii.ui.settings.applyAppLocale
+import com.jesuslcorominas.wwii.ui.settings.effectiveCode
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** «Nueva partida» with the test scenario: only the sides that play it, and its length and period. */
+class ScenarioNewGameTest {
+    private val library by lazy { GameLibrary.of(TestData.documents()) }
+    private val campaign get() = library.setups.first { it.setup.id == "europe-1939" }
+    private val scenario get() = library.setups.first { it.setup.id == "prueba-frente-oeste" }
+
+    @AfterTest
+    fun restoreLanguage() {
+        applyAppLocale(AppLanguage.SPANISH.effectiveCode(""))
+    }
+
+    @Test
+    fun onlyTheSidesThatPlayTheScenarioGetASeat() {
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), scenario.sides)
+
+        val model = NewGameModel.initial(library).selectSetup(scenario.setup.id)
+        assertEquals(setOf(Side.AXIS, Side.WESTERN_ALLIES), model.seats.keys)
+        val session = model.start(seed = 3)
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES), session.sides)
+        assertEquals(
+            setOf(Side.AXIS, Side.WESTERN_ALLIES),
+            session.seats.seats.values
+                .flatten()
+                .toSet(),
+        )
+    }
+
+    @Test
+    fun theCampaignKeepsEverySide() {
+        assertEquals(listOf(Side.AXIS, Side.WESTERN_ALLIES, Side.USSR), campaign.sides)
+        assertEquals(campaign.sides.toSet(), NewGameModel.initial(library).seats.keys)
+    }
+
+    @Test
+    fun eachSetupGivesItsTurnsAndItsPeriodWithMonths() {
+        assertEquals("3 turnos · may 1940 – abr 1941", factsOf(scenario.setup, AppLanguage.SPANISH))
+        assertEquals("18 turnos · sep 1939 – ago 1945", factsOf(campaign.setup, AppLanguage.SPANISH))
+        assertEquals("3 turns · May 1940 – Apr 1941", factsOf(scenario.setup, AppLanguage.ENGLISH))
+    }
+
+    private fun factsOf(
+        setup: GameSetup,
+        language: AppLanguage,
+    ): String {
+        applyAppLocale(language.effectiveCode(""))
+        var text = ""
+        ImageComposeScene(100, 100, Density(1f)) { text = setupFacts(setup) }.use { it.render() }
+        return text
+    }
+}

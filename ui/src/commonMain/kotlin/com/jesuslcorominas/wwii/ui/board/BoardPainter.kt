@@ -130,6 +130,15 @@ class BoardPainter(
             if (highlights != null) drawSelectionRings(camera, highlights, hexPx)
         }
         drawLabels(camera, visible, level, game)
+
+        // Last, so the veil also covers the glyphs and labels outside the playable area of a scenario.
+        withTransform({
+            translate(camera.offset.x, camera.offset.y)
+            scale(camera.scale, camera.scale, pivot = Offset.Zero)
+        }) {
+            drawChunks(static.outsideScenario, view, style.scenarioOutside, Fill)
+            drawLines(static.scenarioBoundary, view, style.scenarioBoundary, toWorld)
+        }
     }
 
     private fun DrawScope.drawChunks(
