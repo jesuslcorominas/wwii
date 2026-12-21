@@ -142,8 +142,8 @@ object Combat {
 
     /**
      * Why the combat phase cannot close yet: a counter that stopped in an enemy zone of control is still on
-     * the board, has not fought and has open targets (hexes with an enemy that has not fought). Null when
-     * every obligation is met.
+     * the board, has not fought and has open targets (hexes with an enemy that has not fought) that some
+     * legal combat could include. Null when every obligation is met or has lapsed.
      */
     fun closePhase(
         context: GameContext,
@@ -156,7 +156,8 @@ object Combat {
     /**
      * The zone of control obligations still open, in counter id order: each counter that stopped in an enemy
      * zone of control, is still on the board and has not fought, with its open targets (hexes of its list
-     * with an enemy that has not fought). The combat phase closes when it is empty ([closePhase]).
+     * with an enemy that has not fought). An obligation lapses when the counter alone may attack none of its
+     * open targets: then no combat can meet it. The combat phase closes when it is empty ([closePhase]).
      */
     fun openObligations(
         context: GameContext,
@@ -167,10 +168,21 @@ object Combat {
             .sortedBy { it.key.value }) {
             if (state.locationOf(counter) !is CounterLocation.OnMap || state.combat.hasFought(counter)) continue
             val hexes = BattleSetup.openTargets(context, state, counter, targets)
-            if (hexes.isNotEmpty()) open[counter] = hexes
+            if (hexes.any { BattleSetup.canFight(context, state, counter, it) }) open[counter] = hexes
         }
         return open
     }
+
+    /**
+     * The largest group of [targets] that [counter] alone may attack, in their order: with `all_engaged`, the
+     * combat that meets its obligation when attacking all of them is not legal. Empty when it may attack none.
+     */
+    internal fun largestObligedGroup(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        targets: List<HexCoord>,
+    ): List<HexCoord> = BattleSetup.largestGroup(context, state, counter, targets)
 
     /**
      * The single place where combat removes a counter from the game. A carrier takes its cargo with it

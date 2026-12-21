@@ -320,6 +320,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   hace fuera del hilo principal, y seleccionar una ficha calcula sus movimientos una sola vez.
 - Guardado: si no se puede leer el espacio libre del disco, un fallo de escritura ya no se presenta como
   disco lleno.
+- Combate: una ficha obligada por zona de control ya no puede dejar la fase sin cerrar. Con todas las zonas
+  obligadas basta atacar todos los objetivos que se puedan sumar a un combate, y la obligación decae si la
+  ficha no puede atacar ninguno.
 
 ### Seguridad
 

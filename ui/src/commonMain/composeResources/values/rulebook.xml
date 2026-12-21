@@ -87,8 +87,8 @@
     <string name="rb_combat_mountain_add">Un defensor de superficie en montaña suma %1$d a su tirada.</string>
     <string name="rb_combat_river">Un defensor de superficie suma %1$d a su tirada si hay un río entre él y cada atacante de superficie que tiene al lado.</string>
     <string name="rb_combat_river_none">Los ríos no cambian el combate.</string>
-    <string name="rb_combat_zones_one">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase. Si tiene varias fichas enemigas al lado, basta con que ataque a una.</string>
-    <string name="rb_combat_zones_all">Una ficha detenida en zona de control enemiga tiene que atacar, antes de cerrar la fase, a todas las fichas enemigas que tiene al lado, salvo a las que ya atacan otras fichas propias.</string>
+    <string name="rb_combat_zones_one">Una ficha detenida en zona de control enemiga tiene que atacar antes de cerrar la fase. Si tiene varias fichas enemigas al lado, basta con que ataque a una. Si no puede atacar a ninguna, la obligación decae.</string>
+    <string name="rb_combat_zones_all">Una ficha detenida en zona de control enemiga tiene que atacar, antes de cerrar la fase, a las fichas enemigas que tiene al lado: en un combate, todos los objetivos que se puedan sumar a ese combate, salvo los que ya atacan otras fichas propias. Si varios combates lo cumplen, vale cualquiera. Si no puede atacar a ninguna, la obligación decae.</string>
     <string name="rb_combat_war">Atacar a un neutral lo mete en la guerra. A un aliado no se le ataca nunca.</string>
 
     <!-- Rulebook: transport -->

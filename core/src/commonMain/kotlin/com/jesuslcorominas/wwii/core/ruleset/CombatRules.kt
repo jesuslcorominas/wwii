@@ -146,7 +146,10 @@ enum class MultipleZonesRule {
     /** It picks one of them. */
     CHOOSE_ONE,
 
-    /** All of them, except the ones other friendly counters attack. */
+    /**
+     * All of them that can join its combat (same enemy side, within the limit of the combat system, of a type
+     * its attackers can fight), except the ones other friendly counters attack.
+     */
     ALL_ENGAGED,
 }
 

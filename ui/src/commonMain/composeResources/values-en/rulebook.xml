@@ -87,8 +87,8 @@
     <string name="rb_combat_mountain_add">A surface defender in the mountains adds %1$d to its roll.</string>
     <string name="rb_combat_river">A surface defender adds %1$d to its roll when a river lies between it and every surface attacker next to it.</string>
     <string name="rb_combat_river_none">Rivers do not change combat.</string>
-    <string name="rb_combat_zones_one">A counter stopped in an enemy zone of control has to attack before the phase closes. With several enemy counters next to it, attacking one of them is enough.</string>
-    <string name="rb_combat_zones_all">A counter stopped in an enemy zone of control has to attack, before the phase closes, every enemy counter next to it, except those that other friendly counters already attack.</string>
+    <string name="rb_combat_zones_one">A counter stopped in an enemy zone of control has to attack before the phase closes. With several enemy counters next to it, attacking one of them is enough. If it cannot attack any of them, the obligation lapses.</string>
+    <string name="rb_combat_zones_all">A counter stopped in an enemy zone of control has to attack, before the phase closes, the enemy counters next to it: in one combat, every target that can be added to that combat, except those that other friendly counters already attack. If several combats meet it, any of them will do. If it cannot attack any of them, the obligation lapses.</string>
     <string name="rb_combat_war">Attacking a neutral brings it into the war. An ally is never attacked.</string>
 
     <!-- Rulebook: transport -->

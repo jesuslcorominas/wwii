@@ -62,8 +62,14 @@ internal class CombatPlanner(
         targets: List<HexCoord>,
     ): List<AttackOption> {
         val occupancy = Occupancy(context, state)
+        val sorted = targets.sorted()
+        // All the targets, the largest group the counter may attack (which meets the obligation when not all
+        // of them can be attacked together) and each one alone; the preview keeps the legal ones.
+        val largest = Combat.largestObligedGroup(context, state, counter, sorted)
         val groups =
-            listOf(targets.sorted()) + if (targets.size > 1) targets.sorted().map { listOf(it) } else emptyList()
+            (listOf(sorted, largest) + if (sorted.size > 1) sorted.map { listOf(it) } else emptyList())
+                .filter { it.isNotEmpty() }
+                .distinct()
         return groups.flatMap { group ->
             val helpers = attackersNextTo(state, occupancy, group).filter { it != counter }
             val sets = listOf(listOf(counter) + helpers, listOf(counter)) + helpers.map { listOf(counter, it) }

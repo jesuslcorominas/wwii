@@ -47,10 +47,15 @@ internal object BattleSetup {
         val isAir: Boolean get() = counter.type == CounterType.AIR
     }
 
+    /**
+     * The combat [action] declares, or why it is illegal. With [obligations] false it leaves out the zone of
+     * control obligations, which is how [addable] and [canFight] ask whether a combat is possible at all.
+     */
     fun declare(
         context: GameContext,
         state: GameState,
         action: GameAction.DeclareCombat,
+        obligations: Boolean = true,
     ): Result {
         actionIssue(context, state, action)?.let { return Result.Illegal(it) }
         val resolver = CombatResolvers.of(context.ruleset.config.combat)
@@ -72,7 +77,7 @@ internal object BattleSetup {
                 .firstOrNull { !it.isAir && inMountain(context, it.hex) }
                 ?.let { return Result.Illegal(CombatRejection.CombinedAgainstMountain(it.hex)) }
         }
-        obligationIssue(context, state, action, battle, resolver)?.let { return Result.Illegal(it) }
+        if (obligations) obligationIssue(context, state, action)?.let { return Result.Illegal(it) }
         return aggression(context, state, attackers, defenders, battle, resolver)
     }
 
@@ -204,34 +209,87 @@ internal object BattleSetup {
         hex: HexCoord,
     ): Boolean = context.map.hex(hex)?.mountain == true
 
-    /** Whether the combat leaves out a target that an attacker stopped by a zone of control has to attack. */
+    /**
+     * Whether the combat leaves out a target that an attacker stopped by a zone of control has to attack.
+     * With `choose_one` the combat has to include one of its open targets; with `all_engaged`, besides, it
+     * may not leave out an open target that is [addable] to it (one of another enemy side, one over the
+     * limit of the combat system or one of a type the attackers cannot fight is not).
+     */
     private fun obligationIssue(
         context: GameContext,
         state: GameState,
         action: GameAction.DeclareCombat,
-        battle: Battle,
-        resolver: CombatResolver,
     ): Rejection? {
         val declared = action.targets.toSet()
-        for (attacker in battle.attackers) {
-            val targets = state.movement.mustAttack[attacker.id] ?: continue
-            val open = openTargets(context, state, attacker.id, targets)
-            if (open.isEmpty()) continue
-            val included = open.filter { it in declared }
-            if (included.isEmpty()) return CombatRejection.ObligationIgnored(attacker.id, open)
+        for (attacker in action.attackers) {
+            val targets = state.movement.mustAttack[attacker] ?: continue
+            val open = openTargets(context, state, attacker, targets)
+            // A lapsed obligation (no combat can include any of its targets) binds nothing.
+            if (open.none { canFight(context, state, attacker, it) }) continue
+            if (open.none { it in declared }) return CombatRejection.ObligationIgnored(attacker, open)
             when (context.ruleset.config.combat.multipleZones) {
                 MultipleZonesRule.CHOOSE_ONE -> Unit
                 MultipleZonesRule.ALL_ENGAGED -> {
-                    val nation = context.counter(attacker.id)?.nation ?: continue
-                    val sides = included.mapNotNull { enemySideIn(context, state, nation, it) }.toSet()
-                    val missing = open.filter { it !in declared && enemySideIn(context, state, nation, it) in sides }
-                    val limit = if (battle.kind == BattleKind.COMBINED) 1 else resolver.maxCountersPerSide
-                    val room = limit == null || battle.defenders.size < limit
-                    if (missing.isNotEmpty() && room) return CombatRejection.ObligationIgnored(attacker.id, missing)
+                    val missing = open.filter { it !in declared && addable(context, state, action, it) }
+                    if (missing.isNotEmpty()) return CombatRejection.ObligationIgnored(attacker, missing)
                 }
             }
         }
         return null
+    }
+
+    /**
+     * Whether [hex] can join the combat of [action], with the same attackers, and leave it legal, not counting
+     * the zone of control obligations.
+     */
+    private fun addable(
+        context: GameContext,
+        state: GameState,
+        action: GameAction.DeclareCombat,
+        hex: HexCoord,
+    ): Boolean {
+        val joined = action.copy(targets = action.targets + hex)
+        return declare(context, state, joined, obligations = false) is Result.Ready
+    }
+
+    /**
+     * Whether [counter] alone may attack [hex], not counting the zone of control obligations. Adding attackers
+     * or targets can only make a combat illegal, except the combined attack, which a counter alone already
+     * makes against its single defender; so when this is false for every open target of a counter, no
+     * combat can meet its obligation.
+     */
+    fun canFight(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        hex: HexCoord,
+    ): Boolean {
+        val nation = context.counter(counter)?.nation ?: return false
+        val side = state.sideOfOrNull(nation) ?: return false
+        val action = GameAction.DeclareCombat(side, listOf(hex), listOf(counter))
+        return declare(context, state, action, obligations = false) is Result.Ready
+    }
+
+    /**
+     * The largest group of [targets] that [counter] alone may attack, built in their order: each hex joins if
+     * the combat stays legal, not counting the obligations. A hex left out cannot join later either, because
+     * more targets only make a combat less legal; so with `all_engaged` the group leaves out nothing that is
+     * [addable] and meets the obligation of the counter. Empty when the counter may attack none of them.
+     */
+    fun largestGroup(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        targets: List<HexCoord>,
+    ): List<HexCoord> {
+        val nation = context.counter(counter)?.nation ?: return emptyList()
+        val side = state.sideOfOrNull(nation) ?: return emptyList()
+        val group = mutableListOf<HexCoord>()
+        for (hex in targets) {
+            val action = GameAction.DeclareCombat(side, group + hex, listOf(counter))
+            if (declare(context, state, action, obligations = false) is Result.Ready) group += hex
+        }
+        return group
     }
 
     /** Side of the first counter in [hex] that is an enemy of [nation] and has not fought, or null. */
