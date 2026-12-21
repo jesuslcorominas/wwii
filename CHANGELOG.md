@@ -320,6 +320,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   hace fuera del hilo principal, y seleccionar una ficha calcula sus movimientos una sola vez.
 - Guardado: si no se puede leer el espacio libre del disco, un fallo de escritura ya no se presenta como
   disco lleno.
+- Tablero de un escenario: las etiquetas de ciudades que cruzan el límite se velan enteras o nada; los
+  retoques del editor componen bien un hex reemplazado, y la CI corre los tests del generador del mapa.
 
 ### Seguridad
 

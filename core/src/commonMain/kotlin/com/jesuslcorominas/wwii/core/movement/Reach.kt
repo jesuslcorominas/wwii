@@ -183,9 +183,8 @@ internal class ReachSearch(
             ) {
                 keepCheapest(through, throughCost, at, state, total)
             }
+            // The last hex of a fixed route ([origin]) is itself a destination: the route as it is.
             if (at == mover.start || board.endIssue(mover, at) != null) continue
-            // The last hex of a fixed route is itself a destination: the route as it is.
-            if (at == origin && start?.via.isNullOrEmpty()) continue
             keepCheapest(best, bestCost, at, state, total)
         }
         val destinations = LinkedHashMap<HexCoord, ReachableHex>()

@@ -175,10 +175,12 @@ data class Retouches(
             val composed: HexFate? =
                 when (fate) {
                     HexFate.Removed -> if (older is HexFate.Added) null else HexFate.Removed
-                    is HexFate.Added, is HexFate.Replaced -> {
-                        val hex = (fate as? HexFate.Added)?.hex ?: (fate as HexFate.Replaced).hex
-                        if (older == null || older is HexFate.Added) HexFate.Added(hex) else HexFate.Replaced(hex)
-                    }
+                    // Only a hex that was not on the unretouched map is added: one the older retouches
+                    // added, or one the newer ones add where nothing was. Any other is replaced.
+                    is HexFate.Added ->
+                        if (older == null || older is HexFate.Added) fate else HexFate.Replaced(fate.hex)
+                    is HexFate.Replaced ->
+                        if (older is HexFate.Added) HexFate.Added(fate.hex) else fate
                     is HexFate.Changed ->
                         when (older) {
                             null -> fate

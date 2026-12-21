@@ -16,11 +16,12 @@ permissions:
 
 jobs:
   # ─────────────────────────────────────────────────────────────
-  # Decide whether the PR needs the iOS build.
+  # Decide whether the PR needs the iOS build and the map generator tests.
   #
   # The iOS build is slow, so a PR that only touches docs or templates skips it.
   # needs_ios_build: anything compiled for iOS (core, ui, iosApp), the Gradle build,
   # this workflow or its local actions.
+  # needs_mapgen_tests: the map generator (tools/mapgen) or this workflow.
   #
   # The full `./gradlew build` on macOS does not run on PRs: it runs after the merge,
   # in develop-build.yml, and does not block CI Gate.
@@ -33,6 +34,7 @@ jobs:
       pull-requests: read
     outputs:
       needs_ios_build: ${{ steps.detect.outputs.needs_ios_build }}
+      needs_mapgen_tests: ${{ steps.detect.outputs.needs_mapgen_tests }}
     steps:
       - name: List changed files
         id: detect
@@ -49,9 +51,19 @@ jobs:
 
           # Sin lista de ficheros no se puede decidir: se asume que sí hace falta.
           if [ -z "$FILES" ]; then
-            echo "::warning::No se pudo listar los ficheros de la PR, se ejecuta el build de iOS por precaución."
+            echo "::warning::No se pudo listar los ficheros de la PR, se ejecutan el build de iOS y los tests del generador por precaución."
             echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
+            echo "needs_mapgen_tests=true" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+
+          MAPGEN_PATTERN='^tools/mapgen/|^\.github/workflows/pr-checks\.yml$'
+          if grep -qE "$MAPGEN_PATTERN" <<< "$FILES"; then
+            echo "needs_mapgen_tests=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR toca el generador del mapa, se ejecutan sus tests."
+          else
+            echo "needs_mapgen_tests=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR no toca el generador del mapa, se omiten sus tests."
           fi
 
           # The map editor (mapeditor/) is a JVM-only internal tool: on its own it never needs the
@@ -159,6 +171,23 @@ jobs:
           name: coverage-report
           path: build/reports/kover/
           retention-days: 7
+
+  # ─────────────────────────────────────────────────────────────
+  # Map generator (tools/mapgen): its unittest, standard library only.
+  #
+  # Only when scope says the PR touches it; blocking in ci-gate when it runs.
+  # ─────────────────────────────────────────────────────────────
+  mapgen-tests:
+    name: Map generator tests
+    needs: scope
+    if: needs.scope.outputs.needs_mapgen_tests == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Run map generator tests
+        run: python3 -I -m unittest discover -s tools/mapgen -p 'test_*.py'
 
   # ─────────────────────────────────────────────────────────────
   # Coverage comment.
@@ -370,7 +399,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   ci-gate:
     name: CI Gate
-    needs: [scope, lint, test-and-coverage, build-apps, ios-build]
+    needs: [scope, lint, test-and-coverage, build-apps, ios-build, mapgen-tests]
     if: always()
     runs-on: ubuntu-latest
 
@@ -401,4 +430,6 @@ jobs:
           TESTS_RESULT: ${{ needs.test-and-coverage.result }}
           BUILD_APPS_RESULT: ${{ needs.build-apps.result }}
           IOS_RESULT: ${{ needs.ios-build.result }}
+          NEEDS_MAPGEN_TESTS: ${{ needs.scope.outputs.needs_mapgen_tests }}
+          MAPGEN_RESULT: ${{ needs.mapgen-tests.result }}
         run: bash .github/scripts/ci-gate.sh
