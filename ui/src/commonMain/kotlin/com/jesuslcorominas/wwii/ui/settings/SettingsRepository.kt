@@ -62,6 +62,8 @@ class SettingsRepository(
             sideHatching = bool(SIDE_HATCHING) ?: defaults.sideHatching,
             confirmPhaseWithPending = bool(CONFIRM_PHASE) ?: defaults.confirmPhaseWithPending,
             confirmPhaseWithUnplaced = bool(CONFIRM_UNPLACED) ?: defaults.confirmPhaseWithUnplaced,
+            tutorialFurthestStep = int(TUTORIAL_STEP)?.takeIf { it >= 0 } ?: defaults.tutorialFurthestStep,
+            tutorialCompleted = bool(TUTORIAL_COMPLETED) ?: defaults.tutorialCompleted,
         )
     }
 
@@ -76,6 +78,8 @@ class SettingsRepository(
         store.putString(SIDE_HATCHING, settings.sideHatching.toString())
         store.putString(CONFIRM_PHASE, settings.confirmPhaseWithPending.toString())
         store.putString(CONFIRM_UNPLACED, settings.confirmPhaseWithUnplaced.toString())
+        store.putString(TUTORIAL_STEP, settings.tutorialFurthestStep.toString())
+        store.putString(TUTORIAL_COMPLETED, settings.tutorialCompleted.toString())
     }
 
     private fun bool(key: String): Boolean? = store.getString(key)?.toBooleanStrictOrNull()
@@ -97,5 +101,7 @@ class SettingsRepository(
         const val SIDE_HATCHING = PREFIX + "sideHatching"
         const val CONFIRM_PHASE = PREFIX + "confirmPhaseWithPending"
         const val CONFIRM_UNPLACED = PREFIX + "confirmPhaseWithUnplaced"
+        const val TUTORIAL_STEP = PREFIX + "tutorialFurthestStep"
+        const val TUTORIAL_COMPLETED = PREFIX + "tutorialCompleted"
     }
 }

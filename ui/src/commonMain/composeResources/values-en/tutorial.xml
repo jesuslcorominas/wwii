@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
+    <string name="tut_goal_title">Goal and sides</string>
+    <string name="tut_goal_body">“%1$s” is a game between sides; sides allied with each other form a coalition that wins or loses together. The side under control is: %2$s. The AI plays the rest. The game is won by meeting the victory conditions, where the objective cities carry weight (in play: %3$d).</string>
+    <string name="tut_map_title">The map</string>
+    <string name="tut_map_body">The board is a grid of hexes of land, sea or lake, and the land is split into the territories of nations. Rivers run along hex sides and mountains take up whole hexes. Cities decide who holds each territory. Only one counter fits in a hex. Drag the map to look around, and zoom in or out as needed.</string>
+    <string name="tut_deploy_title">Deploying the counters</string>
+    <string name="tut_deploy_body">Before the first turn, each side places its counters in its own territory. Choose a type of counter and tap a highlighted hex; “Automatic deployment” places them all at once. Land counters go on land, naval counters at sea next to the coast and air counters at an airfield. With everything placed, the phase button closes the deployment.</string>
+    <string name="tut_turn_title">The turn</string>
+    <string name="tut_turn_body">On its turn, each side plays four phases in a row: reinforcements, movement, combat and close. The phase button goes to the next one and the close happens on its own. What is left undone in a phase cannot be done in the later phases of that turn.</string>
+    <string name="tut_move_title">Moving</string>
+    <string name="tut_move_body">In the movement phase, each counter moves once, hex by hex, as far as its movement factor allows. Land counters go over land, naval counters by sea and air counters fly over everything. A land or naval counter that moves next to an enemy at war stops there and has to fight. To try it: tap one of the counters under control, then a highlighted hex, and confirm with “Move”.</string>
+    <string name="tut_combat_title">Fighting</string>
+    <string name="tut_combat_body">In the combat phase, neighbouring enemy counters are attacked, and each counter fights once per turn, attacking or defending. To try it: tap a highlighted enemy hex, choose the attacking counters and press “Roll the dice”. A counter that stopped next to the enemy has to attack before the phase closes, if it can. If there is nobody to attack, “Next” carries on with the guide.</string>
+    <string name="tut_ai_title">The AI turn</string>
+    <string name="tut_ai_body">When the turn ends, the other sides play, run by the AI under the same rules. Their moves show on the board, and the counters under control can be attacked too. The rules set the order in which the sides play.</string>
+    <string name="tut_reinforce_title">Reinforcing</string>
+    <string name="tut_reinforce_body">Some turns bring new counters, placed in the reinforcements phase in own or allied territory, or in enemy territory that has been fully conquered. An invaded territory has fewer places available: the highlighted hexes show where. Counters not placed when the phase closes are lost. This step waits until there are reinforcements.</string>
+    <string name="tut_victory_title">How to win</string>
+    <string name="tut_victory_body">Victory is checked at the end of each turn and coalitions win together. In “%1$s”, the objective cities in play number %3$d; the objectives panel shows who holds them. The guide ends here: the game goes on until it finishes or until leaving it.</string>
+</resources>

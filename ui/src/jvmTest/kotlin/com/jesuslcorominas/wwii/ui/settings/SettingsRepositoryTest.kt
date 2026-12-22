@@ -25,6 +25,8 @@ class SettingsRepositoryTest {
                 sideHatching = true,
                 confirmPhaseWithPending = false,
                 confirmPhaseWithUnplaced = false,
+                tutorialFurthestStep = 4,
+                tutorialCompleted = true,
             )
         SettingsRepository(store).update { changed }
         assertEquals(changed, SettingsRepository(store).settings.value)
@@ -42,6 +44,18 @@ class SettingsRepositoryTest {
         store.putString("settings.confirmPhaseWithPending", "never")
         store.putString("settings.confirmPhaseWithUnplaced", "")
         assertEquals(AppSettings(sideHatching = true), SettingsRepository(store).settings.value)
+    }
+
+    @Test
+    fun missingUnreadableOrNegativeTutorialProgressFallsBackToNotStarted() {
+        val store = InMemoryKeyValueStore()
+        assertEquals(0, SettingsRepository(store).settings.value.tutorialFurthestStep)
+        assertEquals(false, SettingsRepository(store).settings.value.tutorialCompleted)
+        store.putString("settings.tutorialFurthestStep", "-3")
+        store.putString("settings.tutorialCompleted", "yes")
+        assertEquals(AppSettings(), SettingsRepository(store).settings.value)
+        store.putString("settings.tutorialFurthestStep", "two")
+        assertEquals(AppSettings(), SettingsRepository(store).settings.value)
     }
 
     @Test
