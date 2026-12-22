@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.game
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import com.jesuslcorominas.wwii.core.ai.AiProfiles
 import com.jesuslcorominas.wwii.core.ai.HeuristicAi
 import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.game.PlayerId
+import com.jesuslcorominas.wwii.core.victory.Victory
 import com.jesuslcorominas.wwii.ui.board.BoardCamera
 import com.jesuslcorominas.wwii.ui.board.BoardData
 import com.jesuslcorominas.wwii.ui.board.BoardHighlights
@@ -71,6 +73,7 @@ import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
 import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.wwii.ui.rulebook.RulebookOverlay
 import com.jesuslcorominas.wwii.ui.saves.GameSaver
+import com.jesuslcorominas.wwii.ui.saves.SaveStatus
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
 import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
@@ -78,6 +81,10 @@ import com.jesuslcorominas.wwii.ui.settings.LocalSettings
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialCard
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialRun
+import com.jesuslcorominas.wwii.ui.tutorial.withTutorialProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,15 +108,20 @@ import org.jetbrains.compose.resources.stringResource
  * hand (a failure is told in a dialog), and the AI goes on with the next one of its own. «Back» opens and
  * closes the game menu, once the board has dropped any selection. In a game of several people, «pass the
  * device» hides the board whenever the turn goes to another of them ([Handoff]).
+ *
+ * With [guide], the game is the one of the tutorial: the card of its current step is drawn over the map
+ * ([TutorialCard]) until the guide is over, and its progress goes to the settings. A null [saveId] means the
+ * game is never saved: [saves] is not touched, the game menu offers no saving and leaving does not save.
  */
 @Composable
 internal fun GameScreen(
     session: GameSession,
-    saveId: String,
+    saveId: String?,
     loaded: PlayLog?,
     saves: SavedGames,
     onGameOver: (GameState) -> Unit,
     onExit: () -> Unit,
+    guide: Tutorial? = null,
 ) {
     var data by remember(session) { mutableStateOf<BoardData?>(null) }
     var failed by remember(session) { mutableStateOf(false) }
@@ -121,9 +133,17 @@ internal fun GameScreen(
     // Hotseat: the last player who took the device (none yet when the game opens).
     var holder by remember(session) { mutableStateOf<PlayerId?>(null) }
     val scope = rememberCoroutineScope()
-    val saver = remember(session, saveId) { GameSaver(saves, saveId, session, scope) }
-    val status by saver.status.collectAsState()
+    val saver = remember(session, saveId) { saveId?.let { GameSaver(saves, it, session, scope) } }
+    val status = saver?.status?.collectAsState()?.value ?: SaveStatus.NotYet
     val state = log.state
+    val settings = LocalSettings.current
+    var run by remember(session) {
+        mutableStateOf(
+            guide?.let {
+                TutorialRun(session.yourSides, furthest = maxOf(1, settings.settings.value.tutorialFurthestStep))
+            },
+        )
+    }
     val driver =
         remember(session) {
             AiTurnDriver(session.yourSides, HeuristicAi(AiProfiles.byIdOrDefault(session.aiProfileId)))
@@ -140,13 +160,22 @@ internal fun GameScreen(
     /** What saving keeps now: while the AI plays, the start of its phase in progress. */
     fun savable(): PlayLog = driver.phaseStart ?: log
 
+    fun onGuide(next: TutorialRun) {
+        val previous = run
+        run = next
+        if (next.furthest != previous?.furthest || next.finished != previous.finished) {
+            settings.update { it.withTutorialProgress(next) }
+        }
+    }
+
     fun onLog(next: PlayLog) {
-        saver.onStep(log.state, next.state, next.saved)
+        saver?.onStep(log.state, next.state, next.saved)
+        run?.let { onGuide(it.after(log, next)) }
         if (driver.resumesAfter(next.state)) aiResumes++
         log = next
     }
 
-    LaunchedEffect(saver) { if (loaded == null) saver.save(log.saved, log.state) }
+    LaunchedEffect(saver) { if (loaded == null) saver?.save(log.saved, log.state) }
     LaunchedEffect(driver, data != null, aiPlays, aiResumes) {
         if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
     }
@@ -158,7 +187,7 @@ internal fun GameScreen(
     }
     LaunchedEffect(state) {
         if (state.result != null) {
-            saver.delete().await()
+            saver?.delete()?.await()
             onGameOver(state)
         }
     }
@@ -195,6 +224,20 @@ internal fun GameScreen(
                             } else {
                                 null
                             },
+                        overlay = {
+                            val current = run
+                            if (guide != null && current != null && !current.finished) {
+                                TutorialCard(
+                                    run = current,
+                                    scenario = session.context.setup.name,
+                                    side = guide.side,
+                                    objectiveCities =
+                                        remember(log) { Victory.objectiveCities(session.context, log.state).size },
+                                    onNext = { run?.let { onGuide(it.next()) } },
+                                    onExit = onExit,
+                                )
+                            }
+                        },
                         onLog = ::onLog,
                     )
                 }
@@ -214,12 +257,16 @@ internal fun GameScreen(
                 session = session,
                 status = status,
                 now = rememberNow(),
-                onSave = { savable().let { saver.save(it.saved, it.state) } },
+                onSave = saver?.let { { savable().let { current -> it.save(current.saved, current.state) } } },
                 onExit = {
-                    val current = savable()
-                    scope.launch {
-                        saver.save(current.saved, current.state).await()
+                    if (saver == null) {
                         onExit()
+                    } else {
+                        val current = savable()
+                        scope.launch {
+                            saver.save(current.saved, current.state).await()
+                            onExit()
+                        }
                     }
                 },
                 onClose = { menuOpen = false },
@@ -249,7 +296,7 @@ internal fun GameScreen(
  * [menu] fills the slot of the bar for the game menu button; [backEnabled] is off while the menu is open, so
  * «back» reaches it and not the selection of the board. With [ai], the AI is playing: the «AI turn» layer
  * takes the panel and the place of the button, and the map shows its plays. The counters still to move, which
- * the button counts, are looked for on [compute], off the main thread.
+ * the button counts, are looked for on [compute], off the main thread. [overlay] draws over the map.
  */
 @Composable
 internal fun GameHud(
@@ -262,6 +309,7 @@ internal fun GameHud(
     ai: AiTurnUi? = null,
     camera: BoardCamera = rememberBoardCamera(data),
     compute: CoroutineDispatcher = Dispatchers.Default,
+    overlay: @Composable BoxScope.() -> Unit = {},
     onLog: (PlayLog) -> Unit,
 ) {
     val context = session.context
@@ -300,6 +348,7 @@ internal fun GameHud(
         humanSides = session.yourSides,
         modifier = Modifier.fillMaxSize(),
         backEnabled = backEnabled,
+        overlay = overlay,
         camera = camera,
         topBar = { compact ->
             HudBar(hud, compact, onCounters = { panel = HudPanel.Objectives }, menu = menu, busy = ai != null)

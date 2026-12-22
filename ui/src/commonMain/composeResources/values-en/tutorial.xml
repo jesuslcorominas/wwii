@@ -9,6 +9,10 @@
     <string name="tut_card_steps">%1$d steps</string>
     <string name="tut_step_of">Step %1$d of %2$d</string>
     <string name="tut_card_completed">Completed</string>
+    <!-- Card of a step over the board -->
+    <string name="tut_next">Next</string>
+    <string name="tut_finish">Finish</string>
+    <string name="tut_exit">Leave tutorial</string>
     <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
     <string name="tut_goal_title">Goal and sides</string>
     <string name="tut_goal_body">“%1$s” is a game between sides; sides allied with each other form a coalition that wins or loses together. The side under control is: %2$s. The AI plays the rest. The game is won by meeting the victory conditions, where the objective cities carry weight (in play: %3$d).</string>

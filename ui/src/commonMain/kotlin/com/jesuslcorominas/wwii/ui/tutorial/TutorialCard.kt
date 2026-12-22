@@ -1,0 +1,153 @@
+package com.jesuslcorominas.wwii.ui.tutorial
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.ui.components.PrimaryButton
+import com.jesuslcorominas.wwii.ui.components.sideName
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.wwii.ui.resources.tut_exit
+import com.jesuslcorominas.wwii.ui.resources.tut_finish
+import com.jesuslcorominas.wwii.ui.resources.tut_next
+import com.jesuslcorominas.wwii.ui.resources.tut_step_of
+import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.wwii.ui.theme.AppRadii
+import com.jesuslcorominas.wwii.ui.theme.AppSpacing
+import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The card of the step of [run], at the top of the map it is drawn over. It takes at most a share of the height
+ * of the map: the text of the step scrolls inside it and the buttons stay in view. Taps on the card stay on it;
+ * the rest of the map keeps its gestures.
+ *
+ * [scenario], [side] (the one the person plays) and [objectiveCities] are the arguments of the text of the step.
+ */
+@Composable
+internal fun BoxScope.TutorialCard(
+    run: TutorialRun,
+    scenario: String,
+    side: Side,
+    objectiveCities: Int,
+    onNext: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val openRule = LocalOpenRule.current
+    val step = run.step
+    val steps = TutorialScript.steps.size
+    val shape = RoundedCornerShape(AppRadii.lg)
+    BoxWithConstraints(Modifier.matchParentSize()) {
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(AppSpacing.sm)
+                .widthIn(max = MAX_WIDTH.dp)
+                .fillMaxWidth()
+                .heightIn(max = maxHeight * MAX_MAP_SHARE)
+                .testTag(TUTORIAL_CARD_TEST_TAG)
+                .clip(shape)
+                .background(AppColors.surfaceContainer)
+                .border(1.dp, AppColors.primary, shape)
+                // Without it a tap on the card would reach the map under it.
+                .pointerInput(Unit) {}
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Text(
+                stringResource(Res.string.tut_step_of, run.current, steps),
+                style = AppTheme.type.labelMd,
+                color = AppColors.onSurfaceVariant,
+            )
+            // Each step starts at the top of its text.
+            val scroll = remember(run.current) { ScrollState(0) }
+            Column(
+                Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                Text(
+                    stringResource(step.title),
+                    style = AppTheme.type.titleMd,
+                    color = AppColors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(step.body, scenario, sideName(side), objectiveCities),
+                    style = AppTheme.type.bodySm,
+                    color = AppColors.onSurface,
+                )
+            }
+            // One row, to leave the height to the text: the two secondary buttons share what the main one leaves.
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                SideButton(stringResource(Res.string.tut_exit), onExit)
+                if (openRule != null) {
+                    SideButton(stringResource(Res.string.rb_help_see_rule), { openRule(step.chapter) })
+                }
+                PrimaryButton(
+                    stringResource(if (run.current == steps) Res.string.tut_finish else Res.string.tut_next),
+                    onNext,
+                    Modifier.width(IntrinsicSize.Max),
+                    large = false,
+                )
+            }
+        }
+    }
+}
+
+/** A secondary button of the card; a long text goes to a second line. */
+@Composable
+private fun RowScope.SideButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).heightIn(min = AppSpacing.touchTarget),
+        contentPadding = PaddingValues(horizontal = AppSpacing.xs),
+    ) {
+        Text(text, textAlign = TextAlign.Center)
+    }
+}
+
+/** Test tag of the card of the step. */
+internal const val TUTORIAL_CARD_TEST_TAG = "tutorial-card"
+
+/** Share of the height of the map the card may take, so there is always map to play on under it. */
+private const val MAX_MAP_SHARE = 0.7f
+
+/** Widest the card gets, so its lines stay readable on a wide map. */
+private const val MAX_WIDTH = 480

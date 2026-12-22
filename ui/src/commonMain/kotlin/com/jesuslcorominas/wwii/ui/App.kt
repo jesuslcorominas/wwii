@@ -273,18 +273,16 @@ private fun AppNavHost(
                         },
                     )
                 }
-            is Destination.Tutorial -> {
-                // The tutorial is never saved: its game gets a storage that is dropped with it.
-                val unsaved = remember(destination) { SavedGames(InMemorySaveStorage()) }
+            is Destination.Tutorial ->
                 GameScreen(
                     session = destination.session,
-                    saveId = remember(destination) { unsaved.newId() },
+                    saveId = null,
                     loaded = null,
-                    saves = unsaved,
+                    saves = saves,
                     onGameOver = { navigator.gameOver(destination.session, it) },
                     onExit = navigator::backToMainMenu,
+                    guide = destination.tutorial,
                 )
-            }
         }
     }
 }
