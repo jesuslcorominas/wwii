@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">WWII</string>
+    <string name="app_name">Mesa de Mando: WWII</string>
     <string name="app_working_title">Nombre provisional</string>
     <string name="app_subtitle">Europa y norte de África · 1939–1945</string>
     <string name="app_version">v%1$s · prototipo</string>

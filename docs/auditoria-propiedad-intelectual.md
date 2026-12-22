@@ -31,7 +31,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Reglamentos Clásico y Avanzado (parámetros) | `data/rulesets/` | Propio | Mecánicas expresadas como configuración |
 | Ciudades objetivo del reglamento Avanzado | `cityVictory` de `data/rulesets/europe-1939-advanced.json` | **Pendiente** | Selección pendiente de un criterio propio documentado: [#132](https://github.com/jesuslcorominas/wwii/issues/132) |
 | Texto del reglamento integrado y ayudas del tablero | `ui/.../values*/rulebook.xml` | Propio | Redactado desde la configuración del reglamento ([ADR 0037](decisiones/0037-reglamento-y-ayuda-desde-las-reglas.md)) |
-| Textos de la interfaz | `ui/.../values*/strings.xml`, `androidApp/.../strings.xml` | Propio | Salvo el nombre provisional (fila de abajo) |
+| Textos de la interfaz | `ui/.../values*/strings.xml`, `androidApp/.../strings.xml` | Propio | |
 | Escenarios | Motor ([ADR 0039](decisiones/0039-escenarios-en-el-motor.md)), `docs/diseno/map/escenario-*.svg` | Propio | Regiones y fechas históricas; recorte y condiciones del diseño del juego |
 | Fichas (SVG) | `docs/diseno/counters/` | Propio | Generadas por `docs/diseno/tools/counters.py`: formas por bando y emblemas propios |
 | Mapa de referencia de estilo | `docs/diseno/map/europa-referencia.svg` | Propio sobre datos de terceros con licencia | `docs/diseno/tools/map.py` sobre Natural Earth 1:50m |
@@ -39,7 +39,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Fuentes | `ui/.../font/` | Tercero con licencia | Barlow Condensed e Inter, SIL OFL 1.1, con su licencia en la app |
 | Bibliotecas | Dependencias de Gradle | Tercero con licencia | Apache 2.0 y BSD-3; falta mostrar sus avisos en la app: [#133](https://github.com/jesuslcorominas/wwii/issues/133) |
 | Icono de la app | (sin icono final) | **Pendiente** | Borrador en el lienzo de diseño (lámina `Icono`); se cierra con el nombre definitivo |
-| Nombre provisional «WWII» | `app_name`, título de la ventana de escritorio y de la página web | **Pendiente** | Se sustituye por «Mesa de Mando: WWII» en la PR de renombrado ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
+| Nombre «Mesa de Mando: WWII» | `app_name`, rótulo del lanzador, título de la ventana de escritorio y de la página web | Propio | Nombre propio ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
 | Código | Todo el repositorio | Propio | Todos los derechos reservados ([ADR 0008](decisiones/0008-repo-publico-todos-los-derechos-reservados.md)) |
 
 ## Pendientes antes de publicar
@@ -48,7 +48,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
    ([#132](https://github.com/jesuslcorominas/wwii/issues/132)).
 2. Mostrar en la app las licencias y los avisos de las bibliotecas
    ([#133](https://github.com/jesuslcorominas/wwii/issues/133)).
-3. Renombrar la app y sus identificadores al nombre definitivo, y hacer el icono final.
+3. Hacer el icono final.
 4. Repetir la búsqueda de marcas del nombre definitivo (ver el [ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)).
 
 ## Cómo se mantiene

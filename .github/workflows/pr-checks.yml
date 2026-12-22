@@ -286,7 +286,7 @@ jobs:
   # `./gradlew build` compiles the Kotlin iOS targets but never the Xcode project.
   # This job does, for the simulator and unsigned: the "Compile Kotlin Framework"
   # build phase calls `:ui:embedAndSignAppleFrameworkForXcode`, so it also builds the
-  # WwiiUi framework and links it into the app.
+  # MesaDeMandoUi framework and links it into the app.
   #
   # It is blocking in ci-gate: a PR that breaks the iOS build cannot be merged.
   #

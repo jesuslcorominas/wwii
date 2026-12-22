@@ -34,8 +34,8 @@ teclado, cada lanzador lo arranca solo al abrir:
 | Plataforma | Cómo |
 |---|---|
 | Escritorio | `env WWII_BENCHMARK=1 ./gradlew :desktopApp:run` |
-| Android | `./gradlew :androidApp:assembleBenchmark`, instalar `androidApp-benchmark.apk` y `adb shell am start -n com.jesuslcorominas.wwii/.android.MainActivity --ez benchmark true`; el resultado sale en `adb logcat` |
-| iOS | Compilar `iosApp` en Release y lanzar con la variable `WWII_BENCHMARK=1` (en el simulador: `env SIMCTL_CHILD_WWII_BENCHMARK=1 xcrun simctl launch --console-pty <dispositivo> com.jesuslcorominas.wwii`) |
+| Android | `./gradlew :androidApp:assembleBenchmark`, instalar `androidApp-benchmark.apk` y `adb shell am start -n com.jesuslcorominas.mesademando.wwii/.android.MainActivity --ez benchmark true`; el resultado sale en `adb logcat` |
+| iOS | Compilar `iosApp` en Release y lanzar con la variable `WWII_BENCHMARK=1` (en el simulador: `env SIMCTL_CHILD_WWII_BENCHMARK=1 xcrun simctl launch --console-pty <dispositivo> com.jesuslcorominas.mesademando.wwii`) |
 | Web | Abrir la página con `?benchmark` en la URL; el resultado sale en la consola del navegador |
 
 En Android se mide el tipo de build `benchmark`: copia la configuración del release y solo cambia la

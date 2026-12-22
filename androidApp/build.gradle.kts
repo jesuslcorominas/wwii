@@ -30,14 +30,14 @@ val missingReleaseSigning = releaseSigning.filterValues { it == null }.keys.toLi
 val hasReleaseSigning = missingReleaseSigning.isEmpty()
 
 android {
-    namespace = "com.jesuslcorominas.wwii.android"
+    namespace = "com.jesuslcorominas.mesademando.wwii.android"
     compileSdk =
         libs.versions.android.compileSdk
             .get()
             .toInt()
 
     defaultConfig {
-        applicationId = "com.jesuslcorominas.wwii"
+        applicationId = "com.jesuslcorominas.mesademando.wwii"
         minSdk =
             libs.versions.android.minSdk
                 .get()

@@ -13,7 +13,7 @@ y [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md).
 ## Interfaces
 
 El módulo `:services` (Kotlin puro, solo `commonMain` y sin dependencias) define lo que la app espera de
-los servicios externos, en el paquete `com.jesuslcorominas.wwii.services`:
+los servicios externos, en el paquete `com.jesuslcorominas.mesademando.services`:
 
 | Interfaz | Para qué | Implementación local |
 |---|---|---|

@@ -73,7 +73,7 @@ y un certificado de firma de código para Windows, guardados como secretos del r
 ### Qué se publica
 
 Cada release adjunta a la GitHub Release el Android App Bundle firmado con la clave de subida:
-`wwii-<versión>-android.aab`, con `<versión>` igual a `app.versionName` de `gradle.properties`. Es el
+`MesaDeMando-WWII-<versión>-android.aab`, con `<versión>` igual a `app.versionName` de `gradle.properties`. Es el
 fichero que se sube a Google Play; no se instala directamente en un dispositivo. El AAB solo aparece si
 los secrets de firma están cargados; sin ellos la release se crea igual, sin el AAB y con un aviso en el
 run.
@@ -149,6 +149,5 @@ usar Play App Signing desde la primera subida.
 
 ### Antes de la primera subida a Google Play
 
-El `applicationId` no se puede cambiar una vez publicada la app. Hoy es `com.jesuslcorominas.wwii`,
-provisional; el definitivo es `com.jesuslcorominas.mesademando.wwii` (ADR 0045). Hay que fijarlo en
-`androidApp/build.gradle.kts` antes de subir el primer AAB.
+El `applicationId` no se puede cambiar una vez publicada la app. Es `com.jesuslcorominas.mesademando.wwii`
+(ADR 0045), en `androidApp/build.gradle.kts`.

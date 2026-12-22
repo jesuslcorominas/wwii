@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import WwiiUi
+import MesaDeMandoUi
 
 /// Lets the shared UI decide the orientations: menus stay in portrait on phones, the game rotates.
 class AppDelegate: NSObject, UIApplicationDelegate {

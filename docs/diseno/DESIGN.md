@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: "WWII (nombre provisional)"
+name: "Mesa de Mando: WWII"
 platform: android  # Compose Multiplatform: los mismos tokens sirven para Android, iOS, web y escritorio
 description: "Juego de estrategia por turnos sobre la Segunda Guerra Mundial: interfaz oscura de «mesa de mando» sobre un mapa de papel, con bandos distinguibles sin depender del color."
 colors:

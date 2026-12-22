@@ -36,11 +36,11 @@ val installerVersion = desktopInstallerVersion(appVersionName)
 
 compose.desktop {
     application {
-        mainClass = "com.jesuslcorominas.wwii.desktop.MainKt"
+        mainClass = "com.jesuslcorominas.mesademando.wwii.desktop.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "wwii"
+            packageName = "MesaDeMando-WWII"
             packageVersion = appVersionName
             // Also the version of the app image the Dmg and Msi wrap, which jpackage checks the same way.
             macOS {

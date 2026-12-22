@@ -1,7 +1,7 @@
 # Catálogo de naciones: modelo y formato JSON
 
 Qué naciones hay en un teatro, con qué bando empieza cada una y cuántas fichas tiene de cada tipo.
-El código está en `core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/catalog/` y los datos
+El código está en `core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/catalog/` y los datos
 del teatro de Europa en [`data/catalogs/europe-1939.json`](../data/catalogs/europe-1939.json). Las
 decisiones de fondo están en
 [0011. Catálogo de naciones como dato y carpeta `data/`](decisiones/0011-catalogo-de-naciones-como-dato.md).

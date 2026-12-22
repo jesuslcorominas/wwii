@@ -4,7 +4,7 @@ Qué fichas pone cada nación al empezar la partida y en qué territorios, qué 
 turno y qué refuerzos especiales ofrecen las reglas opcionales. El mismo documento describe el
 escenario: qué turnos se juegan, en qué parte del mapa, con qué naciones, cómo están al empezar y qué
 ciudades deciden la victoria. La campaña completa es un escenario sin ninguna de esas restricciones. El código está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/setup/` y los datos de la campaña de Europa
+`core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/setup/` y los datos de la campaña de Europa
 en [`data/setup/europe-1939.json`](../data/setup/europe-1939.json). El porqué de cada cifra está en
 [Diseño de la tabla de refuerzos y del despliegue inicial](diseno-refuerzos.md), y las decisiones de
 fondo en [0013. Despliegue y refuerzos como dato](decisiones/0013-despliegue-y-refuerzos-como-dato.md).
