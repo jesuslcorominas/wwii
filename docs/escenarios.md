@@ -55,10 +55,11 @@ conquistado: ahí despliega y recibe refuerzos el Eje. Es una simplificación: e
 Polonia era soviético, pero el mapa no parte un territorio, y dar toda Polonia a Alemania deja al Eje un
 sitio donde desplegar y recibir refuerzos. Alemania no está en la región, así que la partida no se decide
 en Berlín. La URSS empieza con menos fichas en la frontera y recibe más refuerzos en los turnos 7, 8 y 10
-(en el 9, los mismos que Alemania) y más en total: 10 terrestres y 1 aérea frente a 5 terrestres. El Eje tiene que tomar seis de las ciudades soviéticas de la lista. Las
-ciudades clave son dos de cada bando: el Eje gana de inmediato con Moscú y Leningrado si conserva Varsovia y
-Cracovia, y la URSS, al revés. Como cada ciudad tiene un solo dueño, los dos bandos no pueden cumplirlas a
-la vez, y la mayoría (lista impar de 15, mínimo 8) siempre da un ganador al final: no hay empate posible.
+(en el 9, los mismos que Alemania) y más en total: 10 terrestres y 1 aérea frente a 5 terrestres. El Eje
+tiene que tomar seis de las ciudades soviéticas de la lista. Las ciudades clave son dos de cada bando: el
+Eje gana de inmediato con Moscú y Leningrado si conserva Varsovia y Cracovia, y la URSS, al revés. Como
+cada ciudad tiene un solo dueño, los dos bandos no pueden cumplirlas a la vez, y la mayoría (lista impar
+de 15, mínimo 8) siempre da un ganador al final: no hay empate posible.
 
 ## Norte de África 1941-1942
 

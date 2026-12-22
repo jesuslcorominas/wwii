@@ -1,5 +1,6 @@
 package com.jesuslcorominas.wwii.ui.newgame
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -141,6 +142,10 @@ internal fun NewGameScreen(
     }
 }
 
+/** The scroll of the summary, back at the top when the player chooses another setup. */
+@Composable
+internal fun rememberSummaryScroll(setupId: String): ScrollState = remember(setupId) { ScrollState(0) }
+
 /** The left panel in a wide window: what the chosen campaign is. The map preview comes with the board. */
 @Composable
 private fun SetupSummary(
@@ -155,7 +160,7 @@ private fun SetupSummary(
             .background(AppColors.surfaceContainer)
             .border(1.dp, AppColors.outlineVariant, shape)
             // A long description must not be cut in a low window.
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberSummaryScroll(playable.setup.id))
             .padding(AppSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
