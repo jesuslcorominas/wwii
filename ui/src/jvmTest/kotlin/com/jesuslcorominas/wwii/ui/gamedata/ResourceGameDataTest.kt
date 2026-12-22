@@ -35,7 +35,11 @@ class ResourceGameDataTest {
     @Test
     fun libraryFromResourcesOffersTheRealCampaign() {
         val library = runBlocking { ResourceGameData.library() }
-        // The campaign first, then the test scenario.
-        assertEquals(listOf("europe-1939", "prueba-frente-oeste"), library.setups.map { it.setup.id })
+        // Only the data the app ships, the campaign first and then the scenarios by their first turn: the test
+        // scenario is not offered.
+        assertEquals(
+            listOf("europe-1939", "francia-1940", "norte-africa-1941", "barbarroja-1941"),
+            library.setups.map { it.setup.id },
+        )
     }
 }

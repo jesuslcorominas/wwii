@@ -44,7 +44,7 @@ object SetupJson {
 
     /** Keys that only exist from version 2 on. */
     private val SCENARIO_KEYS =
-        setOf("firstTurn", "lastTurn", "region", "nations", "cityOwners", "nationStatus", "victory")
+        setOf("firstTurn", "lastTurn", "region", "nations", "cityOwners", "nationStatus", "victory", "description")
 
     @OptIn(ExperimentalSerializationApi::class)
     private val compact =
@@ -102,6 +102,7 @@ object SetupJson {
                             NationId(it.nation) to StartingStatus(it.side.toDomain(), it.atWar)
                         },
                     victory = document.victory?.map { it.toDomain() },
+                    description = document.description,
                 )
             } catch (e: InvalidSetupException) {
                 throw InvalidSetupException(repeatedStatus + e.issues)
@@ -122,6 +123,7 @@ object SetupJson {
                 formatVersion = FORMAT_VERSION,
                 id = setup.id,
                 name = setup.name,
+                description = setup.description,
                 catalog = setup.catalogId,
                 firstTurn = setup.firstTurn,
                 lastTurn = setup.lastTurn,

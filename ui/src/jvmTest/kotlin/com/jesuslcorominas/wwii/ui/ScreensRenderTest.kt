@@ -58,7 +58,7 @@ class ScreensRenderTest {
 
     /** The test scenario alone, so «Nueva partida» opens with it chosen. */
     private val scenarioLibrary by lazy {
-        GameLibrary(library.setups.filter { it.setup.id == "prueba-frente-oeste" })
+        GameLibrary(GameLibrary.of(TestData.withTestScenario()).setups.filter { it.setup.id == TestData.TEST_SCENARIO })
     }
     private val scenarioSession by lazy { NewGameModel.initial(scenarioLibrary).start(seed = 5) }
 
@@ -171,6 +171,24 @@ class ScreensRenderTest {
         scenes.forEach { (name, destination) ->
             for (window in listOf(phone, wide, small)) {
                 render("$name-es-${window.name}", destination, window, AppLanguage.SPANISH, library = scenarioLibrary)
+            }
+        }
+    }
+
+    /** «Nueva partida» opened on each scenario of the data, with its description, in every window. */
+    @Test
+    fun eachScenarioOfTheDataRendersInNewGameWithItsDescription() {
+        val scenarios = library.setups.filter { it.setup.region != null }
+        scenarios.forEach { playable ->
+            val only = GameLibrary(listOf(playable))
+            for (window in listOf(phone, wide, small)) {
+                render(
+                    "${playable.setup.id}-new-game-es-${window.name}",
+                    Destination.NewGame,
+                    window,
+                    AppLanguage.SPANISH,
+                    library = only,
+                )
             }
         }
     }

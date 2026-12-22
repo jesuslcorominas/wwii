@@ -6,6 +6,7 @@ import com.jesuslcorominas.wwii.ui.TestData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class GameLibraryTest {
     private val documents = TestData.documents()
@@ -50,9 +51,26 @@ class GameLibraryTest {
 
     @Test
     fun theTestScenarioIsOfferedWithBothRulesets() {
-        val scenario = GameLibrary.of(documents).setups.first { it.setup.id == "prueba-frente-oeste" }
+        val scenario =
+            GameLibrary
+                .of(
+                    TestData.withTestScenario(),
+                ).setups
+                .first { it.setup.id == TestData.TEST_SCENARIO }
 
         assertEquals(listOf("europe-1939-classic", "europe-1939-advanced"), scenario.presets.map { it.id })
+    }
+
+    @Test
+    fun theCampaignComesFirstAndThenTheScenariosByTheirFirstTurn() {
+        // The files in reverse order: the order of the library does not depend on them.
+        val library = GameLibrary.of(documents.copy(setups = documents.setups.reversed()))
+        val setups = library.setups.map { it.setup }
+
+        assertEquals(CAMPAIGN, setups.first().id)
+        val scenarios = setups.drop(1)
+        assertTrue(scenarios.all { it.region != null })
+        assertEquals(scenarios.sortedBy { it.firstTurn }, scenarios)
     }
 
     private companion object {

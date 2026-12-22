@@ -242,6 +242,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Créditos y licencias lista las bibliotecas que se distribuyen con la app: licencia, versión y
   plataformas, más Skia, sus componentes y el runtime Java del escritorio. El build genera el listado
   desde Gradle y comprueba que no falte nada.
+- Escenarios Francia 1940, Barbarroja 1941 y Norte de África 1941-1942, con su contexto histórico en «Nueva
+  partida» y una tarea de equilibrio fuera de `check` (`:core:scenarioBalance`); el escenario de prueba pasa
+  a `data-test/` y deja de ofrecerse.
 
 ### Cambiado
 

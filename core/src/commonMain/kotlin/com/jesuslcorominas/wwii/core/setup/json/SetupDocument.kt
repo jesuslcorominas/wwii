@@ -13,6 +13,7 @@ internal data class SetupDocument(
     val formatVersion: Int,
     val id: String,
     val name: String,
+    val description: String? = null,
     val catalog: String,
     val firstTurn: Int = 1,
     val lastTurn: Int,

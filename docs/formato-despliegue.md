@@ -59,6 +59,7 @@ completa.
 | `activeNations` (`nations`) | Naciones que toman parte | Todas las del catálogo |
 | `initialCityOwners` (`cityOwners`) | Dueño de las ciudades que al empezar no son de la nación de su territorio | Cada ciudad es de la nación de su territorio |
 | `initialStatus` (`nationStatus`) | Bando y estado de guerra de las naciones que no empiezan como dice su catálogo | Bando inicial del catálogo |
+| `description` (`description`) | Texto breve que sitúa el setup (contexto histórico), en texto plano. «Nueva partida» lo muestra junto al setup elegido. Si se da, no puede estar en blanco | Sin texto |
 | `victory` (`victory`) | Condiciones de ciudades del escenario (`HoldAll`, `HoldAtLeastAtEnd`). **Sustituyen** a las de ciudades del reglamento; la rendición, la aniquilación y la superioridad siguen igual | Las del reglamento |
 
 ### Cómo los juega el motor
@@ -89,8 +90,13 @@ escenario cubre una parte de la campaña y lo que el reglamento programa despué
 simplemente no llega. La campaña de los mismos datos sigue comprobándose con cada reglamento con que se
 ofrece.
 
-`data/setup/prueba-frente-oeste.json` es un escenario de prueba de los turnos 3 a 5 sobre cuatro
-territorios, con cinco naciones y condiciones de ciudades propias.
+Los escenarios que ofrece la app están en `data/setup/`: `francia-1940.json` (turnos 3 a 6),
+`norte-africa-1941.json` (5 a 10) y `barbarroja-1941.json` (6 a 10). Su diseño y su equilibrio están en
+[Escenarios](escenarios.md). «Nueva partida» ofrece primero la campaña y después los escenarios por su
+primer turno.
+`data-test/setup/prueba-frente-oeste.json` es un escenario de prueba de los turnos 3 a 5 sobre cuatro
+territorios, con cinco naciones y condiciones de ciudades propias. Vive fuera de `data/` porque solo lo
+usan los tests: la app no lo ofrece.
 
 `calendar.periodOf(turno)` da los meses que cubre un turno de campaña (`TurnPeriod`, primer y último
 mes, los dos incluidos). El turno 0, el despliegue, no tiene periodo. Europa 1939 empieza en septiembre
@@ -132,6 +138,7 @@ Un escenario añade sus campos, todos opcionales:
 ```json
 {
   "formatVersion": 2,
+  "description": "<contexto del escenario>",
   "firstTurn": 7, "lastTurn": 10,
   "region": ["DEU", "POL"],
   "nations": ["DEU", "POL", "SUN"],
@@ -166,7 +173,7 @@ Un escenario añade sus campos, todos opcionales:
 
 | Problema | Cuándo |
 |---|---|
-| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido (también una clave de escenario en la versión 1), id de nación, territorio, especial o ciudad en blanco, condición de victoria sin ciudades, con ciudades repetidas o con un mínimo fuera de rango |
+| `UnsupportedFormatVersion`, `MalformedDocument` | Versión no soportada, JSON mal formado, clave o tipo desconocido (también una clave de escenario en la versión 1), id de nación, territorio, especial o ciudad en blanco, `description` en blanco, condición de victoria sin ciudades, con ciudades repetidas o con un mínimo fuera de rango |
 | `CatalogMismatch` | `catalog` no es el id del catálogo recibido |
 | `InvalidTurnRange`, `TurnOutOfRange` | `firstTurn` menor que 1 o `lastTurn` antes que `firstTurn`, o turno de un refuerzo o especial fuera de `firstTurn..lastTurn` |
 | `UnknownNation` | Nación que no está en el catálogo (también en `nations`, `nationStatus` y como dueña en `cityOwners`) |

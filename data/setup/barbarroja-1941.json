@@ -1,0 +1,41 @@
+{
+  "formatVersion": 2,
+  "id": "barbarroja-1941",
+  "name": "Barbarroja 1941",
+  "description": "Junio de 1941. Alemania rompe el pacto con la Unión Soviética y la invade con Rumanía y Finlandia a su lado. El Ejército Rojo, sorprendido en la frontera, cede terreno pero dispone de reservas enormes. El Eje tiene que llegar a Moscú, Leningrado y el Donets antes de que el invierno y los refuerzos soviéticos lo detengan.",
+  "catalog": "europe-1939",
+  "firstTurn": 6,
+  "lastTurn": 10,
+  "calendar": {"startYear": 1939, "startMonth": 9, "monthsPerTurn": 4},
+  "region": ["POL", "SUN-BAL", "SUN", "ROU", "FIN"],
+  "nations": ["DEU", "ROU", "FIN", "SUN", "POL"],
+  "cityOwners": {"wilno": "DEU", "gdynia": "DEU", "bydgoszcz": "DEU", "bialystok": "DEU", "poznan": "DEU", "warsaw": "DEU", "brest-litovsk": "DEU", "pinsk": "DEU", "lodz": "DEU", "lublin": "DEU", "rowne": "DEU", "krakow": "DEU", "lwow": "DEU", "tarnopol": "DEU", "cernauti": "SUN", "chisinau": "SUN"},
+  "nationStatus": [
+    {"nation": "DEU", "side": "axis", "atWar": true},
+    {"nation": "ROU", "side": "axis", "atWar": true},
+    {"nation": "FIN", "side": "axis", "atWar": true},
+    {"nation": "SUN", "side": "ussr", "atWar": true},
+    {"nation": "POL", "side": "ussr", "atWar": true}
+  ],
+  "victory": [
+    {"type": "hold_all", "cities": ["moscow", "leningrad", "warsaw", "krakow"]},
+    {"type": "hold_at_least_at_end", "cities": ["leningrad", "moscow", "kiev", "kharkov", "smolensk", "minsk", "riga", "tallinn", "kaunas", "odesa", "sevastopol", "rostov", "stalingrad", "warsaw", "krakow"], "minimum": 8}
+  ],
+  "deployment": [
+    {"nation": "DEU", "territory": "POL", "land": 17, "air": 5},
+    {"nation": "ROU", "territory": "ROU", "land": 2},
+    {"nation": "FIN", "territory": "FIN", "land": 2},
+    {"nation": "SUN", "territory": "SUN", "land": 12, "naval": 1, "air": 3},
+    {"nation": "SUN", "territory": "SUN-BAL", "land": 2}
+  ],
+  "reinforcements": [
+    {"turn": 7, "nation": "DEU", "land": 2},
+    {"turn": 7, "nation": "SUN", "land": 3, "air": 1},
+    {"turn": 8, "nation": "DEU", "land": 1},
+    {"turn": 8, "nation": "SUN", "land": 2},
+    {"turn": 9, "nation": "DEU", "land": 2},
+    {"turn": 9, "nation": "SUN", "land": 2},
+    {"turn": 10, "nation": "SUN", "land": 3}
+  ],
+  "specials": []
+}
