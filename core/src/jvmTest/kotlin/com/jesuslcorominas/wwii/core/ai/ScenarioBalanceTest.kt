@@ -84,6 +84,15 @@ class ScenarioBalanceTest {
                     .takeIf { it.isNotEmpty() }
                     ?.average()
 
+        /** Drawn games each coalition ended ahead in, by counters in play (a tie counts for none). */
+        val drawLeaders: List<Int>
+            get() {
+                val drawn = games.filter { it.result is GameResult.Drawn }
+                return coalitions.indices.map { i ->
+                    drawn.count { game -> game.counters.withIndex().all { (j, c) -> j == i || game.counters[i] > c } }
+                }
+            }
+
         /** Mean, by coalition, of the counters in play (or the [cities]) at the end of the finished games. */
         fun meanAtEnd(cities: Boolean): List<Double> {
             val finished = games.filter { it.result != null }
@@ -241,7 +250,8 @@ class ScenarioBalanceTest {
             appendLine()
             appendLine(
                 "Medias por coalición en las partidas terminadas. Ventaja: fichas en juego de la coalición con más " +
-                    "entre las de la que menos, de media en las tablas. Ciudades: las objetivo de la partida o, " +
+                    "entre las de la que menos, de media en las tablas, y cuántas tablas acaba por delante cada " +
+                    "coalición. Ciudades: las objetivo de la partida o, " +
                     "si no tiene, todas las del mapa.",
             )
             appendLine()
@@ -256,7 +266,8 @@ class ScenarioBalanceTest {
                     names.zip(tally.meanAtEnd(cities)).joinToString(", ") { (name, mean) ->
                         "$name ${"%.1f".format(Locale.ROOT, mean)}"
                     }
-                val edge = tally.meanDrawEdge?.let(::ratio) ?: "-"
+                val leaders = names.zip(tally.drawLeaders).joinToString(", ") { (name, count) -> "$name $count" }
+                val edge = tally.meanDrawEdge?.let { "${ratio(it)} (por delante: $leaders)" } ?: "-"
                 val turns = tally.endTurns.entries.joinToString(", ") { (turn, count) -> "t$turn: $count" }
                 appendLine(
                     "| ${tally.setup.id} | ${tally.preset.id} | ${means(false)} | ${means(true)} | $edge | $turns |",
