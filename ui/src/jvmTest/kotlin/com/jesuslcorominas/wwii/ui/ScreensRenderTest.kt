@@ -56,6 +56,9 @@ class ScreensRenderTest {
     private val wide = Window("wide", 1280, 800, 1.5f)
     private val small = Window("small", 360, 640, 2f)
 
+    /** A wide but low window, where the summary of a setup with a long description has to scroll. */
+    private val wideLow = Window("wide-low", 900, 600, 1.5f)
+
     /** The test scenario alone, so «Nueva partida» opens with it chosen. */
     private val scenarioLibrary by lazy {
         GameLibrary(GameLibrary.of(TestData.withTestScenario()).setups.filter { it.setup.id == TestData.TEST_SCENARIO })
@@ -181,7 +184,7 @@ class ScreensRenderTest {
         val scenarios = library.setups.filter { it.setup.region != null }
         scenarios.forEach { playable ->
             val only = GameLibrary(listOf(playable))
-            for (window in listOf(phone, wide, small)) {
+            for (window in listOf(phone, wide, small, wideLow)) {
                 render(
                     "${playable.setup.id}-new-game-es-${window.name}",
                     Destination.NewGame,
