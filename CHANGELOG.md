@@ -237,6 +237,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   implementación local que es la que usa la app sin Firebase (ADR 0047, `docs/firebase.md`).
 - Nombre del juego, «Mesa de Mando: WWII» (ADR 0045), con la auditoría de propiedad intelectual y el
   inventario de créditos y licencias de terceros.
+- AAB de Android firmado con la clave de subida desde secrets, generado en la CI y adjunto a cada GitHub
+  Release; workflow `Android Bundle` para generarlo a mano ([Publicación](docs/publicacion.md)).
 
 ### Cambiado
 

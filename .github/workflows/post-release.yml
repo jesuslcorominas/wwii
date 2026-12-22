@@ -100,7 +100,61 @@ jobs:
           echo "Adjuntados a $TAG: ${files[*]}"
 
   # ─────────────────────────────────────────────────────────────
-  # 3. Sync main → develop (on any merge to main)
+  # 3. Signed Android bundle attached to the release (only on release/* merges)
+  # android-bundle builds and signs the AAB with read-only access. Without the signing secrets it
+  # warns and signs nothing, and attach-android-bundle is skipped: the release never fails for that.
+  # attach-android-bundle runs no code from the repository (no checkout).
+  # ─────────────────────────────────────────────────────────────
+  android-bundle:
+    name: Android bundle
+    needs: github-release
+    if: |
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android-bundle.yml
+    with:
+      sign: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  attach-android-bundle:
+    name: Attach Android bundle to the release
+    needs: [github-release, android-bundle]
+    if: |
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/') &&
+      needs.android-bundle.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-bundle
+          path: bundle
+
+      - name: Upload bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.github-release.outputs.version_name }}
+        run: |
+          shopt -s nullglob
+          files=(bundle/*.aab)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "::error::Se esperaba un AAB y hay ${#files[@]}; no se adjunta nada."
+            exit 1
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Adjuntado a $TAG: ${files[*]}"
+
+  # ─────────────────────────────────────────────────────────────
+  # 4. Sync main → develop (on any merge to main)
   # Always opens a PR (develop is protected by CI Gate). Without conflicts it
   # enables auto-merge so it lands as soon as CI passes.
   # ─────────────────────────────────────────────────────────────
