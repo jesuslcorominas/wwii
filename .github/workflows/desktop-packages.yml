@@ -1,0 +1,87 @@
+name: Desktop Packages
+
+# Builds the desktop installers (dmg on macOS, msi on Windows, deb on Linux) and uploads them as
+# artifacts of the run. post-release.yml calls it to attach them to the GitHub Release.
+#
+# - workflow_dispatch: try the packaging on any branch without making a release.
+# - pull_request: only when the desktop app or this workflow change. It is not part of CI Gate.
+#
+# The installers are unsigned: see docs/publicacion.md.
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'desktopApp/**'
+      - '.github/workflows/desktop-packages.yml'
+
+# A new push to a PR cancels its previous run. Called from post-release.yml, github.workflow is the
+# caller's name, so a release run never shares a group with a PR run.
+concurrency:
+  group: desktop-packages-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# Build jobs only read the repository. Attaching to a release happens in the caller, in its own job.
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      # One OS failing must not hide whether the others package.
+      fail-fast: false
+      matrix:
+        # macos-latest is Apple Silicon: the dmg is arm64 only.
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # jpackage builds the deb with dpkg-deb under fakeroot.
+      - name: Install fakeroot
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v fakeroot >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q fakeroot
+          fi
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Package installer
+        run: ./gradlew :desktopApp:packageReleaseAssets --no-daemon --stacktrace
+
+      - name: Upload installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-${{ runner.os }}
+          path: desktopApp/build/release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-${{ runner.os }}-reports
+          path: |
+            **/build/reports/**
+            desktopApp/build/compose/logs/**
+          retention-days: 7
