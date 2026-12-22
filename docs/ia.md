@@ -1,7 +1,7 @@
 # Jugador IA
 
 Cómo juega la IA de `core`, cómo se elige su nivel y cuánto tarda. El código está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ai/`; la decisión de fondo, en la
+`core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/ai/`; la decisión de fondo, en la
 [ADR 0030](decisiones/0030-jugador-ia-como-interfaz.md).
 
 ## Uso

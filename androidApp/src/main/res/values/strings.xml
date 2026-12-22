@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">WWII</string>
+    <string name="app_name">Mesa de Mando: WWII</string>
+    <!-- Name under the launcher icon, shorter than app_name: launchers cut labels around 12 characters. -->
+    <string name="launcher_label">Mesa de Mando</string>
 </resources>

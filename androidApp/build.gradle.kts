@@ -37,7 +37,7 @@ android {
             .toInt()
 
     defaultConfig {
-        applicationId = "com.jesuslcorominas.wwii"
+        applicationId = "com.jesuslcorominas.mesademando.wwii"
         minSdk =
             libs.versions.android.minSdk
                 .get()

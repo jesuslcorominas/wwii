@@ -8,7 +8,7 @@ import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 fun main() {
     applyStoredAppLocale()
     application {
-        Window(onCloseRequest = ::exitApplication, title = "WWII") {
+        Window(onCloseRequest = ::exitApplication, title = "Mesa de Mando: WWII") {
             App(measureOnStart = System.getenv("WWII_BENCHMARK") == "1")
         }
     }

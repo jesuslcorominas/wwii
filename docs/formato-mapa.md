@@ -1,7 +1,7 @@
 # Mapa: modelo y formato JSON
 
 Cómo representa `core` el tablero y cómo se guarda en JSON. El código está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/map/` (más los tipos compartidos de
+`core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/map/` (más los tipos compartidos de
 `core/.../nation/`). Las decisiones de fondo están en
 [0009. Modelo del mapa hexagonal](decisiones/0009-modelo-del-mapa-hexagonal.md).
 
@@ -138,7 +138,7 @@ nación del mapa. El mapa no comprueba que cada `nation` exista en el catálogo:
 ```
 
 (Extracto: el mapa de prueba completo está en
-`core/src/commonTest/kotlin/com/jesuslcorominas/wwii/core/map/TestMaps.kt`.)
+`core/src/commonTest/kotlin/com/jesuslcorominas/mesademando/core/map/TestMaps.kt`.)
 
 Reglas del formato:
 

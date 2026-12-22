@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">WWII</string>
+    <string name="app_name">Mesa de Mando: WWII</string>
     <string name="app_working_title">Working title</string>
     <string name="app_subtitle">Europe and North Africa · 1939–1945</string>
     <string name="app_version">v%1$s · prototype</string>

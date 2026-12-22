@@ -2,7 +2,7 @@
 
 Cómo representa `core` una partida, cómo aplica las acciones, de dónde salen los dados y cómo se guarda
 una partida para rehacerla. El código está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/game/`. Las decisiones de fondo están en
+`core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/game/`. Las decisiones de fondo están en
 [0014. Estado de partida, acciones y reglamento enchufable](decisiones/0014-estado-de-partida-y-reglamento-enchufable.md)
 y, para la secuencia de turno, en
 [0017. Orden de turno en el estado](decisiones/0017-orden-de-turno-en-el-estado.md). El movimiento

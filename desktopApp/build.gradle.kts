@@ -40,7 +40,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "wwii"
+            packageName = "MesaDeMando-WWII"
             packageVersion = appVersionName
             // Also the version of the app image the Dmg and Msi wrap, which jpackage checks the same way.
             macOS {

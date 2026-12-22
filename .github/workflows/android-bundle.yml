@@ -159,8 +159,8 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          cp "${bundles[0]}" "dist/wwii-${{ steps.version.outputs.version_name }}-android.aab"
-          echo "AAB firmado: dist/wwii-${{ steps.version.outputs.version_name }}-android.aab"
+          cp "${bundles[0]}" "dist/MesaDeMando-WWII-${{ steps.version.outputs.version_name }}-android.aab"
+          echo "AAB firmado: dist/MesaDeMando-WWII-${{ steps.version.outputs.version_name }}-android.aab"
 
       - name: Upload signed bundle
         if: steps.signing.outputs.signed == 'true'

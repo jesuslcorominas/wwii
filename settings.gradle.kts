@@ -1,4 +1,4 @@
-rootProject.name = "wwii"
+rootProject.name = "mesademando-wwii"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

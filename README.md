@@ -1,8 +1,8 @@
 # Mesa de Mando: WWII
 
 > **Nombre.** El juego se llama «Mesa de Mando: WWII»: «Mesa de Mando» es la marca y «WWII», el
-> conflicto ([ADR 0045](docs/decisiones/0045-identidad-y-propiedad-intelectual.md)). El repositorio,
-> los paquetes y la app todavía usan el nombre técnico provisional `wwii`; el renombrado va aparte.
+> conflicto ([ADR 0045](docs/decisiones/0045-identidad-y-propiedad-intelectual.md)). El motor común vive en
+> `com.jesuslcorominas.mesademando` y la app en `com.jesuslcorominas.mesademando.wwii`.
 
 Juego de estrategia por turnos sobre la Segunda Guerra Mundial en Europa y el norte de África
 (1939-1945), para Android, iOS, web y escritorio.
@@ -87,7 +87,7 @@ Solo el APK de depuración (queda en `androidApp/build/outputs/apk/debug/`):
 ### iOS
 
 Abre `iosApp/iosApp.xcodeproj` en Xcode y ejecuta el esquema `iosApp` en un simulador. La fase
-"Compile Kotlin Framework" del proyecto compila el módulo `ui` como framework (`WwiiUi`) con
+"Compile Kotlin Framework" del proyecto compila el módulo `ui` como framework (`MesaDeMandoUi`) con
 `:ui:embedAndSignAppleFrameworkForXcode`, así que no hace falta lanzar Gradle antes.
 
 Desde la terminal, sin firmar y para el simulador:
@@ -98,7 +98,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
 
 Para instalarla en un simulador concreto, compila con
 `-destination 'platform=iOS Simulator,name=<dispositivo>'` e instala con
-`xcrun simctl install booted <ruta a WWII.app>`.
+`xcrun simctl install booted <ruta a MesaDeMando-WWII.app>`.
 
 ### Escritorio
 

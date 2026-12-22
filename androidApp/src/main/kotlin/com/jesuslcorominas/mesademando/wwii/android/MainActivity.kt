@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        // adb shell am start -n com.jesuslcorominas.wwii/.android.MainActivity --ez benchmark true
+        // adb shell am start -n com.jesuslcorominas.mesademando.wwii/.android.MainActivity --ez benchmark true
         const val EXTRA_BENCHMARK = "benchmark"
     }
 }

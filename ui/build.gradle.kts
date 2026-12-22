@@ -47,7 +47,7 @@ kotlin {
     // Framework consumed by iosApp through embedAndSignAppleFrameworkForXcode.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "WwiiUi"
+            baseName = "MesaDeMandoUi"
             isStatic = true
         }
     }

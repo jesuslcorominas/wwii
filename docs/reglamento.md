@@ -2,7 +2,7 @@
 
 Qué reglas cambian entre reglamentos, qué valores tiene cada preset, cómo se combinan y cómo se guarda
 el reglamento con la partida. El modelo está en
-`core/src/commonMain/kotlin/com/jesuslcorominas/wwii/core/ruleset/`, su enchufe en el motor en
+`core/src/commonMain/kotlin/com/jesuslcorominas/mesademando/core/ruleset/`, su enchufe en el motor en
 `core/.../game/StandardRuleset.kt` y los presets de la campaña de Europa en
 [`data/rulesets/`](../data/rulesets/). Las decisiones de fondo están en
 [0003. Reglamento configurable](decisiones/0003-reglamento-configurable.md) y
