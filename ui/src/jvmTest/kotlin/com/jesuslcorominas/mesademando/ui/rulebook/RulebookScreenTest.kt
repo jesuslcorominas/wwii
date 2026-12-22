@@ -222,6 +222,7 @@ class RulebookScreenTest {
         const val WIDTH = 780
         const val HEIGHT = 1688
         const val DENSITY = 2f
+
         // The touch target of the design tokens.
         const val MIN_TOUCH_DP = 44
         const val RESTART = "Empezar desde el principio"

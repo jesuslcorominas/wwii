@@ -196,10 +196,15 @@ class GameLayers(
     val majorCapitals: Set<CityId> = emptySet(),
 ) {
     companion object {
+        /**
+         * The layers of [state]. [majorCapitals] depends only on [context]: a caller that keeps it between states
+         * passes it, so it is not worked out again on each change.
+         */
         fun of(
             context: GameContext,
             state: GameState,
             map: MapLayers,
+            majorCapitals: Set<CityId> = majorCapitalsOf(context),
         ): GameLayers {
             val control = controlOf(context, state, map)
             val front =
@@ -213,7 +218,7 @@ class GameLayers(
                 front = front,
                 objectives = objectivesOf(context),
                 stacks = stacksOf(context, state),
-                majorCapitals = majorCapitalsOf(context),
+                majorCapitals = majorCapitals,
             )
         }
 

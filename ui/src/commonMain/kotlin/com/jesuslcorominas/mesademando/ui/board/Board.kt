@@ -103,7 +103,9 @@ fun Board(
     }
     val measurer = rememberTextMeasurer()
     val painter = remember(data, measurer, density) { BoardPainter(data, measurer, density) }
-    val game = remember(data, state) { GameLayers.of(data.context, state, data.mapLayers) }
+    // The major capitals depend only on the game, not on its state.
+    val majorCapitals = remember(data) { GameLayers.majorCapitalsOf(data.context) }
+    val game = remember(data, state) { GameLayers.of(data.context, state, data.mapLayers, majorCapitals) }
     val gamePaths = remember(game) { GamePaths.of(game, data.geometry, data.style) }
     val highlightPaths =
         remember(highlights) { if (highlights.isEmpty) null else HighlightPaths.of(highlights, data.geometry) }
