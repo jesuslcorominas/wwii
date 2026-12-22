@@ -96,17 +96,15 @@ IA normal, semillas 1 a 100.
 
 | Escenario | Reglamento | Eje | Aliados / URSS | Sin terminar | Turno final medio |
 |---|---|---|---|---|---|
-| Francia 1940 | Clásico | 54 % | 44 % | 2 | 6,0 |
+| Francia 1940 | Clásico | 54 % | 46 % | 0 | 6,0 |
 | Francia 1940 | Avanzado | 40 % | 60 % | 0 | 6,0 |
 | Barbarroja 1941 | Clásico | 48 % | 52 % | 0 | 9,9 |
 | Barbarroja 1941 | Avanzado | 49 % | 51 % | 0 | 10,0 |
 | Norte de África | Clásico | 62 % | 38 % | 0 | 9,7 |
-| Norte de África | Avanzado | 49 % | 51 % | 0 | 9,7 |
+| Norte de África | Avanzado | 50 % | 50 % | 0 | 9,5 |
 
-Las dos partidas sin terminar de Francia con el Clásico (semillas 32 y 89) se quedan en la fase de combate
-de los Aliados del turno 6: una ficha obligada a combatir por varias zonas de control no tiene ningún
-ataque legal que cumpla la obligación. Es un defecto del motor que se corrige aparte; con él corregido, la
-medición se repite.
+No hay empates y todas las partidas terminan. Las de Francia 1940 llegan siempre al último turno: el
+resultado se decide casi siempre por la mayoría de ciudades.
 
 ### Ajustes
 
