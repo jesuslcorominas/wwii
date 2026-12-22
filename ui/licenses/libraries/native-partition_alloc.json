@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:partition_alloc",
+  "artifactVersion": "a6fd7d1",
+  "name": "PartitionAlloc",
+  "website": "https://chromium.googlesource.com/chromium/src/base/allocator/partition_allocator",
+  "licenses": [
+    "BSD-3-Clause-Chromium"
+  ],
+  "organization": {
+    "name": "The Chromium Authors"
+  }
+}

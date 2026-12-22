@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.androidKmpLibrary) apply false
+    alias(libs.plugins.aboutLibraries) apply false
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kover)
 }

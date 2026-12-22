@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:harfbuzz",
+  "artifactVersion": "9cb1fee",
+  "name": "HarfBuzz",
+  "website": "https://harfbuzz.github.io/",
+  "licenses": [
+    "HarfBuzz"
+  ],
+  "organization": {
+    "name": "The HarfBuzz Project"
+  }
+}

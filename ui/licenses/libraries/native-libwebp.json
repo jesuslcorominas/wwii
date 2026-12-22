@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:libwebp",
+  "artifactVersion": "845d547",
+  "name": "libwebp",
+  "website": "https://chromium.googlesource.com/webm/libwebp",
+  "licenses": [
+    "BSD-3-Clause-libwebp"
+  ],
+  "organization": {
+    "name": "Google Inc."
+  }
+}

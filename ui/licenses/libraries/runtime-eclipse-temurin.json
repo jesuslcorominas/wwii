@@ -1,0 +1,12 @@
+{
+  "uniqueId": "runtime:eclipse-temurin",
+  "artifactVersion": "17",
+  "name": "Eclipse Temurin (OpenJDK)",
+  "website": "https://adoptium.net/",
+  "licenses": [
+    "GPL-2.0-with-classpath-exception"
+  ],
+  "organization": {
+    "name": "Eclipse Adoptium"
+  }
+}

@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.aboutLibraries)
 }
 
 kotlin {
@@ -149,6 +150,9 @@ val syncWwiiData by tasks.registering(Sync::class) {
     from(designTokensFile) {
         into("files/tokens")
     }
+    from(generateLibraryLicenses) {
+        into("files/licenses")
+    }
 }
 
 compose.resources {
@@ -174,4 +178,162 @@ tasks.named<Test>("jvmTest") {
 // binaries.executable(), when Compose UI tests for Wasm are added.
 tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach {
     enabled = false
+}
+
+// Licenses of the libraries the app ships (Credits screen). AboutLibraries reads the POMs of the
+// dependency graph, offline: the license texts and the libraries that are not in the graph (Skia and
+// what Skiko compiles with it, the desktop Java runtime) are in licenses/. Its export also takes the
+// test dependencies, so generateLibraryLicenses keeps only what each target ships, adds the
+// platforms and fails on a library with no known license or a module of the graph with no entry.
+aboutLibraries {
+    offlineMode = true
+    collect {
+        configPath = file("licenses")
+        fetchRemoteLicense = false
+        fetchRemoteFunding = false
+    }
+    export {
+        outputFile = layout.buildDirectory.file("generated/aboutLibraries/libraries.json")
+    }
+    library {
+        duplicationMode = com.mikepenz.aboutlibraries.plugin.DuplicateMode.MERGE
+        mergePlatformArtifacts = true
+    }
+}
+
+/** Runtime graph of each platform: the configurations of the targets that ship. */
+val licensePlatformConfigurations =
+    mapOf(
+        "android" to listOf("androidRuntimeClasspath"),
+        "desktop" to listOf("jvmRuntimeClasspath"),
+        "web" to listOf("wasmJsRuntimeClasspath"),
+        "ios" to listOf("iosArm64CompileKlibraries", "iosSimulatorArm64CompileKlibraries"),
+    )
+
+abstract class GenerateLibraryLicenses : DefaultTask() {
+    @get:InputFile
+    abstract val libraryDefinitions: RegularFileProperty
+
+    @get:InputFile
+    abstract val extras: RegularFileProperty
+
+    @get:InputDirectory
+    abstract val licenseConfig: DirectoryProperty
+
+    /** Root of each resolved graph, keyed by platform and configuration ("android/androidRuntimeClasspath"). */
+    @get:Input
+    abstract val graphs: MapProperty<String, ResolvedComponentResult>
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        @Suppress("UNCHECKED_CAST")
+        val definitions = groovy.json.JsonSlurper().parse(libraryDefinitions.get().asFile) as Map<String, Any?>
+
+        @Suppress("UNCHECKED_CAST")
+        val extra = groovy.json.JsonSlurper().parse(extras.get().asFile) as Map<String, Map<String, Any?>>
+
+        @Suppress("UNCHECKED_CAST")
+        val libraries = definitions["libraries"] as List<Map<String, Any?>>
+
+        @Suppress("UNCHECKED_CAST")
+        val licenses = definitions["licenses"] as Map<String, Map<String, Any?>>
+
+        @Suppress("UNCHECKED_CAST")
+        val extraPlatforms = extra["platforms"].orEmpty() as Map<String, List<String>>
+
+        @Suppress("UNCHECKED_CAST")
+        val notices = extra["notices"].orEmpty() as Map<String, String>
+        val known =
+            licenseConfig
+                .get()
+                .dir("licenses")
+                .asFile
+                .listFiles()
+                .orEmpty()
+                .map { it.nameWithoutExtension }
+                .toSet()
+
+        val modulesByPlatform = mutableMapOf<String, MutableSet<String>>()
+        graphs.get().forEach { (key, root) ->
+            val modules = modulesByPlatform.getOrPut(key.substringBefore('/')) { sortedSetOf() }
+            val seen = mutableSetOf<ResolvedComponentResult>()
+            val pending = ArrayDeque(listOf(root))
+            while (pending.isNotEmpty()) {
+                val component = pending.removeFirst()
+                if (!seen.add(component)) continue
+                (component.id as? ModuleComponentIdentifier)?.let { modules += "${it.group}:${it.module}" }
+                component.dependencies
+                    .filterIsInstance<ResolvedDependencyResult>()
+                    .forEach { pending += it.selected }
+            }
+        }
+
+        val ids = libraries.map { it["uniqueId"] as String }.toSet()
+        val problems = mutableListOf<String>()
+        (extraPlatforms.keys + notices.keys).filter { it !in ids }.forEach {
+            problems += "licenses/extras.json names $it, which no library definition has"
+        }
+        val kept =
+            libraries.mapNotNull { library ->
+                val id = library["uniqueId"] as String
+                val platforms =
+                    (modulesByPlatform.filterValues { id in it }.keys + extraPlatforms[id].orEmpty()).sorted()
+                if (platforms.isEmpty()) return@mapNotNull null
+
+                val licenseIds = (library["licenses"] as List<*>?).orEmpty().map { it as String }
+                if (licenseIds.isEmpty()) problems += "$id has no license"
+                licenseIds
+                    .filter { it !in known || (licenses[it]?.get("content") as String?).isNullOrBlank() }
+                    .forEach { problems += "$id: license $it is not in licenses/licenses (add its text there)" }
+                buildMap<String, Any> {
+                    put("uniqueId", id)
+                    put("name", library["name"] ?: id)
+                    library["artifactVersion"]?.let { put("version", it) }
+                    put("platforms", platforms)
+                    put("licenses", licenseIds)
+                    notices[id]?.let { put("notice", it) }
+                }
+            }
+        val keptIds = kept.map { it["uniqueId"] as String }
+        modulesByPlatform.forEach { (platform, modules) ->
+            modules
+                .filter { module -> keptIds.none { module == it || module.startsWith("$it-") } }
+                .forEach { problems += "$it ($platform) has no library definition" }
+        }
+        if (problems.isNotEmpty()) throw GradleException("Library licenses:\n" + problems.joinToString("\n"))
+
+        val used = kept.flatMap { (it["licenses"] as List<*>).map { license -> license as String } }.toSortedSet()
+        val result =
+            mapOf(
+                "libraries" to kept.sortedBy { (it["name"] as String).lowercase() },
+                "licenses" to
+                    used.associateWith { id ->
+                        val license = licenses.getValue(id)
+                        mapOf("name" to license["name"], "url" to license["url"], "content" to license["content"])
+                    },
+            )
+        output.get().asFile.writeText(groovy.json.JsonOutput.toJson(result))
+    }
+}
+
+val generateLibraryLicenses by tasks.registering(GenerateLibraryLicenses::class) {
+    libraryDefinitions.set(
+        tasks.named("exportLibraryDefinitions").map { _ ->
+            layout.buildDirectory.file("generated/aboutLibraries/libraries.json").get()
+        },
+    )
+    extras.set(layout.projectDirectory.file("licenses/extras.json"))
+    licenseConfig.set(layout.projectDirectory.dir("licenses"))
+    licensePlatformConfigurations.forEach { (platform, names) ->
+        names.forEach { name ->
+            graphs.put(
+                "$platform/$name",
+                configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent },
+            )
+        }
+    }
+    output.set(layout.buildDirectory.file("generated/licenses/libraries.json"))
 }
