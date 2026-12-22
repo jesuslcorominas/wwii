@@ -22,3 +22,7 @@ DerivedData/
 
 # Python bytecode (tools/mapgen)
 __pycache__/
+
+# Signing keys never go into the repository.
+*.jks
+*.keystore
