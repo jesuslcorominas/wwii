@@ -27,6 +27,7 @@ import com.jesuslcorominas.wwii.core.movement.MovementWorld.BB
 import com.jesuslcorominas.wwii.core.movement.MovementWorld.NN
 import com.jesuslcorominas.wwii.core.movement.MovementWorld.RR
 import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.wwii.core.ruleset.MultipleZonesRule
 import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
 import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import com.jesuslcorominas.wwii.core.transport.TransportEvent
@@ -596,6 +597,124 @@ class CombatTest {
         // Once another counter attacks (5, 1), it is no longer open.
         val other = applied(world.apply(attack(listOf(hex(5, 1)), aaLand2)))
         applied(world.engine.apply(other.state, attack(listOf(hex(5, 0)), aaLand1)))
+    }
+
+    /**
+     * A land counter of Alfa in (7, 1) with four open targets around it: a naval in the sea, two land
+     * counters and a hex with a land counter and an aircraft, which no surface counter can attack.
+     */
+    private val mixedFront =
+        mapOf(
+            aaLand1 to hex(7, 1),
+            bbNaval to hex(8, 1),
+            bbLand1 to hex(6, 1),
+            bbLand2 to hex(7, 2),
+            bbLand3 to hex(7, 0),
+            bbAir to hex(7, 0),
+        )
+    private val mixedZones = listOf(hex(6, 1), hex(7, 0), hex(7, 2), hex(8, 1))
+
+    @Test
+    fun allEngagedWantsEveryTargetThatCanJoinTheCombat() {
+        val world = world(mixedFront, unit, mustAttack = mapOf(aaLand1 to mixedZones))
+
+        assertEquals(CombatRejection.MixedTypes, rejected(world.apply(attack(mixedZones, aaLand1))))
+        assertEquals(CombatRejection.MixedTypes, rejected(world.apply(attack(listOf(hex(7, 0)), aaLand1))))
+        // The hex with the aircraft cannot join any combat of the counter; the other two can.
+        assertEquals(
+            CombatRejection.ObligationIgnored(aaLand1, listOf(hex(7, 2), hex(8, 1))),
+            rejected(world.apply(attack(listOf(hex(6, 1)), aaLand1))),
+        )
+        val fought = applied(world.apply(attack(listOf(hex(6, 1), hex(7, 2), hex(8, 1)), aaLand1)))
+        applied(world.engine.apply(fought.state, GameAction.EndPhase(Side.AXIS)))
+    }
+
+    @Test
+    fun anObligationThatNoCombatCanMeetLapses() {
+        // Land counter and aircraft together, then the aircraft alone: no combat of the counter is legal.
+        val together = mapOf(aaLand1 to hex(7, 1), bbLand3 to hex(7, 0), bbAir to hex(7, 0))
+        val alone = mapOf(aaLand1 to hex(7, 1), bbAir to hex(7, 0))
+        for (rules in listOf(classic, unit)) {
+            for (placed in listOf(together, alone)) {
+                val world = world(placed, rules, mustAttack = mapOf(aaLand1 to listOf(hex(7, 0))))
+                assertTrue(Combat.openObligations(world.context, world.state).isEmpty())
+                applied(world.apply(GameAction.EndPhase(Side.AXIS)))
+            }
+        }
+    }
+
+    @Test
+    fun allEngagedWantsOnlyTheTargetsOfTheSideItAttacks() {
+        val placed = mapOf(aaNaval to hex(4, 3), bbLand1 to hex(5, 2), rrLand to hex(4, 4))
+        val zones = listOf(hex(4, 4), hex(5, 2))
+        val world = world(placed, unit, mustAttack = mapOf(aaNaval to zones))
+        val state =
+            world.state.withNation(
+                RR,
+                world.state.nations
+                    .getValue(RR)
+                    .copy(atWar = true),
+            )
+
+        assertEquals(
+            CombatRejection.MixedDefenderSides,
+            rejected(world.engine.apply(state, attack(zones, aaNaval))),
+        )
+        applied(world.engine.apply(state, attack(listOf(hex(5, 2)), aaNaval)))
+        applied(world.engine.apply(state, attack(listOf(hex(4, 4)), aaNaval)))
+    }
+
+    @Test
+    fun allEngagedWithALimitWantsAFullCombatAndAnyOneWillDo() {
+        val placed = mapOf(aaLand1 to hex(7, 1), bbLand1 to hex(6, 1), bbLand2 to hex(7, 2), bbLand3 to hex(7, 0))
+        val zones = listOf(hex(6, 1), hex(7, 0), hex(7, 2))
+        val limited = classic.copy(combat = classic.combat.copy(multipleZones = MultipleZonesRule.ALL_ENGAGED))
+        val world = world(placed, limited, mustAttack = mapOf(aaLand1 to zones))
+
+        assertEquals(
+            CombatRejection.TooManyCounters(2, 3),
+            rejected(world.apply(attack(zones, aaLand1))),
+        )
+        assertEquals(
+            CombatRejection.ObligationIgnored(aaLand1, listOf(hex(7, 0), hex(7, 2))),
+            rejected(world.apply(attack(listOf(hex(6, 1)), aaLand1))),
+        )
+        for (pair in listOf(listOf(hex(6, 1), hex(7, 0)), listOf(hex(6, 1), hex(7, 2)), listOf(hex(7, 0), hex(7, 2)))) {
+            applied(world.apply(attack(pair, aaLand1)))
+        }
+    }
+
+    @Test
+    fun theLargestGroupOfTheTargetsAlwaysMeetsTheObligation() {
+        val limited = classic.copy(combat = classic.combat.copy(multipleZones = MultipleZonesRule.ALL_ENGAGED))
+        val withoutAir = mixedFront - bbAir
+        val sides = mapOf(aaNaval to hex(4, 3), bbLand1 to hex(5, 2), rrLand to hex(4, 4))
+        val cases =
+            listOf(
+                Triple(mixedFront, unit, aaLand1 to mixedZones),
+                Triple(withoutAir, unit, aaLand1 to mixedZones),
+                Triple(withoutAir, limited, aaLand1 to mixedZones),
+                Triple(mixedFront, limited, aaLand1 to mixedZones),
+                Triple(sides, unit, aaNaval to listOf(hex(4, 4), hex(5, 2))),
+            )
+        for ((placed, rules, obligation) in cases) {
+            val (counter, zones) = obligation
+            val world = world(placed, rules, mustAttack = mapOf(obligation))
+            val state =
+                world.state.withNation(
+                    RR,
+                    world.state.nations
+                        .getValue(RR)
+                        .copy(atWar = true),
+                )
+            // Every order of the targets: a hex left out early never becomes addable later.
+            for (order in listOf(zones, zones.reversed(), zones.sortedBy { it.r }, zones.sortedByDescending { it.q })) {
+                val group = Combat.largestObligedGroup(world.context, state, counter, order)
+                assertTrue(group.isNotEmpty(), "$order")
+                val action = attack(group, counter)
+                assertIs<CombatPreview.Legal>(Combat.preview(world.context, state, action), "$order -> $group")
+            }
+        }
     }
 
     @Test

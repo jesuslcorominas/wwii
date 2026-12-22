@@ -330,6 +330,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   disco lleno.
 - Tablero de un escenario: las etiquetas de ciudades que cruzan el límite se velan enteras o nada; los
   retoques del editor componen bien un hex reemplazado, y la CI corre los tests del generador del mapa.
+- Combate: una ficha obligada por zona de control ya no puede dejar la fase sin cerrar. Con todas las zonas
+  obligadas basta atacar todos los objetivos que se puedan sumar a un combate, y la obligación decae si la
+  ficha no puede atacar ninguno.
 
 ### Seguridad
 
