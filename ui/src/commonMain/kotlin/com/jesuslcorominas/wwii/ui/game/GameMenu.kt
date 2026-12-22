@@ -82,14 +82,15 @@ internal fun GameMenuButton(
 /**
  * The game menu (mock `MenuPartida`): a side panel over the board with the campaign, «Save game» with when
  * it was last saved (or that it failed), «Rules» ([onRules], when given) and «Exit to main menu», which saves
- * first. Objectives, settings and surrender come with their issues. Tapping outside the panel closes it.
+ * first. A game that is never saved has a null [onSave] and no «Save game». Objectives, settings and surrender
+ * come with their issues. Tapping outside the panel closes it.
  */
 @Composable
 internal fun BoxScope.GameMenu(
     session: GameSession,
     status: SaveStatus,
     now: Long,
-    onSave: () -> Unit,
+    onSave: (() -> Unit)?,
     onExit: () -> Unit,
     onClose: () -> Unit,
     onRules: (() -> Unit)? = null,
@@ -134,14 +135,16 @@ internal fun BoxScope.GameMenu(
         }
         Text(subtitle(session), style = AppTheme.type.bodySm, color = AppColors.onSurfaceVariant)
         Column {
-            MenuRow(
-                stringResource(Res.string.game_save),
-                statusText(status, now),
-                onSave,
-                statusIsError = status is SaveStatus.Failed,
-            )
+            if (onSave != null) {
+                MenuRow(
+                    stringResource(Res.string.game_save),
+                    statusText(status, now),
+                    onSave,
+                    statusIsError = status is SaveStatus.Failed,
+                )
+                if (onRules != null) RowDivider()
+            }
             if (onRules != null) {
-                RowDivider()
                 MenuRow(stringResource(Res.string.rb_menu_entry), null, onRules)
             }
             RowDivider()

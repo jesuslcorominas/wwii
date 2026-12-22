@@ -11,6 +11,8 @@ import com.jesuslcorominas.wwii.ui.navigation.Destination.Splash
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
 import com.jesuslcorominas.wwii.ui.saves.ResumedGame
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,6 +59,20 @@ class NavigatorTest {
         assertEquals(listOf(MainMenu), navigator.backStack)
         navigator.startGame(session, SAVE_ID)
         navigator.backToMainMenu()
+        assertEquals(listOf(MainMenu), navigator.backStack)
+    }
+
+    @Test
+    fun theTutorialSitsOnTheMainMenu() {
+        val tutorial = TutorialDefinition.decode(TutorialFiles.real()).resolve(GameLibrary.of(TestData.documents()))
+        val guided = tutorial.session()
+        val navigator = Navigator(MainMenu)
+        navigator.openRulebook()
+
+        navigator.startTutorial(guided, tutorial)
+
+        assertEquals(listOf(MainMenu, Destination.Tutorial(guided, tutorial)), navigator.backStack)
+        assertTrue(navigator.back())
         assertEquals(listOf(MainMenu), navigator.backStack)
     }
 

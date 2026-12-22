@@ -3,6 +3,8 @@ package com.jesuslcorominas.wwii.ui.gamedata
 import com.jesuslcorominas.wwii.ui.newgame.GameDocuments
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -40,4 +42,8 @@ internal object ResourceGameData {
     }
 
     suspend fun library(): GameLibrary = GameLibrary.of(documents())
+
+    /** The tutorial of the data, matched with [library]; throws if it is missing or does not match. */
+    suspend fun tutorial(library: GameLibrary): Tutorial =
+        TutorialDefinition.decode(text("tutorial/tutorial.json")).resolve(library)
 }

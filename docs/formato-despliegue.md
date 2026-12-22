@@ -93,7 +93,8 @@ ofrece.
 Los escenarios que ofrece la app están en `data/setup/`: `francia-1940.json` (turnos 3 a 6),
 `norte-africa-1941.json` (5 a 10) y `barbarroja-1941.json` (6 a 10). Su diseño y su equilibrio están en
 [Escenarios](escenarios.md). «Nueva partida» ofrece primero la campaña y después los escenarios por su
-primer turno.
+primer turno. El tutorial guiado juega uno de ellos, el que dice
+[`data/tutorial/tutorial.json`](formato-tutorial.md).
 `data-test/setup/prueba-frente-oeste.json` es un escenario de prueba de los turnos 3 a 5 sobre cuatro
 territorios, con cinco naciones y condiciones de ciudades propias. Vive fuera de `data/` porque solo lo
 usan los tests: la app no lo ofrece.

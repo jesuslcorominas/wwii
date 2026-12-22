@@ -2,11 +2,15 @@ package com.jesuslcorominas.wwii.ui
 
 import com.jesuslcorominas.wwii.services.CrashReporter
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -32,7 +36,7 @@ class LoadLibraryTest {
         val reporter = RecordingCrashReporter()
         val failure = IllegalStateException("broken data")
 
-        val library = runBlocking { loadLibrary(reporter) { throw failure } }
+        val library = runBlocking { loadOrReport(reporter) { throw failure } }
 
         assertNull(library)
         assertEquals(listOf<Throwable>(failure), reporter.errors)
@@ -43,10 +47,35 @@ class LoadLibraryTest {
         val reporter = RecordingCrashReporter()
         val loaded = GameLibrary(emptyList())
 
-        val library = runBlocking { loadLibrary(reporter) { loaded } }
+        val library = runBlocking { loadOrReport(reporter) { loaded } }
 
         assertSame(loaded, library)
         assertTrue(reporter.errors.isEmpty())
+    }
+
+    @Test
+    fun aTutorialThatCannotBeReadIsReportedAndLeavesTheLibrary() {
+        val reporter = RecordingCrashReporter()
+        val failure = IllegalStateException("missing file")
+
+        val library = runBlocking { loadOrReport(reporter) { GameLibrary.of(TestData.documents()) } }
+        val tutorial = runBlocking { loadOrReport<Tutorial>(reporter) { throw failure } }
+
+        assertNull(tutorial)
+        assertNotNull(library)
+        assertEquals(listOf<Throwable>(failure), reporter.errors)
+    }
+
+    @Test
+    fun aTutorialThatDoesNotFitTheDataIsReported() {
+        val reporter = RecordingCrashReporter()
+        val definition = TutorialDefinition.decode(TutorialFiles.real()).copy(setup = "no-such-setup")
+
+        val library = runBlocking { loadOrReport(reporter) { GameLibrary.of(TestData.documents()) } }
+        val tutorial = runBlocking { loadOrReport(reporter) { definition.resolve(library!!) } }
+
+        assertNull(tutorial)
+        assertEquals(1, reporter.errors.size)
     }
 
     @Test
@@ -54,7 +83,7 @@ class LoadLibraryTest {
         val reporter = RecordingCrashReporter()
 
         assertFailsWith<CancellationException> {
-            runBlocking { loadLibrary(reporter) { throw CancellationException("left the screen") } }
+            runBlocking { loadOrReport(reporter) { throw CancellationException("left the screen") } }
         }
         assertTrue(reporter.errors.isEmpty())
     }

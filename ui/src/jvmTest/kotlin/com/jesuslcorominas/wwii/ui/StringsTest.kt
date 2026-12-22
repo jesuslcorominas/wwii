@@ -15,7 +15,7 @@ class StringsTest {
     private val resourcesDir =
         File(System.getProperty("wwii.uiResourcesDir") ?: error("wwii.uiResourcesDir is not set"))
 
-    private val files = listOf("strings.xml", "rulebook.xml")
+    private val files = listOf("strings.xml", "rulebook.xml", "tutorial.xml")
 
     /** Name → texts (one for a string, one per quantity for plurals) of every resource file of [folder]. */
     private fun texts(folder: String): Map<String, List<String>> =

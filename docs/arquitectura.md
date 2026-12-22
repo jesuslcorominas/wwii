@@ -206,6 +206,10 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
     pantalla de carga.
   - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
     ficheros generado (`files/data/index.json`).
+  - `tutorial`: tutorial guiado. Definición de la partida leída de `data/tutorial/tutorial.json` y resuelta
+    contra los datos (`Tutorial`), guion de pasos genéricos (`TutorialScript`), avance sobre el registro de la
+    partida (`TutorialRun`) y las tarjetas de entrada y de paso. Ver
+    [0042](decisiones/0042-tutorial-guiado-desde-los-datos.md).
 - Las opciones de nueva partida (campañas y escenarios, reglamentos, bloques, bandos y turnos) salen siempre
   de los datos. Cada setup da sus turnos y su periodo con mes y año, y solo se asigna jugador a los bandos
   que lo juegan: los del catálogo con alguna nación activa por su bando inicial (`GameSetup.playingSides`).

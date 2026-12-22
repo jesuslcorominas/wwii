@@ -60,6 +60,10 @@ data class AppSettings(
      * [confirmPhaseWithPending], so turning one warning off does not silence the other.
      */
     val confirmPhaseWithUnplaced: Boolean = true,
+    /** Furthest step of the tutorial reached, counted from 1; 0 if it was never started. */
+    val tutorialFurthestStep: Int = 0,
+    /** Whether the guide of the tutorial has been followed to its end. */
+    val tutorialCompleted: Boolean = false,
 ) {
     init {
         require(volume in VOLUME_RANGE) { "Volume $volume out of $VOLUME_RANGE" }

@@ -6,16 +6,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.jesuslcorominas.wwii.core.game.CounterLocation
 import com.jesuslcorominas.wwii.core.game.SavedGame
 import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.wwii.ui.board.play.BOARD_TEST_TAG
 import com.jesuslcorominas.wwii.ui.game.GameMenu
 import com.jesuslcorominas.wwii.ui.navigation.Destination
 import com.jesuslcorominas.wwii.ui.navigation.Navigator
 import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
 import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.wwii.ui.resources.Res
+import com.jesuslcorominas.wwii.ui.resources.game_menu
+import com.jesuslcorominas.wwii.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.wwii.ui.resources.tut_exit
+import com.jesuslcorominas.wwii.ui.resources.tut_next
+import com.jesuslcorominas.wwii.ui.resources.tut_step_of
 import com.jesuslcorominas.wwii.ui.saves.InMemorySaveStorage
 import com.jesuslcorominas.wwii.ui.saves.LoadGameContent
 import com.jesuslcorominas.wwii.ui.saves.SaveProblem
@@ -23,6 +31,7 @@ import com.jesuslcorominas.wwii.ui.saves.SaveStatus
 import com.jesuslcorominas.wwii.ui.saves.SaveSummary
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.settings.AppLanguage
+import com.jesuslcorominas.wwii.ui.settings.AppSettings
 import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
@@ -30,6 +39,13 @@ import com.jesuslcorominas.wwii.ui.settings.applyAppLocale
 import com.jesuslcorominas.wwii.ui.settings.effectiveCode
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.wwii.ui.tutorial.TUTORIAL_CARD_TEST_TAG
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialScript
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -116,9 +132,12 @@ class ScreensRenderTest {
         textScalePercent: Int = 100,
         withSaves: Boolean = name.contains("saves") || name.contains("saved") || name.contains("load"),
         library: GameLibrary = this.library,
+        tutorial: Tutorial? = null,
+        saved: AppSettings = AppSettings(),
+        drive: (ImageComposeScene, draw: () -> Unit) -> Unit = { _, _ -> },
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
-        settings.update { it.copy(language = language, textScalePercent = textScalePercent) }
+        settings.update { saved.copy(language = language, textScalePercent = textScalePercent) }
         // As the launchers do, the language is set before the first composition.
         applyAppLocale(language.effectiveCode(""))
         val width = (window.widthDp * window.density).toInt()
@@ -129,17 +148,29 @@ class ScreensRenderTest {
                 Navigator(destination),
                 library,
                 if (withSaves) savedGames() else SavedGames(InMemorySaveStorage()),
+                tutorial = tutorial,
             )
         }.use { scene ->
             scene.render(0)
             // The board, the saved games, a saved game and the library licenses of the credits load off the
             // frame: give them time before the last.
-            val frames = if (destination == Destination.Settings) 1 else BOARD_FRAMES
+            val frames =
+                when (destination) {
+                    Destination.Settings -> 1
+                    Destination.Rulebook -> MENU_FRAMES
+                    else -> BOARD_FRAMES
+                }
             repeat(frames) { frame ->
                 scene.render(frame * FRAME_NANOS)
                 if (frames > 1) Thread.sleep(FRAME_MILLIS)
             }
-            val image = scene.render(frames * FRAME_NANOS + 1_000_000_000L)
+            var last = frames * FRAME_NANOS
+            drive(scene) {
+                last += FRAME_NANOS
+                scene.render(last)
+                Thread.sleep(FRAME_MILLIS)
+            }
+            val image = scene.render(last + 1_000_000_000L)
             val pixels =
                 image.peekPixels()?.let { map ->
                     (0 until 64).map {
@@ -194,6 +225,119 @@ class ScreensRenderTest {
                 )
             }
         }
+    }
+
+    /** «Reglamento y tutorial» with its card never started, half way and completed, in every window. */
+    @Test
+    fun theTutorialCardRendersWithEveryProgress() {
+        val tutorial = TutorialDefinition.decode(TutorialFiles.real()).resolve(library)
+        val progress =
+            mapOf(
+                "new" to AppSettings(),
+                "halfway" to AppSettings(tutorialFurthestStep = 4),
+                "completed" to AppSettings(tutorialFurthestStep = 9, tutorialCompleted = true),
+            )
+        for ((state, saved) in progress) {
+            for (window in listOf(phone, wide, small)) {
+                for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
+                    for (scale in listOf(100, AppSettings.TEXT_SCALE_RANGE.last)) {
+                        render(
+                            "tutorial-card-$state-${language.code}-${window.name}-$scale",
+                            Destination.Rulebook,
+                            window,
+                            language,
+                            scale,
+                            tutorial = tutorial,
+                            saved = saved,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The board of the tutorial with the card of an explanatory step and of a practical one, in every window. The
+     * card stays inside the map, so it covers neither the bar, the panel nor the «next phase» button.
+     */
+    @Test
+    fun theTutorialBoardRendersWithoutTheCardOverlappingTheHud() {
+        val tutorial = TutorialDefinition.decode(TutorialFiles.real()).resolve(library)
+        for (step in listOf(1, 5)) {
+            for (window in listOf(phone, wide, small)) {
+                for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
+                    for (scale in listOf(100, AppSettings.TEXT_SCALE_RANGE.last)) {
+                        val name = "tutorial-board-step$step-${language.code}-${window.name}-$scale"
+                        render(
+                            name,
+                            Destination.Tutorial(tutorial.session(), tutorial),
+                            window,
+                            language,
+                            scale,
+                            tutorial = tutorial,
+                        ) { scene, draw ->
+                            val next = runBlocking { getString(Res.string.tut_next) }
+                            repeat(step - 1) {
+                                scene.node(next)!!.click()
+                                draw()
+                            }
+                            draw()
+                            assertCardClearOfTheHud(name, scene, window, step)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun assertCardClearOfTheHud(
+        name: String,
+        scene: ImageComposeScene,
+        window: Window,
+        step: Int,
+    ) {
+        val strings =
+            runBlocking {
+                listOf(
+                    getString(Res.string.tut_step_of, step, TutorialScript.steps.size),
+                    getString(Res.string.game_menu),
+                    getString(Res.string.tut_exit),
+                    getString(Res.string.rb_help_see_rule),
+                    getString(Res.string.tut_next),
+                    getString(TutorialScript.steps[step - 1].title),
+                )
+            }
+        val (label, menu, exit, rule, next) = strings
+        val title = strings.last()
+        val card = scene.tagged(TUTORIAL_CARD_TEST_TAG)!!.layoutBounds
+        val map = scene.tagged(BOARD_TEST_TAG)!!.layoutBounds
+        assertTrue(scene.node(label) != null, "$name shows $label")
+        assertContainedIn(map, card, "$name: the card leaves the map")
+        val phase = scene.nodes().first { node -> node.labels.any { it.endsWith("→") } }
+        for (other in listOf(phase, scene.node(menu)!!)) {
+            assertTrue(!card.overlaps(other.layoutBounds), "$name: the card covers ${other.labels}")
+        }
+        for (button in listOf(exit, rule, next).map { scene.node(it)!! }) {
+            assertContainedIn(card, button.layoutBounds, "$name: ${button.labels} leaves the card")
+            assertTrue(button.boundsInRoot.height >= MIN_TOUCH_DP * window.density - 1, "$name: ${button.labels}")
+        }
+        val shown = scene.nodes().first { title in it.labels }.boundsInRoot
+        assertTrue(shown.height > 0, "$name: the title of the step is not in view")
+        val body = scene.nodes().first { node -> node.labels.any { it.length > MIN_BODY_LENGTH } }.boundsInRoot
+        assertTrue(body.height >= MIN_BODY_DP * window.density, "$name: the text of the step is not in view")
+    }
+
+    private fun assertContainedIn(
+        outer: Rect,
+        inner: Rect,
+        message: String,
+    ) {
+        val inside =
+            inner.left >= outer.left - 1 &&
+                inner.top >= outer.top - 1 &&
+                inner.right <= outer.right + 1 &&
+                inner.bottom <= outer.bottom + 1
+        assertTrue(inside, "$message ($inner in $outer)")
     }
 
     @Test
@@ -262,7 +406,11 @@ class ScreensRenderTest {
         const val SAVE_ID = "abcdefghijklmnop"
         const val BROKEN_ID = "brokenbrokenbrok"
         const val BOARD_FRAMES = 40
+        const val MENU_FRAMES = 3
         const val FRAME_MILLIS = 100L
         const val FRAME_NANOS = FRAME_MILLIS * 1_000_000L
+        const val MIN_TOUCH_DP = 44
+        const val MIN_BODY_DP = 36
+        const val MIN_BODY_LENGTH = 150
     }
 }

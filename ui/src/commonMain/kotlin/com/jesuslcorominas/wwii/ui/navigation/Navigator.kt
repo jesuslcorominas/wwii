@@ -5,6 +5,7 @@ import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.ui.board.play.PlayLog
 import com.jesuslcorominas.wwii.ui.newgame.GameSession
 import com.jesuslcorominas.wwii.ui.saves.ResumedGame
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial as TutorialData
 
 /** The screens of the app outside the board's own dialogs. See `docs/diseno/navegacion.md`. */
 sealed interface Destination {
@@ -30,6 +31,12 @@ sealed interface Destination {
         val session: GameSession,
         val saveId: String,
         val log: PlayLog? = null,
+    ) : Destination
+
+    /** The guided game of [tutorial] being played in [session]. It is never saved. */
+    data class Tutorial(
+        val session: GameSession,
+        val tutorial: TutorialData,
     ) : Destination
 
     /** The end of [session], with the state it ended in. */
@@ -91,6 +98,12 @@ class Navigator(
 
     /** A saved game, read, goes on: right on the main menu, like a new one. */
     fun resumeGame(game: ResumedGame) = resetTo(Destination.MainMenu, Destination.Game(game.session, game.id, game.log))
+
+    /** The guided game starts, right on the main menu like any other game. */
+    fun startTutorial(
+        session: GameSession,
+        tutorial: TutorialData,
+    ) = resetTo(Destination.MainMenu, Destination.Tutorial(session, tutorial))
 
     /** The game ended: its end replaces it, on the main menu. */
     fun gameOver(

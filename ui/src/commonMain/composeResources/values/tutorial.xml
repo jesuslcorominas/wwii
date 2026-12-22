@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Main menu entry, rulebook screen and tutorial card -->
+    <string name="tut_menu_entry">Reglamento y tutorial</string>
+    <string name="tut_screen_title">Reglamento y tutorial</string>
+    <string name="tut_card_label">Aprender jugando</string>
+    <string name="tut_card_title">Tutorial guiado · %1$s</string>
+    <string name="tut_card_summary">Partida corta con pasos explicados: mover, combatir, reforzar.</string>
+    <string name="tut_card_steps">%1$d pasos</string>
+    <string name="tut_step_of">Paso %1$d de %2$d</string>
+    <string name="tut_card_completed">Completado</string>
+    <!-- Card of a step over the board -->
+    <string name="tut_next">Siguiente</string>
+    <string name="tut_finish">Terminar</string>
+    <string name="tut_exit">Salir del tutorial</string>
+    <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
+    <string name="tut_goal_title">El objetivo y los bandos</string>
+    <string name="tut_goal_body">«%1$s» es una partida entre bandos; los bandos aliados entre sí forman una coalición que gana o pierde junta. El bando que se controla es: %2$s. El resto lo juega la IA. Se gana cumpliendo las condiciones de victoria, y para ellas pesan las ciudades objetivo (en juego: %3$d).</string>
+    <string name="tut_map_title">El mapa</string>
+    <string name="tut_map_body">El tablero es una rejilla de hexágonos de tierra, mar o lago, y la tierra se reparte en territorios de naciones. Los ríos corren por los lados de los hexes y las montañas ocupan hexes enteros. Las ciudades deciden quién domina cada territorio. En cada hex cabe una sola ficha. El mapa se arrastra para recorrerlo y se puede acercar o alejar.</string>
+    <string name="tut_deploy_title">Desplegar las fichas</string>
+    <string name="tut_deploy_body">Antes del primer turno, cada bando coloca sus fichas en su propio territorio. Se elige un tipo de ficha y se toca un hex resaltado; «Despliegue automático» las coloca todas de una vez. Las terrestres van en tierra, las navales en el mar junto a la costa y las aéreas en un aeropuerto. Con todo colocado, el botón de fase cierra el despliegue.</string>
+    <string name="tut_turn_title">El turno</string>
+    <string name="tut_turn_body">En su turno, cada bando juega cuatro fases seguidas: refuerzos, movimiento, combate y cierre. El botón de fase pasa a la siguiente y el cierre se hace solo. Lo que se deja sin hacer en una fase ya no se puede hacer en las siguientes de ese turno.</string>
+    <string name="tut_move_title">Mover</string>
+    <string name="tut_move_body">En la fase de movimiento, cada ficha mueve una vez, de hex en hex, hasta donde le permite su factor de movimiento. Las terrestres van por tierra, las navales por mar y las aéreas vuelan por encima. Una ficha terrestre o naval que entra al lado de una enemiga en guerra se detiene allí y tiene que combatir. Para probar: se toca una ficha propia, después un hex resaltado, y se confirma con «Mover».</string>
+    <string name="tut_combat_title">Combatir</string>
+    <string name="tut_combat_body">En la fase de combate se ataca a fichas enemigas vecinas y cada ficha combate una vez por turno, ataque o defienda. Para probar: se toca un hex enemigo resaltado, se eligen las fichas atacantes y se pulsa «Tirar dados». Una ficha detenida junto al enemigo tiene que atacar antes de cerrar la fase, si puede. Si no hay a quién atacar, «Siguiente» continúa la guía.</string>
+    <string name="tut_ai_title">El turno de la IA</string>
+    <string name="tut_ai_body">Al terminar el turno juegan los demás bandos, que lleva la IA con las mismas reglas. Sus jugadas se ven en el tablero y las fichas propias también pueden ser atacadas. El orden en que juegan los bandos lo marca el reglamento.</string>
+    <string name="tut_reinforce_title">Reforzar</string>
+    <string name="tut_reinforce_body">En algunos turnos llegan fichas nuevas, que se colocan en la fase de refuerzos en territorio propio o aliado, o en territorio enemigo conquistado del todo. En un territorio invadido hay menos sitios disponibles: los hexes resaltados muestran dónde se puede. Las fichas sin colocar al cerrar la fase se pierden. Este paso espera a que haya refuerzos.</string>
+    <string name="tut_victory_title">Cómo se gana</string>
+    <string name="tut_victory_body">La victoria se comprueba al final de cada turno y las coaliciones ganan juntas. En «%1$s», las ciudades objetivo en juego son %3$d; el panel de objetivos indica quién las tiene. Aquí termina la guía: la partida sigue hasta su final o hasta salir.</string>
+</resources>
