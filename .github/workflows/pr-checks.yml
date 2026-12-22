@@ -19,7 +19,7 @@ jobs:
   # Decide whether the PR needs the iOS build and the map generator tests.
   #
   # The iOS build is slow, so a PR that only touches docs or templates skips it.
-  # needs_ios_build: anything compiled for iOS (core, ui, iosApp), the Gradle build,
+  # needs_ios_build: anything compiled for iOS (core, services, ui, iosApp), the Gradle build,
   # this workflow or its local actions.
   # needs_mapgen_tests: the map generator (tools/mapgen) or this workflow.
   #
@@ -70,7 +70,7 @@ jobs:
           # iOS build, not even for its build.gradle.kts. Its tests run in test-and-coverage.
           SCOPED=$(echo "$FILES" | grep -v '^mapeditor/' || true)
 
-          IOS_PATTERN='^(iosApp|core|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
+          IOS_PATTERN='^(iosApp|core|services|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
           if grep -qE "$IOS_PATTERN" <<< "$SCOPED"; then
             echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
             echo "::notice::La PR toca código que se compila para iOS, se ejecuta el job de iOS."
@@ -150,11 +150,11 @@ jobs:
       - name: Resolve Gradle build
         uses: ./.github/actions/gradle-resolve
 
-      # core's commonTest runs on JVM and Wasm (headless Chrome) here; the iOS
-      # simulator run happens in ios-build. Coverage comes from the JVM run.
-      # mapeditor's and ui's tests are JVM only and do not count towards coverage.
+      # core's and services' commonTest run on JVM and Wasm (headless Chrome) here; the iOS
+      # simulator run happens in ios-build. Coverage comes from core's JVM run only.
+      # mapeditor's and ui's tests are JVM only; they and services do not count towards coverage.
       - name: Run tests & coverage
-        run: ./gradlew :core:allTests :mapeditor:test :ui:jvmTest koverXmlReport --no-daemon --stacktrace
+        run: ./gradlew :core:allTests :services:allTests :mapeditor:test :ui:jvmTest koverXmlReport --no-daemon --stacktrace
 
       - name: Upload test results
         if: always()

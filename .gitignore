@@ -22,3 +22,8 @@ DerivedData/
 
 # Python bytecode (tools/mapgen)
 __pycache__/
+
+# Firebase configuration: always outside the repo (docs/firebase.md)
+google-services.json
+GoogleService-Info.plist
+firebase-web.json
