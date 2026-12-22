@@ -245,6 +245,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Escenarios Francia 1940, Barbarroja 1941 y Norte de África 1941-1942, con su contexto histórico en «Nueva
   partida» y una tarea de equilibrio fuera de `check` (`:core:scenarioBalance`); el escenario de prueba pasa
   a `data-test/` y deja de ofrecerse.
+- Tutorial guiado en «Reglamento y tutorial»: una partida corta de Francia 1940 contra la IA con pasos que
+  explican y dejan probar desplegar, mover, combatir y reforzar, enlazados con el reglamento.
 
 ### Cambiado
 

@@ -178,7 +178,7 @@ iosApp/       Lanzador de iOS (proyecto Xcode, no es módulo de Gradle)
 desktopApp/   Lanzador de escritorio (JVM)
 webApp/       Lanzador web (Kotlin/Wasm)
 mapeditor/    Editor del mapa: herramienta interna de escritorio (JVM), no se distribuye
-data/         Datos del juego (mapa, catálogo de naciones, despliegue y refuerzos, escenarios, reglamentos)
+data/         Datos del juego (mapa, catálogo de naciones, despliegue y refuerzos, escenarios, reglamentos, tutorial)
 data-test/   Datos que solo usan los tests (escenario de prueba); la app no los copia
 tools/mapgen/ Generador del mapa a partir de Natural Earth (Python, sin dependencias)
 docs/         Arquitectura, registro de decisiones y diseño (docs/diseno)
@@ -204,6 +204,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   reequilibrarlas.
 - [Escenarios](docs/escenarios.md): diseño de cada escenario, cómo se mide su equilibrio y la última
   medición.
+- [Tutorial guiado](docs/formato-tutorial.md): qué partida juega, su formato JSON y sus pasos.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
 - [Créditos y licencias de terceros](docs/creditos-y-licencias.md): lo que se distribuye y no es
