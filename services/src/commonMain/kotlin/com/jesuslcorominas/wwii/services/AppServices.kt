@@ -7,7 +7,10 @@ class AppServices(
     val remoteConfig: RemoteConfig,
 ) {
     companion object {
-        /** Services that need no network and send nothing: what the app uses without Firebase. */
-        fun local(): AppServices = AppServices(NoOpCrashReporter, NoOpAnalytics, LocalRemoteConfig())
+        // The local services keep no state, so every caller shares one instance.
+        private val LOCAL = AppServices(NoOpCrashReporter, NoOpAnalytics, LocalRemoteConfig())
+
+        /** Services that need no network and send nothing: what the app uses without Firebase. Always the same instance. */
+        fun local(): AppServices = LOCAL
     }
 }

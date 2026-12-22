@@ -17,6 +17,11 @@ class AppServicesTest {
     }
 
     @Test
+    fun localIsOneSharedInstance() {
+        assertSame(AppServices.local(), AppServices.local())
+    }
+
+    @Test
     fun theNoOpServicesAcceptEveryCall() {
         val services = AppServices.local()
 
