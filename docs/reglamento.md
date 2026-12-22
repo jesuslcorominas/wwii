@@ -291,10 +291,18 @@ y la [ADR 0019](decisiones/0019-sistema-de-combate-como-estrategia.md)). Los val
 - **Zonas de control** (`combat.multipleZones`). Una ficha que acabó en zona de control enemiga
   (`movement.mustAttack`) tiene objetivos abiertos: los hexes de su lista que aún tienen una ficha
   enemiga que no ha combatido. Si ataca con objetivos abiertos, `choose_one` (Clásico) exige que su
-  combate incluya al menos uno y `all_engaged` (Avanzado) que incluya todos los del bando que ataca,
-  hasta el máximo de defensores del sistema (uno en el combinado). Los que ya atacaron otras fichas
-  propias dejan de estar abiertos. La fase de combate no se cierra (`EndPhase`) mientras una ficha
-  obligada siga en el tablero, no haya combatido y tenga objetivos abiertos. Las fichas de un neutral
+  combate incluya al menos uno y `all_engaged` (Avanzado) que incluya, además, todos los que se puedan
+  sumar a ese combate: un objetivo omitido es exigible si, añadido al combate con los mismos atacantes,
+  el combate sigue siendo legal sin contar las obligaciones. Así quedan fuera los de otro bando enemigo,
+  los que pasan del máximo de defensores del sistema (uno en el combinado) y los de un tipo que los
+  atacantes no pueden combatir (una aérea junto a la terrestre de un hex, contra fichas de superficie).
+  Si hay varios combates que cumplen (con cupo de dos y tres objetivos, cualquier pareja), vale
+  cualquiera. Los que ya atacaron otras fichas propias dejan de estar abiertos. La obligación **decae**
+  si la ficha, sola, no puede atacar legalmente ninguno de sus objetivos abiertos: la obligación no
+  exige buscar apoyo aéreo para hacer posible un ataque (por ejemplo, un combinado contra un hex con
+  una aérea). La fase de combate no se cierra (`EndPhase`) mientras una ficha obligada
+  siga en el tablero, no haya combatido y tenga una obligación que no ha decaído, así que siempre se
+  puede cerrar. Las fichas de un neutral
   que entra en guerra por la propia ruta del movimiento no generan obligación: la zona de control se
   calcula antes de la agresión.
 - **Probabilidades.** `Combat.preview` da, sin tirar, las probabilidades exactas de ganar, perder o

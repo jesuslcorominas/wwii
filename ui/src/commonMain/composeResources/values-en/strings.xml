@@ -121,6 +121,17 @@
     <string name="credits_show_license">Show the license</string>
     <string name="credits_hide_license">Hide the license</string>
 
+    <!-- Credits: libraries -->
+    <string name="credits_libraries">Libraries</string>
+    <plurals name="credits_library_count">
+        <item quantity="one">%1$d library</item>
+        <item quantity="other">%1$d libraries</item>
+    </plurals>
+    <string name="credits_platform_android">Android</string>
+    <string name="credits_platform_ios">iOS</string>
+    <string name="credits_platform_desktop">Desktop</string>
+    <string name="credits_platform_web">Web</string>
+
     <!-- Board -->
     <string name="board_loading">Loading the board…</string>
     <string name="board_error">The board could not be loaded.</string>

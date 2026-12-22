@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:libjpeg-turbo",
+  "artifactVersion": "e14cbfa",
+  "name": "libjpeg-turbo",
+  "website": "https://libjpeg-turbo.org/",
+  "licenses": [
+    "IJG-libjpeg-turbo"
+  ],
+  "organization": {
+    "name": "The libjpeg-turbo Project"
+  }
+}

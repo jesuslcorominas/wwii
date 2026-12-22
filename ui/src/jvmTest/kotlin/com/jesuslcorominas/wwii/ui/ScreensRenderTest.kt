@@ -129,15 +129,9 @@ class ScreensRenderTest {
             )
         }.use { scene ->
             scene.render(0)
-            // The board, the saved games and a saved game load off the frame: give them time before the last.
-            val frames =
-                if (destination == Destination.Credits ||
-                    destination == Destination.Settings
-                ) {
-                    1
-                } else {
-                    BOARD_FRAMES
-                }
+            // The board, the saved games, a saved game and the library licenses of the credits load off the
+            // frame: give them time before the last.
+            val frames = if (destination == Destination.Settings) 1 else BOARD_FRAMES
             repeat(frames) { frame ->
                 scene.render(frame * FRAME_NANOS)
                 if (frames > 1) Thread.sleep(FRAME_MILLIS)

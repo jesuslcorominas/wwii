@@ -231,6 +231,17 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Retoques del mapa: `:mapeditor` los exporta a un fichero versionado que aplica `tools/mapgen` (ADR 0041).
 - Escenarios en la interfaz: el tablero enseña el mapa completo con la zona jugable destacada y la cámara la
   encuadra, y «Nueva partida» da el periodo de cada setup y solo pide jugador para los bandos que juegan.
+- Instaladores de escritorio (dmg para Apple Silicon, msi y deb) generados en la CI y adjuntos a cada
+  GitHub Release, sin firmar; workflow `Desktop Packages` para probarlo a mano ([Publicación](docs/publicacion.md)).
+- Módulo `:services` con interfaces propias para errores, analítica y configuración remota, y una
+  implementación local que es la que usa la app sin Firebase (ADR 0047, `docs/firebase.md`).
+- Nombre del juego, «Mesa de Mando: WWII» (ADR 0045), con la auditoría de propiedad intelectual y el
+  inventario de créditos y licencias de terceros.
+- AAB de Android firmado con la clave de subida desde secrets, generado en la CI y adjunto a cada GitHub
+  Release; workflow `Android Bundle` para generarlo a mano ([Publicación](docs/publicacion.md)).
+- Créditos y licencias lista las bibliotecas que se distribuyen con la app: licencia, versión y
+  plataformas, más Skia, sus componentes y el runtime Java del escritorio. El build genera el listado
+  desde Gradle y comprueba que no falte nada.
 - Escenarios Francia 1940, Barbarroja 1941 y Norte de África 1941-1942, con su contexto histórico en «Nueva
   partida» y una tarea de equilibrio fuera de `check` (`:core:scenarioBalance`); el escenario de prueba pasa
   a `data-test/` y deja de ofrecerse.
@@ -325,6 +336,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   disco lleno.
 - Tablero de un escenario: las etiquetas de ciudades que cruzan el límite se velan enteras o nada; los
   retoques del editor componen bien un hex reemplazado, y la CI corre los tests del generador del mapa.
+- Combate: una ficha obligada por zona de control ya no puede dejar la fase sin cerrar. Con todas las zonas
+  obligadas basta atacar todos los objetivos que se puedan sumar a un combate, y la obligación decae si la
+  ficha no puede atacar ninguno.
 
 ### Seguridad
 

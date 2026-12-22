@@ -1,0 +1,30 @@
+{
+  "platforms": {
+    "androidx.navigationevent:navigationevent": ["android"],
+    "androidx.navigationevent:navigationevent-compose": ["android"],
+    "org.jetbrains.compose.desktop:desktop": ["desktop"],
+    "org.jetbrains.compose.material:material": ["desktop"],
+    "org.jetbrains.compose.ui:ui-tooling-preview": ["desktop"],
+    "org.jetbrains.skiko:skiko-awt-runtime": ["desktop"],
+    "native:skia": ["desktop", "ios", "web"],
+    "native:expat": ["desktop", "ios", "web"],
+    "native:freetype": ["desktop", "ios", "web"],
+    "native:harfbuzz": ["desktop", "ios", "web"],
+    "native:icu": ["desktop", "ios", "web"],
+    "native:libjpeg-turbo": ["desktop", "ios", "web"],
+    "native:libpng": ["desktop", "ios", "web"],
+    "native:libwebp": ["desktop", "ios", "web"],
+    "native:zlib": ["desktop", "ios", "web"],
+    "native:wuffs": ["desktop", "ios", "web"],
+    "native:partition_alloc": ["desktop", "ios", "web"],
+    "native:piex": ["desktop", "ios"],
+    "native:dng_sdk": ["desktop", "ios"],
+    "native:perfetto": ["desktop"],
+    "runtime:eclipse-temurin": ["desktop"]
+  },
+  "notices": {
+    "native:skia": "Compiled into Skiko (org.jetbrains.skiko), Skia m150-a3f509bf52. Copyright (c) 2011 Google Inc.",
+    "native:dng_sdk": "This product includes DNG technology under license by Adobe.",
+    "runtime:eclipse-temurin": "Java runtime bundled with the desktop installers. Source code: https://github.com/adoptium/jdk17u. The notices of its components are in the legal/ directory of the bundled runtime."
+  }
+}

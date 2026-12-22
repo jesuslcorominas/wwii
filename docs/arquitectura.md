@@ -19,9 +19,9 @@ los servicios externos. Las decisiones que justifican cada punto están en el
                │     core     │  Motor del juego. Kotlin puro (commonMain)
                └──────▲───────┘
                       │
-               ┌──────┴───────┐
-               │      ui      │  Pantallas en Compose Multiplatform (commonMain)
-               └──────▲───────┘
+               ┌──────┴───────┐      ┌──────────────┐
+               │      ui      │─────▶│   services   │  Interfaces de servicios externos
+               └──────▲───────┘      └──────────────┘  e implementación local
        ┌──────────┬───┴──────┬───────────┐
   androidApp   iosApp    desktopApp    webApp     Lanzadores por plataforma
 ```
@@ -29,17 +29,19 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 | Módulo | Qué contiene | Targets |
 |---|---|---|
 | `core` | Motor del juego: modelo, mapa hexagonal, reglamentos, combate, refuerzos, victoria, IA y serialización de partidas | JVM, Android, iOS (arm64 y simulador), Wasm |
+| `services` | Interfaces de los servicios externos (errores, analítica y configuración remota) y su implementación local, sin dependencias ([Firebase](firebase.md)) | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `ui` | Tablero, pantallas y menús en Compose Multiplatform. En iOS se compila como el framework estático `WwiiUi` | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `androidApp` | `Activity` que muestra la interfaz de `ui` | Android |
 | `iosApp` | Proyecto Xcode con SwiftUI que embebe el framework `WwiiUi`. No es un módulo de Gradle | iOS |
-| `desktopApp` | Ventana de escritorio con Compose for Desktop | JVM |
+| `desktopApp` | Ventana de escritorio con Compose for Desktop. Se empaqueta como dmg, msi y deb ([Publicación](publicacion.md)) | JVM |
 | `webApp` | Página web que carga la interfaz compilada a Wasm | Wasm |
 | `mapeditor` | Editor del mapa: herramienta interna de escritorio para digitalizar el mapa. No se distribuye ([Editor del mapa](editor-mapa.md)) | JVM |
 
 Reglas de dependencia:
 
 - `core` no depende de ningún otro módulo ni de Compose, Firebase, AndroidX o APIs de plataforma.
-- `ui` depende de `core`. Los lanzadores dependen de `ui` y no contienen lógica del juego.
+- `ui` depende de `core` y de `services`. Los lanzadores dependen de `ui` y no contienen lógica del juego.
+- `services` no depende de ningún otro módulo ni de librerías externas; `core` no lo conoce.
 - `mapeditor` depende solo de `core` (modelo, validación y JSON del mapa), nunca de `ui`.
 - El código va en `commonMain` siempre que sea posible.
 
@@ -256,13 +258,19 @@ El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`]
   serán de Firebase en su plan gratuito.
 - Firebase vive solo en la capa de datos, detrás de interfaces propias (por ejemplo,
   `GameRepository`) con una implementación por plataforma. `core` no lo conoce.
+- Errores, analítica y configuración remota están detrás de las interfaces del módulo `services`
+  (`CrashReporter`, `Analytics`, `RemoteConfig`). Cada lanzador elige la implementación y se la pasa a
+  `App`; hoy todos usan la local, que no usa la red. Las implementaciones con el SDK irán en un módulo
+  aparte, para que `ui` no lo vea. Los ficheros de configuración de Firebase viven fuera del repo.
+  Detalle en [Firebase](firebase.md).
 - El juego local, contra la IA o en hotseat, funciona sin red.
 - En el online asíncrono, la partida avanza por turnos con un plazo configurable. Si vence el plazo,
   ese bando pierde el turno. Las reglas de seguridad de Firestore y la validación por replay en cada
   cliente sustituyen al servidor.
 
-Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
-[0005. Online asíncrono con plazo por turno](decisiones/0005-online-asincrono-con-plazo.md).
+Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md),
+[0005. Online asíncrono con plazo por turno](decisiones/0005-online-asincrono-con-plazo.md) y
+[0047. Servicios externos detrás de interfaces en el módulo `services`](decisiones/0047-servicios-externos-en-el-modulo-services.md).
 
 ## Testing
 
@@ -279,6 +287,7 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md) y
   datos leídos como recursos, y guardar, listar, cargar y rehacer partidas (también dañadas o en formato
   8), con el almacén de ficheros sobre una carpeta temporal. Un test renderiza todas las pantallas fuera de pantalla y deja las
   imágenes en `ui/build/reports/screenshots/`.
+- **`services`:** tests en `commonTest` de la implementación local, en JVM, simulador de iOS y Wasm.
 - **Lanzadores:** sin tests propios; no tienen lógica.
 
 Comandos en el [README](../README.md#tests-lint-y-cobertura) y normas en

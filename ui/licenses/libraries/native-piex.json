@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:piex",
+  "artifactVersion": "bb217ac",
+  "name": "PIEX",
+  "website": "https://android.googlesource.com/platform/external/piex",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "organization": {
+    "name": "Google Inc."
+  }
+}

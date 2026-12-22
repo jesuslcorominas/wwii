@@ -121,6 +121,17 @@
     <string name="credits_show_license">Ver la licencia</string>
     <string name="credits_hide_license">Ocultar la licencia</string>
 
+    <!-- Credits: libraries -->
+    <string name="credits_libraries">Bibliotecas</string>
+    <plurals name="credits_library_count">
+        <item quantity="one">%1$d biblioteca</item>
+        <item quantity="other">%1$d bibliotecas</item>
+    </plurals>
+    <string name="credits_platform_android">Android</string>
+    <string name="credits_platform_ios">iOS</string>
+    <string name="credits_platform_desktop">Escritorio</string>
+    <string name="credits_platform_web">Web</string>
+
     <!-- Board -->
     <string name="board_loading">Cargando el tablero…</string>
     <string name="board_error">No se ha podido cargar el tablero.</string>

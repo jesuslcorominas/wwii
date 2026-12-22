@@ -1,4 +1,8 @@
-# WWII (nombre provisional)
+# Mesa de Mando: WWII
+
+> **Nombre.** El juego se llama «Mesa de Mando: WWII»: «Mesa de Mando» es la marca y «WWII», el
+> conflicto ([ADR 0045](docs/decisiones/0045-identidad-y-propiedad-intelectual.md)). El repositorio,
+> los paquetes y la app todavía usan el nombre técnico provisional `wwii`; el renombrado va aparte.
 
 Juego de estrategia por turnos sobre la Segunda Guerra Mundial en Europa y el norte de África
 (1939-1945), para Android, iOS, web y escritorio.
@@ -167,6 +171,7 @@ y la variable `WWII_BENCHMARK=1` en iOS. Procedimiento completo y resultados en
 
 ```
 core/         Motor del juego en Kotlin puro (solo commonMain): sin Compose, Firebase ni APIs de plataforma
+services/     Interfaces de los servicios externos (errores, analítica, configuración remota) e implementación local
 ui/           Pantallas en Compose Multiplatform, compartidas por todas las plataformas
 androidApp/   Lanzador de Android
 iosApp/       Lanzador de iOS (proyecto Xcode, no es módulo de Gradle)
@@ -179,8 +184,8 @@ tools/mapgen/ Generador del mapa a partir de Natural Earth (Python, sin dependen
 docs/         Arquitectura, registro de decisiones y diseño (docs/diseno)
 ```
 
-`ui` depende de `core` y cada lanzador depende de `ui`; `mapeditor` depende solo de `core`, y `core` no
-depende de nada del proyecto. El
+`ui` depende de `core` y de `services`, y cada lanzador depende de `ui`; `mapeditor` depende solo de
+`core`, y ni `core` ni `services` dependen de nada del proyecto. El
 detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Documentación
@@ -201,6 +206,10 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   medición.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
+- [Créditos y licencias de terceros](docs/creditos-y-licencias.md): lo que se distribuye y no es
+  propio, su licencia y lo que exige.
+- [Auditoría de propiedad intelectual](docs/auditoria-propiedad-intelectual.md): qué material es
+  propio, de terceros con licencia o pendiente, y cómo se mantiene.
 - [Registro de decisiones](docs/decisiones/README.md): una nota (ADR) por cada decisión vigente.
 - [Cómo contribuir](CONTRIBUTING.md): ramas, pull requests, commits, lint y tests.
 - [CHANGELOG](CHANGELOG.md): cambios por versión.
