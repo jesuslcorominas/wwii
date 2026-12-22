@@ -68,10 +68,13 @@ class ScenarioBalanceTest {
     @Test
     fun `no side wins too many games of any scenario and every game ends`() {
         if (!enabled) return
-        val tallies =
-            Europe1939AiWorld.scenarios
-                .filter { only == null || it.id == only }
-                .flatMap { setup -> Europe1939Rulesets.all.map { preset -> play(setup, preset) } }
+        // A balance that plays nothing would pass: a wrong scenario id or no seeds is an error.
+        require(seeds > 0) { "wwii.balanceSeeds must be at least 1, not $seeds" }
+        val scenarios = Europe1939AiWorld.scenarios.filter { only == null || it.id == only }
+        require(scenarios.isNotEmpty()) {
+            "No scenario with id $only; the data have ${Europe1939AiWorld.scenarios.map { it.id }}"
+        }
+        val tallies = scenarios.flatMap { setup -> Europe1939Rulesets.all.map { preset -> play(setup, preset) } }
         val report = report(tallies)
         File("build/reports").mkdirs()
         File("build/reports/scenario-balance.md").writeText(report)

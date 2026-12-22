@@ -154,6 +154,8 @@ private fun SetupSummary(
             .clip(shape)
             .background(AppColors.surfaceContainer)
             .border(1.dp, AppColors.outlineVariant, shape)
+            // A long description must not be cut in a low window.
+            .verticalScroll(rememberScrollState())
             .padding(AppSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {

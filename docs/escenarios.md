@@ -51,9 +51,11 @@ una invasión de las islas es posible pero cara.
 
 En junio de 1941 Alemania invade la Unión Soviética con Rumanía y Finlandia a su lado. El grueso alemán
 despliega en la Polonia ocupada, que con todas sus ciudades en manos alemanas cuenta como territorio
-conquistado: ahí despliega y recibe refuerzos el Eje. Alemania no está en la región, así que el frente es
-el de 1941 y la partida no se decide en Berlín. La URSS empieza con menos fichas en la frontera pero
-recibe más refuerzos cada turno. El Eje tiene que tomar seis de las ciudades soviéticas de la lista. Las
+conquistado: ahí despliega y recibe refuerzos el Eje. Es una simplificación: en junio de 1941 el este de
+Polonia era soviético, pero el mapa no parte un territorio, y dar toda Polonia a Alemania deja al Eje un
+sitio donde desplegar y recibir refuerzos. Alemania no está en la región, así que la partida no se decide
+en Berlín. La URSS empieza con menos fichas en la frontera y recibe más refuerzos en los turnos 7, 8 y 10
+(en el 9, los mismos que Alemania) y más en total: 10 terrestres y 1 aérea frente a 5 terrestres. El Eje tiene que tomar seis de las ciudades soviéticas de la lista. Las
 ciudades clave son dos de cada bando: el Eje gana de inmediato con Moscú y Leningrado si conserva Varsovia y
 Cracovia, y la URSS, al revés. Como cada ciudad tiene un solo dueño, los dos bandos no pueden cumplirlas a
 la vez, y la mayoría (lista impar de 15, mínimo 8) siempre da un ganador al final: no hay empate posible.
@@ -119,6 +121,8 @@ Las fuerzas de partida dejaban a un bando por encima del 80 % en los tres escena
 - **Norte de África.** Italia despliega 7 terrestres en Libia; el Reino Unido, 4 terrestres con una naval y
   una aérea en Egipto, y recibe dos terrestres en el turno 6 y una de cada tipo en el turno 8.
 
-Con el Clásico la IA rara vez toma ciudades defendidas y gana sobre todo por superioridad de fuerzas; con el
-Avanzado, por ciudades. Por eso una misma ficha mueve los dos reglamentos en direcciones distintas, y los
-ajustes buscan el punto en que los dos quedan dentro del umbral.
+En casi todas las partidas decide la mayoría de ciudades al final. La excepción es Norte de África con el
+Clásico: ahí la IA rara vez toma una ciudad defendida, y 61 de las 100 partidas acaban por superioridad de
+fuerzas (en Francia, 1 de 100; en Barbarroja, 13). En ese escenario una misma ficha mueve los dos
+reglamentos en direcciones distintas, y los ajustes buscan el punto en que los dos quedan dentro del
+umbral.
