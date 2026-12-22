@@ -175,6 +175,18 @@ object Combat {
     }
 
     /**
+     * Whether [counter] could attack [hex] on its own right now, leaving aside its zone of control obligations:
+     * a land counter cannot attack a hex held only by aircraft, for instance. A counter with an open obligation
+     * meets it by attacking one of its open targets for which this holds.
+     */
+    fun canAttackAlone(
+        context: GameContext,
+        state: GameState,
+        counter: CounterId,
+        hex: HexCoord,
+    ): Boolean = BattleSetup.canFight(context, state, counter, hex)
+
+    /**
      * The largest group of [targets] that [counter] alone may attack, in their order: with `all_engaged`, the
      * combat that meets its obligation when attacking all of them is not legal. Empty when it may attack none.
      */
