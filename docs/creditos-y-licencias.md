@@ -41,8 +41,8 @@ Las rutas son relativas a `ui/src/commonMain/composeResources/`.
 
 | Fuente | Uso | Licencia |
 |---|---|---|
-| [Natural Earth](https://www.naturalearthdata.com/) 5.1.2, vectorial 1:10m | Costa, lagos, ríos y cordilleras del tablero (`data/maps/`, generado por `tools/mapgen/`) | Dominio público |
-| Natural Earth ráster 2.0.0, «Cross Blended Hypso with Shaded Relief and Water» 1:10m | Relieve del fondo del tablero (`files/relief/`) | Dominio público |
+| [Natural Earth](https://www.naturalearthdata.com/) 5.1.2, vectorial 1:50m (tierra, países y lagos) y 1:10m (ríos y regiones físicas) | Costa, lagos, ríos y cordilleras del tablero (`data/maps/`, generado por `tools/mapgen/`) | Dominio público |
+| Natural Earth ráster 2.0.0 1:10m, «Cross Blended Hypso with Shaded Relief and Water» y «Shaded Relief» | Relieve del fondo del tablero (`files/relief/`) y detección de montañas en `tools/mapgen/` | Dominio público |
 | Natural Earth 1:50m | Mapa de referencia de estilo de `docs/diseno/map/` (solo documentación) | Dominio público |
 
 Natural Earth no exige atribución, pero la sugiere: «Made with Natural Earth». El manifiesto de las
@@ -87,7 +87,7 @@ No viajan con la app, así que sus licencias no imponen avisos en ella:
 | ktlint-gradle y ktlint | Lint | MIT |
 | Kover | Cobertura | Apache 2.0 |
 | Python 3, biblioteca estándar | `tools/mapgen/`, `docs/diseno/tools/` | PSF License |
-| Pillow (opcional) | Imagen de referencia del mapa (`--reference`) en `tools/mapgen/` | MIT-CMU (HPND) |
+| Pillow | Imagen de referencia del mapa (`--reference`, opcional) en `tools/mapgen/` y exportación del lienzo de diseño en `docs/diseno/tools/export.py` | MIT-CMU (HPND) |
 | PyYAML | Validación de tokens en la CI | MIT |
 | Acciones de GitHub | CI | Las de cada acción; se ejecutan en los runners, no se redistribuyen |
 

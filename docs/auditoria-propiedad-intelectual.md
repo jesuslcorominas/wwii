@@ -44,8 +44,8 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 
 ## Pendientes antes de publicar
 
-1. Documentar un criterio propio para las ciudades objetivo del Avanzado y rehacer la selección con
-   él ([#132](https://github.com/jesuslcorominas/wwii/issues/132)).
+1. Documentar un criterio propio para las ciudades objetivo del Avanzado y aplicarlo a la selección
+   ([#132](https://github.com/jesuslcorominas/wwii/issues/132)).
 2. Mostrar en la app las licencias y los avisos de las bibliotecas
    ([#133](https://github.com/jesuslcorominas/wwii/issues/133)).
 3. Renombrar la app y sus identificadores al nombre definitivo, y hacer el icono final.
