@@ -19,9 +19,12 @@ import com.jesuslcorominas.mesademando.ui.navigation.Navigator
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.board_zoom_in
 import com.jesuslcorominas.mesademando.ui.resources.game_menu
 import com.jesuslcorominas.mesademando.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.mesademando.ui.resources.tut_collapse
 import com.jesuslcorominas.mesademando.ui.resources.tut_exit
+import com.jesuslcorominas.mesademando.ui.resources.tut_expand
 import com.jesuslcorominas.mesademando.ui.resources.tut_next
 import com.jesuslcorominas.mesademando.ui.resources.tut_step_of
 import com.jesuslcorominas.mesademando.ui.saves.InMemorySaveStorage
@@ -290,6 +293,64 @@ class ScreensRenderTest {
         }
     }
 
+    /**
+     * In the smallest window with the largest text, the folded card is a single line with its step and title that
+     * leaves the zoom controls and the game menu free; opened again, it is the whole card.
+     */
+    @Test
+    fun theFoldedTutorialCardLeavesTheMapFree() {
+        val tutorial = TutorialDefinition.decode(TutorialFiles.real()).resolve(library)
+        val scale = AppSettings.TEXT_SCALE_RANGE.last
+        for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
+            val name = "tutorial-board-folded-${language.code}-${small.name}-$scale"
+            render(
+                name,
+                Destination.Tutorial(tutorial.session(), tutorial),
+                small,
+                language,
+                scale,
+                tutorial = tutorial,
+            ) { scene, draw ->
+                val (collapse, expand, zoomIn, menu, next) =
+                    runBlocking {
+                        listOf(
+                            getString(Res.string.tut_collapse),
+                            getString(Res.string.tut_expand),
+                            getString(Res.string.board_zoom_in),
+                            getString(Res.string.game_menu),
+                            getString(Res.string.tut_next),
+                        )
+                    }
+                val (label, title) =
+                    runBlocking {
+                        listOf(
+                            getString(Res.string.tut_step_of, 1, TutorialScript.steps.size),
+                            getString(TutorialScript.steps[0].title),
+                        )
+                    }
+                val fold = scene.node(collapse)!!
+                assertTrue(fold.boundsInRoot.height >= MIN_TOUCH_DP * small.density - 1, "$name: the fold button")
+                assertTrue(fold.boundsInRoot.width >= MIN_TOUCH_DP * small.density - 1, "$name: the fold button")
+                fold.click()
+                draw()
+
+                val card = scene.tagged(TUTORIAL_CARD_TEST_TAG)!!.layoutBounds
+                assertTrue(card.height <= MAX_FOLDED_DP * small.density, "$name: the folded card is ${card.height}px")
+                assertTrue(scene.node(label) != null, "$name: the folded card shows $label")
+                assertTrue(scene.node(title) != null, "$name: the folded card shows $title")
+                assertTrue(scene.node(next) == null, "$name: the folded card hides its buttons")
+                for (other in listOf(zoomIn, menu).map { scene.node(it)!! }) {
+                    assertTrue(!card.overlaps(other.layoutBounds), "$name: the folded card covers ${other.labels}")
+                }
+
+                scene.node(expand)!!.click()
+                draw()
+                assertTrue(scene.node(next) != null, "$name: the card opens again")
+                assertTrue(scene.node(collapse) != null, "$name: the card can be folded again")
+            }
+        }
+    }
+
     private fun assertCardClearOfTheHud(
         name: String,
         scene: ImageComposeScene,
@@ -412,5 +473,8 @@ class ScreensRenderTest {
         const val MIN_TOUCH_DP = 44
         const val MIN_BODY_DP = 36
         const val MIN_BODY_LENGTH = 150
+
+        /** Tallest the folded card may be: the fold button and the padding of the card. */
+        const val MAX_FOLDED_DP = 64
     }
 }
