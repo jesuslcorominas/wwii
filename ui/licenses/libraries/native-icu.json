@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:icu",
+  "artifactVersion": "364118a",
+  "name": "ICU",
+  "website": "https://icu.unicode.org/",
+  "licenses": [
+    "Unicode-3.0"
+  ],
+  "organization": {
+    "name": "Unicode, Inc."
+  }
+}

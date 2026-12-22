@@ -86,3 +86,7 @@ val packageReleaseAssets by tasks.registering(Sync::class) {
         logger.lifecycle("Installer version: $versionForLog (app version $appVersion)")
     }
 }
+
+// The credits must list every Maven group the desktop app ships (gradle/license-coverage.gradle.kts).
+extra["licenseCoverageConfiguration"] = "runtimeClasspath"
+apply(from = rootProject.file("gradle/license-coverage.gradle.kts"))

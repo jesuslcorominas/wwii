@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:skia",
+  "artifactVersion": "m150-a3f509bf52",
+  "name": "Skia",
+  "website": "https://skia.org/",
+  "licenses": [
+    "BSD-3-Clause-Skia"
+  ],
+  "organization": {
+    "name": "Google LLC"
+  }
+}

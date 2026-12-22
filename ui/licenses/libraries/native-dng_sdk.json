@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:dng_sdk",
+  "artifactVersion": "dbe0a67",
+  "name": "DNG SDK",
+  "website": "https://android.googlesource.com/platform/external/dng_sdk",
+  "licenses": [
+    "DNG-SDK"
+  ],
+  "organization": {
+    "name": "Adobe Inc."
+  }
+}

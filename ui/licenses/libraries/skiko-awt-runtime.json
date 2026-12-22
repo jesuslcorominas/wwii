@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.jetbrains.skiko:skiko-awt-runtime",
+  "name": "Skiko AWT runtime",
+  "website": "https://github.com/JetBrains/skiko",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "organization": {
+    "name": "JetBrains"
+  }
+}

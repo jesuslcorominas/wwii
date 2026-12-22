@@ -26,7 +26,7 @@ las mismas bibliotecas de Kotlin y Compose, compiladas a nativo.
 | JSpecify | `jspecify` | Android, escritorio | Apache 2.0 |
 | Skiko | `skiko` y su runtime nativo o Wasm por plataforma | Escritorio, web, iOS | Apache 2.0 |
 | Skia | Motor gráfico que Skiko lleva compilado dentro | Escritorio, web, iOS | BSD-3-Clause |
-| Componentes de terceros de Skia | Bibliotecas que Skia compila con él (texto, Unicode, imágenes, compresión) | Escritorio, web, iOS | Licencias permisivas propias de cada una; la lista exacta por versión de Skiko está pendiente (ver más abajo) |
+| Componentes de terceros de Skia | Lo que Skia m150 (el de Skiko 0.150.2) compila con él: expat, FreeType, HarfBuzz, ICU, libjpeg-turbo, libpng, libwebp, zlib, Wuffs y PartitionAlloc; PIEX y DNG SDK (no en web); Perfetto (escritorio) | Escritorio, web, iOS | MIT, FreeType License, «Old MIT», Unicode v3, IJG/BSD-3/zlib, libpng v2, BSD-3, zlib, Apache 2.0 y DNG SDK License |
 
 ### Fuentes
 
@@ -64,16 +64,36 @@ baldosas la lleva y la app la muestra.
 
 ## Estado en la app
 
-La pantalla **Ajustes › Créditos y licencias** muestra hoy:
+La pantalla **Ajustes › Créditos y licencias** muestra:
 
 - Las dos fuentes, con el texto completo de la licencia OFL.
 - Natural Earth, como fuente de la geografía y el relieve.
+- Las bibliotecas que se distribuyen, agrupadas por licencia: cada licencia se despliega con sus
+  bibliotecas (nombre, versión y plataformas), los avisos propios y su texto completo.
 
-**Todavía no lista las bibliotecas de código abierto** (Apache 2.0, BSD-3 y los componentes de Skia)
-ni sus avisos. Hasta que lo haga no se cumple lo que piden esas licencias al distribuir. Está
-pendiente en [#133](https://github.com/jesuslcorominas/wwii/issues/133): generar el listado desde
-Gradle para que no se desfase, añadir los avisos de los componentes nativos que no salen del grafo
-de Gradle y mostrarlo en esa pantalla. Hay que resolverlo antes de la primera publicación en tiendas.
+### Cómo se genera el listado de bibliotecas
+
+El listado no se escribe a mano ni se versiona: lo genera el build de `:ui` y entra en la app como el
+recurso `files/licenses/libraries.json`.
+
+1. El plugin de Gradle AboutLibraries (`com.mikepenz.aboutlibraries.plugin`) lee el nombre, la versión
+   y la licencia de cada dependencia en sus POM, sin red (`offlineMode`, sin consultas a GitHub).
+2. Lo que el plugin no puede sacar está en `ui/licenses/`:
+   - `licenses/`: el texto de cada licencia, uno por fichero. En modo offline el plugin no los descarga.
+   - `libraries/`: lo que no sale del grafo de Gradle: Skia y sus componentes, el runtime Java del
+     instalador de escritorio y el runtime AWT de Skiko, que es distinto en cada sistema operativo.
+   - `extras.json`: las plataformas de lo que añaden los lanzadores y no está en el grafo de `:ui`, y
+     los avisos propios de algunas entradas.
+3. La tarea `generateLibraryLicenses` deja solo lo que distribuye cada destino. Recorre el grafo de
+   runtime de Android, escritorio, web e iOS, con lo que quedan fuera las dependencias de test, y anota
+   las plataformas de cada biblioteca. Falla si una biblioteca no tiene licencia, si la licencia no
+   tiene su texto en `ui/licenses/licenses/` o si un módulo del grafo no tiene definición.
+4. `checkLicenseCoverage`, en `:desktopApp` y en `:androidApp`, falla si el lanzador distribuye un
+   grupo de Maven que no está en el listado. Va enganchada a `check` y la CI de PR la ejecuta en el paso
+   que compila los lanzadores. La web no añade dependencias propias, así que no la necesita.
+
+Para ver el resultado: `./gradlew :ui:generateLibraryLicenses` y abrir
+`ui/build/generated/licenses/libraries.json`.
 
 ## Solo build y CI (no se distribuye)
 
@@ -86,6 +106,7 @@ No viajan con la app, así que sus licencias no imponen avisos en ella:
 | Plugins de Kotlin (multiplatform, jvm, serialization, compose) y de Compose Multiplatform | Build | Apache 2.0 |
 | ktlint-gradle y ktlint | Lint | MIT |
 | Kover | Cobertura | Apache 2.0 |
+| AboutLibraries (plugin de Gradle) | Listado de licencias de las bibliotecas | Apache 2.0 |
 | Python 3, biblioteca estándar | `tools/mapgen/`, `docs/diseno/tools/` | PSF License |
 | Pillow | Imagen de referencia del mapa (`--reference`, opcional) en `tools/mapgen/` y exportación del lienzo de diseño en `docs/diseno/tools/export.py` | MIT-CMU (HPND) |
 | PyYAML | Validación de tokens en la CI | MIT |
@@ -93,16 +114,27 @@ No viajan con la app, así que sus licencias no imponen avisos en ella:
 
 ## Escritorio empaquetado
 
-Si el instalador de escritorio lleva un runtime de Java (JDK recortado con `jlink`), ese runtime se
-redistribuye. OpenJDK y JetBrains Runtime usan GPLv2 con Classpath Exception: el runtime puede ir con
-una app de licencia propia, pero hay que incluir su licencia y sus avisos (están en el directorio
-`legal/` del propio runtime) y ofrecer su código fuente o indicar dónde obtenerlo. Se revisa al
-empaquetar el escritorio y se añade a #133.
+Los instaladores de escritorio llevan un runtime de Java recortado con `jlink`, sacado del JDK con el
+que se empaqueta: Eclipse Temurin 17, en `desktop-packages.yml`. Ese runtime se redistribuye. OpenJDK
+usa GPLv2 con Classpath Exception: puede ir con una app de licencia propia, pero hay que incluir su
+licencia y sus avisos y ofrecer su código fuente o decir dónde obtenerlo. La pantalla de créditos lo
+lista con su licencia y con la dirección del código fuente
+([adoptium/jdk17u](https://github.com/adoptium/jdk17u)). Los avisos de sus componentes van en el
+directorio `legal/` del propio runtime, dentro del instalador.
 
 ## Cómo mantener este inventario
 
 - Al añadir o subir una dependencia de runtime, comprobar su licencia y si trae `NOTICE`, y
-  actualizar la tabla de este documento en la misma PR.
+  actualizar la tabla de este documento en la misma PR. El listado de la app se actualiza solo. Si la
+  dependencia trae una licencia que no está en `ui/licenses/licenses/`, el build falla hasta que se
+  añade su texto. Si la añade un lanzador y su grupo no está en el listado, falla `checkLicenseCoverage`
+  hasta que se añade a `ui/licenses/libraries/` o a `ui/licenses/extras.json`.
+- Al subir Skiko, mirar qué Skia lleva (`dependencies.skia` en `skiko/gradle.properties` de su
+  repositorio) y, en el `DEPS` de ese Skia, las revisiones de sus componentes. Actualizar la versión de
+  las entradas `native:*` de `ui/licenses/libraries/` y, si alguna licencia cambia, su texto en
+  `ui/licenses/licenses/`.
+- Al cambiar el JDK con el que se empaqueta el escritorio, actualizar `runtime-eclipse-temurin.json` y
+  su aviso en `ui/licenses/extras.json`.
 - Una dependencia con licencia copyleft (GPL, LGPL, MPL…) o sin licencia no entra sin decidirlo antes
   en un ADR.
 - Las herramientas de build no hace falta listarlas una a una, salvo que pasen a distribuirse.
