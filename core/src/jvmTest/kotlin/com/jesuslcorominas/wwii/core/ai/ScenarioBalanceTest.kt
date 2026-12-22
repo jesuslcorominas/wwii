@@ -1,12 +1,15 @@
 package com.jesuslcorominas.wwii.core.ai
 
+import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.game.GameContext
 import com.jesuslcorominas.wwii.core.game.GameEngine
 import com.jesuslcorominas.wwii.core.game.GameResult
+import com.jesuslcorominas.wwii.core.game.GameState
 import com.jesuslcorominas.wwii.core.nation.Side
 import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
 import com.jesuslcorominas.wwii.core.setup.GameSetup
+import com.jesuslcorominas.wwii.core.victory.Victory
 import java.io.File
 import java.util.Locale
 import java.util.stream.Collectors
@@ -15,8 +18,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Balance of the scenarios of the data: each one is played by the AI against itself with many fixed seeds and
- * both rulesets. No side may win more than [MAX_SHARE] of the games, and every game must end. It only plays with
+ * Balance of the games of the data, the campaign and the scenarios: each one is played by the AI against itself
+ * with many fixed seeds and both rulesets. No side may win more than [MAX_SHARE] of the games (a draw is no
+ * victory), every game must end and the drawn games may not hide a side far ahead: in them, the coalition with
+ * most counters in play has, on average, less than [MAX_DRAW_EDGE] times those of the one with fewest. It only plays with
  * `-Dwwii.balance=true`, which the `scenarioBalance` task sets: it is slow, so `check` leaves it out. It writes the
  * report to `build/reports/scenario-balance.md`.
  */
@@ -24,19 +29,28 @@ class ScenarioBalanceTest {
     private val enabled = System.getProperty("wwii.balance") == "true"
     private val seeds = System.getProperty("wwii.balanceSeeds")?.toLong() ?: SEEDS
 
-    /** Only this scenario, to iterate on one; all of them when it is not set. */
+    /** Only this game (the id of its setup), to iterate on one; all of them when it is not set. */
     private val only = System.getProperty("wwii.balanceScenario")
 
     /**
      * One game: its [result] and the [turn] it ended in, or, if the AI could not move it on, no result, the turn
-     * it stopped in and [stopped], why.
+     * it stopped in and [stopped], why. A finished game keeps, by coalition, its [counters] in play and its
+     * objective [cities] at the end (see `Victory.breakdown`).
      */
     private class Game(
         val seed: Long,
         val result: GameResult?,
         val turn: Int,
         val stopped: String? = null,
-    )
+        val counters: List<Int> = emptyList(),
+        val cities: List<Int> = emptyList(),
+    ) {
+        /**
+         * How far ahead the coalition with most counters in play is: its counters over those of the one with
+         * fewest (at least one, so that a coalition without counters does not divide by zero).
+         */
+        val edge: Double get() = counters.max().toDouble() / counters.min().coerceAtLeast(1)
+    }
 
     /** The games of one scenario with one preset. */
     private class Tally(
@@ -52,6 +66,42 @@ class ScenarioBalanceTest {
         fun winsOf(side: Side): Int = games.count { (it.result as? GameResult.Won)?.sides?.contains(side) == true }
 
         val draws get() = games.count { it.result is GameResult.Drawn }
+
+        val drawReasons: Map<String, Int>
+            get() =
+                games
+                    .mapNotNull { it.result as? GameResult.Drawn }
+                    .groupingBy { it.reason.name }
+                    .eachCount()
+                    .toSortedMap()
+
+        /** Mean [Game.edge] of the drawn games, or null without draws. */
+        val meanDrawEdge: Double?
+            get() =
+                games
+                    .filter { it.result is GameResult.Drawn }
+                    .map { it.edge }
+                    .takeIf { it.isNotEmpty() }
+                    ?.average()
+
+        /** Mean, by coalition, of the counters in play (or the [cities]) at the end of the finished games. */
+        fun meanAtEnd(cities: Boolean): List<Double> {
+            val finished = games.filter { it.result != null }
+            return coalitions.indices.map { i ->
+                finished.map { (if (cities) it.cities else it.counters)[i] }.average()
+            }
+        }
+
+        /** Finished games by the turn they ended in. */
+        val endTurns: Map<Int, Int>
+            get() =
+                games
+                    .filter { it.result != null }
+                    .groupingBy { it.turn }
+                    .eachCount()
+                    .toSortedMap()
+
+        val coalitions get() = Victory.coalitions(Europe1939AiWorld.context(setup, preset))
 
         val reasons: Map<String, Int>
             get() =
@@ -69,7 +119,7 @@ class ScenarioBalanceTest {
     fun `no side wins too many games of any scenario and every game ends`() {
         if (!enabled) return
         val tallies =
-            Europe1939AiWorld.scenarios
+            Europe1939AiWorld.setups
                 .filter { only == null || it.id == only }
                 .flatMap { setup -> Europe1939Rulesets.all.map { preset -> play(setup, preset) } }
         val report = report(tallies)
@@ -84,7 +134,14 @@ class ScenarioBalanceTest {
                     sidesOf(tally)
                         .filter { tally.winsOf(it) > MAX_SHARE * tally.games.size }
                         .map { "${tally.label}: $it wins ${tally.winsOf(it)} of ${tally.games.size}" }
-                unfinished + unbalanced
+                val edge = tally.meanDrawEdge
+                val hiddenEdge =
+                    if (edge != null && edge >= MAX_DRAW_EDGE) {
+                        listOf("${tally.label}: drawn games with a mean edge of ${ratio(edge)}")
+                    } else {
+                        emptyList()
+                    }
+                unfinished + unbalanced + hiddenEdge
             }
         assertEquals(emptyList(), problems)
     }
@@ -111,7 +168,7 @@ class ScenarioBalanceTest {
     ): Game =
         try {
             val end = Europe1939AiWorld.play(context, seed, HeuristicAi(AiProfiles.NORMAL)).end
-            Game(seed, end.result, end.turn)
+            Game(seed, end.result, end.turn, counters = countersOf(context, end), cities = citiesOf(context, end))
         } catch (e: IllegalStateException) {
             val message = e.message.orEmpty()
             Game(
@@ -126,6 +183,21 @@ class ScenarioBalanceTest {
             )
         }
 
+    private fun countersOf(
+        context: GameContext,
+        state: GameState,
+    ): List<Int> = Victory.coalitions(context).map { Victory.countersInPlay(context, state, it) }
+
+    private fun citiesOf(
+        context: GameContext,
+        state: GameState,
+    ): List<Int> {
+        val objectives = Victory.objectiveCities(context, state)
+        return Victory.coalitions(context).map { coalition ->
+            coalition.sumOf { Conquest.cityCount(state, it, objectives) }
+        }
+    }
+
     private fun sidesOf(tally: Tally): List<Side> =
         GameEngine(Europe1939AiWorld.context(tally.setup, tally.preset))
             .start(1)
@@ -134,12 +206,16 @@ class ScenarioBalanceTest {
 
     private fun report(tallies: List<Tally>): String =
         buildString {
-            appendLine("# Equilibrio de los escenarios")
-            appendLine()
-            appendLine("IA NORMAL en todos los bandos, semillas 1 a $seeds, umbral ${percent(MAX_SHARE)} por bando.")
+            appendLine("# Equilibrio de las partidas")
             appendLine()
             appendLine(
-                "| Escenario | Reglamento | Partidas | Victorias por bando | Empates | Sin terminar | Turno final medio | Motivos |",
+                "IA NORMAL en todos los bandos, semillas 1 a $seeds, umbral ${percent(MAX_SHARE)} por bando " +
+                    "(las tablas no son victoria) y ventaja media en tablas por debajo de ${ratio(MAX_DRAW_EDGE)}.",
+            )
+            appendLine()
+            appendLine(
+                "| Partida | Reglamento | Partidas | Victorias por bando | Tablas (motivo) | Sin terminar | " +
+                    "Turno final medio | Motivos de victoria |",
             )
             appendLine("|---|---|---|---|---|---|---|---|")
             for (tally in tallies) {
@@ -151,9 +227,39 @@ class ScenarioBalanceTest {
                     }
                 val reasons = tally.reasons.entries.joinToString(", ") { (reason, count) -> "$reason $count" }
                 val meanTurn = "%.1f".format(Locale.ROOT, tally.meanEndTurn)
+                val drawReasons = tally.drawReasons.entries.joinToString(", ") { (reason, count) -> "$reason $count" }
+                val draws =
+                    "**${tally.draws} (${percent(tally.draws.toDouble() / total)})**" +
+                        if (drawReasons.isEmpty()) "" else ": $drawReasons"
                 appendLine(
-                    "| ${tally.setup.id} | ${tally.preset.id} | $total | $wins | ${tally.draws} | " +
+                    "| ${tally.setup.id} | ${tally.preset.id} | $total | $wins | $draws | " +
                         "${tally.unfinished.size} | $meanTurn | $reasons |",
+                )
+            }
+            appendLine()
+            appendLine("## Final de partida")
+            appendLine()
+            appendLine(
+                "Medias por coalición en las partidas terminadas. Ventaja: fichas en juego de la coalición con más " +
+                    "entre las de la que menos, de media en las tablas. Ciudades: las objetivo de la partida o, " +
+                    "si no tiene, todas las del mapa.",
+            )
+            appendLine()
+            appendLine(
+                "| Partida | Reglamento | Fichas en juego | Ciudades | Ventaja en tablas | Turno final (partidas) |",
+            )
+            appendLine("|---|---|---|---|---|---|")
+            for (tally in tallies) {
+                val names = tally.coalitions.map { coalition -> coalition.joinToString("+") { it.name.lowercase() } }
+
+                fun means(cities: Boolean) =
+                    names.zip(tally.meanAtEnd(cities)).joinToString(", ") { (name, mean) ->
+                        "$name ${"%.1f".format(Locale.ROOT, mean)}"
+                    }
+                val edge = tally.meanDrawEdge?.let(::ratio) ?: "-"
+                val turns = tally.endTurns.entries.joinToString(", ") { (turn, count) -> "t$turn: $count" }
+                appendLine(
+                    "| ${tally.setup.id} | ${tally.preset.id} | ${means(false)} | ${means(true)} | $edge | $turns |",
                 )
             }
             val unfinished = tallies.flatMap { tally -> tally.unfinished.map { tally to it } }
@@ -163,7 +269,7 @@ class ScenarioBalanceTest {
             if (unfinished.isEmpty()) {
                 appendLine("Ninguna.")
             } else {
-                appendLine("| Escenario | Reglamento | Semilla | Turno | Causa |")
+                appendLine("| Partida | Reglamento | Semilla | Turno | Causa |")
                 appendLine("|---|---|---|---|---|")
                 for ((tally, game) in unfinished) {
                     appendLine(
@@ -175,9 +281,12 @@ class ScenarioBalanceTest {
 
     private fun percent(share: Double) = "%.0f %%".format(Locale.ROOT, share * 100)
 
+    private fun ratio(value: Double) = "%.2fx".format(Locale.ROOT, value)
+
     private companion object {
         const val SEEDS = 100L
         const val MAX_SHARE = 0.65
+        const val MAX_DRAW_EDGE = 1.5
 
         /** The turn in the message of a game the AI stopped in (`Europe1939AiWorld.play`). */
         val STOPPED_TURN = Regex("""turn=(\d+)""")
