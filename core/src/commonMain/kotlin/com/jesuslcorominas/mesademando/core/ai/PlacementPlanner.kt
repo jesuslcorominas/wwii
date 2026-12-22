@@ -32,16 +32,24 @@ internal class PlacementPlanner(
     }
 
     fun reinforce(runner: PhaseRunner) {
-        val hexesByKind = HashMap<Pair<NationId, CounterType>, MutableList<HexCoord>>()
+        // One list of hexes per type for the nations at war, and one per nation and type for each nation out of
+        // the war, which places only at home. A land hex taken leaves every list, also those made later.
+        val hexesByKind = HashMap<Pair<NationId?, CounterType>, MutableList<HexCoord>>()
+        val taken = HashSet<HexCoord>()
         for (counter in Reinforcements.available(context, runner.state).sortedWith(byType())) {
             val found = context.counter(counter) ?: continue
             val type = found.type
+            val ownList = found.nation.takeUnless { runner.state.isAtWar(it) }
             val hexes =
-                hexesByKind.getOrPut(found.nation to type) {
-                    Placement.reinforcementHexes(context, runner.state, type, side, found.nation).toMutableList()
+                hexesByKind.getOrPut(ownList to type) {
+                    Placement
+                        .reinforcementHexes(context, runner.state, type, side, found.nation)
+                        .filterNot { type == CounterType.LAND && it in taken }
+                        .toMutableList()
                 }
             val placed = place(runner, counter, type, hexes) ?: continue
             if (type == CounterType.LAND) {
+                taken += placed
                 hexesByKind.filterKeys { it.second == CounterType.LAND }.values.forEach { it.remove(placed) }
             }
         }
