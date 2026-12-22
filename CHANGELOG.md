@@ -296,6 +296,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 ### Corregido
 
+- Tutorial: la tarjeta del paso se pliega para dejar libre el mapa, la guía sigue en el paso
+  alcanzado y se puede empezar de nuevo desde el principio.
 - Un toque en el tablero usaba el estado de una composición anterior: tras pasar de fase o cambiar la partida, tocar una ficha propia abría el detalle del hex en vez de seleccionarla.
 - El motor ya no lanza una excepción con un estado cargado en una posición imposible (fase o bando que
   no están en la secuencia, turno fuera de la campaña): rechaza cualquier acción con un motivo tipado.
