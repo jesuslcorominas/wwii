@@ -64,7 +64,7 @@
     <string name="rb_move_pass_own">A surface counter may pass through hexes holding friendly surface counters, paying %1$d more for each.</string>
     <string name="rb_move_foreign_counters">No counter ever passes through a hex with counters of another side, even an allied one. Aircraft fly over any counter.</string>
     <string name="rb_move_zone">Zone of control: every land or naval counter of a nation at war controls the six hexes around it. An enemy surface counter that enters it stops there and has to fight. A counter that starts its move in a zone of control may leave it, but stops in the next one. Aircraft neither exert nor suffer it.</string>
-    <string name="rb_move_territory">Entering the territory of a neutral brings it into the war. A nation not yet at war moves only through its own territory, that of its allies and the sea. An aircraft only enters the territory of the hex where it ends.</string>
+    <string name="rb_move_territory">Entering the territory of a neutral brings it into the war. A nation not yet at war moves only through its own territory and the sea. An aircraft only enters the territory of the hex where it ends.</string>
     <string name="rb_move_strait">A land counter cannot cross a strait on its own: it needs a carrier or a naval bridge.</string>
 
     <!-- Rulebook: combat -->
@@ -109,7 +109,7 @@
     <string name="rb_conquest_nation">A nation with all its territories conquered receives no reinforcements until it frees one of them.</string>
 
     <!-- Rulebook: reinforcements and war entry -->
-    <string name="rb_reinf_place">In the reinforcements phase, each side places the counters due that turn in its own or allied territory, or in enemy territory it has fully conquered. Land counters go on land, air counters at an airfield and naval counters at sea next to the coast.</string>
+    <string name="rb_reinf_place">In the reinforcements phase, each side places the counters due that turn in its own or allied territory, or in enemy territory it has fully conquered. A nation not yet at war places only in its own territory. Land counters go on land, air counters at an airfield and naval counters at sea next to the coast.</string>
     <string name="rb_reinf_invaded">In an invaded territory they can only be placed in its cities still held and the hexes around them.</string>
     <string name="rb_reinf_lost">Counters not placed when the phase closes are lost.</string>
     <string name="rb_reinf_specials_none">There are no special reinforcements.</string>

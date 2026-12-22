@@ -81,6 +81,27 @@ Otras pruebas, descartadas (200 semillas, ventaja en tablas Clásico / Avanzado)
 | Primeras llegadas de EEUU un turno más tarde | 1,45x | 1,54x | Mejora el Clásico y empeora el Avanzado |
 | Refuerzos terrestres británicos un turno más tarde | 1,49x | 1,56x | Empeora el Avanzado |
 
+## Naciones fuera de la guerra
+
+Una nación que aún no está en guerra (la URSS antes de su entrada) solo se mueve por su propio territorio y
+por el mar, y solo coloca refuerzos en su territorio (ver [Reglamento](reglamento.md)). Antes podía meter
+fichas en territorio aliado, como Polonia, donde nadie podía atacarlas porque no estaba en guerra, y el Eje
+no podía tomar Varsovia en los primeros turnos. Es una corrección de reglas, no un ajuste de equilibrio.
+
+Campaña, 300 semillas por reglamento, IA normal en todos los bandos:
+
+| Reglamento | | Eje | Occidentales + URSS | Tablas | Ventaja en tablas | Por delante en tablas (Eje / Aliados) |
+|---|---|---|---|---|---|---|
+| Clásico | antes | 4 % | 8 % | 88 % | 1,53x | 97 / 156 |
+| Clásico | después | 0 % | 9 % | 91 % | 1,50x | 54 / 211 |
+| Avanzado | antes | 0 % | 42 % | 58 % | 1,51x | 4 / 168 |
+| Avanzado | después | 0 % | 43 % | 57 % | 1,55x | 3 / 169 |
+
+En el Clásico desaparecen las victorias tempranas del Eje por proporción de fuerzas (antes, una docena de
+partidas acababan entre los turnos 5 y 7) y las tablas pasan a ir más por delante de los Aliados. En el
+Avanzado el cambio queda dentro del ruido. Los escenarios cortos no tienen naciones fuera de la guerra y
+dan exactamente los mismos resultados.
+
 ## Lo que los datos de despliegue y refuerzos no resuelven
 
 - **Clásico: casi todo acaba en tablas.** El reglamento no tiene victoria por ciudades: solo deciden la

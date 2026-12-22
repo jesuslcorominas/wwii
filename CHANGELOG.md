@@ -349,6 +349,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   ficha no puede atacar ninguno.
 - Tablero y combate: las capitales de las potencias principales se rotulan antes que las demás, ninguna
   etiqueta queda bajo los controles de zoom y una obligación propone un objetivo que la ficha puede atacar.
+- Entrada en guerra: una nación que aún no está en guerra solo se mueve por su propio territorio y por el
+  mar, y solo coloca refuerzos en su territorio. Sus fichas ya no ocupan territorio aliado donde nadie puede
+  atacarlas.
 
 ### Seguridad
 
