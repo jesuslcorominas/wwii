@@ -23,8 +23,9 @@ interface Belligerence {
     ): Boolean
 
     /**
-     * Whether a counter of [mover] may enter the territory of [owner]: always its own and allied ones;
-     * a foreign one only if entering it is an aggression [mover] can commit.
+     * Whether a counter of [mover] may enter the territory of [owner]: always its own; allied ones while
+     * [mover] is at war; a foreign one only if entering it is an aggression [mover] can commit. A nation out
+     * of the war only moves in its own territory (and at sea, which belongs to no territory).
      */
     fun mayEnterTerritoryOf(
         context: GameContext,
@@ -70,8 +71,8 @@ private class WithoutNewWars(
 
 /**
  * [Belligerence] of the diplomacy rules ([Diplomacy]): enemies are nations at war on sides that are not
- * allied; a counter may enter its own territory, an allied one, or any other whose nation its own may
- * attack ([Diplomacy.aggression]); and entering a hex is [Diplomacy.entry], which may bring a neutral or a
+ * allied; a counter may enter its own territory and, if its nation is at war, an allied one or any other
+ * whose nation its own may attack ([Diplomacy.aggression]); and entering a hex is [Diplomacy.entry], which may bring a neutral or a
  * nation with a delayed entry into the war.
  */
 object DiplomaticBelligerence : Belligerence {
@@ -92,6 +93,7 @@ object DiplomaticBelligerence : Belligerence {
         owner: NationId,
     ): Boolean {
         if (owner == mover) return true
+        if (!state.isAtWar(mover)) return false
         val moving = state.sideOfOrNull(mover) ?: return false
         val owning = state.sideOfOrNull(owner) ?: return false
         if (moving.isAlliedWith(owning)) return true

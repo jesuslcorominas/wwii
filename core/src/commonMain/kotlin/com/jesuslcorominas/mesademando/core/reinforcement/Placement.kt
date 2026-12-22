@@ -10,6 +10,7 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.Terrain
 import com.jesuslcorominas.mesademando.core.map.Territory
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
@@ -37,17 +38,21 @@ object Placement {
     }
 
     /**
-     * Hexes where [side] may place a reinforcement of [type]: in the territories of the nations of [side]
-     * that are not conquered, and in the enemy territories [side] has conquered whole.
+     * Hexes where [side] may place a reinforcement of [type] of [nation]: in the territories of the nations of
+     * [side] that are not conquered, and in the enemy territories [side] has conquered whole. A nation out of
+     * the war only places in its own territories (naval counters, on the sea next to them).
      */
     fun reinforcementHexes(
         context: GameContext,
         state: GameState,
         type: CounterType,
         side: Side,
+        nation: NationId,
     ): List<HexCoord> {
+        val homeOnly = !state.isAtWar(nation)
         val hexes = mutableSetOf<HexCoord>()
         for (territory in context.map.territories) {
+            if (homeOnly && territory.nation != nation) continue
             val ownSide = state.sideOfOrNull(territory.nation) == side && side != Side.NEUTRAL
             val status = Conquest.statusOf(context, state, territory.id)
             when {

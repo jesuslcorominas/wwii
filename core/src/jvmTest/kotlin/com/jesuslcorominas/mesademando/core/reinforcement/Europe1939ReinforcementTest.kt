@@ -424,7 +424,7 @@ class Europe1939ReinforcementTest {
             val elsewhere = cityHex("marseille").neighbors().first { map.hex(it)?.terrain == Terrain.SEA }
             assertTrue(
                 navalAnchor in
-                    Placement.reinforcementHexes(context(preset), base, CounterType.NAVAL, Side.WESTERN_ALLIES),
+                    Placement.reinforcementHexes(context(preset), base, CounterType.NAVAL, Side.WESTERN_ALLIES, fra),
             )
             assertFalse(
                 elsewhere in
@@ -433,13 +433,22 @@ class Europe1939ReinforcementTest {
                         base,
                         CounterType.NAVAL,
                         Side.WESTERN_ALLIES,
+                        fra,
                     ),
             )
             assertTrue(
-                heldHex in Placement.reinforcementHexes(context(preset), base, CounterType.AIR, Side.WESTERN_ALLIES),
+                heldHex in
+                    Placement.reinforcementHexes(context(preset), base, CounterType.AIR, Side.WESTERN_ALLIES, fra),
             )
             assertFalse(
-                nextTo in Placement.reinforcementHexes(context(preset), base, CounterType.AIR, Side.WESTERN_ALLIES),
+                nextTo in
+                    Placement.reinforcementHexes(
+                        context(preset),
+                        base,
+                        CounterType.AIR,
+                        Side.WESTERN_ALLIES,
+                        fra,
+                    ),
             )
             // A British reinforcement in invaded France follows the same limits.
             val british = invade(reinforcing(preset, 4, Side.WESTERN_ALLIES))
@@ -563,7 +572,9 @@ class Europe1939ReinforcementTest {
     @Test
     fun theUnitedStatesReinforceInTheTerritoriesOfTheWesternAllies() {
         for (preset in Europe1939Rulesets.all) {
-            val state = reinforcing(preset, 8, Side.WESTERN_ALLIES)
+            // The United States enter the war when turn 8 starts, before these reinforcements.
+            val reached = reinforcing(preset, 8, Side.WESTERN_ALLIES)
+            val state = reached.withNation(usa, reached.nations.getValue(usa).copy(atWar = true))
             val american = land(usa, 1)
             assertTrue(american in Reinforcements.available(context(preset), state), preset.id)
             assertPlaced(place(preset, state, american, cityHex("london")), american, cityHex("london"), "in Britain")
@@ -590,6 +601,37 @@ class Europe1939ReinforcementTest {
             val soviet = land(sun, 11)
             assertEquals(listOf(soviet), Reinforcements.available(context(preset), state), preset.id)
             assertPlaced(place(preset, state, soviet, cityHex("moscow")), soviet, cityHex("moscow"), preset.id)
+        }
+    }
+
+    @Test
+    fun aNationOutOfTheWarReinforcesOnlyInItsOwnTerritory() {
+        val home = (map.hexesOf(TerritoryId("SUN")) + map.hexesOf(TerritoryId("SUN-BAL"))).toSet()
+        for (preset in Europe1939Rulesets.all) {
+            val context = context(preset)
+            val state = reinforcing(preset, 2, Side.USSR)
+            assertFalse(state.isAtWar(sun))
+            val soviet = land(sun, 11)
+
+            assertIllegal(place(preset, state, soviet, cityHex("warsaw")), soviet, cityHex("warsaw"), preset.id)
+            assertPlaced(place(preset, state, soviet, cityHex("moscow")), soviet, cityHex("moscow"), preset.id)
+            val options =
+                Reinforcements.options(
+                    context,
+                    state,
+                    StandardRuleset.DEPLOYMENT,
+                    StandardRuleset.REINFORCEMENTS,
+                )
+            assertTrue(options.getValue(soviet).isNotEmpty(), preset.id)
+            assertTrue(options.getValue(soviet).all { it in home }, "${preset.id}: ${options.getValue(soviet) - home}")
+
+            val atWar = state.withNation(sun, state.nations.getValue(sun).copy(atWar = true))
+            assertPlaced(
+                place(preset, atWar, soviet, cityHex("warsaw")),
+                soviet,
+                cityHex("warsaw"),
+                "${preset.id} at war",
+            )
         }
     }
 

@@ -4,6 +4,7 @@ import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.catalog.NationRole
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
@@ -76,6 +77,18 @@ sealed class RulesContextIssue {
         override val message get() = "Turn order from turn $fromTurn names side $side, which has no nations"
     }
 
+    /**
+     * A nation that starts out of the war deploys in [territory], which is not its own: out of the war it could
+     * neither move nor place reinforcements there.
+     */
+    data class OutOfWarDeploysAbroad(
+        val nation: NationId,
+        val territory: TerritoryId,
+    ) : RulesContextIssue() {
+        override val message get() =
+            "Nation $nation starts out of the war but deploys in $territory, which is not its own"
+    }
+
     /** The special selection names a special the setup does not have. */
     data class UnknownSpecial(
         val special: SpecialId,
@@ -87,8 +100,9 @@ sealed class RulesContextIssue {
 /**
  * Checks that a rules config fits the data it is played with: every nation of the war entry is in the
  * catalog, is not neutral and enters within the campaign, every late entry nation has an entry turn,
- * every city of the city victory is on the map, every special the selection names is in the setup, and
- * the turn order makes every side with nations play and starts its segments within the campaign. The
+ * every city of the city victory is on the map, every special the selection names is in the setup, every
+ * nation that starts out of the war deploys only in its own territories, and the turn order makes every side
+ * with nations play and starts its segments within the campaign. The
  * config is valid on its own; this is the cross check a game runs before using them together.
  *
  * Rules are written for the whole campaign. Whether an entry or a turn order segment comes after the last turn
@@ -138,8 +152,32 @@ object RulesContextValidator {
                 .sortedBy { it.value }
                 .filter { setup.special(it) == null }
                 .map(RulesContextIssue::UnknownSpecial)
-        return nations + withoutTurn + cities + specials +
+        return nations + withoutTurn + cities + specials + deploymentsAbroad(config, catalog, map, setup) +
             turnOrder(config.turnOrder, catalog, setup.lastTurn, campaign)
+    }
+
+    /**
+     * Deployments of nations that start out of the war in a territory that is not theirs. A nation starts out of
+     * the war as the engine decides it: the starting status of the setup, or else a delayed entry that has not
+     * come before the first turn. Neutrals are left to the setup checks, which keep them in their own territory.
+     */
+    private fun deploymentsAbroad(
+        config: RulesConfig,
+        catalog: NationCatalog,
+        map: HexMap,
+        setup: GameSetup,
+    ): List<RulesContextIssue> {
+        fun startsOutOfTheWar(nation: NationId): Boolean {
+            setup.initialStatus[nation]?.let { return !it.atWar && it.side != Side.NEUTRAL }
+            if (catalog.nation(nation)?.role == NationRole.NEUTRAL) return false
+            val entry = config.warEntry.entryOf(nation) ?: return false
+            return entry.earliestTurn >= setup.firstTurn
+        }
+        return setup.deployment
+            .filter { deployment ->
+                val owner = map.territory(deployment.territory)?.nation ?: return@filter false
+                owner != deployment.nation && startsOutOfTheWar(deployment.nation)
+            }.map { RulesContextIssue.OutOfWarDeploysAbroad(it.nation, it.territory) }
     }
 
     private fun turnOrder(

@@ -5,6 +5,7 @@ import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.reinforcement.Placement
 import com.jesuslcorominas.mesademando.core.reinforcement.Reinforcements
 
@@ -31,15 +32,18 @@ internal class PlacementPlanner(
     }
 
     fun reinforce(runner: PhaseRunner) {
-        val hexesByType = HashMap<CounterType, MutableList<HexCoord>>()
+        val hexesByKind = HashMap<Pair<NationId, CounterType>, MutableList<HexCoord>>()
         for (counter in Reinforcements.available(context, runner.state).sortedWith(byType())) {
-            val type = context.counter(counter)?.type ?: continue
+            val found = context.counter(counter) ?: continue
+            val type = found.type
             val hexes =
-                hexesByType.getOrPut(type) {
-                    Placement.reinforcementHexes(context, runner.state, type, side).toMutableList()
+                hexesByKind.getOrPut(found.nation to type) {
+                    Placement.reinforcementHexes(context, runner.state, type, side, found.nation).toMutableList()
                 }
             val placed = place(runner, counter, type, hexes) ?: continue
-            if (type == CounterType.LAND) hexes.remove(placed)
+            if (type == CounterType.LAND) {
+                hexesByKind.filterKeys { it.second == CounterType.LAND }.values.forEach { it.remove(placed) }
+            }
         }
     }
 

@@ -15,6 +15,7 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.Terrain
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
@@ -138,6 +139,45 @@ class Europe1939MovementTest {
         assertTrue(reach.destinations.isNotEmpty())
         assertTrue(reach.destinations.keys.all { map.hex(it)!!.terrain == Terrain.SEA })
         assertTrue(reach.destinations.values.all { it.cost <= 8 })
+    }
+
+    // --- Nations out of the war ---
+
+    @Test
+    fun aNationOutOfTheWarCannotEnterAlliedTerritory() {
+        val sun = NationId("SUN")
+        val soviet = CounterId.of(sun, CounterType.LAND, 1)
+        val poland = map.hexesOf(TerritoryId("POL")).toSet()
+        val (from, into) =
+            map
+                .hexesOf(TerritoryId("SUN"))
+                .filter { isLand(it) && !map.hex(it)!!.mountain }
+                .firstNotNullOf { hex ->
+                    hex
+                        .neighbors()
+                        .firstOrNull { it in poland && isLand(it) && !map.hex(it)!!.mountain && !map.hasRiver(hex, it) }
+                        ?.let { hex to it }
+                }
+        for (preset in Europe1939Rulesets.all) {
+            val context = context(preset)
+            val engine = GameEngine(context)
+            val outOfWar =
+                state(context, mapOf(soviet to from)).copy(
+                    position = TurnPosition(1, Side.USSR, StandardRuleset.MOVEMENT),
+                )
+            assertTrue(!outOfWar.isAtWar(sun), preset.id)
+
+            val rejected = engine.apply(outOfWar, GameAction.MoveCounter(Side.USSR, soviet, listOf(into)))
+            assertEquals(MovementRejection.ForbiddenTerritory(into), assertIs<ActionResult.Rejected>(rejected).reason)
+            val reach = Movement.reachable(context, outOfWar, soviet)!!
+            assertTrue(reach.destinations.keys.none { it in poland }, preset.id)
+
+            val atWar = outOfWar.withNation(sun, outOfWar.nations.getValue(sun).copy(atWar = true))
+            assertIs<ActionResult.Applied>(
+                engine.apply(atWar, GameAction.MoveCounter(Side.USSR, soviet, listOf(into))),
+                preset.id,
+            )
+        }
     }
 
     // --- Speed ---
