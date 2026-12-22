@@ -313,4 +313,35 @@ class TutorialRunTest {
             AppSettings().withTutorialProgress(TutorialRun(people, current = 9).next()),
         )
     }
+
+    @Test
+    fun aGuideLeftHalfWayResumesAtTheStepReached() {
+        val people = tutorial.session().yourSides
+        for (step in 2..TutorialScript.steps.size) {
+            val run = TutorialRun.resume(people, furthest = step, completed = false)
+
+            assertEquals(step, run.current, "resuming at step $step")
+            assertEquals(step, run.furthest)
+            assertFalse(run.finished)
+        }
+    }
+
+    @Test
+    fun aGuideNeverStartedOrCompletedStartsAtTheFirstStep() {
+        val people = tutorial.session().yourSides
+
+        assertEquals(1, TutorialRun.resume(people, furthest = 0, completed = false).current)
+        val again = TutorialRun.resume(people, furthest = TutorialScript.steps.size, completed = true)
+        assertEquals(1, again.current)
+        assertEquals(TutorialScript.steps.size, again.furthest)
+    }
+
+    @Test
+    fun aSavedStepOutOfRangeIsKeptWithinTheGuide() {
+        val people = tutorial.session().yourSides
+
+        assertEquals(1, TutorialRun.resume(people, furthest = -3, completed = false).current)
+        val past = TutorialRun.resume(people, furthest = TutorialScript.steps.size + 5, completed = false)
+        assertEquals(TutorialScript.steps.size, past.current)
+    }
 }

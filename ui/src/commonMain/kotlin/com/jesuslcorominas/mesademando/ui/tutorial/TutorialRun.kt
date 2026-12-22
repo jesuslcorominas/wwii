@@ -122,6 +122,22 @@ data class TutorialRun(
         val closedIn = closed[action] ?: return false
         return action == TutorialAction.DEPLOY || closedIn == turn
     }
+
+    companion object {
+        /**
+         * The guide of a new game of the tutorial with the saved progress: it goes on at the [furthest] step
+         * reached, and starts again from the first one when it was never started or was already [completed].
+         * A practical step it goes on at waits, as any other, for the phase it asks for.
+         */
+        fun resume(
+            people: Set<Side>,
+            furthest: Int,
+            completed: Boolean,
+        ): TutorialRun {
+            val reached = furthest.coerceIn(1, TutorialScript.steps.size)
+            return TutorialRun(people, current = if (completed) 1 else reached, furthest = reached)
+        }
+    }
 }
 
 /** These settings with the progress of [run]: what was already reached or completed is never lost. */
