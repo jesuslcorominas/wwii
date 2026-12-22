@@ -49,8 +49,8 @@ import com.jesuslcorominas.wwii.ui.resources.menu_continue
 import com.jesuslcorominas.wwii.ui.resources.menu_load_game
 import com.jesuslcorominas.wwii.ui.resources.menu_new_game
 import com.jesuslcorominas.wwii.ui.resources.menu_settings
-import com.jesuslcorominas.wwii.ui.resources.rb_menu_entry
 import com.jesuslcorominas.wwii.ui.resources.retry
+import com.jesuslcorominas.wwii.ui.resources.tut_menu_entry
 import com.jesuslcorominas.wwii.ui.saves.SaveSummary
 import com.jesuslcorominas.wwii.ui.saves.SavedAgo
 import com.jesuslcorominas.wwii.ui.saves.savedAgoText
@@ -135,8 +135,8 @@ internal fun SplashScreen(
 /**
  * Main menu (mock `Main`): only the entries that work today. «Continue» shows the last saved game that can
  * be loaded ([continueGame]) and «Load game» the list, both only when there are saved games
- * ([hasSavedGames]). «Rules» opens the rulebook ([onRules], once the game data are read). Online games,
- * scenarios and the tutorial appear with their issues.
+ * ([hasSavedGames]). «Rules and tutorial» opens the rulebook with the tutorial card ([onRules], once the game
+ * data are read). Online games and scenarios appear with their issues.
  */
 @Composable
 internal fun MainMenuScreen(
@@ -174,7 +174,7 @@ internal fun MainMenuScreen(
                 continueGame?.let { ContinueCard(it, now, onClick = { onContinue(it.id) }) }
                 MenuEntry(stringResource(Res.string.menu_new_game), onNewGame, accent = continueGame == null)
                 if (hasSavedGames) MenuEntry(stringResource(Res.string.menu_load_game), onLoadGame)
-                onRules?.let { MenuEntry(stringResource(Res.string.rb_menu_entry), it) }
+                onRules?.let { MenuEntry(stringResource(Res.string.tut_menu_entry), it) }
                 MenuEntry(stringResource(Res.string.menu_settings), onSettings)
             }
             Spacer(Modifier.weight(1f).height(AppSpacing.xxxl))

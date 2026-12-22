@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -49,20 +50,28 @@ import com.jesuslcorominas.wwii.ui.resources.rb_section_chapters
 import com.jesuslcorominas.wwii.ui.resources.rb_section_rules
 import com.jesuslcorominas.wwii.ui.resources.rb_title
 import com.jesuslcorominas.wwii.ui.resources.rb_varies
+import com.jesuslcorominas.wwii.ui.resources.tut_screen_title
+import com.jesuslcorominas.wwii.ui.settings.LocalSettings
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.AppRadii
 import com.jesuslcorominas.wwii.ui.theme.AppSpacing
 import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialEntryCard
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialScript
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The rulebook from the main menu (mock `Tutorial`, block «Rules»): the presets of [campaign] to choose from
- * and the chapters of the chosen one, with the sections that change between presets marked.
+ * «Rules and tutorial» from the main menu (mock `Tutorial`): the card that starts the [tutorial], when there is
+ * one, then the presets of [campaign] to choose from and the chapters of the chosen one, with the sections that
+ * change between presets marked.
  */
 @Composable
 internal fun RulebookScreen(
     campaign: PlayableSetup,
     onBack: () -> Unit,
+    tutorial: Tutorial? = null,
+    onStartTutorial: (Tutorial) -> Unit = {},
 ) {
     var presetId by remember(campaign) { mutableStateOf(campaign.presets.first().id) }
     val source =
@@ -74,8 +83,18 @@ internal fun RulebookScreen(
             setup = campaign.setup,
         )
     val chapters = remember(campaign, presetId) { Rulebook.chapters(source) }
+    val settings by LocalSettings.current.settings.collectAsState()
     MenuFrame {
-        Rulebook(chapters, onBack) {
+        Rulebook(chapters, onBack, title = stringResource(Res.string.tut_screen_title)) {
+            tutorial?.let {
+                TutorialEntryCard(
+                    scenario = it.setup.setup.name,
+                    steps = TutorialScript.steps.size,
+                    furthest = settings.tutorialFurthestStep,
+                    completed = settings.tutorialCompleted,
+                    onClick = { onStartTutorial(it) },
+                )
+            }
             if (campaign.presets.size > 1) {
                 SectionLabel(stringResource(Res.string.rb_section_rules))
                 Segmented(campaign.presets.map { it.id to it.name }, presetId, { presetId = it })
@@ -87,14 +106,15 @@ internal fun RulebookScreen(
 
 /**
  * The list of [chapters] and, once one is opened, its sections; «back» goes from a chapter to the list and
- * from the list through [onBack]. [header] goes above the list (the preset selector, or what the rules are).
- * [opened] is the chapter shown first, if any.
+ * from the list through [onBack]. [title] heads the list and [header] goes above it (the preset selector, or
+ * what the rules are). [opened] is the chapter shown first, if any.
  */
 @Composable
 internal fun Rulebook(
     chapters: List<RuleChapter>,
     onBack: () -> Unit,
     opened: ChapterId? = null,
+    title: String = stringResource(Res.string.rb_title),
     header: @Composable ColumnScope.() -> Unit = {},
 ) {
     var chapter by remember(opened) { mutableStateOf(opened) }
@@ -110,7 +130,7 @@ internal fun Rulebook(
                 .padding(horizontal = AppSpacing.xxl),
         ) {
             if (shown == null) {
-                ScreenHeader(stringResource(Res.string.rb_title), onBack)
+                ScreenHeader(title, onBack)
                 header()
                 SectionLabel(stringResource(Res.string.rb_section_chapters))
                 ChapterList(chapters) { chapter = it }

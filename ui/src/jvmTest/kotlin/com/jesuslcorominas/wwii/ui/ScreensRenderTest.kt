@@ -23,6 +23,7 @@ import com.jesuslcorominas.wwii.ui.saves.SaveStatus
 import com.jesuslcorominas.wwii.ui.saves.SaveSummary
 import com.jesuslcorominas.wwii.ui.saves.SavedGames
 import com.jesuslcorominas.wwii.ui.settings.AppLanguage
+import com.jesuslcorominas.wwii.ui.settings.AppSettings
 import com.jesuslcorominas.wwii.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
@@ -30,6 +31,9 @@ import com.jesuslcorominas.wwii.ui.settings.applyAppLocale
 import com.jesuslcorominas.wwii.ui.settings.effectiveCode
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -113,9 +117,11 @@ class ScreensRenderTest {
         textScalePercent: Int = 100,
         withSaves: Boolean = name.contains("saves") || name.contains("saved") || name.contains("load"),
         library: GameLibrary = this.library,
+        tutorial: Tutorial? = null,
+        saved: AppSettings = AppSettings(),
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
-        settings.update { it.copy(language = language, textScalePercent = textScalePercent) }
+        settings.update { saved.copy(language = language, textScalePercent = textScalePercent) }
         // As the launchers do, the language is set before the first composition.
         applyAppLocale(language.effectiveCode(""))
         val width = (window.widthDp * window.density).toInt()
@@ -126,12 +132,18 @@ class ScreensRenderTest {
                 Navigator(destination),
                 library,
                 if (withSaves) savedGames() else SavedGames(InMemorySaveStorage()),
+                tutorial = tutorial,
             )
         }.use { scene ->
             scene.render(0)
             // The board, the saved games, a saved game and the library licenses of the credits load off the
             // frame: give them time before the last.
-            val frames = if (destination == Destination.Settings) 1 else BOARD_FRAMES
+            val frames =
+                when (destination) {
+                    Destination.Settings -> 1
+                    Destination.Rulebook -> MENU_FRAMES
+                    else -> BOARD_FRAMES
+                }
             repeat(frames) { frame ->
                 scene.render(frame * FRAME_NANOS)
                 if (frames > 1) Thread.sleep(FRAME_MILLIS)
@@ -189,6 +201,35 @@ class ScreensRenderTest {
                     AppLanguage.SPANISH,
                     library = only,
                 )
+            }
+        }
+    }
+
+    /** «Reglamento y tutorial» with its card never started, half way and completed, in every window. */
+    @Test
+    fun theTutorialCardRendersWithEveryProgress() {
+        val tutorial = TutorialDefinition.decode(TutorialFiles.real()).resolve(library)
+        val progress =
+            mapOf(
+                "new" to AppSettings(),
+                "halfway" to AppSettings(tutorialFurthestStep = 4),
+                "completed" to AppSettings(tutorialFurthestStep = 9, tutorialCompleted = true),
+            )
+        for ((state, saved) in progress) {
+            for (window in listOf(phone, wide, small)) {
+                for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
+                    for (scale in listOf(100, AppSettings.TEXT_SCALE_RANGE.last)) {
+                        render(
+                            "tutorial-card-$state-${language.code}-${window.name}-$scale",
+                            Destination.Rulebook,
+                            window,
+                            language,
+                            scale,
+                            tutorial = tutorial,
+                            saved = saved,
+                        )
+                    }
+                }
             }
         }
     }
@@ -259,6 +300,7 @@ class ScreensRenderTest {
         const val SAVE_ID = "abcdefghijklmnop"
         const val BROKEN_ID = "brokenbrokenbrok"
         const val BOARD_FRAMES = 40
+        const val MENU_FRAMES = 3
         const val FRAME_MILLIS = 100L
         const val FRAME_NANOS = FRAME_MILLIS * 1_000_000L
     }

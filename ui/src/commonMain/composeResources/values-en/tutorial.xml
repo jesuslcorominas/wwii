@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Main menu entry, rulebook screen and tutorial card -->
+    <string name="tut_menu_entry">Rules and tutorial</string>
+    <string name="tut_screen_title">Rules and tutorial</string>
+    <string name="tut_card_label">Learn by playing</string>
+    <string name="tut_card_title">Guided tutorial · %1$s</string>
+    <string name="tut_card_summary">A short game with explained steps: move, fight, reinforce.</string>
+    <string name="tut_card_steps">%1$d steps</string>
+    <string name="tut_step_of">Step %1$d of %2$d</string>
+    <string name="tut_card_completed">Completed</string>
     <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
     <string name="tut_goal_title">Goal and sides</string>
     <string name="tut_goal_body">“%1$s” is a game between sides; sides allied with each other form a coalition that wins or loses together. The side under control is: %2$s. The AI plays the rest. The game is won by meeting the victory conditions, where the objective cities carry weight (in play: %3$d).</string>

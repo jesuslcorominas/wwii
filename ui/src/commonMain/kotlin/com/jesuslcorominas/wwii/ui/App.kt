@@ -46,12 +46,16 @@ import com.jesuslcorominas.wwii.ui.saves.SavedGamesScreen
 import com.jesuslcorominas.wwii.ui.saves.rememberNow
 import com.jesuslcorominas.wwii.ui.saves.rememberSaveStorage
 import com.jesuslcorominas.wwii.ui.settings.CreditsScreen
+import com.jesuslcorominas.wwii.ui.settings.LocalSettings
 import com.jesuslcorominas.wwii.ui.settings.SettingsHost
 import com.jesuslcorominas.wwii.ui.settings.SettingsRepository
 import com.jesuslcorominas.wwii.ui.settings.SettingsScreen
 import com.jesuslcorominas.wwii.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialRun
+import com.jesuslcorominas.wwii.ui.tutorial.withTutorialProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,16 +86,19 @@ fun App(
     }
     val navigator = remember { Navigator() }
     var library by remember { mutableStateOf<GameLibrary?>(null) }
+    var tutorial by remember { mutableStateOf<Tutorial?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) {
         loadFailed = false
-        library = loadLibrary(services.crashReporter) { ResourceGameData.library() }
+        library = loadOrReport(services.crashReporter) { ResourceGameData.library() }
         loadFailed = library == null
+        // Loaded apart: a broken tutorial only takes its card away.
+        tutorial = library?.let { loadOrReport(services.crashReporter) { ResourceGameData.tutorial(it) } }
         if (library != null && navigator.current == Destination.Splash) navigator.splashFinished()
     }
     CompositionLocalProvider(LocalAppServices provides services) {
-        AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ })
+        AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ }, tutorial = tutorial)
     }
 }
 
@@ -99,13 +106,13 @@ fun App(
 internal val LocalAppServices = staticCompositionLocalOf { AppServices.local() }
 
 /**
- * The game data from [load], or null when it fails; the failure goes to [crashReporter]. A cancelled load
- * is not a failure: it goes on cancelling.
+ * The data from [load], or null when it fails; the failure goes to [crashReporter]. A cancelled load is not
+ * a failure: it goes on cancelling.
  */
-internal suspend fun loadLibrary(
+internal suspend fun <T : Any> loadOrReport(
     crashReporter: CrashReporter,
-    load: suspend () -> GameLibrary,
-): GameLibrary? =
+    load: suspend () -> T,
+): T? =
     try {
         load()
     } catch (e: CancellationException) {
@@ -124,13 +131,14 @@ internal fun AppContent(
     saves: SavedGames = remember { SavedGames(InMemorySaveStorage()) },
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
+    tutorial: Tutorial? = null,
 ) {
     val back = remember { BackDispatcher() }
     SettingsHost(settings) {
         WwiiTheme {
             WindowWidthClassProvider {
                 CompositionLocalProvider(LocalBackDispatcher provides back) {
-                    AppNavHost(navigator, library, saves, back, loadFailed, onRetry)
+                    AppNavHost(navigator, library, tutorial, saves, back, loadFailed, onRetry)
                 }
             }
         }
@@ -143,6 +151,7 @@ internal fun AppContent(
 private fun AppNavHost(
     navigator: Navigator,
     library: GameLibrary?,
+    tutorial: Tutorial?,
     saves: SavedGames,
     back: BackDispatcher,
     loadFailed: Boolean,
@@ -160,6 +169,7 @@ private fun AppNavHost(
     LaunchedEffect(showsSaves, library, listVersion) {
         if (showsSaves && library != null) savedGames = withContext(Dispatchers.Default) { saves.list(library) }
     }
+    val settings = LocalSettings.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Box(
@@ -251,7 +261,30 @@ private fun AppNavHost(
             Destination.Settings -> SettingsScreen(onBack = { navigator.back() }, onCredits = navigator::openCredits)
             Destination.Credits -> CreditsScreen(onBack = { navigator.back() })
             Destination.Rulebook ->
-                library?.setups?.firstOrNull()?.let { RulebookScreen(it, onBack = { navigator.back() }) }
+                library?.setups?.firstOrNull()?.let {
+                    RulebookScreen(
+                        it,
+                        onBack = { navigator.back() },
+                        tutorial = tutorial,
+                        onStartTutorial = { guided ->
+                            val session = guided.session()
+                            settings.update { saved -> saved.withTutorialProgress(TutorialRun(session.yourSides)) }
+                            navigator.startTutorial(session, guided)
+                        },
+                    )
+                }
+            is Destination.Tutorial -> {
+                // The tutorial is never saved: its game gets a storage that is dropped with it.
+                val unsaved = remember(destination) { SavedGames(InMemorySaveStorage()) }
+                GameScreen(
+                    session = destination.session,
+                    saveId = remember(destination) { unsaved.newId() },
+                    loaded = null,
+                    saves = unsaved,
+                    onGameOver = { navigator.gameOver(destination.session, it) },
+                    onExit = navigator::backToMainMenu,
+                )
+            }
         }
     }
 }
