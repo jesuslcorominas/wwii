@@ -33,6 +33,7 @@ import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
 import com.jesuslcorominas.wwii.core.transport.TransportEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -640,6 +641,16 @@ class CombatTest {
                 assertTrue(Combat.openObligations(world.context, world.state).isEmpty())
                 applied(world.apply(GameAction.EndPhase(Side.AXIS)))
             }
+        }
+    }
+
+    @Test
+    fun aCounterAloneCanAttackALandCounterButNotAHexWithOnlyAnAircraft() {
+        val placed = mapOf(aaLand1 to hex(7, 1), bbLand1 to hex(6, 1), bbAir to hex(7, 0))
+        for (rules in listOf(classic, unit)) {
+            val world = world(placed, rules)
+            assertTrue(Combat.canAttackAlone(world.context, world.state, aaLand1, hex(6, 1)))
+            assertFalse(Combat.canAttackAlone(world.context, world.state, aaLand1, hex(7, 0)))
         }
     }
 

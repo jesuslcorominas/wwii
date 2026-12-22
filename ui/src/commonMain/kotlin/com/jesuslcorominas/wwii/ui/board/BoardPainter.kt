@@ -91,6 +91,7 @@ class BoardPainter(
         gamePaths: GamePaths,
         highlights: HighlightPaths?,
         preview: PreviewPaths? = null,
+        occupied: Rect? = null,
     ) {
         val hexPx = geometry.hexWidth * camera.scale
         val level = DetailLevel.of(hexPx / screen.density)
@@ -136,7 +137,7 @@ class BoardPainter(
             if (preview != null) drawGhost(camera, preview, hexPx)
             if (highlights != null) drawSelectionRings(camera, highlights, hexPx)
         }
-        val cityLabels = placeLabels(camera, visible, level, game)
+        placeLabels(camera, visible, level, game, occupied)
 
         // Over everything but the labels, so it covers the glyphs and counters outside the playable area of
         // a scenario. A label is veiled whole or not at all, and no limit crosses it out.
@@ -147,7 +148,7 @@ class BoardPainter(
             drawChunks(static.outsideScenario, view, style.scenarioOutside, Fill)
             drawLines(static.scenarioBoundary, view, style.scenarioBoundary, toWorld)
         }
-        drawLabels(cityLabels)
+        drawLabels(placedLabels)
     }
 
     private fun DrawScope.drawChunks(
@@ -462,41 +463,52 @@ class BoardPainter(
         }
     }
 
-    /** The city labels a frame of [size] pixels shows through [camera], in the order they are placed. */
+    /**
+     * The city labels a frame of [size] pixels shows through [camera], in the order they are placed, with the
+     * screen zone [occupied] by controls over the board. A copy: the painter reuses its own list every frame.
+     */
     internal fun placeLabels(
         camera: CameraState,
         size: Size,
         game: GameLayers,
+        occupied: Rect? = null,
     ): List<PlacedLabel> {
         val level = DetailLevel.of(geometry.hexWidth * camera.scale / screen.density)
         val view = camera.worldViewport(size)
         val margin = geometry.hexWidth
         val visible = Rect(view.left - margin, view.top - margin, view.right + margin, view.bottom + margin)
-        return placeLabels(camera, visible, level, game)
+        placeLabels(camera, visible, level, game, occupied)
+        return placedLabels.toList()
     }
 
+    /** Fills [placedLabels]; a label is never drawn over the [occupied] zone. */
     private fun placeLabels(
         camera: CameraState,
         visible: Rect,
         level: DetailLevel,
         game: GameLayers,
-    ): List<PlacedLabel> {
+        occupied: Rect?,
+    ) {
         placed.clear()
         placedLabels.clear()
+        if (occupied != null) placed += occupied
         for (city in labelOrder(game)) {
             val world = geometry.center(city.coord)
             if (!visible.contains(world)) continue
             if (!isShown(city, level, city.id in game.objectives)) continue
             val (_, text) = labels.getOrPut(city.id) { measureLabel(city) }
             val at = camera.toScreen(world)
-            val topLeft = Offset(at.x - text.size.width / 2f, at.y + dp(LABEL_GAP))
+            val labelSize = Size(text.size.width.toFloat(), text.size.height.toFloat())
+            var box = Rect(Offset(at.x - labelSize.width / 2f, at.y + dp(LABEL_GAP)), labelSize)
+            // Under the controls, a label tries above its mark.
+            if (occupied != null && occupied.overlaps(box)) {
+                box = Rect(Offset(box.left, at.y - dp(LABEL_GAP) - labelSize.height), labelSize)
+            }
             // A label that would cover one already placed is left out: the more important go first.
-            val box = Rect(topLeft, Size(text.size.width.toFloat(), text.size.height.toFloat()))
             if (placed.any { it.overlaps(box) }) continue
             placed += box
             placedLabels += PlacedLabel(city, box, city.coord in outside)
         }
-        return placedLabels
     }
 
     private fun DrawScope.drawLabels(cityLabels: List<PlacedLabel>) {
@@ -521,7 +533,8 @@ class BoardPainter(
 
     /**
      * Cities by label priority: those inside the playable area first, so one outside never takes the place of
-     * one inside; then national capitals, territory capitals, objectives, the rest.
+     * one inside; then national capitals (those of the major nations first), territory capitals, objectives,
+     * the rest.
      */
     private fun labelOrder(game: GameLayers): List<CityMark> {
         val cached = orderedFor
@@ -530,10 +543,11 @@ class BoardPainter(
             layers.cities.sortedWith(
                 compareBy<CityMark> { it.coord in outside }.thenBy { city ->
                     when {
-                        city.kind == CityKind.NATIONAL_CAPITAL -> 0
-                        city.kind == CityKind.TERRITORY_CAPITAL -> 1
-                        city.id in game.objectives -> 2
-                        else -> 3
+                        city.id in game.majorCapitals -> 0
+                        city.kind == CityKind.NATIONAL_CAPITAL -> 1
+                        city.kind == CityKind.TERRITORY_CAPITAL -> 2
+                        city.id in game.objectives -> 3
+                        else -> 4
                     }
                 },
             )

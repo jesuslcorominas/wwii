@@ -336,6 +336,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Combate: una ficha obligada por zona de control ya no puede dejar la fase sin cerrar. Con todas las zonas
   obligadas basta atacar todos los objetivos que se puedan sumar a un combate, y la obligación decae si la
   ficha no puede atacar ninguno.
+- Tablero y combate: las capitales de las potencias principales se rotulan antes que las demás, ninguna
+  etiqueta queda bajo los controles de zoom y una obligación propone un objetivo que la ficha puede atacar.
 
 ### Seguridad
 

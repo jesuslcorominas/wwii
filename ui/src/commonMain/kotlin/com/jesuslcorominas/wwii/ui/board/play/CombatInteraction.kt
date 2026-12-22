@@ -140,13 +140,16 @@ class CombatInteraction(
         }
     }
 
-    /** The combat of the first open obligation, as a tap on its first open target would propose it. */
+    /**
+     * The combat of the first open obligation, as a tap on the first open target its counter alone can attack
+     * would propose it.
+     */
     fun pickObligation(log: PlayLog): CombatOutcome {
         if (!canPlay(log)) return CombatOutcome(CombatSelection.None)
-        val (_, open) =
+        val (obliged, open) =
             Combat.openObligations(log.context, log.state).entries.firstOrNull()
                 ?: return CombatOutcome(CombatSelection.None)
-        return CombatOutcome(declare(log, listOf(open.first())) ?: CombatSelection.None)
+        return proposeObligation(log, obliged, open)
     }
 
     /**
@@ -209,10 +212,24 @@ class CombatInteraction(
         own: CounterId?,
     ): CombatOutcome {
         if (hex in targets) return CombatOutcome(declare(log, listOf(hex)) ?: CombatSelection.None)
-        // An obliged counter proposes the combat of its first open target.
         val open = own?.let { Combat.openObligations(log.context, log.state)[it] }
-        if (open != null) return CombatOutcome(declare(log, listOf(open.first())) ?: CombatSelection.None)
+        if (own != null && open != null) return proposeObligation(log, own, open)
         return CombatOutcome(CombatSelection.None)
+    }
+
+    /**
+     * The combat of the first [open] target of [obliged] that it alone can attack: an obligation stays open while
+     * there is one, but the first of its list may be a hex it cannot attack, such as one with only aircraft.
+     */
+    private fun proposeObligation(
+        log: PlayLog,
+        obliged: CounterId,
+        open: List<HexCoord>,
+    ): CombatOutcome {
+        val target =
+            open.firstOrNull { Combat.canAttackAlone(log.context, log.state, obliged, it) }
+                ?: return CombatOutcome(CombatSelection.None)
+        return CombatOutcome(declare(log, listOf(target)) ?: CombatSelection.None)
     }
 
     private fun declaringTap(

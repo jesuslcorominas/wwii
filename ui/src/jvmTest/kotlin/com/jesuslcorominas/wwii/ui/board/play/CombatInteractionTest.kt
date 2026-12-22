@@ -156,7 +156,8 @@ class CombatInteractionTest {
             val (obliged, open) = obligations.entries.first()
 
             val proposed = assertIs<CombatSelection.Declaring>(interactionFor(log).pickObligation(log).selection)
-            assertEquals(listOf(open.first()), proposed.targets)
+            val first = open.first { Combat.canAttackAlone(log.context, log.state, obliged, it) }
+            assertEquals(listOf(first), proposed.targets)
             // The tap on the obliged counter proposes the same combat.
             assertEquals(
                 proposed,
@@ -172,6 +173,48 @@ class CombatInteractionTest {
             val left = Combat.openObligations(after.context, after.state)
             assertTrue(left.size < obligations.size, preset)
             assertTrue(legal.attackers.none { it in left }, preset)
+        }
+    }
+
+    @Test
+    fun anObligationProposesItsFirstTargetThatTheCounterAloneCanAttack() {
+        for (preset in presets) {
+            val base = RealGames.atCombat(preset)
+            val context = base.context
+            val (obliged, open) = Combat.openObligations(context, base.state).entries.first()
+            val at = hexOf(base.state, obliged)
+            // An enemy aircraft alone next to the obliged counter, first in its list of targets.
+            val enemyAir =
+                base.state.counters.keys.sortedBy { it.value }.first { id ->
+                    val counter = context.counter(id)!!
+                    counter.type == CounterType.AIR &&
+                        base.state.isAtWar(counter.nation) &&
+                        base.state.sideOfOrNull(counter.nation) != base.state.activeSide
+                }
+            val airHex =
+                context.map.hexes
+                    .map { it.coord }
+                    .sortedBy { it.q * 1000 + it.r }
+                    .first {
+                        it.isAdjacentTo(at) &&
+                            context.map.hex(it)!!.terrain == Terrain.LAND &&
+                            base.state.countersAt(it).isEmpty()
+                    }
+            val placed = base.state.withCounter(enemyAir, CounterLocation.OnMap(airHex))
+            val mustAttack = placed.movement.mustAttack + (obliged to listOf(airHex) + open)
+            val log = PlayLog.of(context, placed.copy(movement = placed.movement.copy(mustAttack = mustAttack)))
+            val obligations = Combat.openObligations(log.context, log.state)
+            assertEquals(airHex, obligations.getValue(obliged).first(), preset)
+            assertFalse(Combat.canAttackAlone(log.context, log.state, obliged, airHex), preset)
+
+            val proposed = assertIs<CombatSelection.Declaring>(interactionFor(log).pickObligation(log).selection)
+            val first = open.first { Combat.canAttackAlone(log.context, log.state, obliged, it) }
+            assertEquals(listOf(first), proposed.targets)
+            assertNotNull(proposed.legal, preset)
+            assertEquals(
+                proposed,
+                interactionFor(log).tap(log, CombatSelection.None, at, true).selection,
+            )
         }
     }
 
