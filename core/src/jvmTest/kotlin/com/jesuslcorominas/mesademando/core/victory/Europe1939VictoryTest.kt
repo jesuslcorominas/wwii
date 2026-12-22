@@ -213,14 +213,64 @@ class Europe1939VictoryTest {
     fun theAdvancedPresetHasTheTenKeyCitiesAndTheThirtySixObjectives() {
         val conditions = Europe1939Rulesets.advanced.config.cityVictory.conditions
         val holdAll = conditions.filterIsInstance<CityVictoryCondition.HoldAll>().single()
-        val majority = conditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>().single()
+        val goals = conditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
 
         assertEquals(keyCities, holdAll.cities)
-        assertEquals(36, majority.cities.size)
-        assertEquals(20, majority.minimum)
-        assertTrue(majority.cities.containsAll(keyCities))
-        assertTrue(majority.cities.all { map.cityHex(it) != null })
-        assertEquals(emptyList(), Europe1939Rulesets.classic.config.cityVictory.conditions)
+        assertEquals(listOf(20, 11), goals.map { it.minimum })
+        for (goal in goals) {
+            assertEquals(36, goal.cities.size)
+            assertTrue(goal.cities.containsAll(keyCities))
+            assertTrue(goal.cities.all { map.cityHex(it) != null })
+        }
+    }
+
+    @Test
+    fun theAxisWinsTheAdvancedCampaignWithElevenObjectives() {
+        val context = context(Europe1939Rulesets.advanced)
+        val objectives = Victory.objectiveCities(context, lastSideOf(context, 18))
+        val start = lastSideOf(context, 18)
+        val axisNow = objectives.count { start.controllerOf(it) == Side.AXIS }
+        // The axis takes allied objectives (never London) until it holds 11; the allies then miss their 20.
+        val taken =
+            objectives
+                .filter { start.controllerOf(it) in allies && it != CityId("london") }
+                .take(11 - axisNow)
+                .associateWith { deu }
+
+        assertEquals(
+            GameResult.Won(axis, VictoryReason.HOLD_CITIES_AT_END, 18),
+            endPhase(context, lastSideOf(context, 18, owners = taken)).state.result,
+        )
+        // One objective fewer and nobody reaches the goal: the campaign ends drawn.
+        val short = taken.keys.drop(1).associateWith { deu }
+        assertEquals(
+            GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER),
+            endPhase(context, lastSideOf(context, 18, owners = short)).state.result,
+        )
+    }
+
+    @Test
+    fun aCoalitionWithTenCapitalsWinsTheClassicCampaign() {
+        val context = context(Europe1939Rulesets.classic)
+        val capitals =
+            Europe1939Rulesets.classic.config.cityVictory.conditions
+                .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+                .single()
+                .cities
+        val start = lastSideOf(context, 18)
+        val axisNow = capitals.count { start.controllerOf(it) == Side.AXIS }
+        val taken =
+            capitals
+                .filter { start.controllerOf(it) != Side.AXIS && it != CityId("london") }
+                .take(10 - axisNow)
+                .associateWith { deu }
+
+        // Before the last turn the capitals give nothing.
+        assertNull(endPhase(context, lastSideOf(context, 17, owners = taken)).state.result)
+        assertEquals(
+            GameResult.Won(axis, VictoryReason.HOLD_CITIES_AT_END, 18),
+            endPhase(context, lastSideOf(context, 18, owners = taken)).state.result,
+        )
     }
 
     @Test

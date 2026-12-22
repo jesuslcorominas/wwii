@@ -1,6 +1,8 @@
 package com.jesuslcorominas.mesademando.ui.rulebook
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
 import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
 import com.jesuslcorominas.mesademando.core.ruleset.MountainMovement
 import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
@@ -15,6 +17,9 @@ import com.jesuslcorominas.mesademando.ui.resources.rb_move_allowance
 import com.jesuslcorominas.mesademando.ui.resources.rb_move_mountain_cost
 import com.jesuslcorominas.mesademando.ui.resources.rb_move_mountain_penalty
 import com.jesuslcorominas.mesademando.ui.resources.rb_turn_campaign
+import com.jesuslcorominas.mesademando.ui.resources.rb_victory_cities_none
+import com.jesuslcorominas.mesademando.ui.resources.rb_victory_hold_at_end
+import com.jesuslcorominas.mesademando.ui.resources.rb_victory_hold_at_end_sides
 import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +53,34 @@ class RulebookTest {
 
         assertEquals(ChapterId.entries, chapters.map { it.id })
         assertTrue(chapters.all { it.sections.isNotEmpty() })
+    }
+
+    @Test
+    fun cityGoalsNameTheirSidesAndAMajorityWithoutSidesIsWrittenAsBefore() {
+        val advanced =
+            presets.single { config ->
+                config.cityVictory.conditions.any { it is CityVictoryCondition.HoldAll }
+            }
+        val goals =
+            chapters(advanced)
+                .flatMap { it.sections }
+                .filter { it.text == Res.string.rb_victory_hold_at_end_sides }
+        assertEquals(
+            listOf(listOf(Side.WESTERN_ALLIES, Side.USSR), listOf(Side.AXIS)),
+            goals.map { section ->
+                section.args
+                    .filterIsInstance<RuleArg.Sides>()
+                    .single()
+                    .sides
+            },
+        )
+        assertEquals(listOf(listOf(20, 36), listOf(11, 36)), goals.map(::numbers))
+
+        val classic = presets.single { it != advanced }
+        val chapters = chapters(classic)
+        assertEquals(listOf(10, 22), numbers(chapters.sectionOf(Res.string.rb_victory_hold_at_end)))
+        assertEquals(null, chapters.sectionOf(Res.string.rb_victory_cities_none))
+        assertEquals(null, chapters.sectionOf(Res.string.rb_victory_hold_at_end_sides))
     }
 
     @Test
