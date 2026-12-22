@@ -2,6 +2,7 @@ package com.jesuslcorominas.wwii.ui.board
 
 import com.jesuslcorominas.wwii.core.catalog.CounterId
 import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.wwii.core.catalog.NationRole
 import com.jesuslcorominas.wwii.core.combat.Combat
 import com.jesuslcorominas.wwii.core.conquest.Conquest
 import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
@@ -191,6 +192,8 @@ class GameLayers(
     val front: List<HexEdge>,
     val objectives: Set<CityId>,
     val stacks: List<CounterStack>,
+    /** National capitals of the major nations of the catalog: their labels go before those of other capitals. */
+    val majorCapitals: Set<CityId> = emptySet(),
 ) {
     companion object {
         fun of(
@@ -210,6 +213,7 @@ class GameLayers(
                 front = front,
                 objectives = objectivesOf(context),
                 stacks = stacksOf(context, state),
+                majorCapitals = majorCapitalsOf(context),
             )
         }
 
@@ -221,6 +225,18 @@ class GameLayers(
             context.cityVictory
                 .flatMap { it.cities }
                 .toSet()
+
+        /**
+         * The national capitals in the territory of a nation of the catalog with the major role, on the whole map:
+         * outside the playable area of a scenario too, where their labels are still drawn.
+         */
+        fun majorCapitalsOf(context: GameContext): Set<CityId> =
+            context.fullMap.hexes
+                .mapNotNull { hex ->
+                    val city = hex.city?.takeIf { it.kind == CityKind.NATIONAL_CAPITAL } ?: return@mapNotNull null
+                    val nation = context.fullMap.territoryAt(hex.coord)?.nation ?: return@mapNotNull null
+                    city.id.takeIf { context.catalog.nation(nation)?.role == NationRole.MAJOR }
+                }.toSet()
 
         /**
          * A hex with a city belongs to the side that controls the city. Any other land hex belongs to

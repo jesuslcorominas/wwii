@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -39,6 +40,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -109,6 +111,9 @@ fun Board(
 
     val focus = remember { FocusRequester() }
     var showStats by remember { mutableStateOf(false) }
+
+    // Where the zoom controls are over the board: no city label goes under them.
+    var controls by remember { mutableStateOf<Rect?>(null) }
     var tourRun by remember { mutableIntStateOf(0) }
     var touring by remember { mutableStateOf(false) }
     var lastSummary by remember { mutableStateOf<FrameSummary?>(null) }
@@ -179,14 +184,19 @@ fun Board(
                     }
                 },
         ) {
-            with(painter) { paint(camera.state, tiles, game, gamePaths, highlightPaths, previewPaths) }
+            with(painter) { paint(camera.state, tiles, game, gamePaths, highlightPaths, previewPaths, controls) }
         }
 
         ZoomButtons(
             style = data.style,
             onZoomIn = { camera.zoomAtCentre(STEP_ZOOM) },
             onZoomOut = { camera.zoomAtCentre(1f / STEP_ZOOM) },
-            modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .safeDrawingPadding()
+                    .padding(16.dp)
+                    .onPlaced { controls = it.parentLayoutCoordinates?.localBoundingBoxOf(it, clipBounds = false) },
         )
 
         if (showStats || touring || lastSummary != null) {
