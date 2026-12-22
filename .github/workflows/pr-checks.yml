@@ -270,7 +270,7 @@ jobs:
         uses: ./.github/actions/gradle-resolve
 
       - name: Compile Android, Desktop and Web
-        run: ./gradlew :androidApp:assembleDebug :desktopApp:compileKotlin :webApp:compileKotlinWasmJs --no-daemon --stacktrace
+        run: ./gradlew :androidApp:assembleDebug :desktopApp:compileKotlin :desktopApp:checkLicenseCoverage :webApp:compileKotlinWasmJs --no-daemon --stacktrace
 
       - name: Upload build reports on failure
         if: failure()
