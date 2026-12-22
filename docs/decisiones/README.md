@@ -48,6 +48,7 @@ se descartaron y sus consecuencias.
 | [0039](0039-escenarios-en-el-motor.md) | Escenarios en el motor: zona jugable recortada en el contexto, secuencia por escenario y condiciones de ciudades que sustituyen | Aceptada |
 | [0040](0040-edicion-de-ruta-por-etapas.md) | Edición de la ruta por etapas: alcance con prefijo en el motor | Aceptada |
 | [0041](0041-retoques-del-mapa-exportados-desde-el-editor.md) | Retoques del mapa exportados desde el editor como parche de datos del generador | Aceptada |
+| [0047](0047-servicios-externos-en-el-modulo-services.md) | Servicios externos detrás de interfaces en el módulo `services`, con implementación local | Aceptada |
 
 ## Cómo añadir un ADR
 
