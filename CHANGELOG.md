@@ -239,6 +239,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   inventario de créditos y licencias de terceros.
 - AAB de Android firmado con la clave de subida desde secrets, generado en la CI y adjunto a cada GitHub
   Release; workflow `Android Bundle` para generarlo a mano ([Publicación](docs/publicacion.md)).
+- Créditos y licencias lista las bibliotecas que se distribuyen con la app: licencia, versión y
+  plataformas, más Skia, sus componentes y el runtime Java del escritorio. El build genera el listado
+  desde Gradle y comprueba que no falte nada.
 
 ### Cambiado
 
