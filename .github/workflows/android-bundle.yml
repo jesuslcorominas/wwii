@@ -1,0 +1,184 @@
+name: Android Bundle
+
+# Builds the Android App Bundle (AAB) of the release. post-release.yml calls it to attach the signed
+# bundle to the GitHub Release.
+#
+# - workflow_dispatch: build and sign the bundle on any branch without making a release.
+# - workflow_call: post-release.yml, with `sign: true`.
+# - pull_request: only when the Android app or this workflow change. It builds the bundle unsigned to
+#   check that it still builds, and never reads the signing secrets. It is not part of CI Gate.
+#
+# Signing needs the four ANDROID_* secrets (see docs/publicacion.md). Without them the job warns and
+# ends green with no signed bundle, so a release never fails for that.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      sign:
+        description: Sign the bundle with the upload key from the secrets.
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+    outputs:
+      signed:
+        description: "'true' when a signed bundle was uploaded as the android-bundle artifact."
+        value: ${{ jobs.bundle.outputs.signed }}
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'androidApp/**'
+      - '.github/workflows/android-bundle.yml'
+
+# A new push to a PR cancels its previous run. Manual and release runs fall back to run_id, so they
+# never cancel each other; called from post-release.yml, github.workflow is the caller's name.
+concurrency:
+  group: android-bundle-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# The job only reads the repository. Attaching to a release happens in the caller, in its own job.
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Called from post-release.yml the event is the caller's (pull_request), so the input decides
+      # there. A pull_request run of this workflow never signs.
+      - name: Decide whether to sign
+        id: mode
+        env:
+          WANT_SIGN: ${{ github.event_name == 'workflow_dispatch' || inputs.sign == true }}
+        run: |
+          if [ "$WANT_SIGN" = "true" ]; then
+            echo "sign=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sign=false" >> "$GITHUB_OUTPUT"
+            echo "Bundle sin firmar: este run no firma (solo lo hacen el lanzamiento manual y la release)."
+          fi
+
+      # Only tells whether each secret is set, never its value or its length.
+      - name: Check signing secrets
+        id: signing
+        env:
+          SIGN: ${{ steps.mode.outputs.sign }}
+          KEYSTORE_BASE64: ${{ steps.mode.outputs.sign == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          KEYSTORE_PASSWORD: ${{ steps.mode.outputs.sign == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ steps.mode.outputs.sign == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ steps.mode.outputs.sign == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          if [ "$SIGN" != "true" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          missing=()
+          [ -n "$KEYSTORE_BASE64" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+          [ -n "$KEY_PASSWORD" ] || missing+=(ANDROID_KEY_PASSWORD)
+          if [ "${#missing[@]}" -eq 0 ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan secrets de firma (${missing[*]}): no se genera el AAB firmado. Ver docs/publicacion.md."
+          fi
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION_NAME=$(grep -E '^app\.versionName=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::app.versionName no encontrado en gradle.properties"
+            exit 1
+          fi
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Build unsigned bundle
+        if: steps.signing.outputs.signed != 'true'
+        run: ./gradlew :androidApp:bundleRelease --no-daemon --stacktrace
+
+      # The keystore lives in RUNNER_TEMP only for this job; the last step deletes it.
+      - name: Decode keystore
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore"
+
+      - name: Build signed bundle
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload-keystore"
+          ./gradlew :androidApp:bundleRelease --no-daemon --stacktrace
+
+      - name: Verify signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          shopt -s nullglob
+          bundles=(androidApp/build/outputs/bundle/release/*.aab)
+          if [ "${#bundles[@]}" -ne 1 ]; then
+            echo "::error::Se esperaba un AAB y hay ${#bundles[@]}."
+            exit 1
+          fi
+          verification=$(jarsigner -verify "${bundles[0]}")
+          if ! grep -q 'jar verified' <<< "$verification"; then
+            echo "::error::El AAB no está firmado o la firma no es válida."
+            exit 1
+          fi
+          mkdir -p dist
+          cp "${bundles[0]}" "dist/wwii-${{ steps.version.outputs.version_name }}-android.aab"
+          echo "AAB firmado: dist/wwii-${{ steps.version.outputs.version_name }}-android.aab"
+
+      - name: Upload signed bundle
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-bundle
+          path: dist/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Delete keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore"
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-bundle-reports
+          path: '**/build/reports/**'
+          retention-days: 7

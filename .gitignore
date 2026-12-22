@@ -27,3 +27,7 @@ __pycache__/
 google-services.json
 GoogleService-Info.plist
 firebase-web.json
+
+# Signing keys never go into the repository.
+*.jks
+*.keystore

@@ -1,7 +1,7 @@
 # Publicación
 
-Cómo se distribuyen las versiones de la app fuera de las tiendas. Por ahora cubre el escritorio; la
-versión web queda pendiente.
+Cómo se distribuyen las versiones de la app. Por ahora cubre el escritorio y el bundle firmado de
+Android; la subida a Google Play y la versión web quedan pendientes.
 
 ## Escritorio
 
@@ -67,3 +67,88 @@ Los instaladores no están firmados ni, en macOS, notarizados, así que el siste
 Para firmarlos haría falta un certificado Developer ID de Apple (con notarización mediante `notarytool`)
 y un certificado de firma de código para Windows, guardados como secretos del repositorio y pasados a
 `nativeDistributions` (`macOS { signing { … }; notarization { … } }`) y a la firma del msi en el workflow.
+
+## Android
+
+### Qué se publica
+
+Cada release adjunta a la GitHub Release el Android App Bundle firmado con la clave de subida:
+`wwii-<versión>-android.aab`, con `<versión>` igual a `app.versionName` de `gradle.properties`. Es el
+fichero que se sube a Google Play; no se instala directamente en un dispositivo. El AAB solo aparece si
+los secrets de firma están cargados; sin ellos la release se crea igual, sin el AAB y con un aviso en el
+run.
+
+### Cómo se genera
+
+- **Workflow `Android Bundle`** (`.github/workflows/android-bundle.yml`): construye
+  `:androidApp:bundleRelease`, lo firma, comprueba la firma con `jarsigner` y sube el AAB como artefacto
+  `android-bundle` del run (se guarda 7 días).
+  - Se lanza a mano desde la pestaña Actions (Run workflow) para generar un AAB firmado sin hacer una
+    release.
+  - En las PR a `develop` que tocan `androidApp/` o el propio workflow construye el AAB **sin firmar**,
+    solo para comprobar que se genera. Esos runs nunca leen los secrets de firma. No forma parte de
+    `CI Gate`.
+- **Workflow `Post-Release`**: al mergear `release/*` en `main`, tras crear la release llama a
+  `Android Bundle` con firma y adjunta el AAB a la release.
+
+### Clave de subida
+
+La firma usa una clave de subida guardada en un keystore que se genera una vez, fuera del repositorio.
+El repositorio ignora `*.jks` y `*.keystore`, pero el keystore no debe estar nunca dentro de la carpeta
+del proyecto.
+
+```bash
+keytool -genkeypair -v -keystore ~/claves/wwii-upload.jks -storetype PKCS12 \
+  -alias wwii-upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` pide la contraseña del keystore y los datos del certificado. En un keystore PKCS12 la
+contraseña de la clave es la misma que la del keystore.
+
+### Secrets del repositorio
+
+En Settings → Secrets and variables → Actions hay que crear cuatro secrets:
+
+| Secret | Valor |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | El keystore codificado en base64: `base64 -i ~/claves/wwii-upload.jks \| pbcopy` en macOS, `base64 -w0 ~/claves/wwii-upload.jks` en Linux |
+| `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore |
+| `ANDROID_KEY_ALIAS` | Alias de la clave (`wwii-upload` en el ejemplo) |
+| `ANDROID_KEY_PASSWORD` | Contraseña de la clave |
+
+Si falta alguno, `Android Bundle` avisa de cuáles faltan y termina sin AAB firmado.
+
+### Firmar en local
+
+`androidApp/build.gradle.kts` lee los cuatro valores de variables de entorno o, si no están, de
+propiedades de Gradle (por ejemplo en `~/.gradle/gradle.properties`, nunca en el del proyecto):
+
+| Variable de entorno | Propiedad de Gradle |
+|---|---|
+| `ANDROID_KEYSTORE_PATH` (ruta absoluta al keystore) | `android.signing.storeFile` |
+| `ANDROID_KEYSTORE_PASSWORD` | `android.signing.storePassword` |
+| `ANDROID_KEY_ALIAS` | `android.signing.keyAlias` |
+| `ANDROID_KEY_PASSWORD` | `android.signing.keyPassword` |
+
+Con los cuatro, `./gradlew :androidApp:bundleRelease` genera el AAB firmado en
+`androidApp/build/outputs/bundle/release/`. Sin ninguno, la release se genera sin firmar, como hasta
+ahora, y `check` y las builds de debug no cambian. Con solo una parte, empaquetar la release falla y
+nombra los que faltan. La build `benchmark` sigue firmada con la clave de debug.
+
+### Copia de seguridad del keystore
+
+Hay que guardar el keystore y sus contraseñas en al menos dos sitios seguros fuera del repositorio, por
+ejemplo un gestor de contraseñas y una copia cifrada aparte. Los secrets de GitHub no sirven de copia:
+no se pueden leer una vez guardados.
+
+Si la app se publica firmada directamente con esta clave y se pierde, no se puede publicar ninguna
+actualización: habría que darla de alta como una app nueva. Con **Play App Signing**, que Google Play
+activa por defecto en las apps nuevas, Google guarda la clave de firma de la app y esta pasa a ser solo
+la clave de subida: si se pierde o se filtra, se puede pedir a Google que registre una nueva. Conviene
+usar Play App Signing desde la primera subida.
+
+### Antes de la primera subida a Google Play
+
+El `applicationId` no se puede cambiar una vez publicada la app. Hoy es `com.jesuslcorominas.wwii`,
+provisional; el definitivo es `com.jesuslcorominas.mesademando.wwii` (ADR 0045). Hay que fijarlo en
+`androidApp/build.gradle.kts` antes de subir el primer AAB.
