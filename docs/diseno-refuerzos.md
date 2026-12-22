@@ -96,12 +96,14 @@ T = tierra, N = naval, A = aérea.
 | 4 | 1 T | Reorganización tras Francia |
 | 5 | 2 T, 1 N | Preparación de la campaña del este; el gran acorazado entra en servicio |
 | 6 | 3 T, 1 A | Máximo esfuerzo para el ataque a la URSS |
-| 8 | 1 T | Reposición tras el invierno ante Moscú |
-| 9 | 2 T | Movilización de la industria de guerra para la ofensiva del sur |
-| 12 | 1 T | Nuevos blindados para la última ofensiva en el este |
-| 13 | 1 A | Más cazas para defender el Reich de los bombardeos |
-| 14 | 1 T | Divisiones nuevas ante el desembarco que se espera |
-| 15 | 1 T | Leva de emergencia tras el verano de 1944 |
+| 8 | 2 T | Reposición tras el invierno ante Moscú y nuevos blindados para la ofensiva del sur |
+| 9 | 2 T, 1 A | Movilización de la industria de guerra; más cazas para defender el Reich |
+| 10 | 1 T | Divisiones nuevas para el frente del sur |
+| 11 | 1 T | Leva para cubrir las pérdidas del invierno de 1942-1943 |
+
+Las cuatro últimas entradas llegaban en los turnos 12 a 15 (1943-1944, el máximo de la producción
+alemana). Se adelantaron cuatro turnos por equilibrio: con ellas tan tarde, el Eje no llegaba a pesar
+al final de la campaña. El detalle está en [Equilibrio de la campaña](equilibrio-campana.md).
 
 Quedan 2 fichas terrestres sin usar en la tabla base: son las de la regla opcional de ciudades
 clave (Suez y Stalingrado). Total con todo activo: 30/3/6.
