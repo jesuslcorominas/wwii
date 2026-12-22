@@ -287,6 +287,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   credenciales.
 - Un reglamento de datos sin `order` va detrás de los que lo llevan en el selector, en lugar de delante.
 - Guardado en Android y escritorio: una sola implementación de ficheros para las dos plataformas.
+- Primer ajuste del equilibrio de la campaña de 1939-1945: los últimos refuerzos alemanes llegan antes y
+  `:core:scenarioBalance` juega también la campaña, con las tablas y la ventaja final en su informe
+  ([equilibrio](docs/equilibrio-campana.md)).
 
 ### Corregido
 

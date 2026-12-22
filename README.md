@@ -202,6 +202,8 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   refuerzos por turno, refuerzos especiales y su validación.
 - [Diseño de la tabla de refuerzos](docs/diseno-refuerzos.md): el porqué de cada cifra y cómo
   reequilibrarlas.
+- [Equilibrio de la campaña](docs/equilibrio-campana.md): cómo se mide, antes y después del ajuste y lo
+  que no resuelven los datos.
 - [Escenarios](docs/escenarios.md): diseño de cada escenario, cómo se mide su equilibrio y la última
   medición.
 - [Tutorial guiado](docs/formato-tutorial.md): qué partida juega, su formato JSON y sus pasos.
