@@ -337,3 +337,13 @@ val generateLibraryLicenses by tasks.registering(GenerateLibraryLicenses::class)
     }
     output.set(layout.buildDirectory.file("generated/licenses/libraries.json"))
 }
+
+// LibraryLicensesTest reads the generated list.
+tasks.named<Test>("jvmTest") {
+    val libraryLicenses = generateLibraryLicenses.flatMap { it.output }
+    inputs.file(libraryLicenses).withPropertyName("libraryLicenses")
+    jvmArgumentProviders +=
+        CommandLineArgumentProvider {
+            listOf("-Dwwii.libraryLicensesFile=${libraryLicenses.get().asFile.absolutePath}")
+        }
+}
