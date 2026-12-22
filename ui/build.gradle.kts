@@ -59,6 +59,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core)
+            // Public in the signature of App, which the launchers call.
+            api(projects.services)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

@@ -233,6 +233,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   encuadra, y «Nueva partida» da el periodo de cada setup y solo pide jugador para los bandos que juegan.
 - Instaladores de escritorio (dmg para Apple Silicon, msi y deb) generados en la CI y adjuntos a cada
   GitHub Release, sin firmar; workflow `Desktop Packages` para probarlo a mano ([Publicación](docs/publicacion.md)).
+- Módulo `:services` con interfaces propias para errores, analítica y configuración remota, y una
+  implementación local que es la que usa la app sin Firebase (ADR 0047, `docs/firebase.md`).
 - AAB de Android firmado con la clave de subida desde secrets, generado en la CI y adjunto a cada GitHub
   Release; workflow `Android Bundle` para generarlo a mano ([Publicación](docs/publicacion.md)).
 
