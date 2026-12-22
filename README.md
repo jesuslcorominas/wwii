@@ -1,4 +1,8 @@
-# WWII (nombre provisional)
+# Mesa de Mando: WWII
+
+> **Nombre.** El juego se llama «Mesa de Mando: WWII»: «Mesa de Mando» es la marca y «WWII», el
+> conflicto ([ADR 0045](docs/decisiones/0045-identidad-y-propiedad-intelectual.md)). El repositorio,
+> los paquetes y la app todavía usan el nombre técnico provisional `wwii`; el renombrado va aparte.
 
 Juego de estrategia por turnos sobre la Segunda Guerra Mundial en Europa y el norte de África
 (1939-1945), para Android, iOS, web y escritorio.
@@ -199,6 +203,10 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   reequilibrarlas.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
+- [Créditos y licencias de terceros](docs/creditos-y-licencias.md): lo que se distribuye y no es
+  propio, su licencia y lo que exige.
+- [Auditoría de propiedad intelectual](docs/auditoria-propiedad-intelectual.md): qué material es
+  propio, de terceros con licencia o pendiente, y cómo se mantiene.
 - [Registro de decisiones](docs/decisiones/README.md): una nota (ADR) por cada decisión vigente.
 - [Cómo contribuir](CONTRIBUTING.md): ramas, pull requests, commits, lint y tests.
 - [CHANGELOG](CHANGELOG.md): cambios por versión.
