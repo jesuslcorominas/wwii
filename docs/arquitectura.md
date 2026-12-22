@@ -32,7 +32,7 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 | `ui` | Tablero, pantallas y menús en Compose Multiplatform. En iOS se compila como el framework estático `WwiiUi` | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `androidApp` | `Activity` que muestra la interfaz de `ui` | Android |
 | `iosApp` | Proyecto Xcode con SwiftUI que embebe el framework `WwiiUi`. No es un módulo de Gradle | iOS |
-| `desktopApp` | Ventana de escritorio con Compose for Desktop | JVM |
+| `desktopApp` | Ventana de escritorio con Compose for Desktop. Se empaqueta como dmg, msi y deb ([Publicación](publicacion.md)) | JVM |
 | `webApp` | Página web que carga la interfaz compilada a Wasm | Wasm |
 | `mapeditor` | Editor del mapa: herramienta interna de escritorio para digitalizar el mapa. No se distribuye ([Editor del mapa](editor-mapa.md)) | JVM |
 
