@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.game.json.GameJson
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.game.json.GameJson
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

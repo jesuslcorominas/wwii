@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.City
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.Hex
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.MapDraft
-import com.jesuslcorominas.wwii.core.map.Strait
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.map.City
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.Hex
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.MapDraft
+import com.jesuslcorominas.mesademando.core.map.Strait
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
 
 /*
  * Retouches: the differences between a generated map and the same map retouched in the editor, as

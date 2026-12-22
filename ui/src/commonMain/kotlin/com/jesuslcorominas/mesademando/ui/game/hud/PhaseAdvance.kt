@@ -1,16 +1,16 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.game.TurnPosition
-import com.jesuslcorominas.wwii.core.game.TurnStep
-import com.jesuslcorominas.wwii.ui.board.play.MoveOptions
-import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.game.TurnPosition
+import com.jesuslcorominas.mesademando.core.game.TurnStep
+import com.jesuslcorominas.mesademando.ui.board.play.MoveOptions
+import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 
 /** Where the «next phase» button takes the game. */
 sealed interface NextStop {
@@ -26,7 +26,7 @@ sealed interface NextStop {
 /**
  * The «next phase» button: where it goes, what is still pending and how it closes phases. It closes the
  * current phase with [GameAction.EndPhase] and then, one after another, the phases the ruleset says close
- * themselves ([com.jesuslcorominas.wwii.core.game.Ruleset.closesItself]), until one that is played or the
+ * themselves ([com.jesuslcorominas.mesademando.core.game.Ruleset.closesItself]), until one that is played or the
  * end of the game. Every closing is an action of the log, so the saved game holds all of them.
  */
 object PhaseAdvance {

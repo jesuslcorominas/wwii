@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.MapDraft
-import com.jesuslcorominas.wwii.core.map.MapIssue
-import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.MapDraft
+import com.jesuslcorominas.mesademando.core.map.MapIssue
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
 
 /** The hexes a validation problem is about, to highlight them and centre the view on them. */
 object IssueLocator {

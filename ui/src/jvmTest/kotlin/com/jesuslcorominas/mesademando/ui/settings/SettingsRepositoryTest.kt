@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.settings
+package com.jesuslcorominas.mesademando.ui.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

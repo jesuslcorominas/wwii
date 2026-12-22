@@ -1,16 +1,16 @@
-package com.jesuslcorominas.wwii.core.reinforcement
+package com.jesuslcorominas.mesademando.core.reinforcement
 
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.conquest.Conquest
-import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.conquest.Conquest
+import com.jesuslcorominas.mesademando.core.conquest.TerritoryStatus
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * Where a counter may be placed, for the initial deployment and for the reinforcements. Pure queries over

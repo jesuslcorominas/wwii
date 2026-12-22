@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.theme
+package com.jesuslcorominas.mesademando.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable

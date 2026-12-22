@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.ui
+package com.jesuslcorominas.mesademando.mapeditor.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,15 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.map.City
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.CityKind
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.map.TerritoryKind
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.mapeditor.model.proposedCityId
+import com.jesuslcorominas.mesademando.core.map.City
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.map.TerritoryKind
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.mapeditor.model.proposedCityId
 
 private val cityKindLabels =
     mapOf(

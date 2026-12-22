@@ -1,12 +1,12 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.ui.board.BoardHighlights
-import com.jesuslcorominas.wwii.ui.board.CounterMark
-import com.jesuslcorominas.wwii.ui.board.MovePreview
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.CounterMark
+import com.jesuslcorominas.mesademando.ui.board.MovePreview
 
 /** What the board draws for a selection: the highlighted hexes and, while previewing, the move. */
 data class SelectionView(

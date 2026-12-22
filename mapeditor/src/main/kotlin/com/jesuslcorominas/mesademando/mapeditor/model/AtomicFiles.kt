@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
 import java.io.File
 import java.io.IOException

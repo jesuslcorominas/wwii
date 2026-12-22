@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
-import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.mesademando.ui.TestData
 import kotlinx.coroutines.runBlocking
 import java.io.File
 

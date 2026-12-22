@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.conquest
+package com.jesuslcorominas.mesademando.core.conquest
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.NationId
 
 /** Where a territory stands, derived from who controls its cities (see [Conquest.statusOf]). */
 enum class TerritoryStatus {

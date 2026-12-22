@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.components
+package com.jesuslcorominas.mesademando.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,13 +12,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.side_axis
-import com.jesuslcorominas.wwii.ui.resources.side_neutral
-import com.jesuslcorominas.wwii.ui.resources.side_ussr
-import com.jesuslcorominas.wwii.ui.resources.side_western_allies
-import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.side_axis
+import com.jesuslcorominas.mesademando.ui.resources.side_neutral
+import com.jesuslcorominas.mesademando.ui.resources.side_ussr
+import com.jesuslcorominas.mesademando.ui.resources.side_western_allies
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

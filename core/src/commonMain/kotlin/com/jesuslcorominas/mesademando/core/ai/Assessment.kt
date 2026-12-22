@@ -1,18 +1,18 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.CityKind
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.movement.Movement
-import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.nation.isAlliedWith
-import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.movement.Movement
+import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
 
 /**
  * What the board looks like to [side] at the start of a phase: how much each city is worth, where the

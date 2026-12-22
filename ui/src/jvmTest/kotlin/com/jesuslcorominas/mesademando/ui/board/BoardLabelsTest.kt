@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -6,7 +6,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.jesuslcorominas.wwii.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.map.CityKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

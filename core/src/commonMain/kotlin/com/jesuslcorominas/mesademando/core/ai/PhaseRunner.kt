@@ -1,11 +1,11 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
 
 /**
  * Applies the player's actions through the engine during one phase and keeps what was applied. A rejected

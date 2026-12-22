@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.saves
+package com.jesuslcorominas.mesademando.ui.saves
 
-import com.jesuslcorominas.wwii.core.game.DrawReason
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.core.game.DrawReason
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

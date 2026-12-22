@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
-import com.jesuslcorominas.wwii.core.setup.TestSetups
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
+import com.jesuslcorominas.mesademando.core.setup.TestSetups
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

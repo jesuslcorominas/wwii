@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+import com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

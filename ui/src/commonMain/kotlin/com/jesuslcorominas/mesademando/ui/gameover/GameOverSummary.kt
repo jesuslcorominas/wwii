@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.gameover
+package com.jesuslcorominas.mesademando.ui.gameover
 
-import com.jesuslcorominas.wwii.core.game.DrawReason
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.VictoryReason
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.victory.SideShare
-import com.jesuslcorominas.wwii.core.victory.Victory
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.core.game.DrawReason
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.VictoryReason
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.victory.SideShare
+import com.jesuslcorominas.mesademando.core.victory.Victory
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 
 /** What the end of game screen shows, worked out from the final state with the rules of `core`. */
 data class GameOverSummary(

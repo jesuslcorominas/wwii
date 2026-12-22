@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.game.PhasedTurnSequence
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
-import com.jesuslcorominas.wwii.core.setup.TurnPeriod
-import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.game.PhasedTurnSequence
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.setup.TurnPeriod
+import com.jesuslcorominas.mesademando.core.victory.Victory
 
 /** Where a phase of the turn of the active side stands. */
 enum class PhaseStatus {

@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
 
 /** How many counters of each type: what a nation deploys in a territory or receives in a turn. */
 data class CounterCounts(

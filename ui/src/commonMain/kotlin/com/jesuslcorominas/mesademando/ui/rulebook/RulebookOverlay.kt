@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.rulebook
+package com.jesuslcorominas.mesademando.ui.rulebook
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,18 +11,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
-import com.jesuslcorominas.wwii.ui.components.Hint
-import com.jesuslcorominas.wwii.ui.components.joinedList
-import com.jesuslcorominas.wwii.ui.components.label
-import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
-import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
-import com.jesuslcorominas.wwii.ui.navigation.MenuFrame
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.rb_game_rules
-import com.jesuslcorominas.wwii.ui.resources.rules_changed
-import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
+import com.jesuslcorominas.mesademando.ui.components.Hint
+import com.jesuslcorominas.mesademando.ui.components.joinedList
+import com.jesuslcorominas.mesademando.ui.components.label
+import com.jesuslcorominas.mesademando.ui.gamedata.ResourceGameData
+import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
+import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.rb_game_rules
+import com.jesuslcorominas.mesademando.ui.resources.rules_changed
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import org.jetbrains.compose.resources.stringResource
 
 /**

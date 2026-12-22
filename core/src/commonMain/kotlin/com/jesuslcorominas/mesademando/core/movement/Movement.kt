@@ -1,19 +1,19 @@
-package com.jesuslcorominas.wwii.core.movement
+package com.jesuslcorominas.mesademando.core.movement
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.EngineRejection
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.HexDirections
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.transport.TransportEvent
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.EngineRejection
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexDirections
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.transport.TransportEvent
 
 /**
  * The movement rules: where a counter can go this turn and whether a move is legal. Pure functions over

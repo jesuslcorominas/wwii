@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * Order in which sides play each turn: the [RuleBlock.TURN_ORDER] block. A list of [segments], each one

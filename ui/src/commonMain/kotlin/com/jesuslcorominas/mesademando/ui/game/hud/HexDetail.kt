@@ -1,19 +1,19 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.conquest.Conquest
-import com.jesuslcorominas.wwii.core.conquest.TerritoryStatus
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.City
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.HexDirections
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.conquest.Conquest
+import com.jesuslcorominas.mesademando.core.conquest.TerritoryStatus
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.City
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexDirections
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.victory.Victory
 
 /** A counter of a hex as the detail panel lists it. */
 data class HexCounter(

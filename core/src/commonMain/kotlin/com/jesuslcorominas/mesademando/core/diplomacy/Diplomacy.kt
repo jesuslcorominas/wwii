@@ -1,14 +1,14 @@
-package com.jesuslcorominas.wwii.core.diplomacy
+package com.jesuslcorominas.mesademando.core.diplomacy
 
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.NationStatus
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.NationStatus
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
 
 /**
  * The diplomatic state of a game: who is at war, when nations with a delayed entry come in and which side

@@ -28,7 +28,7 @@ kotlin {
     jvm()
 
     android {
-        namespace = "com.jesuslcorominas.wwii.ui"
+        namespace = "com.jesuslcorominas.mesademando.ui"
         compileSdk =
             libs.versions.android.compileSdk
                 .get()
@@ -87,10 +87,10 @@ val generateAppVersion by tasks.registering {
     val version = appVersionName
     val outputDir = appVersionDir
     doLast {
-        val file = outputDir.get().file("com/jesuslcorominas/wwii/ui/AppVersion.kt").asFile
+        val file = outputDir.get().file("com/jesuslcorominas/mesademando/ui/AppVersion.kt").asFile
         file.parentFile.mkdirs()
         file.writeText(
-            "package com.jesuslcorominas.wwii.ui\n\n" +
+            "package com.jesuslcorominas.mesademando.ui\n\n" +
                 "/** Version of the app, from app.versionName in gradle.properties. */\n" +
                 "internal const val APP_VERSION = \"${version.get()}\"\n",
         )
@@ -156,7 +156,7 @@ val syncWwiiData by tasks.registering(Sync::class) {
 }
 
 compose.resources {
-    packageOfResClass = "com.jesuslcorominas.wwii.ui.resources"
+    packageOfResClass = "com.jesuslcorominas.mesademando.ui.resources"
     publicResClass = false
     customDirectory(
         sourceSetName = "commonMain",

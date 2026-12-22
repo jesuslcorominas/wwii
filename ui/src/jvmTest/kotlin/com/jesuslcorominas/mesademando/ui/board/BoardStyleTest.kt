@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import androidx.compose.ui.graphics.Color
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.nation.Side
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

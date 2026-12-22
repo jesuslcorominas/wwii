@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.nation.NationId
 
 /** A mismatch between a nation catalog and the map it is played on. */
 sealed class CatalogMapIssue {

@@ -1,21 +1,21 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 import java.io.File
 
 /** The real Europe 1939 data, whole games played by the AI on them and small scenes built on top. */

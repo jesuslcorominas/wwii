@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * The board as data: a sparse set of hexes (anything not listed is off the board), the territories

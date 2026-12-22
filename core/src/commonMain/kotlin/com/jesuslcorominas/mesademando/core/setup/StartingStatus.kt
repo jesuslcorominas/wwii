@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * How a nation starts a scenario when it is not as the catalog says: the [side] it fights for and whether

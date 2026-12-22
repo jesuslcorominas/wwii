@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.catalog.json
+package com.jesuslcorominas.mesademando.core.catalog.json
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

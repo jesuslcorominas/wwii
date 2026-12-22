@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.map.CityKind
 
 /**
  * What the map canvas shows at a zoom level, given the width of a hex on screen in dp (so it looks the

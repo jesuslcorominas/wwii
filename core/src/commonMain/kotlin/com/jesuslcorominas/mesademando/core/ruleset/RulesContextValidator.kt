@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.catalog.NationRole
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.core.setup.SpecialId
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.catalog.NationRole
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.setup.SpecialId
 
 /** A reference of a rules config that the map, catalog or setup it is played with does not have. */
 sealed class RulesContextIssue {

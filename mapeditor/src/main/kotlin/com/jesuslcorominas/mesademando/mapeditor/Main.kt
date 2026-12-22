@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor
+package com.jesuslcorominas.mesademando.mapeditor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -24,17 +24,17 @@ import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.mapeditor.model.cityIds
-import com.jesuslcorominas.wwii.mapeditor.model.hexAt
-import com.jesuslcorominas.wwii.mapeditor.ui.CityDialog
-import com.jesuslcorominas.wwii.mapeditor.ui.EditorState
-import com.jesuslcorominas.wwii.mapeditor.ui.EditorTheme
-import com.jesuslcorominas.wwii.mapeditor.ui.MapCanvas
-import com.jesuslcorominas.wwii.mapeditor.ui.SidePanel
-import com.jesuslcorominas.wwii.mapeditor.ui.TerritoryDialog
-import com.jesuslcorominas.wwii.mapeditor.ui.UnsavedChangesDialog
-import com.jesuslcorominas.wwii.mapeditor.ui.UnsavedChangesGuard
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.mapeditor.model.cityIds
+import com.jesuslcorominas.mesademando.mapeditor.model.hexAt
+import com.jesuslcorominas.mesademando.mapeditor.ui.CityDialog
+import com.jesuslcorominas.mesademando.mapeditor.ui.EditorState
+import com.jesuslcorominas.mesademando.mapeditor.ui.EditorTheme
+import com.jesuslcorominas.mesademando.mapeditor.ui.MapCanvas
+import com.jesuslcorominas.mesademando.mapeditor.ui.SidePanel
+import com.jesuslcorominas.mesademando.mapeditor.ui.TerritoryDialog
+import com.jesuslcorominas.mesademando.mapeditor.ui.UnsavedChangesDialog
+import com.jesuslcorominas.mesademando.mapeditor.ui.UnsavedChangesGuard
 import java.awt.FileDialog
 import java.io.File
 

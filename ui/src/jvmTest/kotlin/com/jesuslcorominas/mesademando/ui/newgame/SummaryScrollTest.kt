@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.newgame
+package com.jesuslcorominas.mesademando.ui.newgame
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue

@@ -1,23 +1,23 @@
-package com.jesuslcorominas.wwii.core.reinforcement
+package com.jesuslcorominas.mesademando.core.reinforcement
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.conquest.Conquest
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.NationStatus
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.setup.SpecialCondition
-import com.jesuslcorominas.wwii.core.setup.SpecialEffect
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.conquest.Conquest
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.NationStatus
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.setup.SpecialCondition
+import com.jesuslcorominas.mesademando.core.setup.SpecialEffect
 
 /**
  * The initial deployment and the reinforcements: [place] applies a [GameAction.PlaceCounter], and the

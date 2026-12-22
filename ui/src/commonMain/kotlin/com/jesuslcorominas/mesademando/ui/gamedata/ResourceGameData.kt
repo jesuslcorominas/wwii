@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.ui.gamedata
+package com.jesuslcorominas.mesademando.ui.gamedata
 
-import com.jesuslcorominas.wwii.ui.newgame.GameDocuments
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
-import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.mesademando.ui.newgame.GameDocuments
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
+import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 

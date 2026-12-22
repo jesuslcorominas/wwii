@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset

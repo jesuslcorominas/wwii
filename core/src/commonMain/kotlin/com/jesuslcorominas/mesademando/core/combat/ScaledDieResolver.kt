@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.ruleset.CombatSystem
+import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
 
 /**
  * [CombatSystem.ScaledDie]: each side throws the die once and multiplies the face by the sum of its

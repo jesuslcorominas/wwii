@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.core.game.VictoryReason
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.setup.TurnPeriod
-import com.jesuslcorominas.wwii.core.setup.YearMonth
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.gameover.GameOverSummary
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.game.VictoryReason
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.setup.TurnPeriod
+import com.jesuslcorominas.mesademando.core.setup.YearMonth
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.gameover.GameOverSummary
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

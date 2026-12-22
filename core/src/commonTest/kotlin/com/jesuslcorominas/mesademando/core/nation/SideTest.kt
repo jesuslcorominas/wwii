@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.nation
+package com.jesuslcorominas.mesademando.core.nation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

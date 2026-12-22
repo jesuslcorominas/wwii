@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
-import com.jesuslcorominas.wwii.core.map.HexEdge
+import com.jesuslcorominas.mesademando.core.map.HexEdge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

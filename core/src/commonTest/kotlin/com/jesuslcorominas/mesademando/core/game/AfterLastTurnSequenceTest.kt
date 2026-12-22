@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.InitiativeTieBreak
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrderSegment
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.InitiativeTieBreak
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrder
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderRule
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderSegment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

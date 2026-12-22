@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.game.hotseat
+package com.jesuslcorominas.mesademando.ui.game.hotseat
 
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PlayerId
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
-import com.jesuslcorominas.wwii.ui.newgame.Seat
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.newgame.Seat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

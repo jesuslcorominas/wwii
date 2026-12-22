@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

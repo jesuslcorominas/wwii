@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.diplomacy
+package com.jesuslcorominas.mesademando.core.diplomacy
 
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /** Why a nation entered the war. */
 sealed interface WarEntryCause {

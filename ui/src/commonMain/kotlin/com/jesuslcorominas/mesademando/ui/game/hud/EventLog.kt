@@ -1,22 +1,22 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.combat.CombatEvent
-import com.jesuslcorominas.wwii.core.combat.CombatWinner
-import com.jesuslcorominas.wwii.core.conquest.ConquestEvent
-import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
-import com.jesuslcorominas.wwii.core.diplomacy.WarEntryCause
-import com.jesuslcorominas.wwii.core.game.EngineEvent
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.InitiativeRoll
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.combat.CombatEvent
+import com.jesuslcorominas.mesademando.core.combat.CombatWinner
+import com.jesuslcorominas.mesademando.core.conquest.ConquestEvent
+import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.mesademando.core.diplomacy.WarEntryCause
+import com.jesuslcorominas.mesademando.core.game.EngineEvent
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.InitiativeRoll
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 
 /**
  * A line of the game log: what happened, with the ids of what it names. The interface turns it into text

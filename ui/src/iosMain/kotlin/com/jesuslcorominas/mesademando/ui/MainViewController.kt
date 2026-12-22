@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui
+package com.jesuslcorominas.mesademando.ui
 
 import androidx.compose.ui.window.ComposeUIViewController
-import com.jesuslcorominas.wwii.services.AppServices
-import com.jesuslcorominas.wwii.ui.settings.applyStoredAppLocale
+import com.jesuslcorominas.mesademando.services.AppServices
+import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 import platform.Foundation.NSProcessInfo
 import platform.UIKit.UIViewController
 

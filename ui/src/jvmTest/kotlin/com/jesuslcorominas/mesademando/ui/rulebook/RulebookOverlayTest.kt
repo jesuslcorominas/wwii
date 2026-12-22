@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.rulebook
+package com.jesuslcorominas.mesademando.ui.rulebook
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,16 +8,16 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
-import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
-import com.jesuslcorominas.wwii.ui.navigation.LocalBackDispatcher
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.rb_combat_factors
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
+import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
+import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.rb_combat_factors
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test

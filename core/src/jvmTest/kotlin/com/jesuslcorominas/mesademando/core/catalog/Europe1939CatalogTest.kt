@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

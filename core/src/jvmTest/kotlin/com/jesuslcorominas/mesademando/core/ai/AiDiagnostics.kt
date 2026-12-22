@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.combat.CombatEvent
-import com.jesuslcorominas.wwii.core.conquest.ConquestEvent
-import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.mesademando.core.combat.CombatEvent
+import com.jesuslcorominas.mesademando.core.conquest.ConquestEvent
+import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
 
 /** A one-line summary of a played game, for the test log. */
 fun Europe1939AiWorld.Played.summary(): String {

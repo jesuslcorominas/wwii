@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,22 +25,22 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.Board
-import com.jesuslcorominas.wwii.ui.board.BoardCamera
-import com.jesuslcorominas.wwii.ui.board.BoardData
-import com.jesuslcorominas.wwii.ui.board.BoardHighlights
-import com.jesuslcorominas.wwii.ui.board.isAtPlayZoom
-import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
-import com.jesuslcorominas.wwii.ui.board.zoomToPlay
-import com.jesuslcorominas.wwii.ui.navigation.BackInterceptor
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.combat_advance
-import com.jesuslcorominas.wwii.ui.resources.combat_roll
-import com.jesuslcorominas.wwii.ui.resources.combat_war_text
-import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.board.Board
+import com.jesuslcorominas.mesademando.ui.board.BoardCamera
+import com.jesuslcorominas.mesademando.ui.board.BoardData
+import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.isAtPlayZoom
+import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
+import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
+import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.combat_advance
+import com.jesuslcorominas.mesademando.ui.resources.combat_roll
+import com.jesuslcorominas.mesademando.ui.resources.combat_war_text
+import com.jesuslcorominas.mesademando.ui.settings.LocalAnimationLevel
 
 /**
  * The board of a game being played by the sides in [humanSides]. In the phase that takes moves, taps
@@ -49,7 +49,7 @@ import com.jesuslcorominas.wwii.ui.settings.LocalAnimationLevel
  * combat panel shows its odds, rolls the dice, shows the result and proposes the advance. In the phases that
  * take placements (the initial deployment and the reinforcements), the tray ([PlacementPanel]) chooses what to
  * place and taps place or withdraw it ([PlacementInteraction]). Which phase is
- * which, the ruleset says ([com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). The game lives in
+ * which, the ruleset says ([com.jesuslcorominas.mesademando.core.game.Ruleset.actionsIn]). The game lives in
  * [log], owned by the caller, which gets every new log through [onLog].
  *
  * Layout by the shape of the window (ADR 0007): [topBar] above everything (told whether the window is

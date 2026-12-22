@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
 /**
  * A group of rules that only make sense together, the unit of the loose options: a game can take a

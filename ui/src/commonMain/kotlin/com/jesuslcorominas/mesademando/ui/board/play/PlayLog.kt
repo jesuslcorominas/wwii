@@ -1,17 +1,17 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.game.ReplayResult
-import com.jesuslcorominas.wwii.core.game.SavedGame
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.game.ReplayResult
+import com.jesuslcorominas.mesademando.core.game.SavedGame
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 
 /**
  * A game as the interface plays it: its [initial] state, every action applied since ([actions]) and the
@@ -19,7 +19,7 @@ import com.jesuslcorominas.wwii.core.game.StandardRuleset
  *
  * Undo works inside one phase: [undoablePhase] (the movement phase) and the phases that take placements
  * (the deployment and the reinforcements, as the ruleset says with
- * [com.jesuslcorominas.wwii.core.game.Ruleset.actionsIn]). It takes the last action of that phase out of the
+ * [com.jesuslcorominas.mesademando.core.game.Ruleset.actionsIn]). It takes the last action of that phase out of the
  * list ([undo]), or the placement of a given counter ([withdraw]), and rebuilds the state from the one the
  * phase started with ([windowStart]) and the actions that remain. No action is added to undo another, so the
  * saved game ([saved]) never holds an undone action, and the rebuilt state is exactly the one the engine

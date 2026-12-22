@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.navigation
+package com.jesuslcorominas.mesademando.ui.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.settings
+package com.jesuslcorominas.mesademando.ui.settings
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

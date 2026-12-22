@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.services
+package com.jesuslcorominas.mesademando.services
 
 /** Sends usage events to an analytics service, or nowhere. Never throws. */
 interface Analytics {

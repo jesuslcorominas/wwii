@@ -1,11 +1,11 @@
-package com.jesuslcorominas.wwii.ui.game.ai
+package com.jesuslcorominas.mesademando.ui.game.ai
 
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.game.hud.EventLog
-import com.jesuslcorominas.wwii.ui.game.hud.LogEntry
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.game.hud.EventLog
+import com.jesuslcorominas.mesademando.ui.game.hud.LogEntry
 
 /** A line of the plays of the AI in its turn, in the phase it was played in. */
 sealed interface AiPlay {

@@ -1,12 +1,12 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.GameRng
-import com.jesuslcorominas.wwii.core.game.RngState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.ruleset.CombatSystem
-import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.GameRng
+import com.jesuslcorominas.mesademando.core.game.RngState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
+import com.jesuslcorominas.mesademando.core.ruleset.LoserOutcome
 import kotlin.test.assertTrue
 import kotlin.test.fail
 

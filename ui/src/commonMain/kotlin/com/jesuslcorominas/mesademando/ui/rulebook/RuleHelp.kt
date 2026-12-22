@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.rulebook
+package com.jesuslcorominas.mesademando.ui.rulebook
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,23 +10,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jesuslcorominas.wwii.core.combat.CombatModifier
-import com.jesuslcorominas.wwii.core.movement.MovementRejection
-import com.jesuslcorominas.wwii.core.ruleset.MountainDefense
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.rb_help_already_moved
-import com.jesuslcorominas.wwii.ui.resources.rb_help_forbidden
-import com.jesuslcorominas.wwii.ui.resources.rb_help_modifier_combined
-import com.jesuslcorominas.wwii.ui.resources.rb_help_modifier_mountain_add
-import com.jesuslcorominas.wwii.ui.resources.rb_help_modifier_mountain_multiply
-import com.jesuslcorominas.wwii.ui.resources.rb_help_modifier_river
-import com.jesuslcorominas.wwii.ui.resources.rb_help_move_illegal
-import com.jesuslcorominas.wwii.ui.resources.rb_help_not_on_map
-import com.jesuslcorominas.wwii.ui.resources.rb_help_occupied
-import com.jesuslcorominas.wwii.ui.resources.rb_help_see_rule
-import com.jesuslcorominas.wwii.ui.resources.rb_help_too_far
-import com.jesuslcorominas.wwii.ui.resources.rb_help_unreachable
-import com.jesuslcorominas.wwii.ui.resources.rb_help_wrong_terrain
+import com.jesuslcorominas.mesademando.core.combat.CombatModifier
+import com.jesuslcorominas.mesademando.core.movement.MovementRejection
+import com.jesuslcorominas.mesademando.core.ruleset.MountainDefense
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_already_moved
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_forbidden
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_modifier_combined
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_modifier_mountain_add
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_modifier_mountain_multiply
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_modifier_river
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_move_illegal
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_not_on_map
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_occupied
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_too_far
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_unreachable
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_wrong_terrain
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

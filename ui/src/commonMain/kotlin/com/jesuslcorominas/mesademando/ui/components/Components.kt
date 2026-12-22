@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.components
+package com.jesuslcorominas.mesademando.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,13 +42,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.back
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppComponentSizes
-import com.jesuslcorominas.wwii.ui.theme.AppRadii
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.back
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppComponentSizes
+import com.jesuslcorominas.mesademando.ui.theme.AppRadii
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 private const val DISABLED_ALPHA = 0.38f

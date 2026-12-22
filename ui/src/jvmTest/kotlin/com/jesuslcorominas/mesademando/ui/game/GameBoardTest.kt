@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.game
+package com.jesuslcorominas.mesademando.ui.game
 
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.board.BoardData
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.board.play.PlacementPhase
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.board.BoardData
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

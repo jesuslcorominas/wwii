@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.ruleset.json.InvalidRulesetException
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesetIssue
+import com.jesuslcorominas.mesademando.core.ruleset.json.InvalidRulesetException
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesetIssue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -8,9 +8,9 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test

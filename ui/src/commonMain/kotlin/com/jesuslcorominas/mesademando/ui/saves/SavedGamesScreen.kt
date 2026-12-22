@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.saves
+package com.jesuslcorominas.mesademando.ui.saves
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,23 +25,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
-import com.jesuslcorominas.wwii.ui.components.GroupRow
-import com.jesuslcorominas.wwii.ui.components.Hint
-import com.jesuslcorominas.wwii.ui.components.RowDivider
-import com.jesuslcorominas.wwii.ui.components.RowGroup
-import com.jesuslcorominas.wwii.ui.components.ScreenHeader
-import com.jesuslcorominas.wwii.ui.navigation.MenuFrame
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.cancel
-import com.jesuslcorominas.wwii.ui.resources.save_delete
-import com.jesuslcorominas.wwii.ui.resources.save_delete_text
-import com.jesuslcorominas.wwii.ui.resources.save_delete_title
-import com.jesuslcorominas.wwii.ui.resources.save_unloadable
-import com.jesuslcorominas.wwii.ui.resources.saved_games_empty
-import com.jesuslcorominas.wwii.ui.resources.saved_games_title
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.ui.components.GroupRow
+import com.jesuslcorominas.mesademando.ui.components.Hint
+import com.jesuslcorominas.mesademando.ui.components.RowDivider
+import com.jesuslcorominas.mesademando.ui.components.RowGroup
+import com.jesuslcorominas.mesademando.ui.components.ScreenHeader
+import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.cancel
+import com.jesuslcorominas.mesademando.ui.resources.save_delete
+import com.jesuslcorominas.mesademando.ui.resources.save_delete_text
+import com.jesuslcorominas.mesademando.ui.resources.save_delete_title
+import com.jesuslcorominas.mesademando.ui.resources.save_unloadable
+import com.jesuslcorominas.mesademando.ui.resources.saved_games_empty
+import com.jesuslcorominas.mesademando.ui.resources.saved_games_title
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**

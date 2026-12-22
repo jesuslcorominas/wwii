@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.combat.BattleKind
-import com.jesuslcorominas.wwii.core.combat.Combat
-import com.jesuslcorominas.wwii.core.combat.CombatPreview
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.combat.BattleKind
+import com.jesuslcorominas.mesademando.core.combat.Combat
+import com.jesuslcorominas.mesademando.core.combat.CombatPreview
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
 
 /**
  * The candidates of the combat phase for the active side: the enemy hexes worth offering as targets and the

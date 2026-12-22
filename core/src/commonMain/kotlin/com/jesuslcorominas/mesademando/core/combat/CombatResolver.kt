@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.ruleset.CombatRules
-import com.jesuslcorominas.wwii.core.ruleset.CombatSystem
+import com.jesuslcorominas.mesademando.core.ruleset.CombatRules
+import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
 
 /**
  * A combat system: who may fight together, how a combat is resolved and how likely each result is. One

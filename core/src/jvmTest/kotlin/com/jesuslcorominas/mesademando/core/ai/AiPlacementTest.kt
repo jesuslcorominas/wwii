@@ -1,20 +1,20 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.cleared
-import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.placed
-import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld.reserveOf
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.core.map.CityKind
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.reinforcement.ReinforcementEvent
-import com.jesuslcorominas.wwii.core.reinforcement.Reinforcements
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.cleared
+import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.placed
+import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.reserveOf
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.reinforcement.ReinforcementEvent
+import com.jesuslcorominas.mesademando.core.reinforcement.Reinforcements
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -76,7 +76,7 @@ class AiPlacementTest {
     }
 
     /** The first Axis reinforcement phase, in a game played by the AI, with a land counter to place. */
-    private fun axisReinforcementsWithLand(context: com.jesuslcorominas.wwii.core.game.GameContext): GameState {
+    private fun axisReinforcementsWithLand(context: com.jesuslcorominas.mesademando.core.game.GameContext): GameState {
         val player = HeuristicAi()
         var state = GameEngine(context).start(SEED)
         while (true) {

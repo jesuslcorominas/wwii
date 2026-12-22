@@ -1,16 +1,16 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.BoardData
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.board.SampleCampaign
+import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.board.BoardData
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.board.SampleCampaign
 import kotlinx.coroutines.runBlocking
 
 /** Real games of Europe 1939 with both presets, at the movement or combat phase of the first side of turn 1. */

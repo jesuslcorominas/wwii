@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.game.hotseat
+package com.jesuslcorominas.mesademando.ui.game.hotseat
 
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PlayerId
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 
 /**
  * When the device has to change hands in a game of several people (hotseat): the board stays hidden until the

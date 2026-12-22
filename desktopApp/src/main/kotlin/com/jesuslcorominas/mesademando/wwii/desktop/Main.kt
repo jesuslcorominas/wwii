@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.desktop
+package com.jesuslcorominas.mesademando.wwii.desktop
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import com.jesuslcorominas.wwii.ui.App
-import com.jesuslcorominas.wwii.ui.settings.applyStoredAppLocale
+import com.jesuslcorominas.mesademando.ui.App
+import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 
 fun main() {
     applyStoredAppLocale()

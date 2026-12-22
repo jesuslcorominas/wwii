@@ -1,22 +1,22 @@
-package com.jesuslcorominas.wwii.core.victory
+package com.jesuslcorominas.mesademando.core.victory
 
-import com.jesuslcorominas.wwii.core.catalog.NationRole
-import com.jesuslcorominas.wwii.core.conquest.Conquest
-import com.jesuslcorominas.wwii.core.conquest.TerritoryCities
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.DrawReason
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.VictoryReason
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.nation.isAlliedWith
-import com.jesuslcorominas.wwii.core.reinforcement.Arrival
-import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.catalog.NationRole
+import com.jesuslcorominas.mesademando.core.conquest.Conquest
+import com.jesuslcorominas.mesademando.core.conquest.TerritoryCities
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.DrawReason
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.VictoryReason
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
+import com.jesuslcorominas.mesademando.core.reinforcement.Arrival
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
 
 /**
  * Victory and end of the game. The conditions are checked at the end of every campaign turn, once the last

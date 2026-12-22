@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
 /**
  * A named, predefined config such as the classic or the advanced ruleset of a campaign. Presets are data

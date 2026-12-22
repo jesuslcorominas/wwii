@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.ui
+package com.jesuslcorominas.mesademando.mapeditor.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,10 +41,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.mapeditor.model.Calibration
-import com.jesuslcorominas.wwii.mapeditor.model.NationColors
-import com.jesuslcorominas.wwii.mapeditor.model.hexAt
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.mapeditor.model.Calibration
+import com.jesuslcorominas.mesademando.mapeditor.model.NationColors
+import com.jesuslcorominas.mesademando.mapeditor.model.hexAt
 
 private const val MAX_ISSUES_SHOWN = 200
 

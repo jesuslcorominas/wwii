@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.newgame
+package com.jesuslcorominas.mesademando.ui.newgame
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.components.setupFacts
-import com.jesuslcorominas.wwii.ui.settings.AppLanguage
-import com.jesuslcorominas.wwii.ui.settings.applyAppLocale
-import com.jesuslcorominas.wwii.ui.settings.effectiveCode
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.components.setupFacts
+import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
+import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
+import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

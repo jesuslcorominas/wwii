@@ -1,11 +1,11 @@
-package com.jesuslcorominas.wwii.ui.navigation
+package com.jesuslcorominas.mesademando.ui.navigation
 
 import androidx.compose.runtime.mutableStateListOf
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.ui.board.play.PlayLog
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.saves.ResumedGame
-import com.jesuslcorominas.wwii.ui.tutorial.Tutorial as TutorialData
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.saves.ResumedGame
+import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial as TutorialData
 
 /** The screens of the app outside the board's own dialogs. See `docs/diseno/navegacion.md`. */
 sealed interface Destination {

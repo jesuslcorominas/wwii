@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.setup.json
+package com.jesuslcorominas.mesademando.core.setup.json
 
-import com.jesuslcorominas.wwii.core.ruleset.json.CityVictoryDto
+import com.jesuslcorominas.mesademando.core.ruleset.json.CityVictoryDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

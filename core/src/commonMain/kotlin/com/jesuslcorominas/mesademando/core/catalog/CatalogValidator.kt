@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.nation.isAlliedWith
+import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
 
 /** Checks every catalog rule and returns all the problems found (empty when the catalog is valid). */
 internal object CatalogValidator {

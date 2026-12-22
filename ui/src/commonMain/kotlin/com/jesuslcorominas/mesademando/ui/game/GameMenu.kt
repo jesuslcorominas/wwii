@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.game
+package com.jesuslcorominas.mesademando.ui.game
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -32,27 +32,27 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.ui.components.RowDivider
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.game_exit
-import com.jesuslcorominas.wwii.ui.resources.game_menu
-import com.jesuslcorominas.wwii.ui.resources.game_menu_close
-import com.jesuslcorominas.wwii.ui.resources.game_menu_title
-import com.jesuslcorominas.wwii.ui.resources.game_not_saved
-import com.jesuslcorominas.wwii.ui.resources.game_save
-import com.jesuslcorominas.wwii.ui.resources.game_save_failed
-import com.jesuslcorominas.wwii.ui.resources.game_save_failed_full
-import com.jesuslcorominas.wwii.ui.resources.rb_menu_entry
-import com.jesuslcorominas.wwii.ui.resources.save_vs_ai
-import com.jesuslcorominas.wwii.ui.saves.SaveProblem
-import com.jesuslcorominas.wwii.ui.saves.SaveStatus
-import com.jesuslcorominas.wwii.ui.saves.SavedAgo
-import com.jesuslcorominas.wwii.ui.saves.savedAgoText
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppRadii
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.ui.components.RowDivider
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.game_exit
+import com.jesuslcorominas.mesademando.ui.resources.game_menu
+import com.jesuslcorominas.mesademando.ui.resources.game_menu_close
+import com.jesuslcorominas.mesademando.ui.resources.game_menu_title
+import com.jesuslcorominas.mesademando.ui.resources.game_not_saved
+import com.jesuslcorominas.mesademando.ui.resources.game_save
+import com.jesuslcorominas.mesademando.ui.resources.game_save_failed
+import com.jesuslcorominas.mesademando.ui.resources.game_save_failed_full
+import com.jesuslcorominas.mesademando.ui.resources.rb_menu_entry
+import com.jesuslcorominas.mesademando.ui.resources.save_vs_ai
+import com.jesuslcorominas.mesademando.ui.saves.SaveProblem
+import com.jesuslcorominas.mesademando.ui.saves.SaveStatus
+import com.jesuslcorominas.mesademando.ui.saves.SavedAgo
+import com.jesuslcorominas.mesademando.ui.saves.savedAgoText
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppRadii
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**

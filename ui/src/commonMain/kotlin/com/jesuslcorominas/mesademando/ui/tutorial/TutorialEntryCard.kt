@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,17 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.tut_card_completed
-import com.jesuslcorominas.wwii.ui.resources.tut_card_label
-import com.jesuslcorominas.wwii.ui.resources.tut_card_steps
-import com.jesuslcorominas.wwii.ui.resources.tut_card_summary
-import com.jesuslcorominas.wwii.ui.resources.tut_card_title
-import com.jesuslcorominas.wwii.ui.resources.tut_step_of
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppRadii
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.tut_card_completed
+import com.jesuslcorominas.mesademando.ui.resources.tut_card_label
+import com.jesuslcorominas.mesademando.ui.resources.tut_card_steps
+import com.jesuslcorominas.mesademando.ui.resources.tut_card_summary
+import com.jesuslcorominas.mesademando.ui.resources.tut_card_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_step_of
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppRadii
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**

@@ -13,7 +13,7 @@ kotlin {
     jvm()
 
     android {
-        namespace = "com.jesuslcorominas.wwii.core"
+        namespace = "com.jesuslcorominas.mesademando.core"
         compileSdk =
             libs.versions.android.compileSdk
                 .get()

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.theme
+package com.jesuslcorominas.mesademando.ui.theme
 
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.serialization.json.Json

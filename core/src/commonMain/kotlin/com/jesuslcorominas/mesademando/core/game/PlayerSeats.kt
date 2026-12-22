@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.Side
 import kotlin.jvm.JvmInline
 
 /** Identifier of a player of a game (a person or an AI). */

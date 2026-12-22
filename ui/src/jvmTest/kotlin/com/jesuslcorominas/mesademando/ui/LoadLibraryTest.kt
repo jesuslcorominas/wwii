@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.ui
+package com.jesuslcorominas.mesademando.ui
 
-import com.jesuslcorominas.wwii.services.CrashReporter
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.tutorial.Tutorial
-import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
-import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
+import com.jesuslcorominas.mesademando.services.CrashReporter
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
+import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.mesademando.ui.tutorial.TutorialFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test

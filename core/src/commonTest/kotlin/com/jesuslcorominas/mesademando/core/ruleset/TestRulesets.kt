@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
 
 /**
  * Two small invented presets for the test map, catalog and setup, not the real ones of `data/rulesets/`.

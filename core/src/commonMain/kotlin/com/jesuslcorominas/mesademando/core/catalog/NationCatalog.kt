@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * The nations of a theatre, the side each one starts on and the counters each one owns.

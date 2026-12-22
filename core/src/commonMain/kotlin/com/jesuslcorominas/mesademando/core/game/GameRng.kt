@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
 /**
  * State of the game's random number generator: a single 64-bit word, stored in the game state and

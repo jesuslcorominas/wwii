@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.ai.Europe1939AiWorld
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
-import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
-import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ruleset.RulesContextValidator
+import com.jesuslcorominas.mesademando.core.victory.Victory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

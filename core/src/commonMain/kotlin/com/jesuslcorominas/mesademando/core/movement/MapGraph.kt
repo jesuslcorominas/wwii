@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.movement
+package com.jesuslcorominas.mesademando.core.movement
 
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.HexDirections
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexDirections
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.nation.NationId
 
 /**
  * The board as flat arrays for the movement search: every hex gets a dense index (0 until [size]) and

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.map.json
+package com.jesuslcorominas.mesademando.core.map.json
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

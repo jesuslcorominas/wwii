@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.settings
+package com.jesuslcorominas.mesademando.ui.settings
 
 import android.content.Context
 import android.content.res.Configuration

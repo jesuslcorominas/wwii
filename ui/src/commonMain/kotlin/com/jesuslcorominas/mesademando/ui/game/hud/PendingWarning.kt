@@ -1,11 +1,11 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.phase_confirm_text
-import com.jesuslcorominas.wwii.ui.resources.phase_confirm_unplaced
-import com.jesuslcorominas.wwii.ui.resources.phase_pending_unmoved
-import com.jesuslcorominas.wwii.ui.resources.phase_pending_unplaced
-import com.jesuslcorominas.wwii.ui.settings.AppSettings
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.phase_confirm_text
+import com.jesuslcorominas.mesademando.ui.resources.phase_confirm_unplaced
+import com.jesuslcorominas.mesademando.ui.resources.phase_pending_unmoved
+import com.jesuslcorominas.mesademando.ui.resources.phase_pending_unplaced
+import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 import org.jetbrains.compose.resources.PluralStringResource
 
 /**

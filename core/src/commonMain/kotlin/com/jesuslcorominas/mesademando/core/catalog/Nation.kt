@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /** Weight of a nation in the game. */
 enum class NationRole {

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
 import kotlin.jvm.JvmInline
 

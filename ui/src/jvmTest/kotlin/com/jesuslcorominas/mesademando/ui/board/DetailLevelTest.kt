@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

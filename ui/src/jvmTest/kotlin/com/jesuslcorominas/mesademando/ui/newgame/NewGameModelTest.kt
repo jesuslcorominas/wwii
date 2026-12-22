@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.newgame
+package com.jesuslcorominas.mesademando.ui.newgame
 
-import com.jesuslcorominas.wwii.core.ai.AiProfiles
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.PlayerId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
-import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
-import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.mesademando.core.ai.AiProfiles
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.ui.TestData
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

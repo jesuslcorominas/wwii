@@ -1,19 +1,19 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import androidx.compose.ui.geometry.Rect
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.ReplayResult
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.ReplayResult
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 
 /**
  * Which data the sample game is played with, by id. The only place that names them: the files are
@@ -132,7 +132,7 @@ class BoardData(
 object AutoDeployment {
     /**
      * The placements that leave the active side of [state] with nothing to place: each counter the ruleset
-     * offers it ([com.jesuslcorominas.wwii.core.game.Ruleset.placements]), in counter id order, goes on the
+     * offers it ([com.jesuslcorominas.mesademando.core.game.Ruleset.placements]), in counter id order, goes on the
      * offered hex that holds the fewest counters so far (the first of them on a tie), so the counters spread
      * over each territory. It does not close the phase. A placement the engine rejects is skipped.
      */

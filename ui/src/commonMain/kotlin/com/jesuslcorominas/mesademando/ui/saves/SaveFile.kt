@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.saves
+package com.jesuslcorominas.mesademando.ui.saves
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

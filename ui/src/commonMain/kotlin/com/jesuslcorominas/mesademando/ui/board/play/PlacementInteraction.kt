@@ -1,12 +1,12 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * What the player has chosen in the tray while placing counters: the [nation] whose counters the tray shows
@@ -53,7 +53,7 @@ data class PlacementOutcome(
  * The rules of the taps of the initial deployment and the reinforcements, as a pure function of the game and
  * the selection of the tray; the screen keeps the selection and carries out the effects. It decides no game
  * rule: what can go where comes from the ruleset
- * ([com.jesuslcorominas.wwii.core.game.Ruleset.placements]) and every placement goes through the engine.
+ * ([com.jesuslcorominas.mesademando.core.game.Ruleset.placements]) and every placement goes through the engine.
  *
  * With a type of counter chosen in the tray, a tap on one of its highlighted hexes places the next counter of
  * that type there, even on a hex that already holds counters placed in this phase. With none chosen, a tap on

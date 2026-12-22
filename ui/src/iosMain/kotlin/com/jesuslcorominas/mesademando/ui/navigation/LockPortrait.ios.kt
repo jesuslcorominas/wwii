@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.navigation
+package com.jesuslcorominas.mesademando.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

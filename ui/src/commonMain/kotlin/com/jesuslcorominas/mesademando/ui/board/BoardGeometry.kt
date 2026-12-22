@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
-import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
+import com.jesuslcorominas.mesademando.ui.rulebook.ChapterId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

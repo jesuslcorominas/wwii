@@ -1,30 +1,30 @@
-package com.jesuslcorominas.wwii.core.transport
+package com.jesuslcorominas.mesademando.core.transport
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.ActionResult
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.EngineRejection
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PhaseId
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.HexDirections
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.movement.Belligerence
-import com.jesuslcorominas.wwii.core.movement.DiplomaticBelligerence
-import com.jesuslcorominas.wwii.core.movement.Movement
-import com.jesuslcorominas.wwii.core.movement.MovementBoard
-import com.jesuslcorominas.wwii.core.movement.MovementEvent
-import com.jesuslcorominas.wwii.core.movement.Mover
-import com.jesuslcorominas.wwii.core.movement.Reach
-import com.jesuslcorominas.wwii.core.movement.ReachSearch
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.EmbarkCost
-import com.jesuslcorominas.wwii.core.ruleset.TransportRules
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.EngineRejection
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PhaseId
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexDirections
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.movement.Belligerence
+import com.jesuslcorominas.mesademando.core.movement.DiplomaticBelligerence
+import com.jesuslcorominas.mesademando.core.movement.Movement
+import com.jesuslcorominas.mesademando.core.movement.MovementBoard
+import com.jesuslcorominas.mesademando.core.movement.MovementEvent
+import com.jesuslcorominas.mesademando.core.movement.Mover
+import com.jesuslcorominas.mesademando.core.movement.Reach
+import com.jesuslcorominas.mesademando.core.movement.ReachSearch
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.EmbarkCost
+import com.jesuslcorominas.mesademando.core.ruleset.TransportRules
 
 /** A counter taken out of the game with what it carried: the new [state] and what happened. */
 data class Elimination(

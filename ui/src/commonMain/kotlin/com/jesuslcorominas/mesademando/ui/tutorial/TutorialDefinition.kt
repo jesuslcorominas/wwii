@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
-import com.jesuslcorominas.wwii.ui.newgame.AiDifficulty
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.newgame.NewGameModel
-import com.jesuslcorominas.wwii.ui.newgame.PlayableSetup
-import com.jesuslcorominas.wwii.ui.newgame.Seat
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.ui.newgame.AiDifficulty
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.newgame.PlayableSetup
+import com.jesuslcorominas.mesademando.ui.newgame.Seat
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 

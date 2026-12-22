@@ -1,14 +1,14 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.game.json.GameDocumentIssue
-import com.jesuslcorominas.wwii.core.game.json.GameJson
-import com.jesuslcorominas.wwii.core.game.json.InvalidGameDocumentException
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
-import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
-import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
-import com.jesuslcorominas.wwii.core.ruleset.SpecialSelection
-import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+import com.jesuslcorominas.mesademando.core.game.json.GameDocumentIssue
+import com.jesuslcorominas.mesademando.core.game.json.GameJson
+import com.jesuslcorominas.mesademando.core.game.json.InvalidGameDocumentException
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
+import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
+import com.jesuslcorominas.mesademando.core.ruleset.SpecialSelection
+import com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

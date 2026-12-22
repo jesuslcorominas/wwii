@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.ui
+package com.jesuslcorominas.mesademando.mapeditor.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.mapeditor
+package com.jesuslcorominas.mesademando.mapeditor
 
-import com.jesuslcorominas.wwii.mapeditor.ui.UnsavedChangesGuard
+import com.jesuslcorominas.mesademando.mapeditor.ui.UnsavedChangesGuard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

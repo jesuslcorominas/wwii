@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.gamedata
+package com.jesuslcorominas.mesademando.ui.gamedata
 
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
-import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.mesademando.ui.tutorial.TutorialFiles
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test

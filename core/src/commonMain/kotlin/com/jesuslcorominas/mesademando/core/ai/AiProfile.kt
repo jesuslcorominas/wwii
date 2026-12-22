@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
 /**
  * How the heuristic player plays: a level of difficulty as data. A game configuration keeps the [id]

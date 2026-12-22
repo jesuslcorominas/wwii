@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.ui
+package com.jesuslcorominas.mesademando.mapeditor.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,18 +30,18 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import com.jesuslcorominas.wwii.core.map.CityKind
-import com.jesuslcorominas.wwii.core.map.Hex
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.MapDraft
-import com.jesuslcorominas.wwii.core.map.Terrain
-import com.jesuslcorominas.wwii.core.map.Territory
-import com.jesuslcorominas.wwii.mapeditor.model.HexLayout
-import com.jesuslcorominas.wwii.mapeditor.model.LabelBox
-import com.jesuslcorominas.wwii.mapeditor.model.LevelOfDetail
-import com.jesuslcorominas.wwii.mapeditor.model.NationColors
-import com.jesuslcorominas.wwii.mapeditor.model.Point
-import com.jesuslcorominas.wwii.mapeditor.model.placeLabels
+import com.jesuslcorominas.mesademando.core.map.CityKind
+import com.jesuslcorominas.mesademando.core.map.Hex
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.MapDraft
+import com.jesuslcorominas.mesademando.core.map.Terrain
+import com.jesuslcorominas.mesademando.core.map.Territory
+import com.jesuslcorominas.mesademando.mapeditor.model.HexLayout
+import com.jesuslcorominas.mesademando.mapeditor.model.LabelBox
+import com.jesuslcorominas.mesademando.mapeditor.model.LevelOfDetail
+import com.jesuslcorominas.mesademando.mapeditor.model.NationColors
+import com.jesuslcorominas.mesademando.mapeditor.model.Point
+import com.jesuslcorominas.mesademando.mapeditor.model.placeLabels
 import kotlin.math.ceil
 import kotlin.math.floor
 

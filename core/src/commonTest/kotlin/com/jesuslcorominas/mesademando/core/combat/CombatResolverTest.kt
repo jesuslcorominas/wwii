@@ -1,17 +1,17 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.attacker
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.battle
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.combined
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.defender
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.scaled
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.unitEliminated
-import com.jesuslcorominas.wwii.core.combat.BattleFixtures.unitRetreat
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.ruleset.CombatSystem
-import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.attacker
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.battle
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.combined
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.defender
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.scaled
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.unitEliminated
+import com.jesuslcorominas.mesademando.core.combat.BattleFixtures.unitRetreat
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
+import com.jesuslcorominas.mesademando.core.ruleset.LoserOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -254,11 +254,11 @@ class CombatResolverTest {
     @Test
     fun resolversComeFromTheConfiguredSystem() {
         val scaledRules =
-            com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+            com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
                 .scaled()
                 .config.combat
         val unitRules =
-            com.jesuslcorominas.wwii.core.ruleset.TestRulesets
+            com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
                 .unitRolls()
                 .config.combat
 

@@ -30,7 +30,7 @@ val missingReleaseSigning = releaseSigning.filterValues { it == null }.keys.toLi
 val hasReleaseSigning = missingReleaseSigning.isEmpty()
 
 android {
-    namespace = "com.jesuslcorominas.wwii.android"
+    namespace = "com.jesuslcorominas.mesademando.wwii.android"
     compileSdk =
         libs.versions.android.compileSdk
             .get()

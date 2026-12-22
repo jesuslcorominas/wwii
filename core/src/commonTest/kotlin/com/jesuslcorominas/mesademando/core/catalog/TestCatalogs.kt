@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.catalog
+package com.jesuslcorominas.mesademando.core.catalog
 
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
 
 /**
  * Small invented catalog that fits `TestMaps.VALID` (nations AA and BB own territories there):

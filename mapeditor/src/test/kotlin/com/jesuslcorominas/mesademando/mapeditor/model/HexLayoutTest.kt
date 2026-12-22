@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals

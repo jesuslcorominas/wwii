@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,14 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.game.RngState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.ui.board.Board
-import com.jesuslcorominas.wwii.ui.board.BoardCamera
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
-import com.jesuslcorominas.wwii.ui.board.zoomToPlay
-import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.core.game.RngState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.ui.board.Board
+import com.jesuslcorominas.mesademando.ui.board.BoardCamera
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
+import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
+import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test

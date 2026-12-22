@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.TerritoryKind
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.map.TerritoryKind
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import java.awt.Color
 
 /**

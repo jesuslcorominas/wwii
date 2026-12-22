@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.game.ai
+package com.jesuslcorominas.mesademando.ui.game.ai
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,25 +18,25 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.ui.components.SecondaryButton
-import com.jesuslcorominas.wwii.ui.components.sideName
-import com.jesuslcorominas.wwii.ui.game.hud.entryText
-import com.jesuslcorominas.wwii.ui.game.hud.phaseName
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.ai_moved
-import com.jesuslcorominas.wwii.ui.resources.ai_placed
-import com.jesuslcorominas.wwii.ui.resources.ai_plays
-import com.jesuslcorominas.wwii.ui.resources.ai_plays_empty
-import com.jesuslcorominas.wwii.ui.resources.ai_progress
-import com.jesuslcorominas.wwii.ui.resources.ai_progress_description
-import com.jesuslcorominas.wwii.ui.resources.ai_read_only
-import com.jesuslcorominas.wwii.ui.resources.ai_skip
-import com.jesuslcorominas.wwii.ui.resources.ai_thinking
-import com.jesuslcorominas.wwii.ui.resources.ai_turn_title
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.ui.components.SecondaryButton
+import com.jesuslcorominas.mesademando.ui.components.sideName
+import com.jesuslcorominas.mesademando.ui.game.hud.entryText
+import com.jesuslcorominas.mesademando.ui.game.hud.phaseName
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.ai_moved
+import com.jesuslcorominas.mesademando.ui.resources.ai_placed
+import com.jesuslcorominas.mesademando.ui.resources.ai_plays
+import com.jesuslcorominas.mesademando.ui.resources.ai_plays_empty
+import com.jesuslcorominas.mesademando.ui.resources.ai_progress
+import com.jesuslcorominas.mesademando.ui.resources.ai_progress_description
+import com.jesuslcorominas.mesademando.ui.resources.ai_read_only
+import com.jesuslcorominas.mesademando.ui.resources.ai_skip
+import com.jesuslcorominas.mesademando.ui.resources.ai_thinking
+import com.jesuslcorominas.mesademando.ui.resources.ai_turn_title
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**

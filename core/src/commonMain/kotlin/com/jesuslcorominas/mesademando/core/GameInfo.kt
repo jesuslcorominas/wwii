@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core
+package com.jesuslcorominas.mesademando.core
 
 /**
  * Placeholder for the game engine: basic campaign facts shown by the skeleton screen.

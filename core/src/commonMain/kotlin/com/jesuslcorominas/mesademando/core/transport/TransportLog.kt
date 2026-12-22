@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.transport
+package com.jesuslcorominas.mesademando.core.transport
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 
 /**
  * What the active side has done with transports this turn: the movement points each counter that went

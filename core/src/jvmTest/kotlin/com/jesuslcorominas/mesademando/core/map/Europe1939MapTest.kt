@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
-import com.jesuslcorominas.wwii.core.catalog.CatalogMapValidator
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.catalog.CatalogMapValidator
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

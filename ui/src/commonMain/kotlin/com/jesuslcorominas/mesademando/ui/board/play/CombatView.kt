@@ -1,24 +1,24 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.combat.Battle
-import com.jesuslcorominas.wwii.core.combat.BattleKind
-import com.jesuslcorominas.wwii.core.combat.Combat
-import com.jesuslcorominas.wwii.core.combat.CombatEvent
-import com.jesuslcorominas.wwii.core.combat.CombatPreview
-import com.jesuslcorominas.wwii.core.combat.CombatRound
-import com.jesuslcorominas.wwii.core.combat.CombatWinner
-import com.jesuslcorominas.wwii.core.combat.Fighter
-import com.jesuslcorominas.wwii.core.diplomacy.DiplomacyEvent
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.board.BoardHighlights
-import com.jesuslcorominas.wwii.ui.board.CounterMark
-import com.jesuslcorominas.wwii.ui.board.MovePreview
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.combat.Battle
+import com.jesuslcorominas.mesademando.core.combat.BattleKind
+import com.jesuslcorominas.mesademando.core.combat.Combat
+import com.jesuslcorominas.mesademando.core.combat.CombatEvent
+import com.jesuslcorominas.mesademando.core.combat.CombatPreview
+import com.jesuslcorominas.mesademando.core.combat.CombatRound
+import com.jesuslcorominas.mesademando.core.combat.CombatWinner
+import com.jesuslcorominas.mesademando.core.combat.Fighter
+import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.CounterMark
+import com.jesuslcorominas.mesademando.ui.board.MovePreview
 
 /**
  * What the board and the panel show in the combat phase, built once per game state and selection: the

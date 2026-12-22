@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -8,7 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 
 /**
  * The roll of the dice on the screen (DESIGN, «Movimiento»): 600 ms with full animations, half with fast

@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset.json
+package com.jesuslcorominas.mesademando.core.ruleset.json
 
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

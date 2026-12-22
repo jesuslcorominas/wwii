@@ -1,12 +1,12 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.game.TestGames.AA_A1
-import com.jesuslcorominas.wwii.core.game.TestGames.AA_L1
-import com.jesuslcorominas.wwii.core.game.TestGames.AA_L2
-import com.jesuslcorominas.wwii.core.game.TestGames.ALFA_CITY
-import com.jesuslcorominas.wwii.core.map.CityId
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.game.TestGames.AA_A1
+import com.jesuslcorominas.mesademando.core.game.TestGames.AA_L1
+import com.jesuslcorominas.mesademando.core.game.TestGames.AA_L2
+import com.jesuslcorominas.mesademando.core.game.TestGames.ALFA_CITY
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

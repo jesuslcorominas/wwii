@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
-import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ruleset.RulesContextValidator
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

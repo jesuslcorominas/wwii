@@ -1,14 +1,14 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.ReplayResult
-import com.jesuslcorominas.wwii.core.game.json.GameJson
-import com.jesuslcorominas.wwii.ui.board.AutoDeployment
-import com.jesuslcorominas.wwii.ui.board.SampleCampaign
-import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.ReplayResult
+import com.jesuslcorominas.mesademando.core.game.json.GameJson
+import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
+import com.jesuslcorominas.mesademando.ui.board.SampleCampaign
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

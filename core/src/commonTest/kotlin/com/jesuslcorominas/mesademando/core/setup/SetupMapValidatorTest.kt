@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.map.TerritoryId
-import com.jesuslcorominas.wwii.core.map.TestMaps
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.map.TestMaps
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

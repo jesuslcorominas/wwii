@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.conquest.Conquest
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.GameResult
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.Europe1939Rulesets
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.conquest.Conquest
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.victory.Victory
 import java.io.File
 import java.util.Locale
 import java.util.stream.Collectors

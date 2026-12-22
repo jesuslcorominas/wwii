@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.newgame
+package com.jesuslcorominas.mesademando.ui.newgame
 
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
-import com.jesuslcorominas.wwii.core.ruleset.json.RulesJson
-import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.ui.TestData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

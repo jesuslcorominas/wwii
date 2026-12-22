@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.game.GameRng
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.RngState
+import com.jesuslcorominas.mesademando.core.game.GameRng
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.RngState
 
 /**
  * The player's own generator for one phase: seeded from the game's seed, the side, the turn and the phase,

@@ -1,18 +1,18 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.catalog.Counter
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.movement.MapGraph
-import com.jesuslcorominas.wwii.core.nation.BELLIGERENT_SIDES
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.reinforcement.ReinforcementSchedule
-import com.jesuslcorominas.wwii.core.ruleset.CityVictoryCondition
-import com.jesuslcorominas.wwii.core.ruleset.RulesContextValidator
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.core.setup.ScenarioMap
-import com.jesuslcorominas.wwii.core.setup.SetupMapValidator
+import com.jesuslcorominas.mesademando.core.catalog.Counter
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.movement.MapGraph
+import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.reinforcement.ReinforcementSchedule
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.ruleset.RulesContextValidator
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.setup.ScenarioMap
+import com.jesuslcorominas.mesademando.core.setup.SetupMapValidator
 
 /**
  * Everything a game is played with besides its state: the map, the catalog, the setup and the ruleset.

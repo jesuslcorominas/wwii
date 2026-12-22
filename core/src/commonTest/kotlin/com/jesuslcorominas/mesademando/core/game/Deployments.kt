@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.reinforcement.Placement
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.reinforcement.Placement
 
 /**
  * [state] with every counter of the deployment of a playing side put on the first legal hex of its

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,19 +24,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.ui.board.BoardStyle
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.move_undo
-import com.jesuslcorominas.wwii.ui.resources.place_automatic
-import com.jesuslcorominas.wwii.ui.resources.place_done
-import com.jesuslcorominas.wwii.ui.resources.place_hint
-import com.jesuslcorominas.wwii.ui.resources.place_nation_count
-import com.jesuslcorominas.wwii.ui.resources.place_title_deployment
-import com.jesuslcorominas.wwii.ui.resources.place_title_reinforcements
-import com.jesuslcorominas.wwii.ui.resources.place_type_count
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.ui.board.BoardStyle
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.move_undo
+import com.jesuslcorominas.mesademando.ui.resources.place_automatic
+import com.jesuslcorominas.mesademando.ui.resources.place_done
+import com.jesuslcorominas.mesademando.ui.resources.place_hint
+import com.jesuslcorominas.mesademando.ui.resources.place_nation_count
+import com.jesuslcorominas.mesademando.ui.resources.place_title_deployment
+import com.jesuslcorominas.mesademando.ui.resources.place_title_reinforcements
+import com.jesuslcorominas.mesademando.ui.resources.place_type_count
 import org.jetbrains.compose.resources.stringResource
 
 /**

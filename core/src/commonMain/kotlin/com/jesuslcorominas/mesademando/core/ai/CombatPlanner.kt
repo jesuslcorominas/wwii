@@ -1,14 +1,14 @@
-package com.jesuslcorominas.wwii.core.ai
+package com.jesuslcorominas.mesademando.core.ai
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.combat.Combat
-import com.jesuslcorominas.wwii.core.combat.CombatPreview
-import com.jesuslcorominas.wwii.core.combat.CombatRejection
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameAction
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.combat.Combat
+import com.jesuslcorominas.mesademando.core.combat.CombatPreview
+import com.jesuslcorominas.mesademando.core.combat.CombatRejection
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 
 /**
  * The combat phase of the playing side: first every attack a zone of control obliges, then, one at a time,

@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.ui.saves
+package com.jesuslcorominas.mesademando.ui.saves
 
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.SavedGame
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.SavedGame
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher

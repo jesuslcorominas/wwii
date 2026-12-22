@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.services
+package com.jesuslcorominas.mesademando.services
 
 /** Reports errors of the app to a crash service, or nowhere. Never throws. */
 interface CrashReporter {

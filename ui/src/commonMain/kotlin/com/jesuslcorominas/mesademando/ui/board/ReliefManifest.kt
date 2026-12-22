@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

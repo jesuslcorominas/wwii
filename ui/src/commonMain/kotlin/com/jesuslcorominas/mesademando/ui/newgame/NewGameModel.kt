@@ -1,15 +1,15 @@
-package com.jesuslcorominas.wwii.ui.newgame
+package com.jesuslcorominas.mesademando.ui.newgame
 
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.PlayerSeats
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.AfterLastTurn
-import com.jesuslcorominas.wwii.core.ruleset.RuleBlock
-import com.jesuslcorominas.wwii.core.ruleset.RulesConfig
-import com.jesuslcorominas.wwii.core.ruleset.RulesDescription
-import com.jesuslcorominas.wwii.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.PlayerSeats
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
+import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
+import com.jesuslcorominas.mesademando.core.ruleset.RulesDescription
+import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
 
 /**
  * What the new game screen has chosen, as plain data. Every option comes from [library]; the

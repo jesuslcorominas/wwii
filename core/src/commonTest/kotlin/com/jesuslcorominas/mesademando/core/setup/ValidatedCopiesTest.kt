@@ -1,11 +1,11 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.catalog.CounterEntry
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.map.TestMaps
+import com.jesuslcorominas.mesademando.core.catalog.CounterEntry
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.map.TestMaps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

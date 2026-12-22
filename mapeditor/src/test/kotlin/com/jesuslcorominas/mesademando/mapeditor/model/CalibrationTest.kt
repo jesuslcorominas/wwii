@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
-import com.jesuslcorominas.wwii.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
 

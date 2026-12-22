@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.ruleset.CombatSystem
-import com.jesuslcorominas.wwii.core.ruleset.LoserOutcome
+import com.jesuslcorominas.mesademando.core.ruleset.CombatSystem
+import com.jesuslcorominas.mesademando.core.ruleset.LoserOutcome
 
 /**
  * [CombatSystem.UnitRolls]: every rolling counter throws the die and adds its factor and bonus; the side

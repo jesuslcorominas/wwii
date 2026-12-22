@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.ui
+package com.jesuslcorominas.mesademando.mapeditor.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

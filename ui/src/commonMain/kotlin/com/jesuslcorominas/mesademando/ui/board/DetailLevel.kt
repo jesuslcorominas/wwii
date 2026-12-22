@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board
+package com.jesuslcorominas.mesademando.ui.board
 
 /**
  * Zoom levels of the board, by the width of a hex in dp (`docs/diseno/DESIGN.md`, «Niveles de zoom»).

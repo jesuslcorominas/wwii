@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
 /** Naval and air transport: the [RuleBlock.TRANSPORT] block. */
 data class TransportRules(

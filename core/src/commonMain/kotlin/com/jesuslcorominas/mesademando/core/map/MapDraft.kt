@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
 /**
  * The contents of a map before validation: what a map file holds and what the map editor works on.

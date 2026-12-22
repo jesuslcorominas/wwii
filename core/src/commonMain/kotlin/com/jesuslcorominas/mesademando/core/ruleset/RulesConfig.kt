@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
 
 /**
  * Every rule that can differ between rulesets, as plain data. Rules of the engine read it through

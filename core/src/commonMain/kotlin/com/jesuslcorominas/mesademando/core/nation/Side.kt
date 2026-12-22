@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.nation
+package com.jesuslcorominas.mesademando.core.nation
 
 /**
  * The side a nation fights for. It is not part of the map: it depends on the ruleset and changes

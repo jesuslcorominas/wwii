@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.game.json
+package com.jesuslcorominas.mesademando.core.game.json
 
-import com.jesuslcorominas.wwii.core.game.SavedGame
+import com.jesuslcorominas.mesademando.core.game.SavedGame
 
 /** A problem found while loading a game state or a saved game. */
 sealed class GameDocumentIssue {

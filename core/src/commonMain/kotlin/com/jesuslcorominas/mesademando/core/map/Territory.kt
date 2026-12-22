@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import kotlin.jvm.JvmInline
 
 @JvmInline

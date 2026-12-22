@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
 /** Undo/redo of immutable states. The editor records the state before each stroke. */
 class History<T>(

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.theme
+package com.jesuslcorominas.mesademando.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -7,10 +7,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.barlow_condensed_bold
-import com.jesuslcorominas.wwii.ui.resources.barlow_condensed_semibold
-import com.jesuslcorominas.wwii.ui.resources.inter_variable
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.barlow_condensed_bold
+import com.jesuslcorominas.mesademando.ui.resources.barlow_condensed_semibold
+import com.jesuslcorominas.mesademando.ui.resources.inter_variable
 import org.jetbrains.compose.resources.Font
 
 /** The two families of the design: Barlow Condensed for headings and figures, Inter for the rest. */

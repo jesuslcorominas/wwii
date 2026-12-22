@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui
+package com.jesuslcorominas.mesademando.ui
 
 import org.w3c.dom.Element
 import java.io.File

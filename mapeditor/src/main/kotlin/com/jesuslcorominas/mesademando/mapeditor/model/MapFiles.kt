@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.mapeditor.model
+package com.jesuslcorominas.mesademando.mapeditor.model
 
-import com.jesuslcorominas.wwii.core.map.MapDraft
-import com.jesuslcorominas.wwii.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.map.MapDraft
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
 import java.io.File
 
 /**

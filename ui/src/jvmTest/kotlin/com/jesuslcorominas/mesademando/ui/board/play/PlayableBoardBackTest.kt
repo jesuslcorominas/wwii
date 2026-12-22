@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,15 +8,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
-import com.jesuslcorominas.wwii.core.game.RngState
-import com.jesuslcorominas.wwii.core.game.json.GameJson
-import com.jesuslcorominas.wwii.ui.board.BoardCamera
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.board.rememberBoardCamera
-import com.jesuslcorominas.wwii.ui.board.zoomToPlay
-import com.jesuslcorominas.wwii.ui.navigation.BackDispatcher
-import com.jesuslcorominas.wwii.ui.navigation.LocalBackDispatcher
-import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.core.game.RngState
+import com.jesuslcorominas.mesademando.core.game.json.GameJson
+import com.jesuslcorominas.mesademando.ui.board.BoardCamera
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
+import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
+import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
+import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
+import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

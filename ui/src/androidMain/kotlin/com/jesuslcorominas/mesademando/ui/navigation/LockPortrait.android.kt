@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.navigation
+package com.jesuslcorominas.mesademando.ui.navigation
 
 import android.app.Activity
 import android.content.Context

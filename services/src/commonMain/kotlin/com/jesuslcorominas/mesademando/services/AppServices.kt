@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.services
+package com.jesuslcorominas.mesademando.services
 
 /** The external services the app uses, chosen by each launcher. */
 class AppServices(

@@ -1,8 +1,8 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
-import com.jesuslcorominas.wwii.core.map.MapIssue.LandFeature
-import com.jesuslcorominas.wwii.core.map.MapIssue.RiverProblem
-import com.jesuslcorominas.wwii.core.map.MapIssue.ShoreProblem
+import com.jesuslcorominas.mesademando.core.map.MapIssue.LandFeature
+import com.jesuslcorominas.mesademando.core.map.MapIssue.RiverProblem
+import com.jesuslcorominas.mesademando.core.map.MapIssue.ShoreProblem
 
 /** Checks every map rule and returns all the problems found (empty list = valid map). */
 internal object MapValidator {

@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
 /** Mountains, for movement and defense: the [RuleBlock.MOUNTAIN] block. Air counters ignore both. */
 data class MountainRules(

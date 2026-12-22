@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.map.HexMap
-import com.jesuslcorominas.wwii.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.map.HexMap
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
 
 /** The playable area of a scenario as a map of its own. */
 object ScenarioMap {

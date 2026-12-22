@@ -1,25 +1,25 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.tut_ai_body
-import com.jesuslcorominas.wwii.ui.resources.tut_ai_title
-import com.jesuslcorominas.wwii.ui.resources.tut_combat_body
-import com.jesuslcorominas.wwii.ui.resources.tut_combat_title
-import com.jesuslcorominas.wwii.ui.resources.tut_deploy_body
-import com.jesuslcorominas.wwii.ui.resources.tut_deploy_title
-import com.jesuslcorominas.wwii.ui.resources.tut_goal_body
-import com.jesuslcorominas.wwii.ui.resources.tut_goal_title
-import com.jesuslcorominas.wwii.ui.resources.tut_map_body
-import com.jesuslcorominas.wwii.ui.resources.tut_map_title
-import com.jesuslcorominas.wwii.ui.resources.tut_move_body
-import com.jesuslcorominas.wwii.ui.resources.tut_move_title
-import com.jesuslcorominas.wwii.ui.resources.tut_reinforce_body
-import com.jesuslcorominas.wwii.ui.resources.tut_reinforce_title
-import com.jesuslcorominas.wwii.ui.resources.tut_turn_body
-import com.jesuslcorominas.wwii.ui.resources.tut_turn_title
-import com.jesuslcorominas.wwii.ui.resources.tut_victory_body
-import com.jesuslcorominas.wwii.ui.resources.tut_victory_title
-import com.jesuslcorominas.wwii.ui.rulebook.ChapterId
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.tut_ai_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_ai_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_combat_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_combat_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_deploy_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_deploy_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_goal_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_goal_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_map_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_map_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_move_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_move_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_reinforce_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_reinforce_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_turn_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_turn_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_victory_body
+import com.jesuslcorominas.mesademando.ui.resources.tut_victory_title
+import com.jesuslcorominas.mesademando.ui.rulebook.ChapterId
 import org.jetbrains.compose.resources.StringResource
 
 /** What the person has to do for a practical step to be completed. */

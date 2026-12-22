@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -31,20 +31,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.components.PrimaryButton
-import com.jesuslcorominas.wwii.ui.components.sideName
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.rb_help_see_rule
-import com.jesuslcorominas.wwii.ui.resources.tut_exit
-import com.jesuslcorominas.wwii.ui.resources.tut_finish
-import com.jesuslcorominas.wwii.ui.resources.tut_next
-import com.jesuslcorominas.wwii.ui.resources.tut_step_of
-import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppRadii
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
+import com.jesuslcorominas.mesademando.ui.components.sideName
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.rb_help_see_rule
+import com.jesuslcorominas.mesademando.ui.resources.tut_exit
+import com.jesuslcorominas.mesademando.ui.resources.tut_finish
+import com.jesuslcorominas.mesademando.ui.resources.tut_next
+import com.jesuslcorominas.mesademando.ui.resources.tut_step_of
+import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppRadii
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**

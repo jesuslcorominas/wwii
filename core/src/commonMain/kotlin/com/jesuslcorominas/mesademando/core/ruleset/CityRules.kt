@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.CityId
 
 /** When an enemy city counts as taken: the [RuleBlock.CITY_CAPTURE] block. */
 enum class CityCaptureRule {

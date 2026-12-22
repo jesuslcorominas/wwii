@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.game.hud
+package com.jesuslcorominas.mesademando.ui.game.hud
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,26 +25,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.ui.components.SideSwatch
-import com.jesuslcorominas.wwii.ui.components.joinedList
-import com.jesuslcorominas.wwii.ui.components.sideName
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.ai_busy
-import com.jesuslcorominas.wwii.ui.resources.hud_ai_turn
-import com.jesuslcorominas.wwii.ui.resources.hud_counters
-import com.jesuslcorominas.wwii.ui.resources.hud_counters_description
-import com.jesuslcorominas.wwii.ui.resources.hud_deployment
-import com.jesuslcorominas.wwii.ui.resources.hud_phase_active
-import com.jesuslcorominas.wwii.ui.resources.hud_phase_done
-import com.jesuslcorominas.wwii.ui.resources.hud_side_count
-import com.jesuslcorominas.wwii.ui.resources.hud_side_turn
-import com.jesuslcorominas.wwii.ui.resources.hud_turn
-import com.jesuslcorominas.wwii.ui.resources.hud_turn_of
-import com.jesuslcorominas.wwii.ui.resources.hud_your_turn
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppRadii
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.joinedList
+import com.jesuslcorominas.mesademando.ui.components.sideName
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.ai_busy
+import com.jesuslcorominas.mesademando.ui.resources.hud_ai_turn
+import com.jesuslcorominas.mesademando.ui.resources.hud_counters
+import com.jesuslcorominas.mesademando.ui.resources.hud_counters_description
+import com.jesuslcorominas.mesademando.ui.resources.hud_deployment
+import com.jesuslcorominas.mesademando.ui.resources.hud_phase_active
+import com.jesuslcorominas.mesademando.ui.resources.hud_phase_done
+import com.jesuslcorominas.mesademando.ui.resources.hud_side_count
+import com.jesuslcorominas.mesademando.ui.resources.hud_side_turn
+import com.jesuslcorominas.mesademando.ui.resources.hud_turn
+import com.jesuslcorominas.mesademando.ui.resources.hud_turn_of
+import com.jesuslcorominas.mesademando.ui.resources.hud_your_turn
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppRadii
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Height of the top bar in landscape (`hud-bar.height`). */

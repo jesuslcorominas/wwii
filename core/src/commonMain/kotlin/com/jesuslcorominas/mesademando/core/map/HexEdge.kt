@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
 /**
  * The side shared by two adjacent hexes. Canonical: `HexEdge.of(a, b) == HexEdge.of(b, a)`, with

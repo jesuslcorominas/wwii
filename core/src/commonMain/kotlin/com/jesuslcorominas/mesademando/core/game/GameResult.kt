@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /**
  * How a finished game ended, saved in [GameState.result]. Decided at the end of a campaign turn (see

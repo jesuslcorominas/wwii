@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.saves
+package com.jesuslcorominas.mesademando.ui.saves
 
 /** Why a saved game cannot be listed, loaded or written. Never an exception: the interface shows it. */
 sealed interface SaveProblem {

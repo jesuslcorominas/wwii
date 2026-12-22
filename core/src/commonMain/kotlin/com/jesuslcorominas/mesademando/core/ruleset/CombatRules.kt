@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
 
 /**
  * How combat is fought: the [RuleBlock.COMBAT] block. Factors and system go together. Not a data class so

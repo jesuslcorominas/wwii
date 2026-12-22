@@ -1,6 +1,6 @@
-package com.jesuslcorominas.wwii.ui
+package com.jesuslcorominas.mesademando.ui
 
-import com.jesuslcorominas.wwii.ui.newgame.GameDocuments
+import com.jesuslcorominas.mesademando.ui.newgame.GameDocuments
 import java.io.File
 
 /** The real game data of the repo (`data/`), read as the app reads them: every file of each folder, by name. */

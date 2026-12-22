@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.transport
+package com.jesuslcorominas.mesademando.core.transport
 
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /** Airports an air counter can carry land counters from and to. */
 object Airfields {

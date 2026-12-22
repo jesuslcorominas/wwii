@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.combat
+package com.jesuslcorominas.mesademando.core.combat
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.GameEvent
-import com.jesuslcorominas.wwii.core.game.Rejection
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.Rejection
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 
 /**
  * The counters that have fought in the turn of the active side, attacking or defending: each counter
@@ -95,7 +95,7 @@ sealed interface CombatEvent : GameEvent {
     ) : CombatEvent
 }
 
-/** Why a [com.jesuslcorominas.wwii.core.game.GameAction.DeclareCombat] or the end of the combat phase is illegal. */
+/** Why a [com.jesuslcorominas.mesademando.core.game.GameAction.DeclareCombat] or the end of the combat phase is illegal. */
 sealed interface CombatRejection : Rejection {
     data class NotCombatPhase(
         val phase: String,

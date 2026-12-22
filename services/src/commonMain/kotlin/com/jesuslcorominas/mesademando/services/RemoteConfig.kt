@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.services
+package com.jesuslcorominas.mesademando.services
 
 /**
  * A typed parameter read from the remote configuration. The key carries its [default], the value the app

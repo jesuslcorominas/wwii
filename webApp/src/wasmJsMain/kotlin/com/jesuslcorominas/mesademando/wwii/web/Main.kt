@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.web
+package com.jesuslcorominas.mesademando.wwii.web
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
-import com.jesuslcorominas.wwii.ui.App
-import com.jesuslcorominas.wwii.ui.settings.applyStoredAppLocale
+import com.jesuslcorominas.mesademando.ui.App
+import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {

@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.movement
+package com.jesuslcorominas.mesademando.core.movement
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.map.HexCoord
 
 /**
  * A hex where a counter can end its move: the cheapest [cost] to get there and whether it stops in an enemy

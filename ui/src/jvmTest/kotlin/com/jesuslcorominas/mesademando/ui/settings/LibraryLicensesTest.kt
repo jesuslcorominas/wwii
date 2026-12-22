@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.ui.settings
+package com.jesuslcorominas.mesademando.ui.settings
 
-import com.jesuslcorominas.wwii.ui.settings.LibraryPlatform.ANDROID
-import com.jesuslcorominas.wwii.ui.settings.LibraryPlatform.DESKTOP
-import com.jesuslcorominas.wwii.ui.settings.LibraryPlatform.IOS
-import com.jesuslcorominas.wwii.ui.settings.LibraryPlatform.WEB
+import com.jesuslcorominas.mesademando.ui.settings.LibraryPlatform.ANDROID
+import com.jesuslcorominas.mesademando.ui.settings.LibraryPlatform.DESKTOP
+import com.jesuslcorominas.mesademando.ui.settings.LibraryPlatform.IOS
+import com.jesuslcorominas.mesademando.ui.settings.LibraryPlatform.WEB
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

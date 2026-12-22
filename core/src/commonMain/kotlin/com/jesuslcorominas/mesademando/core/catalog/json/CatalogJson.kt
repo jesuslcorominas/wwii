@@ -1,14 +1,14 @@
-package com.jesuslcorominas.wwii.core.catalog.json
+package com.jesuslcorominas.mesademando.core.catalog.json
 
-import com.jesuslcorominas.wwii.core.catalog.CatalogIssue
-import com.jesuslcorominas.wwii.core.catalog.CounterEntry
-import com.jesuslcorominas.wwii.core.catalog.CounterType
-import com.jesuslcorominas.wwii.core.catalog.InvalidCatalogException
-import com.jesuslcorominas.wwii.core.catalog.Nation
-import com.jesuslcorominas.wwii.core.catalog.NationCatalog
-import com.jesuslcorominas.wwii.core.catalog.NationRole
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
+import com.jesuslcorominas.mesademando.core.catalog.CatalogIssue
+import com.jesuslcorominas.mesademando.core.catalog.CounterEntry
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.InvalidCatalogException
+import com.jesuslcorominas.mesademando.core.catalog.Nation
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
+import com.jesuslcorominas.mesademando.core.catalog.NationRole
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

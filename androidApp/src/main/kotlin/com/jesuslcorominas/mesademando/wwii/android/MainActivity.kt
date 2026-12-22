@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.android
+package com.jesuslcorominas.mesademando.wwii.android
 
 import android.graphics.Color
 import android.os.Bundle
@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.jesuslcorominas.wwii.ui.App
-import com.jesuslcorominas.wwii.ui.settings.applyStoredAppLocale
+import com.jesuslcorominas.mesademando.ui.App
+import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

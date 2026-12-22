@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui
+package com.jesuslcorominas.mesademando.ui
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Rect

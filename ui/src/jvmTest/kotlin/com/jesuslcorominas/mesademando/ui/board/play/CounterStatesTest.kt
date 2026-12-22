@@ -1,12 +1,12 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
-import com.jesuslcorominas.wwii.core.catalog.CounterId
-import com.jesuslcorominas.wwii.core.game.CounterLocation
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.ui.board.CounterStack
-import com.jesuslcorominas.wwii.ui.board.GameLayers
-import com.jesuslcorominas.wwii.ui.board.RealData
+import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.ui.board.CounterStack
+import com.jesuslcorominas.mesademando.ui.board.GameLayers
+import com.jesuslcorominas.mesademando.ui.board.RealData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

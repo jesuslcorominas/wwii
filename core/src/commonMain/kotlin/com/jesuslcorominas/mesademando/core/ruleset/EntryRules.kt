@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.setup.GameSetup
-import com.jesuslcorominas.wwii.core.setup.SpecialId
-import com.jesuslcorominas.wwii.core.setup.SpecialReinforcement
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.setup.SpecialId
+import com.jesuslcorominas.mesademando.core.setup.SpecialReinforcement
 
 /** Which special reinforcements of the setup are in play: the [RuleBlock.SPECIAL_REINFORCEMENTS] block. */
 sealed interface SpecialSelection {

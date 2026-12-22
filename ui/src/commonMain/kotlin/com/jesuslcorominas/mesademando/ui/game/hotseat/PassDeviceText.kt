@@ -1,13 +1,13 @@
-package com.jesuslcorominas.wwii.ui.game.hotseat
+package com.jesuslcorominas.mesademando.ui.game.hotseat
 
 import androidx.compose.runtime.Composable
-import com.jesuslcorominas.wwii.core.game.PlayerId
-import com.jesuslcorominas.wwii.ui.newgame.GameSession
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.pass_device_body
-import com.jesuslcorominas.wwii.ui.resources.pass_device_body_next
-import com.jesuslcorominas.wwii.ui.resources.pass_device_ready
-import com.jesuslcorominas.wwii.ui.resources.pass_device_ready_next
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.pass_device_body
+import com.jesuslcorominas.mesademando.ui.resources.pass_device_body_next
+import com.jesuslcorominas.mesademando.ui.resources.pass_device_ready
+import com.jesuslcorominas.mesademando.ui.resources.pass_device_ready_next
 import org.jetbrains.compose.resources.stringResource
 
 /**

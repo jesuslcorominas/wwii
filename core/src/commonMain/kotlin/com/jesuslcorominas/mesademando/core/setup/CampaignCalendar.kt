@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
 /** A month of a year: [month] goes from 1 (January) to 12 (December). */
 data class YearMonth(

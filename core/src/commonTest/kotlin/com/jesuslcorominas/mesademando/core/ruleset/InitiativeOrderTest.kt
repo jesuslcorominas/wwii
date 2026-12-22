@@ -1,9 +1,9 @@
-package com.jesuslcorominas.wwii.core.ruleset
+package com.jesuslcorominas.mesademando.core.ruleset
 
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.nation.Side.AXIS
-import com.jesuslcorominas.wwii.core.nation.Side.USSR
-import com.jesuslcorominas.wwii.core.nation.Side.WESTERN_ALLIES
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.nation.Side.AXIS
+import com.jesuslcorominas.mesademando.core.nation.Side.USSR
+import com.jesuslcorominas.mesademando.core.nation.Side.WESTERN_ALLIES
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

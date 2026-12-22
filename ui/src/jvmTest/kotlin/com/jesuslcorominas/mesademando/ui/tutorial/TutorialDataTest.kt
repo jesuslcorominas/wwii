@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.ui.tutorial
+package com.jesuslcorominas.mesademando.ui.tutorial
 
-import com.jesuslcorominas.wwii.ui.TestData
-import com.jesuslcorominas.wwii.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains

@@ -1,10 +1,10 @@
-package com.jesuslcorominas.wwii.core.map
+package com.jesuslcorominas.mesademando.core.map
 
-import com.jesuslcorominas.wwii.core.map.MapIssue.LandFeature
-import com.jesuslcorominas.wwii.core.map.MapIssue.RiverProblem
-import com.jesuslcorominas.wwii.core.map.MapIssue.ShoreProblem
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.map.MapIssue.LandFeature
+import com.jesuslcorominas.mesademando.core.map.MapIssue.RiverProblem
+import com.jesuslcorominas.mesademando.core.map.MapIssue.ShoreProblem
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -1,7 +1,7 @@
-package com.jesuslcorominas.wwii.core.setup
+package com.jesuslcorominas.mesademando.core.setup
 
-import com.jesuslcorominas.wwii.core.catalog.TestCatalogs
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 
 /**
  * Small invented setup for `TestCatalogs.VALID` that fits `TestMaps.VALID` (territories AA, BB and BC

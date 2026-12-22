@@ -1,20 +1,20 @@
-package com.jesuslcorominas.wwii.core.diplomacy
+package com.jesuslcorominas.mesademando.core.diplomacy
 
-import com.jesuslcorominas.wwii.core.catalog.json.CatalogJson
-import com.jesuslcorominas.wwii.core.game.GameContext
-import com.jesuslcorominas.wwii.core.game.GameEngine
-import com.jesuslcorominas.wwii.core.game.StandardRuleset
-import com.jesuslcorominas.wwii.core.map.HexCoord
-import com.jesuslcorominas.wwii.core.map.json.MapJson
-import com.jesuslcorominas.wwii.core.nation.NationId
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.core.ruleset.DelayedEntry
-import com.jesuslcorominas.wwii.core.ruleset.TestRulesets
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrder
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrderRule
-import com.jesuslcorominas.wwii.core.ruleset.TurnOrderSegment
-import com.jesuslcorominas.wwii.core.ruleset.WarEntryRules
-import com.jesuslcorominas.wwii.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
+import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEngine
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.json.MapJson
+import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.DelayedEntry
+import com.jesuslcorominas.mesademando.core.ruleset.TestRulesets
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrder
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderRule
+import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderSegment
+import com.jesuslcorominas.mesademando.core.ruleset.WarEntryRules
+import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
 
 /**
  * Small invented world for the diplomacy tests, one hex per nation in a row:

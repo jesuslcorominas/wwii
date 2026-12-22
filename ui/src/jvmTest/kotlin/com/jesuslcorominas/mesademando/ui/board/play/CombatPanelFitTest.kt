@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.board.play
+package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,17 +20,17 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
-import com.jesuslcorominas.wwii.core.nation.Side
-import com.jesuslcorominas.wwii.ui.board.RealData
-import com.jesuslcorominas.wwii.ui.game.hud.HudBar
-import com.jesuslcorominas.wwii.ui.game.hud.HudModel
-import com.jesuslcorominas.wwii.ui.game.hud.PhaseAdvance
-import com.jesuslcorominas.wwii.ui.game.hud.PhaseButton
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.combat_hint_declaring
-import com.jesuslcorominas.wwii.ui.rulebook.LocalOpenRule
-import com.jesuslcorominas.wwii.ui.settings.AnimationLevel
-import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.game.hud.HudBar
+import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseButton
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.combat_hint_declaring
+import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
+import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

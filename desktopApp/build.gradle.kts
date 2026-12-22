@@ -36,7 +36,7 @@ val installerVersion = desktopInstallerVersion(appVersionName)
 
 compose.desktop {
     application {
-        mainClass = "com.jesuslcorominas.wwii.desktop.MainKt"
+        mainClass = "com.jesuslcorominas.mesademando.wwii.desktop.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

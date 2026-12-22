@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.core.game
+package com.jesuslcorominas.mesademando.core.game
 
 /**
  * A saved game written by `GameJson` when its format was version 8 (`TestGames.engine().start(2026)` with

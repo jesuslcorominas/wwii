@@ -22,7 +22,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.jesuslcorominas.wwii.mapeditor.MainKt"
+        mainClass = "com.jesuslcorominas.mesademando.mapeditor.MainKt"
     }
 }
 

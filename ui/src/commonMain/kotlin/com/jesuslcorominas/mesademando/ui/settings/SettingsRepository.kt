@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.settings
+package com.jesuslcorominas.mesademando.ui.settings
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

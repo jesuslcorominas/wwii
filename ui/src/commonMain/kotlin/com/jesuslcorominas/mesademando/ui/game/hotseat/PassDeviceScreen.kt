@@ -1,4 +1,4 @@
-package com.jesuslcorominas.wwii.ui.game.hotseat
+package com.jesuslcorominas.mesademando.ui.game.hotseat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,17 +21,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.wwii.core.game.GameState
-import com.jesuslcorominas.wwii.core.game.PlayerId
-import com.jesuslcorominas.wwii.ui.components.PrimaryButton
-import com.jesuslcorominas.wwii.ui.components.SideSwatch
-import com.jesuslcorominas.wwii.ui.components.sideName
-import com.jesuslcorominas.wwii.ui.resources.Res
-import com.jesuslcorominas.wwii.ui.resources.hud_deployment
-import com.jesuslcorominas.wwii.ui.resources.hud_turn
-import com.jesuslcorominas.wwii.ui.theme.AppColors
-import com.jesuslcorominas.wwii.ui.theme.AppSpacing
-import com.jesuslcorominas.wwii.ui.theme.AppTheme
+import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
+import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.sideName
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.hud_deployment
+import com.jesuslcorominas.mesademando.ui.resources.hud_turn
+import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Widest the text of the screen grows in a large window. */
