@@ -107,3 +107,7 @@ dependencies {
     implementation(projects.ui)
     implementation(libs.androidx.activity.compose)
 }
+
+// The credits must list every Maven group the release ships (gradle/license-coverage.gradle.kts).
+extra["licenseCoverageConfiguration"] = "releaseRuntimeClasspath"
+apply(from = rootProject.file("gradle/license-coverage.gradle.kts"))
