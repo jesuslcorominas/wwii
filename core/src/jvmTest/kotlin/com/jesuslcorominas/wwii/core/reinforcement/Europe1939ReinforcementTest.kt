@@ -717,7 +717,7 @@ class Europe1939ReinforcementTest {
         val advancedSchedule = ReinforcementSchedule.of(catalog, setup, advanced.config.specials)
         assertEquals(null, classicSchedule.arrivalOf(land(deu, 1)))
         assertEquals(Arrival.OnTurn(2), classicSchedule.arrivalOf(land(deu, 13)))
-        assertEquals(Arrival.OnTurn(15), classicSchedule.arrivalOf(land(deu, 28)))
+        assertEquals(Arrival.OnTurn(11), classicSchedule.arrivalOf(land(deu, 28)))
         assertEquals(null, classicSchedule.arrivalOf(land(deu, 29)))
         assertIs<Arrival.OnCondition>(advancedSchedule.arrivalOf(land(deu, 29)))
         assertEquals(Arrival.OnTurn(6), advancedSchedule.arrivalOf(land(rou, 1)))

@@ -36,15 +36,17 @@ object Europe1939AiWorld {
 
     fun scenarioContext(preset: RulesPreset) = GameContext(map, catalog, scenario, StandardRuleset(preset.config))
 
-    /** The scenarios the app offers: every setup of `data/setup/` with a region, by file name. */
-    val scenarios: List<GameSetup> by lazy {
+    /** Every game the app offers: each setup of `data/setup/`, the campaign and the scenarios, by file name. */
+    val setups: List<GameSetup> by lazy {
         File(dataDir, "setup")
             .listFiles { file -> file.extension == "json" }
             .orEmpty()
             .sortedBy { it.name }
             .map { SetupJson.decode(it.readText(), catalog) }
-            .filter { it.region != null }
     }
+
+    /** The scenarios the app offers: every setup of `data/setup/` with a region, by file name. */
+    val scenarios: List<GameSetup> by lazy { setups.filter { it.region != null } }
 
     fun context(
         setup: GameSetup,
