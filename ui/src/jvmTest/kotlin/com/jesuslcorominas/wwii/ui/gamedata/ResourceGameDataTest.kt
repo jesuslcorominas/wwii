@@ -1,6 +1,8 @@
 package com.jesuslcorominas.wwii.ui.gamedata
 
 import com.jesuslcorominas.wwii.ui.TestData
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialDefinition
+import com.jesuslcorominas.wwii.ui.tutorial.TutorialFiles
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -41,5 +43,14 @@ class ResourceGameDataTest {
             listOf("europe-1939", "francia-1940", "norte-africa-1941", "barbarroja-1941"),
             library.setups.map { it.setup.id },
         )
+    }
+
+    @Test
+    fun theTutorialIsReadFromTheResources() {
+        val tutorial = runBlocking { ResourceGameData.tutorial(ResourceGameData.library()) }
+        val inRepo = TutorialDefinition.decode(TutorialFiles.real())
+
+        assertEquals(inRepo.setup, tutorial.setup.setup.id)
+        assertEquals(inRepo.seed, tutorial.seed)
     }
 }
