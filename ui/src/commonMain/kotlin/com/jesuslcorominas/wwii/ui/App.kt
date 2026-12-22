@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.focus.FocusRequester
@@ -20,6 +21,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.jesuslcorominas.wwii.services.AppServices
+import com.jesuslcorominas.wwii.services.CrashReporter
 import com.jesuslcorominas.wwii.ui.board.SampleBoard
 import com.jesuslcorominas.wwii.ui.game.GameScreen
 import com.jesuslcorominas.wwii.ui.gamedata.ResourceGameData
@@ -49,6 +52,7 @@ import com.jesuslcorominas.wwii.ui.settings.SettingsScreen
 import com.jesuslcorominas.wwii.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.wwii.ui.theme.AppColors
 import com.jesuslcorominas.wwii.ui.theme.WwiiTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,10 +60,14 @@ import kotlinx.coroutines.withContext
 /**
  * Root composable shared by every launcher: settings, theme, the game data and the navigation of the app.
  * With [measureOnStart] it opens the sample board straight away and runs its measuring tour
- * (`docs/rendimiento-tablero.md`), without the menus.
+ * (`docs/rendimiento-tablero.md`), without the menus. [services] are the external services the launcher
+ * chose (`docs/firebase.md`); without them the app uses the local ones, which need no network.
  */
 @Composable
-fun App(measureOnStart: Boolean = false) {
+fun App(
+    measureOnStart: Boolean = false,
+    services: AppServices = AppServices.local(),
+) {
     val store = rememberKeyValueStore()
     val settings = remember(store) { SettingsRepository(store) }
     val saveStorage = rememberSaveStorage()
@@ -78,17 +86,34 @@ fun App(measureOnStart: Boolean = false) {
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) {
         loadFailed = false
-        library =
-            try {
-                ResourceGameData.library()
-            } catch (e: Exception) {
-                loadFailed = true
-                null
-            }
+        library = loadLibrary(services.crashReporter) { ResourceGameData.library() }
+        loadFailed = library == null
         if (library != null && navigator.current == Destination.Splash) navigator.splashFinished()
     }
-    AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ })
+    CompositionLocalProvider(LocalAppServices provides services) {
+        AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ })
+    }
 }
+
+/** The external services of the app, provided by [App]: the local ones outside it (previews, tests). */
+internal val LocalAppServices = staticCompositionLocalOf { AppServices.local() }
+
+/**
+ * The game data from [load], or null when it fails; the failure goes to [crashReporter]. A cancelled load
+ * is not a failure: it goes on cancelling.
+ */
+internal suspend fun loadLibrary(
+    crashReporter: CrashReporter,
+    load: suspend () -> GameLibrary,
+): GameLibrary? =
+    try {
+        load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        crashReporter.recordException(e)
+        null
+    }
 
 /** The app around [navigator]'s current destination, with the data already loaded (or not yet). */
 @Composable
