@@ -30,7 +30,7 @@ internal class LibraryLicenses(
         val licenses: List<String>,
         val notice: String? = null,
     ) {
-        val platformSet: List<LibraryPlatform>
+        val shippedPlatforms: List<LibraryPlatform>
             get() = LibraryPlatform.entries.filter { it.id in platforms }
     }
 

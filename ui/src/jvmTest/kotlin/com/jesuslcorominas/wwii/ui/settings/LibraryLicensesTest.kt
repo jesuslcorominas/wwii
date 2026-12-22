@@ -27,7 +27,7 @@ class LibraryLicensesTest {
     ) {
         val library = library(id)
         assertEquals(listOf(license), library.licenses, id)
-        assertEquals(platforms.toList(), library.platformSet, id)
+        assertEquals(platforms.toList(), library.shippedPlatforms, id)
     }
 
     @Test
@@ -74,8 +74,8 @@ class LibraryLicensesTest {
 
     @Test
     fun dependenciesThatOnlyTheLaunchersAddAreListed() {
-        assertTrue(ANDROID in library("androidx.navigationevent:navigationevent").platformSet)
-        assertTrue(ANDROID in library("androidx.navigationevent:navigationevent-compose").platformSet)
+        assertTrue(ANDROID in library("androidx.navigationevent:navigationevent").shippedPlatforms)
+        assertTrue(ANDROID in library("androidx.navigationevent:navigationevent-compose").shippedPlatforms)
         assertLibrary("org.jetbrains.compose.desktop:desktop", "Apache-2.0", DESKTOP)
         assertLibrary("org.jetbrains.compose.material:material", "Apache-2.0", DESKTOP)
         assertLibrary("org.jetbrains.compose.ui:ui-tooling-preview", "Apache-2.0", DESKTOP)

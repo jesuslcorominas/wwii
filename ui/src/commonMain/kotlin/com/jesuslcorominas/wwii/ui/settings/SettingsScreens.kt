@@ -348,7 +348,7 @@ private fun LibraryLine(
     library: LibraryLicenses.Library,
     showCoordinates: Boolean,
 ) {
-    val platforms = library.platformSet.map { stringResource(it.label) }.joinToString(", ")
+    val platforms = library.shippedPlatforms.map { stringResource(it.label) }.joinToString(", ")
     val name = if (showCoordinates) "${library.name} (${library.uniqueId})" else library.name
     val title = listOfNotNull(name, library.version).joinToString(" · ")
     Column(Modifier.padding(vertical = AppSpacing.xs)) {
