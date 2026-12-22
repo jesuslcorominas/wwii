@@ -17,8 +17,9 @@ está equilibrada**:
 3. **La ventaja en las tablas queda en el límite:** con 200 semillas, 1,53x en el Clásico y 1,52x en el
    Avanzado, por encima de 1,5x.
 
-Los dos primeros dependen de las reglas de victoria; el tercero, del catálogo. Ninguno se resuelve con
-el despliegue ni la tabla de refuerzos (ver [lo que los datos no resuelven](#lo-que-los-datos-de-despliegue-y-refuerzos-no-resuelven)).
+Los dos primeros dependen de las reglas de victoria. El tercero, en el Avanzado, del catálogo; en el
+Clásico, de lo dispersas que salen las partidas. Ninguno se resuelve con el despliegue ni la tabla de
+refuerzos (ver [lo que los datos no resuelven](#lo-que-los-datos-de-despliegue-y-refuerzos-no-resuelven)).
 
 ## Método
 
@@ -89,11 +90,16 @@ Otras pruebas, descartadas (200 semillas, ventaja en tablas Clásico / Avanzado)
 - **Avanzado: el Eje no gana nunca.** Las victorias son de los Aliados por mayoría de ciudades
   objetivo al final: empiezan con 20 de las 36 y al Eje le cuesta quitarles las suficientes. Equilibrar
   eso pide revisar los objetivos del reglamento (reparto, peso o umbral), no el despliegue.
-- **El techo del catálogo.** El catálogo da 61 fichas al Eje y 80 a los Aliados (1,31x). Al final de
-  la campaña quedan, de media, unas 31 frente a 51 (≈1,65x). Las fichas solo se pueden mover en el
-  tiempo, y moverlas cambia poco cuántas siguen en juego al final, así que la ventaja media en las
-  tablas no baja con margen de 1,5x. Si se quiere margen, el cambio que se propondría es de catálogo:
-  unas 4 fichas terrestres más para Alemania (de 30 a 34, repartidas en 1942-1943) o, a la inversa,
-  2-3 terrestres menos para EEUU. La proporción del catálogo bajaría a 1,23x-1,27x; cuánto baja la del
-  final de partida hay que medirlo con esta misma herramienta. Cualquiera de los dos cambia la escala relativa de
+- **Avanzado: el techo del catálogo.** El catálogo da 61 fichas al Eje y 80 a los Aliados (1,31x). Al
+  final de la campaña del Avanzado quedan, de media, 31,7 frente a 51,0, y en las tablas van por delante
+  los Aliados casi siempre (53 de 55). Las fichas solo se pueden mover en el tiempo, y moverlas cambia
+  poco cuántas siguen en juego al final, así que la ventaja media en las tablas no baja con margen de
+  1,5x. Para tener margen, el cambio que se propondría es de catálogo: unas 4 fichas terrestres más para
+  Alemania (de 30 a 34, repartidas en 1942-1943) o, a la inversa, 2-3 terrestres menos para EEUU. La
+  proporción del catálogo bajaría a 1,23x-1,28x; cuánto baja la del final de partida hay que medirlo con
+  esta misma herramienta. Cualquiera de los dos cambia la escala relativa de
   [Diseño de la tabla de refuerzos](diseno-refuerzos.md) y queda pendiente de decisión.
+- **Clásico: la ventaja viene de la dispersión.** Al final, las medias están cerca (22,2 fichas del Eje
+  frente a 24,6) y las tablas se reparten: va por delante el Eje en 35 y los Aliados en 48. La ventaja
+  media sale de lo dispersas que son las partidas, no de un techo del catálogo. La propuesta de catálogo
+  apunta al Avanzado; en el Clásico su efecto es incierto y podría inclinar la balanza hacia el Eje.
