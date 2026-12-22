@@ -56,9 +56,10 @@ La regla está en `desktopInstallerVersion()` de `desktopApp/build.gradle.kts`.
 
 Los instaladores no están firmados ni, en macOS, notarizados, así que el sistema avisa al abrirlos:
 
-- **macOS (Gatekeeper):** el primer intento muestra que no se puede verificar el desarrollador. Abrir
-  Ajustes del Sistema → Privacidad y seguridad y pulsar «Abrir igualmente» junto al aviso de la app, o
-  hacer clic derecho sobre la app en Aplicaciones → Abrir. Solo hace falta la primera vez.
+- **macOS (Gatekeeper):** el primer intento de abrir la app muestra que no se puede verificar. Desde
+  macOS 15 el clic derecho → Abrir ya no basta: hay que ir a Ajustes del Sistema → Privacidad y
+  seguridad y pulsar «Abrir igualmente» junto al aviso de la app. Como alternativa, en Terminal:
+  `xattr -d com.apple.quarantine /Applications/<app>.app`. Solo hace falta la primera vez.
 - **Windows (SmartScreen):** en el aviso «Windows protegió su PC», pulsar «Más información» →
   «Ejecutar de todas formas».
 - **Linux:** el deb se instala con `sudo apt install ./<fichero>.deb`; no hay aviso de firma.

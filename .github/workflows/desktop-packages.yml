@@ -16,8 +16,8 @@ on:
       - 'desktopApp/**'
       - '.github/workflows/desktop-packages.yml'
 
-# A new push to a PR cancels its previous run. Called from post-release.yml, github.workflow is the
-# caller's name, so a release run never shares a group with a PR run.
+# A new push to a PR cancels its previous run. Manual and release runs fall back to run_id, so they
+# never cancel each other; called from post-release.yml, github.workflow is the caller's name.
 concurrency:
   group: desktop-packages-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -71,7 +71,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: desktop-${{ runner.os }}
+          name: desktop-package-${{ runner.os }}
           path: desktopApp/build/release-assets/*
           if-no-files-found: error
           retention-days: 7
@@ -80,7 +80,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: desktop-${{ runner.os }}-reports
+          name: desktop-reports-${{ runner.os }}
           path: |
             **/build/reports/**
             desktopApp/build/compose/logs/**
