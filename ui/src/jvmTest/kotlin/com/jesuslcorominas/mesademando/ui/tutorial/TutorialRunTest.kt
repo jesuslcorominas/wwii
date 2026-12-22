@@ -344,4 +344,18 @@ class TutorialRunTest {
         val past = TutorialRun.resume(people, furthest = TutorialScript.steps.size + 5, completed = false)
         assertEquals(TutorialScript.steps.size, past.current)
     }
+
+    @Test
+    fun startingAgainGoesBackToTheFirstStep() {
+        val people = tutorial.session().yourSides
+        val halfWay = AppSettings(tutorialFurthestStep = 6)
+
+        val saved = halfWay.withTutorialRestarted().withTutorialProgress(TutorialRun(people))
+        val run = TutorialRun.resume(people, saved.tutorialFurthestStep, saved.tutorialCompleted)
+
+        assertEquals(1, saved.tutorialFurthestStep)
+        assertFalse(saved.tutorialCompleted)
+        assertEquals(1, run.current)
+        assertEquals(1, run.furthest)
+    }
 }

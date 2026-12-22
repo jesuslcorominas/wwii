@@ -5,12 +5,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +26,7 @@ import com.jesuslcorominas.mesademando.ui.resources.tut_card_label
 import com.jesuslcorominas.mesademando.ui.resources.tut_card_steps
 import com.jesuslcorominas.mesademando.ui.resources.tut_card_summary
 import com.jesuslcorominas.mesademando.ui.resources.tut_card_title
+import com.jesuslcorominas.mesademando.ui.resources.tut_restart
 import com.jesuslcorominas.mesademando.ui.resources.tut_step_of
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppRadii
@@ -32,7 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * «Learn by playing» card (mock `Tutorial`) of the guided game on [scenario], with [steps] steps. [furthest] is
- * the furthest one reached, 0 if it was never started.
+ * the furthest one reached, 0 if it was never started. Pressing it goes on where the guide was left; with a guide
+ * left half way it also offers to start it again from the first step ([onRestart]).
  */
 @Composable
 internal fun TutorialEntryCard(
@@ -41,6 +46,7 @@ internal fun TutorialEntryCard(
     furthest: Int,
     completed: Boolean,
     onClick: () -> Unit,
+    onRestart: () -> Unit = {},
 ) {
     val reached = furthest.coerceAtMost(steps)
     val shape = RoundedCornerShape(AppRadii.lg)
@@ -91,6 +97,15 @@ internal fun TutorialEntryCard(
                 style = AppTheme.type.labelMd,
                 color = AppColors.onSurfaceVariant,
             )
+        }
+        if (reached > 1 && !completed) {
+            TextButton(
+                onClick = onRestart,
+                modifier = Modifier.heightIn(min = AppSpacing.touchTarget),
+                contentPadding = PaddingValues(horizontal = AppSpacing.xs),
+            ) {
+                Text(stringResource(Res.string.tut_restart))
+            }
         }
     }
 }

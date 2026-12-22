@@ -9,6 +9,7 @@
     <string name="tut_card_steps">%1$d pasos</string>
     <string name="tut_step_of">Paso %1$d de %2$d</string>
     <string name="tut_card_completed">Completado</string>
+    <string name="tut_restart">Empezar desde el principio</string>
     <!-- Card of a step over the board -->
     <string name="tut_next">Siguiente</string>
     <string name="tut_finish">Terminar</string>

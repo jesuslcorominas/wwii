@@ -62,8 +62,8 @@ import com.jesuslcorominas.mesademando.ui.tutorial.TutorialScript
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «Rules and tutorial» from the main menu (mock `Tutorial`): the card that starts the [tutorial], when there is
- * one, then the presets of [campaign] to choose from and the chapters of the chosen one, with the sections that
+ * «Rules and tutorial» from the main menu (mock `Tutorial`): the card that starts the [tutorial] where it was left
+ * ([onStartTutorial]) or from its first step ([onRestartTutorial]), when there is one, then the presets of [campaign] to choose from and the chapters of the chosen one, with the sections that
  * change between presets marked.
  */
 @Composable
@@ -72,6 +72,7 @@ internal fun RulebookScreen(
     onBack: () -> Unit,
     tutorial: Tutorial? = null,
     onStartTutorial: (Tutorial) -> Unit = {},
+    onRestartTutorial: (Tutorial) -> Unit = {},
 ) {
     var presetId by remember(campaign) { mutableStateOf(campaign.presets.first().id) }
     val source =
@@ -93,6 +94,7 @@ internal fun RulebookScreen(
                     furthest = settings.tutorialFurthestStep,
                     completed = settings.tutorialCompleted,
                     onClick = { onStartTutorial(it) },
+                    onRestart = { onRestartTutorial(it) },
                 )
             }
             if (campaign.presets.size > 1) {

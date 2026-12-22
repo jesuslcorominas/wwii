@@ -146,3 +146,6 @@ fun AppSettings.withTutorialProgress(run: TutorialRun): AppSettings =
         tutorialFurthestStep = maxOf(tutorialFurthestStep, run.furthest),
         tutorialCompleted = tutorialCompleted || run.finished,
     )
+
+/** These settings with the progress of the tutorial cleared, so that its guide starts again from the first step. */
+fun AppSettings.withTutorialRestarted(): AppSettings = copy(tutorialFurthestStep = 0, tutorialCompleted = false)
