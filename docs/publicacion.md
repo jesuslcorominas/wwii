@@ -150,5 +150,5 @@ usar Play App Signing desde la primera subida.
 ### Antes de la primera subida a Google Play
 
 El `applicationId` no se puede cambiar una vez publicada la app. Hoy es `com.jesuslcorominas.wwii`,
-provisional; el definitivo es `com.jesuslcorominas.mesademando.wwii`. Hay que fijarlo en
+provisional; el definitivo es `com.jesuslcorominas.mesademando.wwii` (ADR 0045). Hay que fijarlo en
 `androidApp/build.gradle.kts` antes de subir el primer AAB.
