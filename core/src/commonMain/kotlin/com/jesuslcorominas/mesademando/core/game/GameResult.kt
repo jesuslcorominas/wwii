@@ -47,7 +47,10 @@ enum class VictoryReason {
     /** The winners hold every city of a `HoldAll` condition. */
     HOLD_ALL_CITIES,
 
-    /** From the last turn of the campaign, the winners hold the minimum of a `HoldAtLeastAtEnd` condition. */
+    /**
+     * From the last turn of the campaign, the winners hold the minimum of a `HoldAtLeastAtEnd` condition that
+     * applies to their coalition.
+     */
     HOLD_CITIES_AT_END,
 }
 

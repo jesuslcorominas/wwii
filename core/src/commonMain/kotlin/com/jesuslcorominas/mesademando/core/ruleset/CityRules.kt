@@ -1,6 +1,7 @@
 package com.jesuslcorominas.mesademando.core.ruleset
 
 import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.nation.Side
 
 /** When an enemy city counts as taken: the [RuleBlock.CITY_CAPTURE] block. */
 enum class CityCaptureRule {
@@ -55,29 +56,44 @@ sealed interface CityVictoryCondition {
         override fun toString(): String = "HoldAll(cities=$cities)"
     }
 
-    /** When the campaign ends, a side that controls at least [minimum] of [cities] wins. */
+    /**
+     * When the campaign ends, a coalition that controls at least [minimum] of [cities] wins. With [sides], only a
+     * coalition with one of those sides can meet it (a goal for one side of an uneven game); without them (null),
+     * any coalition can.
+     */
     class HoldAtLeastAtEnd(
         cities: List<CityId>,
         val minimum: Int,
+        sides: Set<Side>? = null,
     ) : CityVictoryCondition {
         override val cities: List<CityId> = cities.toList()
+
+        val sides: Set<Side>? = sides?.toSet()
 
         init {
             requireCities(this.cities)
             require(minimum in 1..this.cities.size) { "Minimum must be between 1 and the number of cities" }
+            if (this.sides != null) {
+                require(this.sides.isNotEmpty()) { "The sides of a city condition, when given, must not be empty" }
+                require(Side.NEUTRAL !in this.sides) { "A neutral never wins: it cannot be a side of a city condition" }
+            }
         }
+
+        /** Whether [coalition] can meet this condition: any coalition without [sides], else one with one of them. */
+        fun appliesTo(coalition: Collection<Side>): Boolean = sides == null || coalition.any { it in sides }
 
         fun copy(
             cities: List<CityId> = this.cities,
             minimum: Int = this.minimum,
-        ): HoldAtLeastAtEnd = HoldAtLeastAtEnd(cities, minimum)
+            sides: Set<Side>? = this.sides,
+        ): HoldAtLeastAtEnd = HoldAtLeastAtEnd(cities, minimum, sides)
 
         override fun equals(other: Any?): Boolean =
-            other is HoldAtLeastAtEnd && cities == other.cities && minimum == other.minimum
+            other is HoldAtLeastAtEnd && cities == other.cities && minimum == other.minimum && sides == other.sides
 
-        override fun hashCode(): Int = 31 * cities.hashCode() + minimum
+        override fun hashCode(): Int = 31 * (31 * cities.hashCode() + minimum) + sides.hashCode()
 
-        override fun toString(): String = "HoldAtLeastAtEnd(cities=$cities, minimum=$minimum)"
+        override fun toString(): String = "HoldAtLeastAtEnd(cities=$cities, minimum=$minimum, sides=$sides)"
     }
 }
 
