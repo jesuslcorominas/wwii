@@ -12,21 +12,21 @@ class CombatLoserTest {
     private val retreat = LoserOutcome.Retreat(winnerMayAdvance = true, friendlyStandCheck = false)
 
     @Test
-    fun `a scaled die always eliminates the loser, whatever the loser outcome says`() {
+    fun aScaledDieAlwaysEliminatesTheLoser() {
         assertTrue(scaled.system.alwaysEliminatesLoser)
         assertTrue(scaled.copy(loser = LoserOutcome.Eliminated).eliminatesLoser)
         assertTrue(scaled.copy(loser = retreat).eliminatesLoser)
     }
 
     @Test
-    fun `with unit rolls the loser outcome decides`() {
+    fun withUnitRollsTheLoserOutcomeDecides() {
         assertFalse(unitRolls.system.alwaysEliminatesLoser)
         assertTrue(unitRolls.copy(loser = LoserOutcome.Eliminated).eliminatesLoser)
         assertFalse(unitRolls.copy(loser = retreat).eliminatesLoser)
     }
 
     @Test
-    fun `the derived value is not part of equality`() {
+    fun theDerivedValueIsNotPartOfEquality() {
         val retreating = unitRolls.copy(loser = retreat)
         assertEquals(retreating, unitRolls.copy(loser = retreat))
         assertEquals(retreating.hashCode(), unitRolls.copy(loser = retreat).hashCode())
