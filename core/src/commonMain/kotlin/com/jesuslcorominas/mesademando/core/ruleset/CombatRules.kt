@@ -25,6 +25,12 @@ class CombatRules(
 
     fun factorOf(type: CounterType): Int = factors.getValue(type)
 
+    /**
+     * Whether every counter of the losing side of a combat is eliminated: the [system] always does it, or
+     * [loser] says so. Derived, so it is not part of equality nor of the rules format.
+     */
+    val eliminatesLoser: Boolean get() = system.alwaysEliminatesLoser || loser is LoserOutcome.Eliminated
+
     fun copy(
         factors: Map<CounterType, Int> = this.factors,
         system: CombatSystem = this.system,
@@ -65,6 +71,9 @@ sealed interface CombatSystem {
     /** Values of the faces of the die, in face order: a roll of n reads `faces[n - 1]`. */
     val faces: List<Int>
 
+    /** Whether this system eliminates the losing side whatever [LoserOutcome] the rules give. */
+    val alwaysEliminatesLoser: Boolean
+
     /**
      * Each side rolls the die once and multiplies the value by the sum of its combat factors; the higher
      * total wins and every counter of the losing side is eliminated. A tie is rolled again. At most
@@ -75,6 +84,8 @@ sealed interface CombatSystem {
         val maxCountersPerSide: Int?,
     ) : CombatSystem {
         override val faces: List<Int> = faces.toList()
+
+        override val alwaysEliminatesLoser: Boolean get() = true
 
         init {
             requireFaces(this.faces)
@@ -106,6 +117,8 @@ sealed interface CombatSystem {
         faces: List<Int>,
     ) : CombatSystem {
         override val faces: List<Int> = faces.toList()
+
+        override val alwaysEliminatesLoser: Boolean get() = false
 
         init {
             requireFaces(this.faces)

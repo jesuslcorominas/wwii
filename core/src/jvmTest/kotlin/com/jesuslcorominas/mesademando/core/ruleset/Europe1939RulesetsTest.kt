@@ -145,6 +145,12 @@ class Europe1939RulesetsTest {
     }
 
     @Test
+    fun onlyTheClassicCombatEliminatesTheLoser() {
+        assertTrue(Europe1939Rulesets.classic.config.combat.eliminatesLoser)
+        assertFalse(Europe1939Rulesets.advanced.config.combat.eliminatesLoser)
+    }
+
+    @Test
     fun presetsShareMovementAndVictory() {
         for (preset in Europe1939Rulesets.all) {
             val config = preset.config
