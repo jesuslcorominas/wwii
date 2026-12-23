@@ -89,6 +89,18 @@ sealed class RulesContextIssue {
             "Nation $nation starts out of the war but deploys in $territory, which is not its own"
     }
 
+    /**
+     * A nation with no territory in the playable area gets a reinforcement in [turn], when it may still be out of
+     * the war: out of the war it only places at home, so it would lose that reinforcement.
+     */
+    data class OutOfWarReinforcementWithoutTerritory(
+        val nation: NationId,
+        val turn: Int,
+    ) : RulesContextIssue() {
+        override val message get() =
+            "Nation $nation has no territory to place its reinforcement of turn $turn while out of the war"
+    }
+
     /** The special selection names a special the setup does not have. */
     data class UnknownSpecial(
         val special: SpecialId,
@@ -153,6 +165,7 @@ object RulesContextValidator {
                 .filter { setup.special(it) == null }
                 .map(RulesContextIssue::UnknownSpecial)
         return nations + withoutTurn + cities + specials + deploymentsAbroad(config, catalog, map, setup) +
+            reinforcementsWithoutTerritory(config, catalog, map, setup) +
             turnOrder(config.turnOrder, catalog, setup.lastTurn, campaign)
     }
 
@@ -178,6 +191,50 @@ object RulesContextValidator {
                 val owner = map.territory(deployment.territory)?.nation ?: return@filter false
                 owner != deployment.nation && startsOutOfTheWar(deployment.nation)
             }.map { RulesContextIssue.OutOfWarDeploysAbroad(it.nation, it.territory) }
+    }
+
+    /**
+     * Base reinforcements of nations with no territory in the playable area in a turn they may still be out of the
+     * war: they would find nowhere to place them. Whether a nation is out of the war in a turn follows the engine:
+     * the starting status of the setup, or else the status of the ruleset, and then only the delayed entries due
+     * within the setup are made. Neutrals are left to the setup checks, and late entry nations without an entry to
+     * [RulesContextIssue.LateEntryWithoutTurn]. Key city bonuses arrive on a condition, not in a turn, and are not
+     * checked.
+     */
+    private fun reinforcementsWithoutTerritory(
+        config: RulesConfig,
+        catalog: NationCatalog,
+        map: HexMap,
+        setup: GameSetup,
+    ): List<RulesContextIssue> {
+        fun mayBeOutOfTheWarIn(
+            nation: NationId,
+            turn: Int,
+        ): Boolean {
+            val found = catalog.nation(nation) ?: return false
+            val entry = config.warEntry.entryOf(nation)
+            val initial = setup.initialStatus[nation]
+            val atWarAtStart =
+                when {
+                    initial != null -> initial.side == Side.NEUTRAL || initial.atWar
+                    found.role == NationRole.NEUTRAL -> true
+                    entry == null -> true
+                    else -> entry.earliestTurn < setup.firstTurn
+                }
+            if (atWarAtStart) return false
+            val scheduled = entry != null && entry.earliestTurn >= setup.firstTurn
+            return !scheduled || turn < entry.earliestTurn
+        }
+        val withTerritory =
+            map.territories
+                .filter { setup.inRegion(it.id) }
+                .map { it.nation }
+                .toSet()
+        return setup.reinforcements
+            .filter { setup.isActive(it.nation) && it.nation !in withTerritory }
+            .filter { mayBeOutOfTheWarIn(it.nation, it.turn) }
+            .map { RulesContextIssue.OutOfWarReinforcementWithoutTerritory(it.nation, it.turn) }
+            .distinct()
     }
 
     private fun turnOrder(

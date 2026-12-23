@@ -59,7 +59,7 @@ Los instaladores no están firmados ni, en macOS, notarizados, así que el siste
 - **macOS (Gatekeeper):** el primer intento de abrir la app muestra que no se puede verificar. Desde
   macOS 15 el clic derecho → Abrir ya no basta: hay que ir a Ajustes del Sistema → Privacidad y
   seguridad y pulsar «Abrir igualmente» junto al aviso de la app. Como alternativa, en Terminal:
-  `xattr -d com.apple.quarantine /Applications/<app>.app`. Solo hace falta la primera vez.
+  `xattr -dr com.apple.quarantine /Applications/<app>.app`. Solo hace falta la primera vez.
 - **Windows (SmartScreen):** en el aviso «Windows protegió su PC», pulsar «Más información» →
   «Ejecutar de todas formas».
 - **Linux:** el deb se instala con `sudo apt install ./<fichero>.deb`; no hay aviso de firma.

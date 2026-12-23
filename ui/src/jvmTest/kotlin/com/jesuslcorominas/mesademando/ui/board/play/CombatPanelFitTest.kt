@@ -30,7 +30,7 @@ import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_hint_declaring
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -72,7 +72,7 @@ class CombatPanelFitTest {
         ImageComposeScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat())) {
             // As in a game, which offers the rulebook: «See rule» takes its place in the panel.
             CompositionLocalProvider(LocalOpenRule provides {}) {
-                WwiiTheme {
+                AppTheme {
                     BoxWithConstraints(
                         Modifier.fillMaxSize().padding(top = SAFE_TOP_DP.dp, bottom = SAFE_BOTTOM_DP.dp),
                     ) {

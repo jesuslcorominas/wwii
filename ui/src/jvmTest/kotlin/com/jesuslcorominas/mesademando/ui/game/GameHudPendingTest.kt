@@ -25,7 +25,7 @@ import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -69,7 +69,7 @@ class GameHudPendingTest {
         var log by mutableStateOf(moving)
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             SettingsHost(settings) {
-                WwiiTheme { GameHud(data, session, log, compute = Dispatchers.Unconfined) { log = it } }
+                AppTheme { GameHud(data, session, log, compute = Dispatchers.Unconfined) { log = it } }
             }
         }.use { scene ->
             var time = frames(scene, 0L)
@@ -111,7 +111,7 @@ class GameHudPendingTest {
         var closed = false
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             SettingsHost(settings) {
-                WwiiTheme {
+                AppTheme {
                     GameHud(data, session, log, compute = NeverRuns) {
                         closed = true
                         log = it

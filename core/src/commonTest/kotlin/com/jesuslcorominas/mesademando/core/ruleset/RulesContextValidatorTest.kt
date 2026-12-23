@@ -6,6 +6,7 @@ import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.map.TestMaps
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
 import com.jesuslcorominas.mesademando.core.setup.SpecialId
 import com.jesuslcorominas.mesademando.core.setup.TestSetups
 import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
@@ -95,7 +96,7 @@ class RulesContextValidatorTest {
             TestRulesets.scaled().config.copy(
                 warEntry =
                     WarEntryRules(
-                        listOf(DelayedEntry(NationId("AA"), 5, true), DelayedEntry(NationId("CC"), 4, false)),
+                        listOf(DelayedEntry(NationId("AA"), 5, true), DelayedEntry(NationId("CC"), 3, false)),
                     ),
             )
 
@@ -254,6 +255,94 @@ class RulesContextValidatorTest {
             RulesContextValidator
                 .validate(config, catalog, map, deployingAbroad(status.replace("%s", "true")))
                 .filterIsInstance<RulesContextIssue.OutOfWarDeploysAbroad>(),
+        )
+    }
+
+    /** A setup of four turns from [fields] where [nation] gets one land counter in [turn]. */
+    private fun reinforcing(
+        nation: String,
+        turn: Int,
+        fields: String = "",
+    ) = SetupJson.decode(
+        """
+        {
+          "formatVersion": 2, "id": "test-reinforcing", "name": "Test reinforcing", "catalog": "test-small",
+          "lastTurn": 4, $fields
+          "deployment": [ { "nation": "AA", "territory": "AA", "land": 1 } ],
+          "reinforcements": [ { "turn": $turn, "nation": "$nation", "land": 1 } ],
+          "specials": []
+        }
+        """,
+        catalog,
+    )
+
+    private fun withoutTerritory(
+        config: RulesConfig,
+        setup: GameSetup,
+    ) = RulesContextValidator
+        .validate(config, catalog, map, setup)
+        .filterIsInstance<RulesContextIssue.OutOfWarReinforcementWithoutTerritory>()
+
+    @Test
+    fun aNationOffTheMapLosesNoReinforcementBeforeItEntersTheWar() {
+        // CC has no territory on the map and enters the war in turn 3.
+        assertEquals(
+            listOf(RulesContextIssue.OutOfWarReinforcementWithoutTerritory(NationId("CC"), 2)),
+            withoutTerritory(bravoEntersInTurn3, reinforcing("CC", 2)),
+            "a reinforcement before the entry",
+        )
+        for (turn in listOf(3, 4)) {
+            assertEquals(emptyList(), withoutTerritory(bravoEntersInTurn3, reinforcing("CC", turn)), "turn $turn")
+        }
+        assertEquals(
+            emptyList(),
+            withoutTerritory(bravoEntersInTurn3, reinforcing("BB", 2)),
+            "a nation with territory places at home",
+        )
+        assertEquals(emptyList(), validate(TestRulesets.scaled().config), "the test setup, turn 3 with entry in 3")
+    }
+
+    @Test
+    fun aScenarioNationOffTheMapLosesNoReinforcementWhileOutOfTheWar() {
+        val status =
+            """
+            "firstTurn": 2,
+            "nations": ["AA", "CC"],
+            "nationStatus": [
+              { "nation": "AA", "side": "axis", "atWar": true },
+              { "nation": "CC", "side": "western_allies", "atWar": %s }
+            ],
+            """
+        // An entry due before the first turn is not made: a nation the scenario starts out of the war stays out.
+        val enteredBefore =
+            TestRulesets.scaled().config.copy(
+                warEntry = WarEntryRules(listOf(DelayedEntry(NationId("CC"), 1, false))),
+            )
+
+        assertEquals(
+            listOf(RulesContextIssue.OutOfWarReinforcementWithoutTerritory(NationId("CC"), 3)),
+            withoutTerritory(enteredBefore, reinforcing("CC", 3, status.replace("%s", "false"))),
+        )
+        assertEquals(
+            emptyList(),
+            withoutTerritory(enteredBefore, reinforcing("CC", 3, status.replace("%s", "true"))),
+        )
+        assertEquals(
+            emptyList(),
+            withoutTerritory(bravoEntersInTurn3, reinforcing("CC", 3, "\"firstTurn\": 2,")),
+            "an entry made within the scenario, in the turn of the reinforcement",
+        )
+    }
+
+    @Test
+    fun aRegionThatLeavesOutTheTerritoryOfANationLeavesItOffTheMap() {
+        assertEquals(
+            listOf(RulesContextIssue.OutOfWarReinforcementWithoutTerritory(NationId("BB"), 2)),
+            withoutTerritory(bravoEntersInTurn3, reinforcing("BB", 2, "\"region\": [\"AA\"],")),
+        )
+        assertEquals(
+            emptyList(),
+            withoutTerritory(bravoEntersInTurn3, reinforcing("BB", 2, "\"region\": [\"AA\", \"BC\"],")),
         )
     }
 

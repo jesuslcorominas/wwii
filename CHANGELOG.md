@@ -359,7 +359,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   etiqueta queda bajo los controles de zoom y una obligación propone un objetivo que la ficha puede atacar.
 - Entrada en guerra: una nación que aún no está en guerra solo se mueve por su propio territorio y por el
   mar, y solo coloca refuerzos en su territorio. Sus fichas ya no ocupan territorio aliado donde nadie puede
-  atacarlas.
+  atacarlas. La validación de los datos avisa si a una nación sin territorio le llegan refuerzos antes de entrar.
 
 ### Seguridad
 

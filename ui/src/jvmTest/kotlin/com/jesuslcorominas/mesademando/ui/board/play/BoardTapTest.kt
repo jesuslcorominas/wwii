@@ -21,7 +21,7 @@ import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
 import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -44,7 +44,7 @@ class BoardTapTest {
         var log by mutableStateOf(fresh)
         var camera: BoardCamera? = null
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
-            WwiiTheme {
+            AppTheme {
                 val cam = rememberBoardCamera(data)
                 camera = cam
                 PlayableBoard(
@@ -95,7 +95,7 @@ class BoardTapTest {
         var camera: BoardCamera? = null
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
-                WwiiTheme {
+                AppTheme {
                     val cam = rememberBoardCamera(data)
                     camera = cam
                     PlayableBoard(

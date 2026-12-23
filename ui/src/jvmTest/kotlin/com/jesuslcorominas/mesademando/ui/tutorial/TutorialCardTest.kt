@@ -24,7 +24,7 @@ import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -48,7 +48,7 @@ class TutorialCardTest {
         var run by mutableStateOf(TutorialRun(tutorial.session().yourSides))
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             SettingsHost(settings) {
-                WwiiTheme {
+                AppTheme {
                     Box(Modifier.fillMaxSize()) {
                         TutorialCard(run, "Escenario", tutorial.side, 3, onNext = { run = run.next() }, onExit = {})
                     }
