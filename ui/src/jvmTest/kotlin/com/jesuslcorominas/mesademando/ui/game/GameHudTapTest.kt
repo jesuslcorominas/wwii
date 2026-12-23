@@ -34,7 +34,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -89,7 +89,7 @@ class GameHudTapTest {
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 SettingsHost(settings) {
-                    WwiiTheme {
+                    AppTheme {
                         val cam = rememberBoardCamera(data)
                         camera = cam
                         GameHud(data, session, log, camera = cam, compute = Dispatchers.Unconfined) { log = it }

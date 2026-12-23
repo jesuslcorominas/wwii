@@ -16,8 +16,9 @@ on:
       - 'desktopApp/**'
       - '.github/workflows/desktop-packages.yml'
 
-# A new push to a PR cancels its previous run. Manual and release runs fall back to run_id, so they
-# never cancel each other; called from post-release.yml, github.workflow is the caller's name.
+# A new push to a PR cancels its previous run. Manual runs fall back to run_id, so they never cancel each
+# other. Called from post-release.yml, the group takes the number of the merged release PR, and
+# github.workflow (the caller's name) keeps it apart from the PR runs.
 concurrency:
   group: desktop-packages-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true

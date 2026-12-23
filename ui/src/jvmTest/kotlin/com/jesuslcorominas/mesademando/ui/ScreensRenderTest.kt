@@ -41,7 +41,7 @@ import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import com.jesuslcorominas.mesademando.ui.tutorial.TUTORIAL_CARD_TEST_TAG
 import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
@@ -454,7 +454,7 @@ class ScreensRenderTest {
             ImageComposeScene(width, height, Density(wide.density)) {
                 SettingsHost(
                     settings,
-                ) { WwiiTheme { Box(Modifier.fillMaxSize().background(AppColors.background)) { content() } } }
+                ) { AppTheme { Box(Modifier.fillMaxSize().background(AppColors.background)) { content() } } }
             }.use { scene ->
                 val image = scene.render(0)
                 val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")
