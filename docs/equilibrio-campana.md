@@ -9,15 +9,15 @@ la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia
 ## En resumen
 
 Con 300 semillas por reglamento y tres combinaciones de niveles de IA, la campaña cumple todos los
-criterios:
+criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fuera-de-la-guerra)):
 
 1. **Avanzado:** cada coalición tiene su meta de ciudades objetivo al acabar (los Aliados conservar 20 de
-   las 36, el Eje llegar a 11). Con IA Normal, 45 % Eje, 42 % Aliados y 13 % tablas. Antes, el Eje no
+   las 36, el Eje llegar a 11). Con IA Normal, 41 % Eje, 43 % Aliados y 16 % tablas. Antes, el Eje no
    ganaba nunca y más de la mitad de las partidas acababa en tablas.
 2. **Clásico:** gana la coalición que al acabar controla 9 de las 22 capitales nacionales. Con IA Normal,
-   47 % Eje, 39 % Aliados y 13 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
-3. **Estable con otros niveles:** con el Eje o los Aliados en Difícil, ningún bando pasa del 54 % y las
-   tablas no pasan del 17 %.
+   40 % Eje, 44 % Aliados y 16 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
+3. **Estable con otros niveles:** con el Eje o los Aliados en Difícil, ningún bando pasa del 58 % y las
+   tablas no pasan del 21 %.
 
 ## Método
 
@@ -74,7 +74,8 @@ por ciudades), medidas con la misma herramienta y las mismas semillas.
   a ser victorias del Eje; en el Clásico, las tablas pasan a decidirse por las capitales.
 - Casi todas las victorias llegan al acabar el turno 18 por las metas de ciudades. El resto son por
   proporción de fuerzas y, en el Avanzado, alguna por las ciudades clave.
-- Ventaja media en las tablas, en ciudades objetivo: 1,18-1,19x en el Clásico; 1,90x en el Avanzado, con
+- Ventaja media en las tablas, en ciudades objetivo: 1,00x en el Clásico (con 9 capitales, una partida en
+  tablas acaba con las dos coaliciones a 8); 1,90x en el Avanzado, con
   tablas entre el 12 y el 17 %, por debajo del corte del 30 %.
 - Los escenarios cortos no cambian: tienen sus propias condiciones de ciudades, que sustituyen a las del
   reglamento.
@@ -110,19 +111,23 @@ por el mar, y solo coloca refuerzos en su territorio (ver [Reglamento](reglament
 fichas en territorio aliado, como Polonia, donde nadie podía atacarlas porque no estaba en guerra, y el Eje
 no podía tomar Varsovia en los primeros turnos. Es una corrección de reglas, no un ajuste de equilibrio.
 
-Campaña, 300 semillas por reglamento, IA normal en todos los bandos:
+Campaña, 300 semillas por reglamento, con las metas de ciudades de la
+[ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md). Victorias del Eje / de
+los Occidentales con la URSS / tablas, sin la regla y con ella:
 
-| Reglamento | | Eje | Occidentales + URSS | Tablas | Ventaja en tablas | Por delante en tablas (Eje / Aliados) |
-|---|---|---|---|---|---|---|
-| Clásico | antes | 4 % | 8 % | 88 % | 1,53x | 97 / 156 |
-| Clásico | después | 0 % | 9 % | 91 % | 1,50x | 54 / 211 |
-| Avanzado | antes | 0 % | 42 % | 58 % | 1,51x | 4 / 168 |
-| Avanzado | después | 0 % | 43 % | 57 % | 1,55x | 3 / 169 |
+| Reglamento | IA | Sin la regla | Con la regla |
+|---|---|---|---|
+| Clásico | Normal contra Normal | 47 / 39 / 13 % | 40 / 44 / 16 % |
+| Clásico | Eje Difícil | 46 / 37 / 17 % | 40 / 39 / 21 % |
+| Clásico | Aliados Difíciles | 37 / 46 / 17 % | 24 / 57 / 19 % |
+| Avanzado | Normal contra Normal | 45 / 42 / 13 % | 41 / 43 / 16 % |
+| Avanzado | Eje Difícil | 49 / 33 / 17 % | 44 / 41 / 15 % |
+| Avanzado | Aliados Difíciles | 34 / 54 / 12 % | 30 / 58 / 12 % |
 
-En el Clásico desaparecen las victorias tempranas del Eje por proporción de fuerzas (antes, una docena de
-partidas acababan entre los turnos 5 y 7) y las tablas pasan a ir más por delante de los Aliados. En el
-Avanzado el cambio queda dentro del ruido. Los escenarios cortos no tienen naciones fuera de la guerra y
-dan exactamente los mismos resultados.
+- La regla quita al Eje entre 4 y 13 puntos, que pasan a los Aliados y a las tablas.
+- Todas las combinaciones siguen dentro de los criterios sin cambiar las metas (Avanzado 20 y 11, Clásico
+  9). El margen más corto es el del Eje en el Clásico con los Aliados en Difícil (24 %, mínimo 20 %).
+- Los escenarios cortos no tienen naciones fuera de la guerra y dan exactamente los mismos resultados.
 
 ## Pendiente
 
