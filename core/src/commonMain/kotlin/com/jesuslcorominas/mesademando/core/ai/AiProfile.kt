@@ -6,9 +6,11 @@ package com.jesuslcorominas.mesademando.core.ai
  * value means.
  *
  * @property id stable identifier, saved with the game configuration.
- * @property minAttackOdds lowest chance of winning (0 to 1) for an attack the player chooses freely. Attacks
- *   it is obliged to make (zones of control) do not look at it.
- * @property lossAversion how much an own counter lost weighs against an enemy counter lost.
+ * @property minAttackOdds lowest chance of winning (0 to 1) for an attack the player chooses freely, when the
+ *   losers of a combat are not eliminated. When they are, the expected exchange decides instead (see
+ *   [AttackJudge]). Attacks it is obliged to make (zones of control) do not look at it.
+ * @property lossAversion how much an own counter lost weighs against an enemy counter lost. When the losers of
+ *   a combat are eliminated, it is also how much margin an attack needs to be worth making.
  * @property cityAttackBonus value of taking or emptying a hex with a city, in counters, times the city value.
  * @property defenseWeight how much guarding a threatened own city weighs when moving and placing.
  * @property advanceWeight how much getting closer to enemy and objective cities weighs.

@@ -12,9 +12,10 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 
 /**
  * The combat phase of the playing side: first every attack a zone of control obliges, then, one at a time,
- * the attack with the best expected value among those whose chance of winning reaches the profile's
- * threshold, preferring hexes with cities. After each won combat it advances into an emptied hex when that
- * takes a city or brings the counter closer to the cities the side wants.
+ * the attack with the best expected value among those worth making ([AttackJudge]: by the expected exchange
+ * when the loser is eliminated, by the profile's chance of winning otherwise), preferring hexes with cities.
+ * After each won combat it advances into an emptied hex when that takes a city or brings the counter closer
+ * to the cities the side wants.
  */
 internal class CombatPlanner(
     private val assessment: Assessment,
@@ -30,7 +31,7 @@ internal class CombatPlanner(
         while (!runner.exhausted && !runner.state.isOver) {
             val options =
                 attackOptions(runner.state, skipped)
-                    .filter { it.odds >= profile.minAttackOdds && it.value > 0.0 }
+                    .filter { it.worth && it.value > 0.0 }
                     .sortedWith(OPTION_ORDER)
             val chosen = random.blunder(options, profile.blunderPermille).firstOrNull() ?: break
             if (runner.tryApply(chosen.action)) {
@@ -149,12 +150,8 @@ internal class CombatPlanner(
     ): AttackOption? {
         val action = GameAction.DeclareCombat(side, targets, attackers)
         val legal = Combat.preview(context, state, action) as? CombatPreview.Legal ?: return null
-        val odds = legal.odds
-        val cities = targets.sumOf { hex -> assessment.cityAt(hex)?.let(assessment::cityValue) ?: 0.0 }
-        val value =
-            odds.expectedDefenderLosses - profile.lossAversion * odds.expectedAttackerLosses +
-                odds.attackerWins * profile.cityAttackBonus * cities
-        return AttackOption(action, odds.attackerWins, value)
+        val value = assessment.judge.value(legal, assessment.attackCitiesValue(state, legal, targets))
+        return AttackOption(action, value, assessment.judge.worthAttacking(legal, value))
     }
 
     /** Advances into each emptied hex worth it, with the first surviving counter that can. */
@@ -186,8 +183,9 @@ internal class CombatPlanner(
 
     private data class AttackOption(
         val action: GameAction.DeclareCombat,
-        val odds: Double,
         val value: Double,
+        /** Whether the attack is worth making by choice ([AttackJudge.worthAttacking]). */
+        val worth: Boolean,
     )
 
     private companion object {

@@ -296,6 +296,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Victoria de la campaña de 1939-1945: en el Avanzado cada coalición tiene su meta de ciudades objetivo al
   acabar (Aliados 20 de 36, Eje 11) y el Clásico se gana con 9 de las 22 capitales; el equilibrio se mide con
   300 semillas y tres combinaciones de IA ([ADR 0043](docs/decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md)).
+- IA: cuando el perdedor de un combate queda eliminado (Clásico), ataca según el intercambio esperado y no
+  según una probabilidad mínima fija; con retirada juega igual. Los escenarios se miden con 300 semillas
+  ([ADR 0044](docs/decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
 
 ### Corregido
 

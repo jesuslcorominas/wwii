@@ -81,33 +81,41 @@ Túnez obligaría a activar Francia.
 ## Equilibrio
 
 La tarea `scenarioBalance` juega cada escenario con la IA en todos los bandos (nivel normal), con las
-semillas 1 a 100 y los dos reglamentos, y falla si un bando gana más del 65 % de las partidas de un
-escenario con un reglamento o si alguna partida no termina:
+semillas 1 a 300 y los dos reglamentos, y falla si un bando gana más del 65 % de las partidas de un
+escenario con un reglamento o si alguna partida no termina. Francia 1940 con el reglamento Avanzado es una
+excepción conocida al 65 % (ver abajo); el informe la marca y los demás criterios se le exigen igual:
 
 ```bash
 ./gradlew :core:scenarioBalance
 ```
 
-Tarda unos segundos por escenario y no forma parte de `check`. El informe queda en
+Tarda menos de un minuto por escenario y no forma parte de `check`. El informe queda en
 `core/build/reports/scenario-balance.md`. Con `-PbalanceSeeds=<n>` juega menos semillas y con
 `-PbalanceScenario=<id>` solo un escenario, para iterar sobre uno. Los tests rápidos de `check` validan
 cada escenario y juegan una partida de cada uno con cada reglamento.
 
 ### Última medición
 
-IA normal, semillas 1 a 100.
+IA normal, semillas 1 a 300, con la IA que en el Clásico ataca según el intercambio esperado
+([ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
 
 | Escenario | Reglamento | Eje | Aliados / URSS | Sin terminar | Turno final medio |
 |---|---|---|---|---|---|
-| Francia 1940 | Clásico | 54 % | 46 % | 0 | 6,0 |
-| Francia 1940 | Avanzado | 40 % | 60 % | 0 | 6,0 |
-| Barbarroja 1941 | Clásico | 48 % | 52 % | 0 | 9,9 |
-| Barbarroja 1941 | Avanzado | 49 % | 51 % | 0 | 10,0 |
-| Norte de África | Clásico | 62 % | 38 % | 0 | 9,7 |
-| Norte de África | Avanzado | 50 % | 50 % | 0 | 9,5 |
+| Francia 1940 | Clásico | 35 % | 65,0 % | 0 | 6,0 |
+| Francia 1940 | Avanzado | 33 % | 67 % (excepción) | 0 | 6,0 |
+| Barbarroja 1941 | Clásico | 58 % | 42 % | 0 | 9,7 |
+| Barbarroja 1941 | Avanzado | 44 % | 56 % | 0 | 9,9 |
+| Norte de África | Clásico | 63 % | 37 % | 0 | 8,6 |
+| Norte de África | Avanzado | 49 % | 51 % | 0 | 9,5 |
 
 No hay empates y todas las partidas terminan. Las de Francia 1940 llegan siempre al último turno: el
 resultado se decide casi siempre por la mayoría de ciudades.
+
+Hay poco margen en dos escenarios del Clásico: Francia 1940 queda justo en el 65 % y Norte de África en el
+63 %. Un cambio de datos o de IA puede hacerlos fallar: hay que volver a medirlos. Francia 1940 en el
+Avanzado da el 67 % a los Aliados con 300 semillas (con 100 daba el 60 %), igual con y sin el cambio de la
+IA, que con retirada no juega distinto. Queda como excepción hasta recalibrar el escenario
+([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
 
 ### Ajustes
 
@@ -123,7 +131,7 @@ Las fuerzas de partida dejaban a un bando por encima del 80 % en los tres escena
   una aérea en Egipto, y recibe dos terrestres en el turno 6 y una de cada tipo en el turno 8.
 
 En casi todas las partidas decide la mayoría de ciudades al final. La excepción es Norte de África con el
-Clásico: ahí la IA rara vez toma una ciudad defendida, y 61 de las 100 partidas acaban por superioridad de
-fuerzas (en Francia, 1 de 100; en Barbarroja, 13). En ese escenario una misma ficha mueve los dos
+Clásico: ahí la IA rara vez toma una ciudad defendida, y 136 de las 300 partidas acaban por superioridad
+de fuerzas (en Francia, 9 de 300; en Barbarroja, 76). En ese escenario una misma ficha mueve los dos
 reglamentos en direcciones distintas, y los ajustes buscan el punto en que los dos quedan dentro del
 umbral.

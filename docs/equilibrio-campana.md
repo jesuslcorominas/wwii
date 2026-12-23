@@ -4,20 +4,30 @@ Este documento recoge cómo se mide el equilibrio de la campaña de 18 turnos
 (`data/setup/europe-1939.json`) con los dos reglamentos, los resultados y los ajustes hechos. El criterio
 de las cifras de la tabla de refuerzos está en [Diseño de la tabla de refuerzos](diseno-refuerzos.md); el
 de los escenarios cortos, en [Escenarios](escenarios.md). La decisión sobre las metas de victoria está en
-la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md).
+la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md), y la de cómo decide
+la IA un ataque, en la [ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md).
 
 ## En resumen
 
 Con 300 semillas por reglamento y tres combinaciones de niveles de IA, la campaña cumple todos los
-criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fuera-de-la-guerra)):
+criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fuera-de-la-guerra) y con la
+[IA que ataca según el sistema de combate](#ia-con-el-perdedor-eliminado)):
 
 1. **Avanzado:** cada coalición tiene su meta de ciudades objetivo al acabar (los Aliados conservar 20 de
    las 36, el Eje llegar a 11). Con IA Normal, 41 % Eje, 43 % Aliados y 16 % tablas. Antes, el Eje no
    ganaba nunca y más de la mitad de las partidas acababa en tablas.
 2. **Clásico:** gana la coalición que al acabar controla 9 de las 22 capitales nacionales. Con IA Normal,
-   40 % Eje, 44 % Aliados y 16 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
-3. **Estable con otros niveles:** con el Eje o los Aliados en Difícil, ningún bando pasa del 58 % y las
-   tablas no pasan del 21 %.
+   28 % Eje, 53 % Aliados y 18 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
+3. **Estable con otros niveles:** con el Eje o los Aliados en Difícil, ningún bando pasa del 61 % y las
+   tablas no pasan del 20 %.
+4. **Estable con un bando que arriesga más:** en el Clásico, el Eje gana entre el 28 y el 30 % tanto si el
+   que arriesga es el Eje como si son los Aliados. Antes, el reparto dependía de qué bando era más
+   prudente (del 10 al 55 % del Eje).
+5. **Casos con poco margen:** el Eje en el Clásico con los Aliados en Difícil (21 %, mínimo 20 %) y, en los
+   escenarios del Clásico, Francia 1940 (Aliados 65,0 %) y Norte de África 1941 (Eje 63 %). Cualquier cambio
+   de ciudades, de IA o de datos obliga a volver a medirlos. Francia 1940 en el Avanzado (Aliados 67 %)
+   es una excepción conocida, pendiente de recalibrar
+   ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
 
 ## Método
 
@@ -25,13 +35,17 @@ criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fu
 - Herramienta: `./gradlew :core:scenarioBalance` juega la campaña y los escenarios de `data/setup/`. Para
   trabajar solo con la campaña: `-PbalanceScenario=europe-1939`; para otro número de partidas:
   `-PbalanceSeeds=N`. El informe sale en `core/build/reports/scenario-balance.md`. No forma parte de
-  `check`: la pasada completa tarda unos tres minutos.
+  `check`: la pasada completa tarda entre cuatro y seis minutos.
 - **Campaña:** semillas 1 a 300 por reglamento y tres combinaciones de niveles: Normal contra Normal, Eje
   en Difícil (el resto Normal) y Aliados en Difícil (Occidentales y URSS en Difícil, Eje Normal). Con 300
-  semillas, una proporción del 40 % tiene un error típico de unos 3 puntos (con 100, de casi 5). Dos IA igual de prudentes tienden a empatar, así que una sola combinación no
-  basta.
-- **Escenarios:** semillas 1 a 100, IA Normal en todos los bandos, con los criterios de
-  [Escenarios](escenarios.md).
+  semillas, una proporción del 40 % tiene un error típico de unos 3 puntos (con 100, de casi 5). Dos IA
+  igual de prudentes tienden a empatar, así que una sola combinación no basta.
+- **Combinaciones informativas:** el Eje o los Aliados con un nivel que arriesga más que el Normal
+  (probabilidad mínima del 45 % con retirada y bajas propias a 0,6 cuando el perdedor queda eliminado).
+  Salen en el informe, pero no se les exige ningún criterio salvo que todas las partidas terminen: miden
+  cuánto depende el reparto de la prudencia de cada bando.
+- **Escenarios:** semillas 1 a 300, IA Normal en todos los bandos, con los criterios de
+  [Escenarios](escenarios.md). Con 100 semillas, un escenario cerca del 65 % pasa o falla por ruido.
 - Criterios de la campaña, en **cada** combinación:
   1. ningún bando gana más del 65 % de las partidas (las tablas no son victoria);
   2. ninguna partida se queda sin terminar;
@@ -54,6 +68,11 @@ cociente de ciudades del Avanzado también es alto (1,9x en sus tablas), por eso
 tablas son muchas: con pocas, la media es ruido y la partida ya se decide casi siempre.
 
 ## Resultado
+
+Las cifras de esta sección miden el cambio de las condiciones de victoria, antes de la regla de las
+[naciones fuera de la guerra](#naciones-fuera-de-la-guerra) y de la
+[IA con el perdedor eliminado](#ia-con-el-perdedor-eliminado). Las actuales están en esa última sección y
+en el resumen.
 
 Victorias del Eje / de los Occidentales con la URSS / tablas, 300 partidas por fila. «Antes» son las
 condiciones de victoria anteriores (Avanzado: 20 de 36 para cualquier coalición; Clásico: sin victoria
@@ -129,10 +148,53 @@ los Occidentales con la URSS / tablas, sin la regla y con ella:
   9). El margen más corto es el del Eje en el Clásico con los Aliados en Difícil (24 %, mínimo 20 %).
 - Los escenarios cortos no tienen naciones fuera de la guerra y dan exactamente los mismos resultados.
 
+## IA con el perdedor eliminado
+
+En el Clásico quien pierde un combate lo pierde todo. La IA decidía el ataque con la misma probabilidad
+mínima de ganar que en el Avanzado, y el reparto dependía de que los dos bandos fueran igual de prudentes.
+Ahora, cuando el perdedor queda eliminado, ataca si el intercambio esperado supera el 40 % del valor de lo
+que arriesga, y la ciudad solo cuenta si ganar la toma
+([ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md), [IA](ia.md)). Con
+retirada juega igual que antes: las cifras del Avanzado son idénticas en todas las combinaciones.
+
+Campaña del Clásico, 300 semillas. Victorias del Eje / de los Occidentales con la URSS / tablas:
+
+| IA | Antes | Después |
+|---|---|---|
+| Normal contra Normal | 40 / 44 / 16 % | 28 / 53 / 18 % |
+| Eje Difícil | 40 / 39 / 21 % | 31 / 49 / 20 % |
+| Aliados Difíciles | 24 / 57 / 19 % | 21 / 61 / 18 % |
+| Eje agresivo (informativa) | 10 / **82** / 7 % | 30 / 53 / 17 % |
+| Aliados agresivos (informativa) | 55 / 30 / 15 % | 28 / 54 / 18 % |
+
+- Con un bando que arriesga más, el reparto apenas se mueve: antes, el bando que arriesgaba perdía la
+  campaña (82 % para los Aliados con el Eje agresivo).
+- El reparto con IA Normal se desplaza unos 12 puntos hacia los Aliados y sigue dentro de los criterios
+  (cada coalición al menos el 20 %, tablas como mucho el 45 %). El caso más justo es el Eje con los
+  Aliados en Difícil: 21 %.
+- Ventaja media en las tablas: 1,00x en ciudades, como antes.
+
+Escenarios del Clásico, IA Normal, 300 semillas. Victorias del Eje / del rival:
+
+| Escenario | Después |
+|---|---|
+| Barbarroja 1941 | 58 / 42 % |
+| Francia 1940 | 35 / **65,0** % |
+| Norte de África 1941 | 63 / 37 % |
+
+El margen del 40 % sale de medir los escenarios: sin margen y contando cualquier ciudad, el bando con la
+iniciativa ganaba por desgaste (Norte de África 98 / 2 % con 100 semillas). Con un margen del 50 % o del
+60 %, Norte de África da 29 / 71 % (los dos umbrales deciden lo mismo, porque en el Clásico el valor de un
+ataque va a saltos). Francia 1940 queda justo en el umbral: un cambio pequeño puede hacerla fallar.
+
+Francia 1940 en el Avanzado da 33 / 67 % con 300 semillas, igual antes y después de este cambio (con 100
+semillas daba 60 %). La medición la trata como excepción conocida al umbral del 65 %: el informe la marca
+y el resto de criterios se le exigen igual. Queda pendiente recalibrar sus datos
+([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
+
 ## Pendiente
 
-- **Umbral de ataque de la IA.** En el Clásico, quien pierde un combate lo pierde todo, y la IA decide el
-  ataque con la misma probabilidad mínima que en el Avanzado. Con una IA más agresiva en un bando, el
-  reparto se mueve mucho; un jugador humano agresivo verá otra cosa que estas cifras.
+- **Francia 1940 en el Avanzado.** Los Aliados ganan el 67 %; hay que recalibrar el escenario
+  ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
 - **Listas propias de ciudades del Avanzado.** Las 36 ciudades objetivo incluyen siete de naciones neutrales;
   cambiar la lista obliga a recalibrar los umbrales de 20 y 11.

@@ -9,6 +9,7 @@ import com.jesuslcorominas.mesademando.core.combat.Combat
 import com.jesuslcorominas.mesademando.core.combat.CombatPreview
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 import com.jesuslcorominas.mesademando.core.map.CityId
@@ -46,33 +47,60 @@ class AiMovementTest {
         val enemyHex = plainLandAt(cleared, city, 1)
         val from = plainLandAt(cleared, enemyHex, 3)
         val scene = cleared.placed(cleared.reserveOf("POL").first(), enemyHex).placed(mover, from)
-        val profile = AiProfiles.NORMAL.copy(minAttackOdds = 1.0, budget = AiBudget(maxAttackPlans = 0))
+        // Neither the chance of winning (losers retreat) nor the exchange (losers eliminated) is ever enough.
+        val profile =
+            AiProfiles.NORMAL.copy(minAttackOdds = 1.0, lossAversion = 100.0, budget = AiBudget(maxAttackPlans = 0))
         val end = finalHex(scene, profile)
         assertFalse(end.isAdjacentTo(enemyHex), "ended at $end next to $enemyHex")
     }
 
     @Test
     fun `an attack plan moves all its counters or none`() {
-        // Alone on the board, so no other plan or move takes the budget first.
-        val empty = base.cleared(city, Int.MAX_VALUE)
-        val enemyHex = plainLandAt(empty, city, 1)
-        val enemy = empty.reserveOf("POL").first()
-        val (first, second) = empty.reserveOf("DEU").take(2)
-        val near = enemyHex.ring(PLAN_DISTANCE).sorted().filter { isPlainLand(empty, it) }
-        val scene = empty.placed(enemy, enemyHex).placed(first, near[0]).placed(second, near.last())
-        // A threshold one attacker does not reach and two do: the plan needs both counters.
-        val spots = enemyHex.neighbors().sorted().filter { isPlainLand(scene, it) }
-        val alone = odds(scene.placed(first, spots[0]), enemyHex, listOf(first))
-        val together = odds(scene.placed(first, spots[0]).placed(second, spots[1]), enemyHex, listOf(first, second))
-        assertTrue(together > alone, "odds alone $alone, together $together")
-        val profile = AiProfiles.NORMAL.copy(minAttackOdds = (alone + together) / 2)
+        for (preset in Europe1939Rulesets.all) {
+            val context = Europe1939AiWorld.context(preset)
+            val start = Europe1939AiWorld.afterDeployment(context)
+            // Alone on the board, so no other plan or move takes the budget first.
+            val empty =
+                start
+                    .copy(
+                        position = start.position.copy(phase = StandardRuleset.MOVEMENT),
+                    ).cleared(city, Int.MAX_VALUE)
+            val enemyHex = plainLandAt(empty, city, 1)
+            val enemy = empty.reserveOf("POL").first()
+            val (first, second) = empty.reserveOf("DEU").take(2)
+            val near = enemyHex.ring(PLAN_DISTANCE).sorted().filter { isPlainLand(empty, it) }
+            val scene = empty.placed(enemy, enemyHex).placed(first, near[0]).placed(second, near.last())
+            // An attack one attacker does not make worth it and two do: the plan needs both counters.
+            val spots = enemyHex.neighbors().sorted().filter { isPlainLand(scene, it) }
+            val alone = scene.placed(first, spots[0])
+            val together = alone.placed(second, spots[1])
+            val profile =
+                if (context.ruleset.config.combat.eliminatesLoser) {
+                    // The exchange decides: one against one is even, two against one pays.
+                    val normal = AiProfiles.NORMAL
+                    assertTrue(value(context, alone, enemyHex, listOf(first), normal) <= 0.0, preset.id)
+                    assertTrue(value(context, together, enemyHex, listOf(first, second), normal) > 0.0, preset.id)
+                    normal
+                } else {
+                    val one = odds(context, alone, enemyHex, listOf(first))
+                    val two = odds(context, together, enemyHex, listOf(first, second))
+                    assertTrue(two > one, "${preset.id}: odds alone $one, together $two")
+                    AiProfiles.NORMAL.copy(minAttackOdds = (one + two) / 2)
+                }
 
-        val planned = HeuristicAi(profile).playPhase(context, scene).state
-        assertTrue(listOf(first, second).all { hexOf(planned, it).isAdjacentTo(enemyHex) }, "both join the attack")
+            val planned = HeuristicAi(profile).playPhase(context, scene).state
+            assertTrue(
+                listOf(first, second).all { hexOf(planned, it).isAdjacentTo(enemyHex) },
+                "${preset.id}: both join the attack",
+            )
 
-        val short = profile.copy(budget = profile.budget.copy(maxActionsPerPhase = 1))
-        val cut = HeuristicAi(short).playPhase(context, scene).state
-        assertTrue(listOf(first, second).none { hexOf(cut, it).isAdjacentTo(enemyHex) }, "none is left halfway")
+            val short = profile.copy(budget = profile.budget.copy(maxActionsPerPhase = 1))
+            val cut = HeuristicAi(short).playPhase(context, scene).state
+            assertTrue(
+                listOf(first, second).none { hexOf(cut, it).isAdjacentTo(enemyHex) },
+                "${preset.id}: none is left halfway",
+            )
+        }
     }
 
     @Test
@@ -122,12 +150,33 @@ class AiMovementTest {
     }
 
     private fun odds(
+        context: GameContext,
         state: GameState,
         target: HexCoord,
         attackers: List<CounterId>,
+    ): Double = preview(context, state, target, attackers).odds.attackerWins
+
+    /** Value of the attack of [attackers] on [target], as the AI with [profile] sees it. */
+    private fun value(
+        context: GameContext,
+        state: GameState,
+        target: HexCoord,
+        attackers: List<CounterId>,
+        profile: AiProfile,
     ): Double {
+        val assessment = Assessment(context, state, Side.AXIS, profile)
+        val preview = preview(context, state, target, attackers)
+        return assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(target)))
+    }
+
+    private fun preview(
+        context: GameContext,
+        state: GameState,
+        target: HexCoord,
+        attackers: List<CounterId>,
+    ): CombatPreview.Legal {
         val preview = Combat.preview(context, state, GameAction.DeclareCombat(Side.AXIS, listOf(target), attackers))
-        return assertIs<CombatPreview.Legal>(preview).odds.attackerWins
+        return assertIs<CombatPreview.Legal>(preview)
     }
 
     private fun hexOf(

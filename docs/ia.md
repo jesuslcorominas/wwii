@@ -27,8 +27,8 @@ Normal si el id no existe. `AiProfiles.byId(id)` devuelve `null` en ese caso.
 
 | Parámetro | Fácil (`easy`) | Normal (`normal`) | Difícil (`hard`) | Qué hace |
 |---|---|---|---|---|
-| `minAttackOdds` | 0,40 | 0,55 | 0,60 | Probabilidad mínima de ganar para atacar por iniciativa propia |
-| `lossAversion` | 0,8 | 1,0 | 1,2 | Cuánto pesa una ficha propia perdida frente a una enemiga |
+| `minAttackOdds` | 0,40 | 0,55 | 0,60 | Probabilidad mínima de ganar para atacar por iniciativa propia cuando el perdedor de un combate se retira (ver [Cuándo ataca](#cuándo-ataca)) |
+| `lossAversion` | 0,8 | 1,0 | 1,2 | Cuánto pesa una ficha propia perdida frente a una enemiga; cuando el perdedor queda eliminado, también el margen que pide un ataque |
 | `cityAttackBonus` | 0,5 | 1,0 | 1,5 | Valor de tomar o vaciar un hex con ciudad, por el valor de la ciudad |
 | `defenseWeight` | 0,6 | 1,0 | 1,3 | Peso de guardar una ciudad propia amenazada |
 | `advanceWeight` | 1,0 | 1,0 | 1,1 | Peso de acercarse a ciudades enemigas y objetivo |
@@ -36,6 +36,28 @@ Normal si el id no existe. `AiProfiles.byId(id)` devuelve `null` en ese caso.
 | `hostileNeutralRatio` | 4 | 4 | 3,5 | Lo mismo si el neutral pasaría a un bando enemigo |
 | `blunderPermille` | 250 | 0 | 0 | Decisiones por mil en las que toma una de las siguientes mejores |
 | Presupuesto | menor | por defecto | mayor | Ver [Tiempo por turno](#tiempo-por-turno) |
+
+## Cuándo ataca
+
+Un ataque por iniciativa propia (o el movimiento que lo prepara) se hace si merece la pena. Qué significa
+eso depende del bloque de combate del reglamento, no del reglamento concreto: la IA solo pregunta
+`CombatRules.eliminatesLoser` (el dado escalado elimina siempre; con tiradas por ficha decide `loser`).
+
+- **El perdedor se retira:** merece la pena si la probabilidad de ganar llega a `minAttackOdds`. Entre los que
+  la cumplen elige el de mayor valor esperado: bajas enemigas esperadas, menos bajas propias por
+  `lossAversion`, más la ciudad (`cityAttackBonus` por el valor de la ciudad, por la probabilidad de ganar).
+- **El perdedor queda eliminado:** se arriesga todo lo que ataca, así que un umbral fijo no sirve. Merece la
+  pena si el **intercambio esperado** supera el 40 % del valor de las fichas que arriesga, con cualquier
+  probabilidad. Es el mismo valor esperado, con cada ficha pesada por su factor de combate entre la media de
+  factores del reglamento (con factores iguales, contar fichas). La ciudad solo cuenta si ganar la toma:
+  todas las fichas de su hex combaten y alguna atacante es terrestre. Una ficha contra otra sobre una
+  capital al 50 % sale a cuenta, y dos contra una, también. Arriesgar dos fichas por una con poca
+  probabilidad o pelear al 50 % sin ciudad, no. El margen y su medición están en la
+  [ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md).
+
+Los niveles se distinguen con retirada por el umbral y con eliminación por `lossAversion` (Difícil pide más
+margen para arriesgar fichas) y `cityAttackBonus` (y va más a por las ciudades). Los combates obligados por
+zona de control se hacen siempre. Lo decide `AttackJudge`, que usan el combate y el movimiento.
 
 ## Cómo juega
 
@@ -54,8 +76,8 @@ Después, por fase:
 | Fase | Qué hace |
 |---|---|
 | Despliegue y refuerzos | Coloca todo lo colocable, primero las terrestres, en el hex legal que puntúa mejor: ciudad propia amenazada sin guarnición, frente (en línea con fichas propias), camino a las ciudades deseadas. Evita apilar y quedarse solo frente a muchos |
-| Movimiento | 1) Baja la carga que ya viaja embarcada. 2) Planes de ataque: para los hexes enemigos que más valen, acerca fichas terrestres (en una copia del estado) hasta que el ataque llegue al umbral del nivel, y solo entonces mueve de verdad. 3) Cada terrestre, de la más cercana al frente a la más lejana, va al destino que puntúa mejor si mejora quedarse; en zona de control enemiga solo si el ataque obligado llega al umbral. 4) Transporte naval: las terrestres sin camino por tierra a ninguna ciudad deseada (islas, colonias aisladas) suben a una naval vecina; las navales cargadas navegan junto a la costa con mejor camino y descargan; las vacías van hacia las que esperan. 5) Aéreas: donde guardan ciudades amenazadas o apoyan el frente |
-| Combate | Primero los combates obligados por zona de control, el mejor posible para cada ficha entre atacar todos sus objetivos, el mayor grupo de ellos que puede atacar sola y cada uno suelto. Después, uno a uno, el ataque de mayor valor esperado (bajas enemigas esperadas, menos bajas propias por `lossAversion`, más ciudad) entre los que llegan a `minAttackOdds`, con la probabilidad exacta de `Combat.preview`. Tras ganar, avanza a una ciudad vaciada o a un hex que acerca a las ciudades deseadas |
+| Movimiento | 1) Baja la carga que ya viaja embarcada. 2) Planes de ataque: para los hexes enemigos que más valen, acerca fichas terrestres (en una copia del estado) hasta que el ataque merezca la pena (ver [Cuándo ataca](#cuándo-ataca)), y solo entonces mueve de verdad. 3) Cada terrestre, de la más cercana al frente a la más lejana, va al destino que puntúa mejor si mejora quedarse; en zona de control enemiga solo si el ataque obligado merece la pena. 4) Transporte naval: las terrestres sin camino por tierra a ninguna ciudad deseada (islas, colonias aisladas) suben a una naval vecina; las navales cargadas navegan junto a la costa con mejor camino y descargan; las vacías van hacia las que esperan. 5) Aéreas: donde guardan ciudades amenazadas o apoyan el frente |
+| Combate | Primero los combates obligados por zona de control, el mejor posible para cada ficha entre atacar todos sus objetivos, el mayor grupo de ellos que puede atacar sola y cada uno suelto. Después, uno a uno, el ataque de mayor valor esperado entre los que merecen la pena ([Cuándo ataca](#cuándo-ataca)), con las probabilidades exactas de `Combat.preview`. Tras ganar, avanza a una ciudad vaciada o a un hex que acerca a las ciudades deseadas |
 | Fin | Cierra la fase |
 
 ### Diplomacia
@@ -148,7 +170,9 @@ La pantalla de partida juega con la IA toda fase de un bando que no es de la per
   ataque, tiran los mismos dados); tiempo por turno registrado.
 - `jvmTest/.../ai/NeutralPolicyTest`: neutral con ciudad objetivo y superioridad, sin superioridad, ratio
   hostil, neutral sin objetivo, entrada programada y capitales como objetivos del Clásico.
-- `jvmTest/.../ai/AiCombatTest`: umbral de probabilidad, preferencia por la ciudad y combate obligado por
-  zona de control.
+- `jvmTest/.../ai/AiCombatTest`: umbral de probabilidad con retirada; con eliminación, ataque por debajo
+  del umbral si el intercambio sale a cuenta y ninguno si no, aunque la probabilidad sea alta; el criterio
+  cambia con `loser` y no con el reglamento; preferencia por la ciudad y combate obligado por zona de control.
+- `jvmTest/.../ai/AttackJudgeTest`: valor de cada ficha por su factor y criterio según el reglamento.
 - `jvmTest/.../ai/AiPlacementTest`: todo el despliegue colocado con los dos presets y refuerzo a la ciudad
   propia amenazada.
