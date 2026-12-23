@@ -56,6 +56,7 @@ import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
 import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialRun
 import com.jesuslcorominas.mesademando.ui.tutorial.withTutorialProgress
+import com.jesuslcorominas.mesademando.ui.tutorial.withTutorialRestarted
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -269,6 +270,13 @@ private fun AppNavHost(
                         onStartTutorial = { guided ->
                             val session = guided.session()
                             settings.update { saved -> saved.withTutorialProgress(TutorialRun(session.yourSides)) }
+                            navigator.startTutorial(session, guided)
+                        },
+                        onRestartTutorial = { guided ->
+                            val session = guided.session()
+                            settings.update { saved ->
+                                saved.withTutorialRestarted().withTutorialProgress(TutorialRun(session.yourSides))
+                            }
                             navigator.startTutorial(session, guided)
                         },
                     )

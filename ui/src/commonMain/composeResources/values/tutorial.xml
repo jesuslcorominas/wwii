@@ -9,10 +9,15 @@
     <string name="tut_card_steps">%1$d pasos</string>
     <string name="tut_step_of">Paso %1$d de %2$d</string>
     <string name="tut_card_completed">Completado</string>
+    <string name="tut_restart">Empezar desde el principio</string>
     <!-- Card of a step over the board -->
     <string name="tut_next">Siguiente</string>
     <string name="tut_finish">Terminar</string>
     <string name="tut_exit">Salir del tutorial</string>
+    <string name="tut_collapse">Plegar la guía</string>
+    <string name="tut_expand">Desplegar la guía</string>
+    <string name="tut_state_expanded">Desplegada</string>
+    <string name="tut_state_collapsed">Plegada</string>
     <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
     <string name="tut_goal_title">El objetivo y los bandos</string>
     <string name="tut_goal_body">«%1$s» es una partida entre bandos; los bandos aliados entre sí forman una coalición que gana o pierde junta. El bando que se controla es: %2$s. El resto lo juega la IA. Se gana cumpliendo las condiciones de victoria, y para ellas pesan las ciudades objetivo (en juego: %3$d).</string>

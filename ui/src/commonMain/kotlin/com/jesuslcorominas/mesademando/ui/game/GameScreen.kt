@@ -140,7 +140,8 @@ internal fun GameScreen(
     var run by remember(session) {
         mutableStateOf(
             guide?.let {
-                TutorialRun(session.yourSides, furthest = maxOf(1, settings.settings.value.tutorialFurthestStep))
+                val saved = settings.settings.value
+                TutorialRun.resume(session.yourSides, saved.tutorialFurthestStep, saved.tutorialCompleted)
             },
         )
     }

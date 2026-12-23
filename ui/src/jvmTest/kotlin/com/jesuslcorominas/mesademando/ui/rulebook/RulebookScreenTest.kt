@@ -118,6 +118,38 @@ class RulebookScreenTest {
     }
 
     @Test
+    fun onlyATutorialLeftHalfWayOffersToStartAgain() {
+        val cases =
+            listOf(
+                AppSettings() to false,
+                AppSettings(tutorialFurthestStep = 1) to false,
+                AppSettings(tutorialFurthestStep = 4) to true,
+                AppSettings(tutorialFurthestStep = 9, tutorialCompleted = true) to false,
+            )
+        cases.forEach { (saved, offered) ->
+            screen(tutorial, saved) { scene, _ ->
+                assertEquals(offered, RESTART in texts(scene), "$saved")
+            }
+        }
+    }
+
+    @Test
+    fun startingAgainRestartsTheTutorialAndNotWhereItWasLeft() {
+        val restarted = mutableListOf<Tutorial>()
+        screen(tutorial, AppSettings(tutorialFurthestStep = 4), onRestart = { restarted += it }) { scene, started ->
+            // The deepest control with the text: the button, not the card around it.
+            val button =
+                nodes(scene).last { it.config.getOrNull(SemanticsActions.OnClick) != null && RESTART in texts(it) }
+            assertTrue(button.boundsInRoot.height >= MIN_TOUCH_DP * DENSITY - 1, "the button is ${button.boundsInRoot}")
+
+            button.config[SemanticsActions.OnClick].action!!.invoke()
+
+            assertEquals(listOf(tutorial), restarted)
+            assertTrue(started.isEmpty())
+        }
+    }
+
+    @Test
     fun withoutATutorialThereIsNoCardAndTheChaptersStillOpen() {
         val dispatcher = BackDispatcher()
         screen(null, dispatcher = dispatcher) { scene, _ ->
@@ -135,16 +167,25 @@ class RulebookScreenTest {
         tutorial: Tutorial?,
         saved: AppSettings = AppSettings(),
         dispatcher: BackDispatcher = BackDispatcher(),
+        onRestart: (Tutorial) -> Unit = {},
         check: (ImageComposeScene, started: List<Tutorial>) -> Unit,
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { saved.copy(language = AppLanguage.SPANISH) }
         applyAppLocale(AppLanguage.SPANISH.effectiveCode(""))
         val started = mutableListOf<Tutorial>()
-        ImageComposeScene(WIDTH, HEIGHT, Density(2f)) {
+        ImageComposeScene(WIDTH, HEIGHT, Density(DENSITY)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 SettingsHost(settings) {
-                    WwiiTheme { RulebookScreen(campaign, onBack = {}, tutorial, onStartTutorial = { started += it }) }
+                    WwiiTheme {
+                        RulebookScreen(
+                            campaign,
+                            onBack = {},
+                            tutorial,
+                            onStartTutorial = { started += it },
+                            onRestartTutorial = onRestart,
+                        )
+                    }
                 }
             }
         }.use { scene ->
@@ -180,5 +221,10 @@ class RulebookScreenTest {
     private companion object {
         const val WIDTH = 780
         const val HEIGHT = 1688
+        const val DENSITY = 2f
+
+        // The touch target of the design tokens.
+        const val MIN_TOUCH_DP = 44
+        const val RESTART = "Empezar desde el principio"
     }
 }
