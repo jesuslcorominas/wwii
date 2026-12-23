@@ -281,7 +281,8 @@ internal fun CityVictoryCondition.toDto(): CityVictoryDto {
     val cities = cities.map { it.value }
     return when (this) {
         is CityVictoryCondition.HoldAll -> HoldAllDto(cities)
-        is CityVictoryCondition.HoldAtLeastAtEnd -> HoldAtLeastAtEndDto(cities, minimum)
+        is CityVictoryCondition.HoldAtLeastAtEnd ->
+            HoldAtLeastAtEndDto(cities, minimum, sides?.sortedBy { it.ordinal }?.map { it.toDto() })
     }
 }
 
@@ -290,6 +291,12 @@ internal fun CityVictoryDto.toDomain(): CityVictoryCondition {
     val cities = cities.map(::CityId)
     return when (this) {
         is HoldAllDto -> CityVictoryCondition.HoldAll(cities)
-        is HoldAtLeastAtEndDto -> CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum)
+        is HoldAtLeastAtEndDto -> {
+            val sides = sides?.map { it.toDomain() }
+            require(sides == null || sides.distinct().size == sides.size) {
+                "Sides must not repeat in a city condition"
+            }
+            CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum, sides?.toSet())
+        }
     }
 }

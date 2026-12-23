@@ -101,6 +101,7 @@ import com.jesuslcorominas.mesademando.ui.resources.rb_victory_annihilation
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_cities_none
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_hold_all
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_hold_at_end
+import com.jesuslcorominas.mesademando.ui.resources.rb_victory_hold_at_end_sides
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_priority
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_ratio
 import com.jesuslcorominas.mesademando.ui.resources.rb_victory_surrender
@@ -550,14 +551,27 @@ object Rulebook {
                                 names,
                                 part = { it.cityVictory },
                             )
-                        is CityVictoryCondition.HoldAtLeastAtEnd ->
-                            section(
-                                Res.string.rb_victory_hold_at_end,
-                                number(condition.minimum),
-                                number(condition.cities.size),
-                                names,
-                                part = { it.cityVictory },
-                            )
+                        is CityVictoryCondition.HoldAtLeastAtEnd -> {
+                            val sides = condition.sides
+                            if (sides == null) {
+                                section(
+                                    Res.string.rb_victory_hold_at_end,
+                                    number(condition.minimum),
+                                    number(condition.cities.size),
+                                    names,
+                                    part = { it.cityVictory },
+                                )
+                            } else {
+                                section(
+                                    Res.string.rb_victory_hold_at_end_sides,
+                                    RuleArg.Sides(sides.sortedBy { it.ordinal }),
+                                    number(condition.minimum),
+                                    number(condition.cities.size),
+                                    names,
+                                    part = { it.cityVictory },
+                                )
+                            }
+                        }
                     }
                 }
             val afterLastTurn =

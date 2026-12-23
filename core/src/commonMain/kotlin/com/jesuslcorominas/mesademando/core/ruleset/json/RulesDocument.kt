@@ -238,6 +238,8 @@ internal data class HoldAllDto(
 internal data class HoldAtLeastAtEndDto(
     override val cities: List<String>,
     val minimum: Int,
+    // Optional: only coalitions with one of these sides can meet it. Absent: any coalition.
+    val sides: List<RulesSideDto>? = null,
 ) : CityVictoryDto()
 
 @Serializable

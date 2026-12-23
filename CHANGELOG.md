@@ -293,6 +293,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Primer ajuste del equilibrio de la campaña de 1939-1945: los últimos refuerzos alemanes llegan antes y
   `:core:scenarioBalance` juega también la campaña, con las tablas y la ventaja final en su informe
   ([equilibrio](docs/equilibrio-campana.md)).
+- Victoria de la campaña de 1939-1945: en el Avanzado cada coalición tiene su meta de ciudades objetivo al
+  acabar (Aliados 20 de 36, Eje 11) y el Clásico se gana con 9 de las 22 capitales; el equilibrio se mide con
+  300 semillas y tres combinaciones de IA ([ADR 0043](docs/decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md)).
 
 ### Corregido
 

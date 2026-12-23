@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.core.ruleset
 
+import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.json.InvalidRulesetException
 import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
 import com.jesuslcorominas.mesademando.core.ruleset.json.RulesetIssue
@@ -44,6 +45,24 @@ class RulesJsonTest {
     }
 
     @Test
+    fun theSidesOfAMajorityAreOptionalAndRoundTrip() {
+        val preset = TestRulesets.unitRolls()
+        // Without sides the key is not written: the files of version 2 read as before.
+        assertTrue("\"minimum\":3}" in RulesJson.encode(preset))
+
+        val conditions =
+            preset.config.cityVictory.conditions.map { condition ->
+                (condition as? CityVictoryCondition.HoldAtLeastAtEnd)
+                    ?.copy(sides = setOf(Side.USSR, Side.WESTERN_ALLIES)) ?: condition
+            }
+        val sided = preset.copy(config = preset.config.copy(cityVictory = CityVictoryRules(conditions)))
+        val text = RulesJson.encode(sided)
+
+        assertTrue("\"minimum\":3,\"sides\":[\"western_allies\",\"ussr\"]" in text, text)
+        assertEquals(sided, RulesJson.decode(text))
+    }
+
+    @Test
     fun specialIdsAreWrittenInOrder() {
         val text = RulesJson.encode(TestRulesets.unitRolls())
 
@@ -77,6 +96,10 @@ class RulesJsonTest {
                 valid.replace("\"navalCapacity\":2", "\"navalCapacity\":0"),
                 valid.replace("\"forceRatio\":3", "\"forceRatio\":1"),
                 valid.replace("\"minimum\":3", "\"minimum\":9"),
+                valid.replace("\"minimum\":3", "\"minimum\":3,\"sides\":[]"),
+                valid.replace("\"minimum\":3", "\"minimum\":3,\"sides\":[\"neutral\"]"),
+                valid.replace("\"minimum\":3", "\"minimum\":3,\"sides\":[\"axis\",\"axis\"]"),
+                valid.replace("\"minimum\":3", "\"minimum\":3,\"sides\":[\"allies\"]"),
                 valid.replace("\"fromTurn\":2", "\"fromTurn\":7"),
                 valid.replace("\"type\":\"unit_rolls\"", "\"type\":\"coin_flip\""),
                 valid.replace("\"cityCapture\":\"occupied_at_end_of_turn\"", "\"cityCapture\":\"never\""),

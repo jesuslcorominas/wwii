@@ -94,6 +94,23 @@ class SetupJsonTest {
     }
 
     @Test
+    fun aScenarioMajorityCanBeForSomeSides() {
+        val text = SCENARIO.replace("\"minimum\": 1 }", "\"minimum\": 1, \"sides\": [\"axis\"] }")
+        assertTrue(text != SCENARIO, "the replacement must apply")
+        val setup = SetupJson.decode(text, catalog)
+
+        assertEquals(
+            CityVictoryCondition.HoldAtLeastAtEnd(
+                listOf(CityId("bravo-city"), CityId("bravo-port")),
+                1,
+                setOf(Side.AXIS),
+            ),
+            setup.victory?.last(),
+        )
+        assertEquals(setup, SetupJson.decode(SetupJson.encode(setup), catalog))
+    }
+
+    @Test
     fun aNationGetsOneStartingStatus() {
         val twice =
             SCENARIO.replace(
