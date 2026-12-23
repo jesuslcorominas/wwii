@@ -157,7 +157,11 @@ Un escenario añade sus campos, todos opcionales:
   como mal formada). Cualquier otra versión se rechaza.
 - `firstTurn` vale 1 si se omite, y `encode` no lo escribe en ese caso; tampoco escribe los campos
   de escenario vacíos.
-- `victory` usa la misma forma que las condiciones de ciudades del reglamento.
+- `victory` usa la misma forma que las condiciones de ciudades del reglamento, incluida la clave opcional
+  `sides` de `hold_at_least_at_end` (la meta de unos bandos concretos; ver
+  [Reglamento](reglamento.md#formato-json)). Es una clave nueva sin cambio de versión: los ficheros sin ella
+  se leen igual. Como la partida guardada lleva dentro su reglamento, una partida cuyo reglamento usa
+  `sides` no la puede abrir una versión de la app anterior a la clave; no hay ninguna publicada.
 - `catalog`: id del catálogo para el que están escritos los datos. Tiene que coincidir con el que se
   pasa a `decode`.
 - `calendar` es opcional; sin él, los turnos no tienen fecha. `startMonth` va de 1 a 12 y

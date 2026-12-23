@@ -218,7 +218,8 @@ object Victory {
             VictoryReason.FORCE_RATIO to
                 { c -> enemyCounters(c) > 0 && counters.getValue(c) >= ratio * enemyCounters(c) },
             VictoryReason.HOLD_ALL_CITIES to { c -> holdAll.any { holds(c, it.cities) == it.cities.size } },
-            VictoryReason.HOLD_CITIES_AT_END to { c -> holdAtEnd.any { holds(c, it.cities) >= it.minimum } },
+            VictoryReason.HOLD_CITIES_AT_END to
+                { c -> holdAtEnd.any { it.appliesTo(c) && holds(c, it.cities) >= it.minimum } },
         )
     }
 }

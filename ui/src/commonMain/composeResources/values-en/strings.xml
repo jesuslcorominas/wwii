@@ -2,7 +2,8 @@
 <resources>
     <!-- App -->
     <string name="app_name">Mesa de Mando: WWII</string>
-    <string name="app_working_title">Working title</string>
+    <!-- Short text inside the hexagon of the loading screen, until the final icon. -->
+    <string name="app_mark">WWII</string>
     <string name="app_subtitle">Europe and North Africa · 1939–1945</string>
     <string name="app_version">v%1$s · prototype</string>
     <string name="back">Back</string>
