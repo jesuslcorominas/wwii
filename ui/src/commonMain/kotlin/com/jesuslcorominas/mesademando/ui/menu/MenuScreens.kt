@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.ui.APP_VERSION
 import com.jesuslcorominas.mesademando.ui.components.Chevron
@@ -39,10 +38,10 @@ import com.jesuslcorominas.mesademando.ui.components.MenuEntry
 import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
 import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
 import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.app_mark
 import com.jesuslcorominas.mesademando.ui.resources.app_name
 import com.jesuslcorominas.mesademando.ui.resources.app_subtitle
 import com.jesuslcorominas.mesademando.ui.resources.app_version
-import com.jesuslcorominas.mesademando.ui.resources.app_working_title
 import com.jesuslcorominas.mesademando.ui.resources.load_error
 import com.jesuslcorominas.mesademando.ui.resources.loading
 import com.jesuslcorominas.mesademando.ui.resources.menu_continue
@@ -89,7 +88,7 @@ private fun GameMark(modifier: Modifier = Modifier) {
             drawPath(hexagon(center, radius * 0.78f), AppColors["primary-container"])
         }
         Text(
-            stringResource(Res.string.app_name),
+            stringResource(Res.string.app_mark),
             style = AppTheme.type.headlineLg,
             color = AppColors["on-primary-container"],
         )
@@ -123,12 +122,6 @@ internal fun SplashScreen(
             )
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            stringResource(Res.string.app_working_title),
-            style = AppTheme.type.bodyMd,
-            color = AppColors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -158,11 +151,6 @@ internal fun MainMenuScreen(
                 .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.lg),
         ) {
             Spacer(Modifier.height(AppSpacing.xxxl * 3))
-            Text(
-                stringResource(Res.string.app_working_title).uppercase(),
-                style = AppTheme.type.labelSm,
-                color = AppColors.onSurfaceVariant,
-            )
             Text(stringResource(Res.string.app_name), style = AppTheme.type.displayLg, color = AppColors.onSurface)
             Text(
                 stringResource(Res.string.app_subtitle),

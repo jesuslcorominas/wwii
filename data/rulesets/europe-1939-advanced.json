@@ -96,7 +96,14 @@
       {
         "type": "hold_at_least_at_end",
         "cities": ["london", "paris", "moscow", "berlin", "rome", "stalingrad", "leningrad", "suez", "tripoli", "helsinki", "gibraltar", "kiev", "valletta", "copenhagen", "oslo", "athens", "sofia", "bucharest", "budapest", "belgrade", "warsaw", "brussels", "rotterdam", "algiers", "casablanca", "madrid", "barcelona", "dublin", "ankara", "istanbul", "bern", "stockholm", "amman", "tunis", "kharkov", "kursk"],
-        "minimum": 20
+        "minimum": 20,
+        "sides": ["western_allies", "ussr"]
+      },
+      {
+        "type": "hold_at_least_at_end",
+        "cities": ["london", "paris", "moscow", "berlin", "rome", "stalingrad", "leningrad", "suez", "tripoli", "helsinki", "gibraltar", "kiev", "valletta", "copenhagen", "oslo", "athens", "sofia", "bucharest", "budapest", "belgrade", "warsaw", "brussels", "rotterdam", "algiers", "casablanca", "madrid", "barcelona", "dublin", "ankara", "istanbul", "bern", "stockholm", "amman", "tunis", "kharkov", "kursk"],
+        "minimum": 11,
+        "sides": ["axis"]
       }
     ],
     "specials": {

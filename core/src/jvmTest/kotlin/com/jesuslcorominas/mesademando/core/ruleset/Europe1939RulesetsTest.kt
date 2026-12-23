@@ -3,6 +3,7 @@ package com.jesuslcorominas.mesademando.core.ruleset
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
 import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.CityKind
 import com.jesuslcorominas.mesademando.core.map.json.MapJson
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
@@ -60,7 +61,7 @@ class Europe1939RulesetsTest {
                     ordersByTurn = (1..18).associateWith { AXIS_FIRST },
                     initiativeTurns = emptySet(),
                     cityCapture = CityCaptureRule.OCCUPIED_OR_ENCIRCLED,
-                    cityConditions = 0,
+                    cityConditions = 1,
                     specials = SpecialSelection.None,
                     ussrEntry = 5,
                 ),
@@ -81,7 +82,7 @@ class Europe1939RulesetsTest {
                     ordersByTurn = (1..18).associateWith { if (it >= 13) USSR_FIRST else AXIS_FIRST },
                     initiativeTurns = (8..12).toSet(),
                     cityCapture = CityCaptureRule.OCCUPIED_AT_END_OF_TURN,
-                    cityConditions = 2,
+                    cityConditions = 3,
                     specials = SpecialSelection.All,
                     ussrEntry = 6,
                 ),
@@ -163,13 +164,38 @@ class Europe1939RulesetsTest {
 
     @Test
     fun advancedCityVictoryUsesTheObjectiveCities() {
-        val (holdAll, atEnd) = Europe1939Rulesets.advanced.config.cityVictory.conditions
+        val (holdAll, alliedGoal, axisGoal) = Europe1939Rulesets.advanced.config.cityVictory.conditions
         assertEquals(10, (holdAll as CityVictoryCondition.HoldAll).cities.size)
-        atEnd as CityVictoryCondition.HoldAtLeastAtEnd
-        assertEquals(36, atEnd.cities.size)
-        assertEquals(20, atEnd.minimum)
-        assertTrue(atEnd.cities.containsAll(holdAll.cities))
-        assertTrue(CityId("kursk") in atEnd.cities)
+        alliedGoal as CityVictoryCondition.HoldAtLeastAtEnd
+        axisGoal as CityVictoryCondition.HoldAtLeastAtEnd
+        assertEquals(36, alliedGoal.cities.size)
+        assertTrue(alliedGoal.cities.containsAll(holdAll.cities))
+        assertTrue(CityId("kursk") in alliedGoal.cities)
+        // One goal for each coalition over the same 36 objectives.
+        assertEquals(alliedGoal.cities, axisGoal.cities)
+        assertEquals(20, alliedGoal.minimum)
+        assertEquals(setOf(Side.WESTERN_ALLIES, Side.USSR), alliedGoal.sides)
+        assertEquals(11, axisGoal.minimum)
+        assertEquals(setOf(Side.AXIS), axisGoal.sides)
+    }
+
+    @Test
+    fun classicCityVictoryIsTheMajorityOfTheNationalCapitals() {
+        val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")))
+        val map = MapJson.decode(File(dataDir, "maps/europe-1939.json").readText())
+        val capitals =
+            map.hexes
+                .mapNotNull { hex -> hex.city?.takeIf { it.kind == CityKind.NATIONAL_CAPITAL }?.id }
+                .toSet()
+
+        val majority =
+            Europe1939Rulesets.classic.config.cityVictory.conditions
+                .single() as CityVictoryCondition.HoldAtLeastAtEnd
+        // The same cities the AI takes as objectives when the rules name none: its play does not change.
+        assertEquals(capitals, majority.cities.toSet())
+        assertEquals(22, majority.cities.size)
+        assertEquals(9, majority.minimum)
+        assertEquals(null, majority.sides)
     }
 
     @Test

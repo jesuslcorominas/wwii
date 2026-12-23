@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class RulesConfigTest {
@@ -99,6 +100,24 @@ class RulesConfigTest {
         assertFailsWith<IllegalArgumentException> { CityVictoryCondition.HoldAtLeastAtEnd(cities, 0) }
         assertFailsWith<IllegalArgumentException> { CityVictoryCondition.HoldAtLeastAtEnd(cities, 3) }
         CityVictoryCondition.HoldAtLeastAtEnd(cities, 2)
+    }
+
+    @Test
+    fun theSidesOfAMajorityAreOptionalButNeverEmptyOrNeutral() {
+        val cities = listOf(CityId("a"), CityId("b"))
+        assertFailsWith<IllegalArgumentException> { CityVictoryCondition.HoldAtLeastAtEnd(cities, 1, emptySet()) }
+        assertFailsWith<IllegalArgumentException> {
+            CityVictoryCondition.HoldAtLeastAtEnd(cities, 1, setOf(Side.AXIS, Side.NEUTRAL))
+        }
+        val any = CityVictoryCondition.HoldAtLeastAtEnd(cities, 1)
+        val axis = CityVictoryCondition.HoldAtLeastAtEnd(cities, 1, setOf(Side.AXIS))
+
+        assertTrue(any.appliesTo(listOf(Side.AXIS)) && any.appliesTo(listOf(Side.WESTERN_ALLIES, Side.USSR)))
+        assertTrue(axis.appliesTo(listOf(Side.AXIS)))
+        assertFalse(axis.appliesTo(listOf(Side.WESTERN_ALLIES, Side.USSR)))
+        assertNotEquals(any, axis)
+        assertEquals(axis, any.copy(sides = setOf(Side.AXIS)))
+        assertEquals(setOf(Side.AXIS), axis.copy(minimum = 2).sides)
     }
 
     @Test

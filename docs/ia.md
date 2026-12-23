@@ -42,8 +42,8 @@ Normal si el id no existe. `AiProfiles.byId(id)` devuelve `null` en ese caso.
 Cada fase empieza con una evaluación del tablero (`Assessment`) para el bando activo:
 
 - **Valor de las ciudades.** 1, más 2 si es objetivo, más 1 si es clave (`hold_all`), más 1 si es capital
-  nacional. Las objetivo son las de las condiciones de victoria por ciudades del reglamento; sin ellas (el
-  Clásico), las capitales nacionales del mapa.
+  nacional. Las objetivo son las de las condiciones de victoria por ciudades del reglamento (en el Clásico,
+  las 22 capitales nacionales); sin ellas, las capitales nacionales del mapa.
 - **Amenaza.** Cuántas fichas terrestres enemigas en guerra pueden llegar a cada hex o a uno vecino en su
   próximo movimiento (el alcance real del motor).
 - **Ciudades deseadas y distancias.** Ciudades de enemigos en guerra o de neutrales que puede invadir, y la
@@ -134,13 +134,10 @@ La pantalla de partida juega con la IA toda fase de un bando que no es de la per
 
 ## Con los datos de Europa 1939
 
-Resultados de la IA contra sí misma con semilla 1939 y nivel Normal, comprobados de nuevo tras calcular
-el alcance con `Transport.reachable` (no cambian):
-
-- **Clásico:** empate al acabar el turno 18 (el reglamento no tiene victoria por ciudades).
-- **Avanzado:** ganan los Occidentales con la URSS en el turno 18 por mayoría de ciudades objetivo. Es el
-  desequilibrio conocido del preset (los Aliados empiezan con la mayoría de las 36), que se trata en el
-  equilibrio de la campaña (#30).
+- Desde que cada reglamento tiene metas de ciudades al acabar la campaña (9 de las 22 capitales en el
+  Clásico; 20 de las 36 ciudades objetivo para los Aliados y 11 para el Eje en el Avanzado), el resultado
+  de una semilla suelta dice poco. El reparto con 300 semillas y tres combinaciones de niveles está en
+  [Equilibrio de la campaña](equilibrio-campana.md).
 
 ## Tests
 

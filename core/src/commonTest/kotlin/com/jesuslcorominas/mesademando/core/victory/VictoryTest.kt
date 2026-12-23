@@ -275,6 +275,55 @@ class VictoryTest {
         )
     }
 
+    @Test
+    fun eachCoalitionMeetsOnlyTheMajorityOfItsSides() {
+        val cities = listOf(ALFA, BRAVO_A, ConquestWorld.BRAVO_B, RED)
+        val axisGoal = CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 2, sides = setOf(Side.AXIS))
+        val alliedGoal =
+            CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 3, sides = setOf(Side.WESTERN_ALLIES, Side.USSR))
+        val context = context(listOf(axisGoal, alliedGoal))
+
+        // The axis holds alfa and the allies the other three: the allies reach their 3.
+        assertEquals(
+            won(allies, VictoryReason.HOLD_CITIES_AT_END, turn = 4),
+            resultOf(context, state(context, turn = 4)),
+        )
+        // The axis takes red: it reaches its 2 and the allies, with 2, miss their 3.
+        assertEquals(
+            won(axis, VictoryReason.HOLD_CITIES_AT_END, turn = 4),
+            resultOf(context, state(context, owners = mapOf(RED to AA), turn = 4)),
+        )
+        // Before the last turn neither goal counts.
+        assertNull(resultOf(context, state(context, owners = mapOf(RED to AA), turn = 3)))
+    }
+
+    @Test
+    fun aMajorityOfOtherSidesNeverGivesTheWin() {
+        // The allies hold all three, but the goal is only the axis's: nobody wins and the campaign ends drawn.
+        val axisGoal =
+            CityVictoryCondition.HoldAtLeastAtEnd(
+                listOf(BRAVO_A, ConquestWorld.BRAVO_B, RED),
+                minimum = 1,
+                sides = setOf(Side.AXIS),
+            )
+        val context = context(listOf(axisGoal))
+
+        assertEquals(GameResult.Drawn(4, DrawReason.CAMPAIGN_OVER), resultOf(context, state(context, turn = 4)))
+    }
+
+    @Test
+    fun oneSideOfTheCoalitionIsEnoughForItsGoal() {
+        val cities = listOf(BRAVO_A, ConquestWorld.BRAVO_B, RED)
+        val ussrGoal = CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 3, sides = setOf(Side.USSR))
+        val context = context(listOf(ussrGoal))
+
+        // The western allies hold two of the three: the cities of the whole coalition count.
+        assertEquals(
+            won(allies, VictoryReason.HOLD_CITIES_AT_END, turn = 4),
+            resultOf(context, state(context, turn = 4)),
+        )
+    }
+
     // When the conditions are checked.
 
     @Test

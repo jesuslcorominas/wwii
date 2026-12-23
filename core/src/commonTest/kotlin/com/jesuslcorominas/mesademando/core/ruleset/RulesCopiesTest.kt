@@ -165,8 +165,17 @@ class RulesCopiesTest {
         assertEquals(same, condition)
         assertEquals(same.hashCode(), condition.hashCode())
         assertNotEquals(same.copy(minimum = 1), condition)
-        assertEquals("HoldAtLeastAtEnd(cities=[alfa, bravo], minimum=2)", condition.toString())
+        assertEquals("HoldAtLeastAtEnd(cities=[alfa, bravo], minimum=2, sides=null)", condition.toString())
         assertEquals(1, condition.copy(minimum = 1).minimum)
+
+        // The sides are copied too: emptying the set of the caller would leave a goal no coalition can meet.
+        val sides = mutableSetOf(Side.AXIS)
+        val sided = CityVictoryCondition.HoldAtLeastAtEnd(listOf(alfa, bravo), 2, sides)
+        sides.clear()
+        assertEquals(setOf(Side.AXIS), sided.sides)
+        assertNotEquals(same, sided)
+        assertEquals(sided, same.copy(sides = setOf(Side.AXIS)))
+        assertEquals(sided.hashCode(), same.copy(sides = setOf(Side.AXIS)).hashCode())
     }
 
     @Test

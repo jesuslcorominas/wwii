@@ -142,8 +142,10 @@ class BoardModelTest {
 
     @Test
     fun objectivesAreTheCitiesOfTheVictoryConditionsOfTheRules() {
-        // The Classic preset wins by conquest, not by cities: nothing to mark.
-        assertTrue(GameLayers.of(board.context, start, layers).objectives.isEmpty())
+        // The Classic preset wins with 9 of the 22 national capitals: those are its objectives.
+        val classic = GameLayers.of(board.context, start, layers).objectives
+        assertEquals(22, classic.size)
+        assertTrue(layers.cities.map { it.id }.containsAll(classic))
 
         val advanced =
             kotlinx.coroutines.runBlocking {
