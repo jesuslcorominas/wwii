@@ -125,7 +125,7 @@ internal class MovementPlanner(
 
     /**
      * Moves land counters next to [target], nearest first, on a copy of the state until the attack on it
-     * reaches the profile's chance of winning; then makes those moves for real. Nothing moves otherwise.
+     * is worth making ([AttackJudge]); then makes those moves for real. Nothing moves otherwise.
      *
      * The whole sequence has been applied, in order, to the current state on the copy, and the engine is
      * deterministic, so applying it for real cannot be refused halfway. What could stop it halfway is the
@@ -135,7 +135,7 @@ internal class MovementPlanner(
         runner: PhaseRunner,
         target: HexCoord,
     ) {
-        if (attackOdds(runner.state, target) >= profile.minAttackOdds) return
+        if (attackWorthIt(runner.state, target)) return
         var scratch = runner.state
         val moves = ArrayList<GameAction.MoveCounter>()
         val used = HashSet<CounterId>()
@@ -144,7 +144,7 @@ internal class MovementPlanner(
             used += move.counter
             scratch = runner.simulateFrom(scratch, move) ?: continue
             moves += move
-            if (attackOdds(scratch, target) >= profile.minAttackOdds) {
+            if (attackWorthIt(scratch, target)) {
                 if (runner.remaining < moves.size) return
                 for (planned in moves) if (!runner.tryApply(planned)) return
                 return
@@ -184,13 +184,13 @@ internal class MovementPlanner(
         return null
     }
 
-    /** The best chance of winning an attack on [target] with the side's counters next to it now. */
-    private fun attackOdds(
+    /** Whether the attack on [target] with every counter of the side next to it now is worth making. */
+    private fun attackWorthIt(
         state: GameState,
         target: HexCoord,
-    ): Double {
+    ): Boolean {
         val occupancy = Occupancy(context, state)
-        if (!isTarget(state, occupancy, target)) return 0.0
+        if (!isTarget(state, occupancy, target)) return false
         val attackers =
             target
                 .neighbors()
@@ -199,9 +199,17 @@ internal class MovementPlanner(
                     val nation = context.counter(id)?.nation ?: return@filter false
                     state.sideOfOrNull(nation) == side && state.isAtWar(nation) && !state.combat.hasFought(id)
                 }.sortedBy { it.value }
-        if (attackers.isEmpty()) return 0.0
+        if (attackers.isEmpty()) return false
         val preview = Combat.preview(context, state, GameAction.DeclareCombat(side, listOf(target), attackers))
-        return (preview as? CombatPreview.Legal)?.odds?.attackerWins ?: 0.0
+        return preview is CombatPreview.Legal && worthIt(preview, listOf(target))
+    }
+
+    private fun worthIt(
+        preview: CombatPreview.Legal,
+        targets: List<HexCoord>,
+    ): Boolean {
+        val judge = assessment.judge
+        return judge.worthAttacking(preview.odds.attackerWins, judge.value(preview, assessment.citiesValue(targets)))
     }
 
     /** Whether every counter on [hex] belongs to a nation the side may attack. */
@@ -269,7 +277,7 @@ internal class MovementPlanner(
                     after,
                     GameAction.DeclareCombat(side, group, listOf(counter) + helpers),
                 )
-            preview is CombatPreview.Legal && preview.odds.attackerWins >= profile.minAttackOdds
+            preview is CombatPreview.Legal && worthIt(preview, group)
         }
     }
 

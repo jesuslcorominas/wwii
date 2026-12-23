@@ -49,6 +49,12 @@ internal class Assessment(
 
     val policy = DiplomacyPolicy(context, state, side, profile, objectives)
 
+    /** Whether an attack is worth making, by the combat system of the rules. */
+    val judge = AttackJudge(context, profile)
+
+    /** Total worth of the cities on [hexes], for the value of an attack on them. */
+    fun citiesValue(hexes: List<HexCoord>): Double = hexes.sumOf { hex -> cityAt(hex)?.let(::cityValue) ?: 0.0 }
+
     /**
      * How many enemy land counters could reach each hex or one next to it on their next move: those of nations
      * at war on a side not allied with [side]. Only land counters take cities.
