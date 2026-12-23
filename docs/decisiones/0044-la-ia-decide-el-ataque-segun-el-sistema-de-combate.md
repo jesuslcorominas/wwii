@@ -72,4 +72,5 @@ arriesga más que la IA veía otro equilibrio que el medido.
 - Hay poco margen en tres casos del Clásico: francia-1940 al 65,0 % para los Aliados, norte-africa-1941 al
   63 % para el Eje y la campaña con los Aliados en Difícil, con el Eje al 21 % (mínimo 20 %). Cambiar las
   ciudades, la IA o los datos obliga a medirlos de nuevo.
-- La medición completa tarda más, entre cuatro y seis minutos frente a unos tres, porque cada escenario juega el triple de partidas.
+- La medición completa tarda más, entre cuatro y seis minutos frente a unos tres, porque cada escenario
+  juega el triple de partidas.
