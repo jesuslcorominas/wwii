@@ -413,7 +413,7 @@ class ScenarioBalanceTest {
 
     private companion object {
         const val CAMPAIGN_SEEDS = 300L
-        const val SCENARIO_SEEDS = 100L
+        const val SCENARIO_SEEDS = 300L
         const val MAX_SHARE = 0.65
         const val MAX_DRAW_EDGE = 1.5
         const val EDGE_FROM_DRAWS = 0.30

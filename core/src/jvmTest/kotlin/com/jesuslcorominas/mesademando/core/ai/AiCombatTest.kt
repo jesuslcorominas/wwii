@@ -15,9 +15,9 @@ import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.movement.Movement
 import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import com.jesuslcorominas.mesademando.core.ruleset.LoserOutcome
 import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
-import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +64,26 @@ class AiCombatTest {
         assertTrue(classic.value(state, careful, attackers) <= 0.0)
         assertTrue(classic.attacksOn(state, careful).isEmpty())
         assertFalse(classic.attacksOn(state, AiProfiles.NORMAL).isEmpty(), "a fair exchange is taken")
+    }
+
+    @Test
+    fun `when losers are eliminated a city counts only if winning leaves its hex empty`() {
+        val state =
+            classic.inCombat(
+                classic.cleared
+                    .placed(
+                        classic.attacker,
+                        classic.spot,
+                    ).placed(classic.defenders[0], classic.city)
+                    .placed(classic.defenders[1], classic.city),
+            )
+        val assessment = Assessment(classic.context, state, Side.AXIS, AiProfiles.NORMAL)
+        val whole = classic.preview(state, listOf(classic.city), listOf(classic.attacker))
+        val targets = listOf(classic.city)
+        assertEquals(assessment.citiesValue(targets), assessment.attackCitiesValue(state, whole, targets))
+        // A combat that left one of the two on the hex would not take the city.
+        val partial = whole.copy(battle = whole.battle.copy(defenders = whole.battle.defenders.take(1)))
+        assertEquals(0.0, assessment.attackCitiesValue(state, partial, targets))
     }
 
     @Test
@@ -204,10 +224,10 @@ class AiCombatTest {
         ): Double {
             val assessment = Assessment(context, state, Side.AXIS, profile)
             val preview = preview(state, listOf(city), attackers)
-            return assessment.judge.value(preview, assessment.citiesValue(listOf(city)))
+            return assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(city)))
         }
 
-        private fun preview(
+        fun preview(
             state: GameState,
             targets: List<HexCoord>,
             attackers: List<CounterId>,

@@ -61,7 +61,10 @@ class AiMovementTest {
             val start = Europe1939AiWorld.afterDeployment(context)
             // Alone on the board, so no other plan or move takes the budget first.
             val empty =
-                start.copy(position = start.position.copy(phase = StandardRuleset.MOVEMENT)).cleared(city, Int.MAX_VALUE)
+                start
+                    .copy(
+                        position = start.position.copy(phase = StandardRuleset.MOVEMENT),
+                    ).cleared(city, Int.MAX_VALUE)
             val enemyHex = plainLandAt(empty, city, 1)
             val enemy = empty.reserveOf("POL").first()
             val (first, second) = empty.reserveOf("DEU").take(2)
@@ -163,7 +166,7 @@ class AiMovementTest {
     ): Double {
         val assessment = Assessment(context, state, Side.AXIS, profile)
         val preview = preview(context, state, target, attackers)
-        return assessment.judge.value(preview, assessment.citiesValue(listOf(target)))
+        return assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(target)))
     }
 
     private fun preview(

@@ -10,9 +10,10 @@ import com.jesuslcorominas.mesademando.core.game.GameContext
  *
  * When the combat system eliminates the losing side (`CombatRules.eliminatesLoser`), the whole stake is at
  * risk, so the attack is judged by its expected exchange: what it is expected to take (enemy counters and
- * the city) against what it is expected to lose, each counter weighed by its combat factor relative to the
- * mean of the rules, and own losses by `lossAversion`. It is worth it when that exchange is positive, at any
- * chance of winning. Otherwise (losers retreat) it is worth it when the chance of winning reaches
+ * the cities winning would take, `Assessment.attackCitiesValue`) against what it is expected to lose, each
+ * counter weighed by its combat factor relative to the mean of the rules, and own losses by `lossAversion`.
+ * It is worth it when that exchange is more than [EXCHANGE_MARGIN] times the worth at stake, at any chance of
+ * winning. Otherwise (losers retreat) it is worth it when the chance of winning reaches
  * `minAttackOdds`, and the value counts counters without weighing them.
  */
 internal class AttackJudge(
@@ -43,12 +44,29 @@ internal class AttackJudge(
             profile.lossAversion * odds.expectedAttackerLosses * meanWorth(preview.battle.attackers) + city
     }
 
-    /** Whether an attack with chance of winning [winOdds] and [value] is worth making by choice. */
+    /**
+     * Whether the attack of [preview], with [value], is worth making by choice. By exchange, the value has to
+     * be more than [EXCHANGE_MARGIN] times the worth of the attackers at stake.
+     */
     fun worthAttacking(
-        winOdds: Double,
+        preview: CombatPreview.Legal,
         value: Double,
-    ): Boolean = if (byExchange) value > 0.0 else winOdds >= profile.minAttackOdds
+    ): Boolean =
+        if (byExchange) {
+            value > EXCHANGE_MARGIN * preview.battle.attackers.sumOf { worthOf(it.type) }
+        } else {
+            preview.odds.attackerWins >= profile.minAttackOdds
+        }
 
     /** Mean worth of [fighters], which a battle never leaves empty. */
     private fun meanWorth(fighters: List<Fighter>): Double = fighters.map { worthOf(it.type) }.average()
+
+    private companion object {
+        /**
+         * Share of the worth at stake an attack has to gain, beyond breaking even, to be worth it. Without it,
+         * an even fight for a city is worth it, and the side with the initiative and more counters nearby wins
+         * the short games by attrition. Measured with the campaign and the scenarios (see the balance docs).
+         */
+        const val EXCHANGE_MARGIN = 0.4
+    }
 }

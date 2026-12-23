@@ -31,7 +31,7 @@ internal class CombatPlanner(
         while (!runner.exhausted && !runner.state.isOver) {
             val options =
                 attackOptions(runner.state, skipped)
-                    .filter { assessment.judge.worthAttacking(it.odds, it.value) && it.value > 0.0 }
+                    .filter { it.worth && it.value > 0.0 }
                     .sortedWith(OPTION_ORDER)
             val chosen = random.blunder(options, profile.blunderPermille).firstOrNull() ?: break
             if (runner.tryApply(chosen.action)) {
@@ -150,8 +150,8 @@ internal class CombatPlanner(
     ): AttackOption? {
         val action = GameAction.DeclareCombat(side, targets, attackers)
         val legal = Combat.preview(context, state, action) as? CombatPreview.Legal ?: return null
-        val value = assessment.judge.value(legal, assessment.citiesValue(targets))
-        return AttackOption(action, legal.odds.attackerWins, value)
+        val value = assessment.judge.value(legal, assessment.attackCitiesValue(state, legal, targets))
+        return AttackOption(action, value, assessment.judge.worthAttacking(legal, value))
     }
 
     /** Advances into each emptied hex worth it, with the first surviving counter that can. */
@@ -183,8 +183,9 @@ internal class CombatPlanner(
 
     private data class AttackOption(
         val action: GameAction.DeclareCombat,
-        val odds: Double,
         val value: Double,
+        /** Whether the attack is worth making by choice ([AttackJudge.worthAttacking]). */
+        val worth: Boolean,
     )
 
     private companion object {

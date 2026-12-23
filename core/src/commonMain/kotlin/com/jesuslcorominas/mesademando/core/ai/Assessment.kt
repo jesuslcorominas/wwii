@@ -2,6 +2,7 @@ package com.jesuslcorominas.mesademando.core.ai
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.combat.CombatPreview
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameState
@@ -52,8 +53,27 @@ internal class Assessment(
     /** Whether an attack is worth making, by the combat system of the rules. */
     val judge = AttackJudge(context, profile)
 
-    /** Total worth of the cities on [hexes], for the value of an attack on them. */
+    /** Total worth of the cities on [hexes]. */
     fun citiesValue(hexes: List<HexCoord>): Double = hexes.sumOf { hex -> cityAt(hex)?.let(::cityValue) ?: 0.0 }
+
+    /**
+     * Worth of the cities an attack on [targets] with [preview] goes for. When the losers are eliminated, a
+     * city counts only if winning takes it: every counter on its hex is a defender of the combat, so the hex
+     * is left empty, and a land attacker is there to enter it. Otherwise every city of the targets counts.
+     */
+    fun attackCitiesValue(
+        state: GameState,
+        preview: CombatPreview.Legal,
+        targets: List<HexCoord>,
+    ): Double {
+        if (!judge.byExchange) return citiesValue(targets)
+        if (preview.battle.attackers.none { it.type == CounterType.LAND }) return 0.0
+        val defenders =
+            preview.battle.defenders
+                .map { it.id }
+                .toSet()
+        return citiesValue(targets.filter { hex -> state.countersAt(hex).all { it in defenders } })
+    }
 
     /**
      * How many enemy land counters could reach each hex or one next to it on their next move: those of nations

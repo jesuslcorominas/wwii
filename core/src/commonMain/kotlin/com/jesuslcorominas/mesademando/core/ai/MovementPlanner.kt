@@ -201,15 +201,17 @@ internal class MovementPlanner(
                 }.sortedBy { it.value }
         if (attackers.isEmpty()) return false
         val preview = Combat.preview(context, state, GameAction.DeclareCombat(side, listOf(target), attackers))
-        return preview is CombatPreview.Legal && worthIt(preview, listOf(target))
+        return preview is CombatPreview.Legal && worthIt(state, preview, listOf(target))
     }
 
     private fun worthIt(
+        state: GameState,
         preview: CombatPreview.Legal,
         targets: List<HexCoord>,
     ): Boolean {
         val judge = assessment.judge
-        return judge.worthAttacking(preview.odds.attackerWins, judge.value(preview, assessment.citiesValue(targets)))
+        val value = judge.value(preview, assessment.attackCitiesValue(state, preview, targets))
+        return judge.worthAttacking(preview, value)
     }
 
     /** Whether every counter on [hex] belongs to a nation the side may attack. */
@@ -277,7 +279,7 @@ internal class MovementPlanner(
                     after,
                     GameAction.DeclareCombat(side, group, listOf(counter) + helpers),
                 )
-            preview is CombatPreview.Legal && worthIt(preview, group)
+            preview is CombatPreview.Legal && worthIt(after, preview, group)
         }
     }
 
