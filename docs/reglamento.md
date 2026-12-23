@@ -27,7 +27,8 @@ el reglamento con la partida. El modelo está en
 - Al crear un `GameContext` se comprueba con `RulesContextValidator` que la configuración encaja con
   los datos: las naciones de la entrada en guerra están en el catálogo, no son neutrales y entran dentro
   de la campaña (`earliestTurn` no pasa de `setup.lastTurn`); toda nación de entrada tardía del catálogo
-  tiene su entrada; las ciudades de la victoria están en el mapa, los especiales que nombra la selección
+  tiene su entrada; una nación que empieza fuera de la guerra solo despliega en su propio territorio; las
+  ciudades de la victoria están en el mapa, los especiales que nombra la selección
   en el setup, y el orden de turno juega todos los bandos del catálogo dentro de la campaña (ver
   [Orden de turno y fases](#orden-de-turno-y-fases)). Si no, es un error de configuración
   (`IllegalArgumentException`), igual que un setup que no encaja con el mapa. Las entradas y los tramos
@@ -226,9 +227,11 @@ y la [ADR 0018](decisiones/0018-alcance-de-movimiento-con-grafo-precalculado.md)
   terrestre en la costa (o en la orilla de un estrecho) detiene a los barcos del mar vecino. Las
   aéreas ni la ejercen ni la sufren. Quien empieza el movimiento en zona de control puede salir, pero
   se detiene en el siguiente hex con zona de control.
-- **Territorios y guerra.** Una ficha entra siempre en el territorio de su nación y en el de las
-  aliadas. En el de otra nación solo entra si su nación puede agredirla. Una nación fuera de la guerra
-  (la URSS antes de su turno) se mueve por su territorio, el de sus aliados y el mar. La agresión se
+- **Territorios y guerra.** Una ficha entra siempre en el territorio de su nación y, si su nación está en
+  guerra, en el de las aliadas. En el de otra nación solo entra si su nación puede agredirla. Una nación
+  fuera de la guerra (la URSS antes de su turno) solo se mueve por su propio territorio y por el mar: así
+  sus fichas no ocupan territorio aliado donde nadie puede atacarlas. Es una regla del motor, igual en los
+  dos presets. La agresión se
   aplica tras el movimiento, en el orden de la ruta, con la diplomacia de #16. Una zona de control que
   se active por esa agresión no afecta al movimiento que la provocó. Las terrestres y navales entran en
   cada hex de tierra de su ruta. Las aéreas solo entran en el territorio del hex donde acaban:
@@ -489,8 +492,9 @@ especiales están en juego (`SPECIAL_REINFORCEMENTS`).
   tabla da a sus naciones ese turno. Una nación con todos sus territorios conquistados no recibe nada: los
   refuerzos que le llegan mientras está conquistada se pierden al cerrar la fase, como los que no se colocan.
   Al liberar uno de sus territorios vuelve a recibir los de los turnos siguientes. Una nación fuera de la
-  guerra (la URSS antes de entrar) recibe y coloca igual.
-- **Dónde.** En cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
+  guerra (la URSS antes de entrar) también recibe los suyos, pero solo los coloca en su propio territorio
+  (las navales, en el mar junto a él).
+- **Dónde.** Para una nación en guerra, en cualquier territorio de una nación del bando (una ficha francesa puede salir en Gran
   Bretaña) y en los territorios enemigos que el bando ha conquistado del todo, con los mismos límites por
   tipo que en el despliegue. En un territorio invadido, solo en sus ciudades no tomadas y en los hexes de
   tierra del territorio vecinos a ellas; las aéreas, solo en esas ciudades, y las navales, solo en el mar
@@ -665,7 +669,8 @@ los bloques). Los presets reales se comprueban en JVM contra `data/`.
 - `commonTest/.../ruleset/RulesJsonTest`: ida y vuelta, versión no soportada y documentos mal formados.
 - `commonTest/.../ruleset/RulesContextValidatorTest`: naciones, ciudades y especiales desconocidos;
   tramos del orden de turno fuera de la campaña y bandos que faltan o sobran; entrada en guerra después
-  del último turno, neutral con entrada retrasada y nación de entrada tardía sin turno.
+  del último turno, neutral con entrada retrasada, nación de entrada tardía sin turno y nación fuera de la
+  guerra que despliega fuera de su territorio.
 - `commonTest/.../ruleset/InitiativeOrderTest`: orden por tiradas, empate a dos y a tres contra el turno
   anterior.
 - `commonTest/.../game/StandardRulesetTest`: fases por bando, orden de turno por preset, la tirada de

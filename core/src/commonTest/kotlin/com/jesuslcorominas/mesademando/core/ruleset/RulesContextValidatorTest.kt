@@ -2,6 +2,7 @@ package com.jesuslcorominas.mesademando.core.ruleset
 
 import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
 import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.map.TestMaps
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
@@ -183,6 +184,77 @@ class RulesContextValidatorTest {
             )
 
         assertEquals(listOf(RulesContextIssue.LateEntryWithoutTurn(NationId("CC"))), validate(config))
+    }
+
+    private fun deployingAbroad(fields: String) =
+        SetupJson.decode(
+            """
+            {
+              "formatVersion": 2, "id": "test-abroad", "name": "Test abroad", "catalog": "test-small",
+              "lastTurn": 4, $fields
+              "deployment": [
+                { "nation": "AA", "territory": "AA", "land": 1 },
+                { "nation": "BB", "territory": "AA", "land": 1 }
+              ],
+              "reinforcements": [], "specials": []
+            }
+            """,
+            catalog,
+        )
+
+    private val bravoEntersInTurn3 =
+        TestRulesets.scaled().config.copy(
+            warEntry =
+                WarEntryRules(
+                    listOf(DelayedEntry(NationId("BB"), 3, false), DelayedEntry(NationId("CC"), 3, false)),
+                ),
+        )
+
+    @Test
+    fun aNationOutOfTheWarDeploysOnlyAtHome() {
+        assertEquals(
+            listOf(RulesContextIssue.OutOfWarDeploysAbroad(NationId("BB"), TerritoryId("AA"))),
+            RulesContextValidator.validate(bravoEntersInTurn3, catalog, map, deployingAbroad("")),
+            "a delayed entry still to come",
+        )
+        assertEquals(
+            emptyList(),
+            RulesContextValidator
+                .validate(bravoEntersInTurn3, catalog, map, deployingAbroad("\"firstTurn\": 4,"))
+                .filterIsInstance<RulesContextIssue.OutOfWarDeploysAbroad>(),
+            "the entry came before the first turn",
+        )
+        assertEquals(
+            emptyList(),
+            validate(TestRulesets.scaled().config).filterIsInstance<RulesContextIssue.OutOfWarDeploysAbroad>(),
+            "at war from the start, a nation deploys where the setup says",
+        )
+    }
+
+    @Test
+    fun aScenarioNationThatStartsOutOfTheWarDeploysOnlyAtHome() {
+        val status =
+            """
+            "nations": ["AA", "BB"],
+            "nationStatus": [
+              { "nation": "AA", "side": "axis", "atWar": true },
+              { "nation": "BB", "side": "axis", "atWar": %s }
+            ],
+            """
+        val config = TestRulesets.scaled().config
+
+        assertEquals(
+            listOf(RulesContextIssue.OutOfWarDeploysAbroad(NationId("BB"), TerritoryId("AA"))),
+            RulesContextValidator
+                .validate(config, catalog, map, deployingAbroad(status.replace("%s", "false")))
+                .filterIsInstance<RulesContextIssue.OutOfWarDeploysAbroad>(),
+        )
+        assertEquals(
+            emptyList(),
+            RulesContextValidator
+                .validate(config, catalog, map, deployingAbroad(status.replace("%s", "true")))
+                .filterIsInstance<RulesContextIssue.OutOfWarDeploysAbroad>(),
+        )
     }
 
     @Test

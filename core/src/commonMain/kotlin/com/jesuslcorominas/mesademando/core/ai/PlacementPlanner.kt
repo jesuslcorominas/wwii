@@ -5,6 +5,7 @@ import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.reinforcement.Placement
 import com.jesuslcorominas.mesademando.core.reinforcement.Reinforcements
 
@@ -31,15 +32,26 @@ internal class PlacementPlanner(
     }
 
     fun reinforce(runner: PhaseRunner) {
-        val hexesByType = HashMap<CounterType, MutableList<HexCoord>>()
+        // One list of hexes per type for the nations at war, and one per nation and type for each nation out of
+        // the war, which places only at home. A land hex taken leaves every list, also those made later.
+        val hexesByKind = HashMap<Pair<NationId?, CounterType>, MutableList<HexCoord>>()
+        val taken = HashSet<HexCoord>()
         for (counter in Reinforcements.available(context, runner.state).sortedWith(byType())) {
-            val type = context.counter(counter)?.type ?: continue
+            val found = context.counter(counter) ?: continue
+            val type = found.type
+            val ownList = found.nation.takeUnless { runner.state.isAtWar(it) }
             val hexes =
-                hexesByType.getOrPut(type) {
-                    Placement.reinforcementHexes(context, runner.state, type, side).toMutableList()
+                hexesByKind.getOrPut(ownList to type) {
+                    Placement
+                        .reinforcementHexes(context, runner.state, type, side, found.nation)
+                        .filterNot { type == CounterType.LAND && it in taken }
+                        .toMutableList()
                 }
             val placed = place(runner, counter, type, hexes) ?: continue
-            if (type == CounterType.LAND) hexes.remove(placed)
+            if (type == CounterType.LAND) {
+                taken += placed
+                hexesByKind.filterKeys { it.second == CounterType.LAND }.values.forEach { it.remove(placed) }
+            }
         }
     }
 

@@ -74,12 +74,14 @@ object Reinforcements {
                 reinforcementPhase -> available(context, state).sortedBy { it.value }
                 else -> return emptyMap()
             }
-        // The hexes depend only on the territory (in the deployment) and the type: worked out once for each.
-        val cache = HashMap<Pair<CounterLocation?, CounterType>, List<HexCoord>>()
+        // The hexes depend only on the territory (in the deployment), the nation and the type: worked out once
+        // for each.
+        val cache = HashMap<Triple<CounterLocation?, NationId, CounterType>, List<HexCoord>>()
         val options = LinkedHashMap<CounterId, List<HexCoord>>()
         for (counter in candidates) {
-            val type = context.counter(counter)?.type ?: continue
-            val key = (state.locationOf(counter) as? CounterLocation.PendingDeployment) to type
+            val found = context.counter(counter) ?: continue
+            val type = found.type
+            val key = Triple(state.locationOf(counter) as? CounterLocation.PendingDeployment, found.nation, type)
             val hexes =
                 cache.getOrPut(key) {
                     when (val found = legalHexes(context, state, counter, side, deploymentPhase, reinforcementPhase)) {
@@ -101,8 +103,8 @@ object Reinforcements {
         deploymentPhase: PhaseId,
         reinforcementPhase: PhaseId,
     ): LegalHexes {
-        val type =
-            context.counter(counter)?.type ?: return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
+        val found = context.counter(counter) ?: return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
+        val type = found.type
         return when (state.phase) {
             deploymentPhase -> {
                 val pending =
@@ -114,7 +116,7 @@ object Reinforcements {
                 if (counter !in available(context, state)) {
                     return LegalHexes.Refused(ReinforcementRejection.NotPlaceable(counter))
                 }
-                LegalHexes.Found(Placement.reinforcementHexes(context, state, type, side))
+                LegalHexes.Found(Placement.reinforcementHexes(context, state, type, side, found.nation))
             }
             else -> LegalHexes.Refused(ReinforcementRejection.NotPlacementPhase(state.phase))
         }

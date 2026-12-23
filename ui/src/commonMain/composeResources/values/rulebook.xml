@@ -64,7 +64,7 @@
     <string name="rb_move_pass_own">Una ficha de superficie puede atravesar hexes con fichas de superficie propias pagando %1$d más por cada uno.</string>
     <string name="rb_move_foreign_counters">Nunca se atraviesa un hex con fichas de otro bando, aunque sea aliado. Los aviones sobrevuelan cualquier ficha.</string>
     <string name="rb_move_zone">Zona de control: cada ficha terrestre o naval de una nación en guerra controla los seis hexes de alrededor. Una ficha de superficie enemiga que entra en ella se detiene allí y tiene que combatir. Quien empieza el movimiento en zona de control puede salir, pero se detiene en la siguiente. Los aviones ni la ejercen ni la sufren.</string>
-    <string name="rb_move_territory">Entrar en el territorio de un neutral lo mete en la guerra. Una nación que aún no está en guerra solo se mueve por su territorio, el de sus aliados y el mar. Un avión solo entra en el territorio del hex donde acaba.</string>
+    <string name="rb_move_territory">Entrar en el territorio de un neutral lo mete en la guerra. Una nación que aún no está en guerra solo se mueve por su propio territorio y por el mar. Un avión solo entra en el territorio del hex donde acaba.</string>
     <string name="rb_move_strait">Una ficha terrestre no cruza un estrecho por sí sola: necesita un transporte o un puente naval.</string>
 
     <!-- Rulebook: combat -->
@@ -109,7 +109,7 @@
     <string name="rb_conquest_nation">Una nación con todos sus territorios conquistados deja de recibir refuerzos hasta que libere alguno.</string>
 
     <!-- Rulebook: reinforcements and war entry -->
-    <string name="rb_reinf_place">En la fase de refuerzos, cada bando coloca las fichas que le tocan ese turno en territorio propio o aliado, o en territorio enemigo conquistado del todo. Las terrestres van en tierra, las aéreas en un aeropuerto y las navales en el mar junto a la costa.</string>
+    <string name="rb_reinf_place">En la fase de refuerzos, cada bando coloca las fichas que le tocan ese turno en territorio propio o aliado, o en territorio enemigo conquistado del todo. Una nación que aún no está en guerra solo coloca en su propio territorio. Las terrestres van en tierra, las aéreas en un aeropuerto y las navales en el mar junto a la costa.</string>
     <string name="rb_reinf_invaded">En un territorio invadido solo se colocan en sus ciudades no tomadas y en los hexes de alrededor.</string>
     <string name="rb_reinf_lost">Las fichas que no se colocan al cerrar la fase se pierden.</string>
     <string name="rb_reinf_specials_none">No hay refuerzos especiales.</string>

@@ -92,9 +92,16 @@ class MovementSupportTest {
         assertTrue(may(AA, NN), "a neutral can be attacked")
         assertTrue(may(AA, RR), "the USSR enters the war if attacked")
         assertTrue(may(BB, RR), "allied")
-        assertTrue(may(RR, BB), "allied, even out of the war")
+        assertTrue(may(RR, RR), "out of the war it stays at home")
+        assertFalse(may(RR, BB), "allied, but out of the war")
         assertFalse(may(RR, NN), "out of the war it cannot attack")
         assertFalse(may(RR, AA))
+
+        val ussrAtWar = state.withNation(RR, NationStatus(Side.USSR, atWar = true))
+        assertTrue(
+            DiplomaticBelligerence.mayEnterTerritoryOf(context, ussrAtWar, RR, BB),
+            "allied, once at war",
+        )
     }
 
     // --- Entering territories ---

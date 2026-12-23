@@ -298,6 +298,21 @@ class VictoryTest {
     }
 
     @Test
+    fun twoCoalitionsMeetingTheirOwnGoalsAtOnceIsADraw() {
+        val cities = listOf(ALFA, BRAVO_A, ConquestWorld.BRAVO_B, RED)
+        val axisGoal = CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 2, sides = setOf(Side.AXIS))
+        val alliedGoal =
+            CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 2, sides = setOf(Side.WESTERN_ALLIES, Side.USSR))
+        val context = context(listOf(axisGoal, alliedGoal))
+
+        // The axis takes red: two cities each, and each coalition reaches its own goal.
+        assertEquals(
+            GameResult.Drawn(4, DrawReason.SIMULTANEOUS_VICTORY),
+            resultOf(context, state(context, owners = mapOf(RED to AA), turn = 4)),
+        )
+    }
+
+    @Test
     fun aMajorityOfOtherSidesNeverGivesTheWin() {
         // The allies hold all three, but the goal is only the axis's: nobody wins and the campaign ends drawn.
         val axisGoal =
