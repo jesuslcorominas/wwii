@@ -3,7 +3,8 @@
 Versión en texto del artboard «Mapa de navegación» del lienzo (página «Navegación y esqueletos»).
 Debajo de cada pantalla va el nombre de su artboard en `mocks/`. Formas: rectángulo, pantalla;
 redondeado, estado del tablero; rombo, diálogo; bandera, salto a otra rama.
-Lo genera `tools/handoff/nav.py`; si cambia la navegación, se cambia allí y se regenera.
+Se mantiene a mano: el generador con el que se creó no está en el repo, así que un cambio de navegación
+se refleja editando este fichero.
 
 Reglas: «Atrás» vuelve a la pantalla anterior del árbol; en el tablero abre el menú de partida.
 Antes del tablero va siempre la carga, y en partida nueva, el despliegue inicial.
@@ -40,6 +41,8 @@ flowchart LR
   n13>"→ Partida<br/><small>banda inferior</small>"]
   n1 --> n14
   n14["Reglamento y tutorial<br/><small>Tutorial</small>"]
+  n14 -->|Tutorial| n39
+  n39>"→ Partida<br/><small>banda inferior</small>"]
   n1 --> n15
   n15["Ajustes<br/><small>Ajustes</small>"]
   n15 --> n16
