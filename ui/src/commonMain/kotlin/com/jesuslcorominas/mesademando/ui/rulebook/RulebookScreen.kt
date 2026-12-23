@@ -63,8 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * «Rules and tutorial» from the main menu (mock `Tutorial`): the card that starts the [tutorial] where it was left
- * ([onStartTutorial]) or from its first step ([onRestartTutorial]), when there is one, then the presets of [campaign] to choose from and the chapters of the chosen one, with the sections that
- * change between presets marked.
+ * ([onStartTutorial]) or from its first step ([onRestartTutorial]), when there is one, then the presets of
+ * [campaign] to choose from and the chapters of the chosen one, with the sections that change between presets
+ * marked.
  */
 @Composable
 internal fun RulebookScreen(

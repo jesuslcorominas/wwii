@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.TestData
@@ -26,6 +28,7 @@ import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -53,9 +56,11 @@ class TutorialCardTest {
             }
         }.use { scene ->
             scene.render(0)
+            assertEquals("Desplegada", scene.node(collapse)!!.config.getOrNull(SemanticsProperties.StateDescription))
             scene.node(collapse)!!.click()
             scene.render(FRAME)
             assertNotNull(scene.node(expand), "the card is folded")
+            assertEquals("Plegada", scene.node(expand)!!.config.getOrNull(SemanticsProperties.StateDescription))
             assertNull(scene.node(collapse))
 
             run = run.next()

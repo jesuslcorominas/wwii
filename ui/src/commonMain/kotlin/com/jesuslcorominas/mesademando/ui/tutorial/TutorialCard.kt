@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,6 +56,8 @@ import com.jesuslcorominas.mesademando.ui.resources.tut_exit
 import com.jesuslcorominas.mesademando.ui.resources.tut_expand
 import com.jesuslcorominas.mesademando.ui.resources.tut_finish
 import com.jesuslcorominas.mesademando.ui.resources.tut_next
+import com.jesuslcorominas.mesademando.ui.resources.tut_state_collapsed
+import com.jesuslcorominas.mesademando.ui.resources.tut_state_expanded
 import com.jesuslcorominas.mesademando.ui.resources.tut_step_of
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
@@ -212,6 +215,7 @@ private fun FoldButton(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(if (expanded) Res.string.tut_collapse else Res.string.tut_expand)
+    val state = stringResource(if (expanded) Res.string.tut_state_expanded else Res.string.tut_state_collapsed)
     val color = AppColors.onSurface
     Box(
         modifier
@@ -220,7 +224,10 @@ private fun FoldButton(
             // Opaque, so text scrolled under it does not show through.
             .background(AppColors.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            .semantics {
+                contentDescription = label
+                stateDescription = state
+            },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(20.dp)) {
