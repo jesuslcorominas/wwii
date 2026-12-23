@@ -180,6 +180,53 @@ class Europe1939MovementTest {
         }
     }
 
+    @Test
+    fun anAircraftOutOfTheWarMayFlyOverAlliedTerritoryAndEndInItsOwn() {
+        val sun = NationId("SUN")
+        val aircraft = CounterId.of(sun, CounterType.AIR, 1)
+        val soviet = map.hexesOf(TerritoryId("SUN")).filter(::isLand).toSet()
+        val poland = map.hexesOf(TerritoryId("POL")).filter(::isLand).toSet()
+        // A soviet hex, a polish one next to it and another soviet hex next to the polish one.
+        val (from, over, back) =
+            soviet.sorted().firstNotNullOf { start ->
+                start.neighbors().filter { it in poland }.firstNotNullOfOrNull { middle ->
+                    middle
+                        .neighbors()
+                        .firstOrNull { it in soviet && it != start }
+                        ?.let { Triple(start, middle, it) }
+                }
+            }
+        for (preset in Europe1939Rulesets.all) {
+            val context = context(preset)
+            val engine = GameEngine(context)
+            val outOfWar =
+                state(context, mapOf(aircraft to from)).copy(
+                    position = TurnPosition(1, Side.USSR, StandardRuleset.MOVEMENT),
+                )
+            assertTrue(!outOfWar.isAtWar(sun), preset.id)
+
+            val flown = engine.apply(outOfWar, GameAction.MoveCounter(Side.USSR, aircraft, listOf(over, back)))
+            assertEquals(
+                CounterLocation.OnMap(back),
+                assertIs<ActionResult.Applied>(flown, preset.id).state.locationOf(aircraft),
+                preset.id,
+            )
+            assertTrue(!assertIs<ActionResult.Applied>(flown).state.isAtWar(sun), preset.id)
+
+            val landed = engine.apply(outOfWar, GameAction.MoveCounter(Side.USSR, aircraft, listOf(over)))
+            assertEquals(MovementRejection.ForbiddenTerritory(over), assertIs<ActionResult.Rejected>(landed).reason)
+            val reach = Movement.reachable(context, outOfWar, aircraft)!!
+            assertTrue(back in reach.destinations, preset.id)
+            assertTrue(reach.destinations.keys.none { it in poland }, preset.id)
+
+            val atWar = outOfWar.withNation(sun, outOfWar.nations.getValue(sun).copy(atWar = true))
+            assertIs<ActionResult.Applied>(
+                engine.apply(atWar, GameAction.MoveCounter(Side.USSR, aircraft, listOf(over))),
+                preset.id,
+            )
+        }
+    }
+
     // --- Speed ---
 
     /**
