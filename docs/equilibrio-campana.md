@@ -1,77 +1,99 @@
 # Equilibrio de la campaña 1939-1945
 
 Este documento recoge cómo se mide el equilibrio de la campaña de 18 turnos
-(`data/setup/europe-1939.json`) con los dos reglamentos, el resultado antes y después del ajuste y lo
-que queda fuera del alcance de los datos de despliegue y refuerzos. El criterio de las cifras de la
-tabla está en [Diseño de la tabla de refuerzos](diseno-refuerzos.md); el de los escenarios cortos, en
-[Escenarios](escenarios.md).
+(`data/setup/europe-1939.json`) con los dos reglamentos, los resultados y los ajustes hechos. El criterio
+de las cifras de la tabla de refuerzos está en [Diseño de la tabla de refuerzos](diseno-refuerzos.md); el
+de los escenarios cortos, en [Escenarios](escenarios.md). La decisión sobre las metas de victoria está en
+la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md).
 
 ## En resumen
 
-Con 100 semillas por reglamento, la campaña cumple los umbrales de la herramienta, pero **todavía no
-está equilibrada**:
+Con 300 semillas por reglamento y tres combinaciones de niveles de IA, la campaña cumple todos los
+criterios:
 
-1. **Avanzado: el Eje no gana ninguna partida.** Los Aliados ganan el 45 % por ciudades objetivo y el
-   resto son tablas.
-2. **Clásico: el 89 % de las partidas acaba en tablas** por fin de campaña.
-3. **La ventaja en las tablas queda en el límite:** con 200 semillas, 1,53x en el Clásico y 1,52x en el
-   Avanzado, por encima de 1,5x.
-
-Los dos primeros dependen de las reglas de victoria. El tercero, en el Avanzado, del catálogo; en el
-Clásico, de lo dispersas que salen las partidas. Ninguno se resuelve con el despliegue ni la tabla de
-refuerzos (ver [lo que los datos no resuelven](#lo-que-los-datos-de-despliegue-y-refuerzos-no-resuelven)).
+1. **Avanzado:** cada coalición tiene su meta de ciudades objetivo al acabar (los Aliados conservar 20 de
+   las 36, el Eje llegar a 11). Con IA Normal, 45 % Eje, 42 % Aliados y 13 % tablas. Antes, el Eje no
+   ganaba nunca y más de la mitad de las partidas acababa en tablas.
+2. **Clásico:** gana la coalición que al acabar controla 9 de las 22 capitales nacionales. Con IA Normal,
+   47 % Eje, 39 % Aliados y 13 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
+3. **Estable con otros niveles:** con el Eje o los Aliados en Difícil, ningún bando pasa del 54 % y las
+   tablas no pasan del 17 %.
 
 ## Método
 
-- Partidas completas de la IA contra sí misma, nivel normal en todos los bandos, semillas 1 a 100 por
-  reglamento. Las semillas fijan los dados: el informe es reproducible.
-- Herramienta: `./gradlew :core:scenarioBalance` juega la campaña y los escenarios de `data/setup/`.
-  Para trabajar solo con la campaña: `-PbalanceScenario=europe-1939`; para otro número de partidas:
+- Partidas completas de la IA contra sí misma. Las semillas fijan los dados: el informe es reproducible.
+- Herramienta: `./gradlew :core:scenarioBalance` juega la campaña y los escenarios de `data/setup/`. Para
+  trabajar solo con la campaña: `-PbalanceScenario=europe-1939`; para otro número de partidas:
   `-PbalanceSeeds=N`. El informe sale en `core/build/reports/scenario-balance.md`. No forma parte de
-  `check`: 200 partidas de campaña tardan alrededor de medio minuto.
-- Criterio, por reglamento:
+  `check`: la pasada completa tarda unos tres minutos.
+- **Campaña:** semillas 1 a 300 por reglamento y tres combinaciones de niveles: Normal contra Normal, Eje
+  en Difícil (el resto Normal) y Aliados en Difícil (Occidentales y URSS en Difícil, Eje Normal). Con 300
+  semillas, una proporción del 40 % tiene un error típico de unos 3 puntos (con 100, de casi 5). Dos IA igual de prudentes tienden a empatar, así que una sola combinación no
+  basta.
+- **Escenarios:** semillas 1 a 100, IA Normal en todos los bandos, con los criterios de
+  [Escenarios](escenarios.md).
+- Criterios de la campaña, en **cada** combinación:
   1. ningún bando gana más del 65 % de las partidas (las tablas no son victoria);
   2. ninguna partida se queda sin terminar;
-  3. las tablas no esconden un bando muy por delante: en ellas, la coalición con más fichas en juego
-     tiene de media menos de 1,5 veces las de la otra.
+  3. Avanzado: tablas como mucho el 25 %, y con Normal contra Normal cada coalición gana entre el 30 y el
+     55 %;
+  4. Clásico: cada coalición gana al menos el 20 % y las tablas no pasan del 45 %;
+  5. las tablas no esconden una coalición muy por delante: si pasan del 30 % de las partidas, la coalición
+     con más ciudades objetivo al acabar tiene de media menos de 1,5 veces las de la otra.
 - El informe da además los motivos de victoria y de tablas, el turno de fin, las fichas en juego y las
-  ciudades objetivo de cada coalición al final, y cuántas tablas acaba por delante cada una.
+  ciudades de cada coalición al final, y sobre qué ciudades se cuenta el reparto: en el Clásico, las 22
+  capitales nacionales; en el Avanzado, sus 36 ciudades objetivo.
+
+### Por qué la ventaja en tablas se mide en ciudades
+
+La medida anterior, en fichas en juego, daba por buena la simetría en fichas. El catálogo no es simétrico
+(80 fichas aliadas frente a 61 del Eje) y en el Avanzado los Aliados acaban con unas 1,6 veces las fichas
+del Eje en todas las partidas, no solo en las tablas: la medida castigaba el catálogo, no el resultado. Las
+ciudades objetivo son lo que decide la partida. Con metas distintas por coalición (20 frente a 11), el
+cociente de ciudades del Avanzado también es alto (1,9x en sus tablas), por eso solo se exige cuando las
+tablas son muchas: con pocas, la media es ruido y la partida ya se decide casi siempre.
 
 ## Resultado
 
-### Antes y después (100 semillas por reglamento)
+Victorias del Eje / de los Occidentales con la URSS / tablas, 300 partidas por fila. «Antes» son las
+condiciones de victoria anteriores (Avanzado: 20 de 36 para cualquier coalición; Clásico: sin victoria
+por ciudades), medidas con la misma herramienta y las mismas semillas.
 
-| Reglamento | | Eje | Occidentales + URSS | **Tablas (motivo)** | Sin terminar | Ventaja en tablas | Por delante en tablas (Eje / Aliados) |
-|---|---|---|---|---|---|---|---|
-| Clásico | antes | 3 % | 6 % | **91 % (fin de campaña)** | 0 | 1,49x | 30 / 55 |
-| Clásico | después | 3 % | 8 % | **89 % (fin de campaña)** | 0 | 1,43x | 35 / 48 |
-| Avanzado | antes | 0 % | 40 % | **60 % (fin de campaña)** | 0 | 1,59x | 2 / 58 |
-| Avanzado | después | 0 % | 45 % | **55 % (fin de campaña)** | 0 | 1,45x | 2 / 53 |
+| Reglamento | IA | Antes | Después | Sin terminar |
+|---|---|---|---|---|
+| Clásico | Normal contra Normal | 4 / 8 / **88 %** | 47 / 39 / 13 % | 0 |
+| Clásico | Eje Difícil | 2 / 6 / **92 %** | 46 / 37 / 17 % | 0 |
+| Clásico | Aliados Difíciles | 8 / 9 / **83 %** | 37 / 46 / 17 % | 0 |
+| Avanzado | Normal contra Normal | **0** / 42 / 58 % | 45 / 42 / 13 % | 0 |
+| Avanzado | Eje Difícil | **0** / 33 / 67 % | 49 / 33 / 17 % | 0 |
+| Avanzado | Aliados Difíciles | **0** / 54 / 46 % | 34 / 54 / 12 % | 0 |
 
-Las victorias del Clásico son todas por proporción de fuerzas. Las del Avanzado son casi todas por
-ciudades al final de la campaña (43 de 45 después del ajuste) y el resto por proporción de fuerzas.
+- La IA juega igual con las dos versiones: las medias de fichas en juego al final son idénticas en cada
+  combinación.
+  Solo cambia quién gana al acabar: en el Avanzado, las tablas con el Eje por encima de 11 objetivos pasan
+  a ser victorias del Eje; en el Clásico, las tablas pasan a decidirse por las capitales.
+- Casi todas las victorias llegan al acabar el turno 18 por las metas de ciudades. El resto son por
+  proporción de fuerzas y, en el Avanzado, alguna por las ciudades clave.
+- Ventaja media en las tablas, en ciudades objetivo: 1,18-1,19x en el Clásico; 1,90x en el Avanzado, con
+  tablas entre el 12 y el 17 %, por debajo del corte del 30 %.
+- Los escenarios cortos no cambian: tienen sus propias condiciones de ciudades, que sustituyen a las del
+  reglamento.
 
-### Con 200 semillas
+### Umbral del Clásico: 9 capitales y no 10
 
-Con el doble de partidas, la ventaja en tablas queda justo en el límite:
+La primera medición, con 10 de las 22 capitales, daba 32 / 27 / 40 % con IA Normal, pero con el Eje en
+Difícil los Aliados se quedaban en el 19 % y las tablas en el 54 %, fuera de los criterios. Con 9, las tres
+combinaciones cumplen con margen. No hay empates por victoria simultánea: de las 22 capitales, 6 son de
+neutrales, y en ninguna partida medida llegan las dos coaliciones a 9 a la vez.
 
-| Reglamento | | Eje | Occidentales + URSS | Tablas | Ventaja en tablas |
-|---|---|---|---|---|---|
-| Clásico | antes | 4 % | 9 % | 88 % | 1,53x |
-| Clásico | después | 4 % | 9 % | 88 % | 1,53x |
-| Avanzado | antes | 0 % | 43 % | 57 % | 1,59x |
-| Avanzado | después | 0 % | 42 % | 59 % | 1,52x |
+## Ajuste de los refuerzos
 
-El ajuste mejora con claridad el Avanzado. En el Clásico el cambio queda dentro del ruido: las tablas
-se reparten entre las dos coaliciones y su ventaja media depende más del azar de cada partida que de la
-tabla de refuerzos.
+Antes de las metas de ciudades, un primer ajuste de los datos: los cuatro últimos refuerzos alemanes (1 T en
+el turno 12, 1 A en el 13, 1 T en el 14 y 1 T en el 15) llegan en los turnos 8 a 11. Con las condiciones de
+victoria anteriores y 200 semillas, el Avanzado pasaba de 0 / 43 / 57 % a 0 / 42 / 59 % y el Clásico se
+quedaba en 4 / 9 / 88 %: la tabla de refuerzos no era el cuello de botella.
 
-## Ajuste
-
-Los cuatro últimos refuerzos alemanes (1 T en el turno 12, 1 A en el 13, 1 T en el 14 y 1 T en el 15)
-llegan en los turnos 8 a 11. Nada más cambia.
-
-Otras pruebas, descartadas (200 semillas, ventaja en tablas Clásico / Avanzado):
+Otras pruebas, descartadas entonces (200 semillas, ventaja en tablas medida en fichas, Clásico / Avanzado):
 
 | Cambio sobre el ajuste elegido | Clásico | Avanzado | Por qué se descarta |
 |---|---|---|---|
@@ -81,25 +103,13 @@ Otras pruebas, descartadas (200 semillas, ventaja en tablas Clásico / Avanzado)
 | Primeras llegadas de EEUU un turno más tarde | 1,45x | 1,54x | Mejora el Clásico y empeora el Avanzado |
 | Refuerzos terrestres británicos un turno más tarde | 1,49x | 1,56x | Empeora el Avanzado |
 
-## Lo que los datos de despliegue y refuerzos no resuelven
+## Pendiente
 
-- **Clásico: casi todo acaba en tablas.** El reglamento no tiene victoria por ciudades: solo deciden la
-  rendición, la aniquilación y la proporción de fuerzas 3:1, y tras el turno 18 la partida queda en
-  tablas. Con la IA actual, nueve de cada diez campañas llegan al final sin vencedor. Es una cuestión de
-  diseño del reglamento (cómo se gana una campaña del Clásico), no de la tabla de refuerzos.
-- **Avanzado: el Eje no gana nunca.** Las victorias son de los Aliados por mayoría de ciudades
-  objetivo al final: empiezan con 20 de las 36 y al Eje le cuesta quitarles las suficientes. Equilibrar
-  eso pide revisar los objetivos del reglamento (reparto, peso o umbral), no el despliegue.
-- **Avanzado: el techo del catálogo.** El catálogo da 61 fichas al Eje y 80 a los Aliados (1,31x). Al
-  final de la campaña del Avanzado quedan, de media, 31,7 frente a 51,0, y en las tablas van por delante
-  los Aliados casi siempre (53 de 55). Las fichas solo se pueden mover en el tiempo, y moverlas cambia
-  poco cuántas siguen en juego al final, así que la ventaja media en las tablas no baja con margen de
-  1,5x. Para tener margen, el cambio que se propondría es de catálogo: unas 4 fichas terrestres más para
-  Alemania (de 30 a 34, repartidas en 1942-1943) o, a la inversa, 2-3 terrestres menos para EEUU. La
-  proporción del catálogo bajaría a 1,23x-1,28x; cuánto baja la del final de partida hay que medirlo con
-  esta misma herramienta. Cualquiera de los dos cambia la escala relativa de
-  [Diseño de la tabla de refuerzos](diseno-refuerzos.md) y queda pendiente de decisión.
-- **Clásico: la ventaja viene de la dispersión.** Al final, las medias están cerca (22,2 fichas del Eje
-  frente a 24,6) y las tablas se reparten: va por delante el Eje en 35 y los Aliados en 48. La ventaja
-  media sale de lo dispersas que son las partidas, no de un techo del catálogo. La propuesta de catálogo
-  apunta al Avanzado; en el Clásico su efecto es incierto y podría inclinar la balanza hacia el Eje.
+- **Naciones fuera de la guerra.** Una nación que aún no ha entrado en la guerra puede moverse por el
+  territorio de sus aliados, y la IA no la ataca para no meterla en la guerra. Corregirlo cambia el frente
+  polaco y obliga a volver a medir estas metas.
+- **Umbral de ataque de la IA.** En el Clásico, quien pierde un combate lo pierde todo, y la IA decide el
+  ataque con la misma probabilidad mínima que en el Avanzado. Con una IA más agresiva en un bando, el
+  reparto se mueve mucho; un jugador humano agresivo verá otra cosa que estas cifras.
+- **Listas propias de ciudades del Avanzado.** Las 36 ciudades objetivo incluyen siete de naciones neutrales;
+  cambiar la lista obliga a recalibrar los umbrales de 20 y 11.
