@@ -142,7 +142,7 @@ class BoardModelTest {
 
     @Test
     fun objectivesAreTheCitiesOfTheVictoryConditionsOfTheRules() {
-        // The Classic preset wins with 10 of the 22 national capitals: those are its objectives.
+        // The Classic preset wins with 9 of the 22 national capitals: those are its objectives.
         val classic = GameLayers.of(board.context, start, layers).objectives
         assertEquals(22, classic.size)
         assertTrue(layers.cities.map { it.id }.containsAll(classic))

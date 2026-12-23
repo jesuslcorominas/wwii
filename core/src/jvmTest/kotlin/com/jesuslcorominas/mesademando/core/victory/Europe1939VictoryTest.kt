@@ -250,7 +250,7 @@ class Europe1939VictoryTest {
     }
 
     @Test
-    fun aCoalitionWithTenCapitalsWinsTheClassicCampaign() {
+    fun aCoalitionWithNineCapitalsWinsTheClassicCampaign() {
         val context = context(Europe1939Rulesets.classic)
         val capitals =
             Europe1939Rulesets.classic.config.cityVictory.conditions
@@ -262,7 +262,7 @@ class Europe1939VictoryTest {
         val taken =
             capitals
                 .filter { start.controllerOf(it) != Side.AXIS && it != CityId("london") }
-                .take(10 - axisNow)
+                .take(9 - axisNow)
                 .associateWith { deu }
 
         // Before the last turn the capitals give nothing.

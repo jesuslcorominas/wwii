@@ -78,7 +78,7 @@ class RulebookTest {
 
         val classic = presets.single { it != advanced }
         val chapters = chapters(classic)
-        assertEquals(listOf(10, 22), numbers(chapters.sectionOf(Res.string.rb_victory_hold_at_end)))
+        assertEquals(listOf(9, 22), numbers(chapters.sectionOf(Res.string.rb_victory_hold_at_end)))
         assertEquals(null, chapters.sectionOf(Res.string.rb_victory_cities_none))
         assertEquals(null, chapters.sectionOf(Res.string.rb_victory_hold_at_end_sides))
     }

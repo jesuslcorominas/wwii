@@ -71,7 +71,7 @@
       {
         "type": "hold_at_least_at_end",
         "cities": ["oslo", "helsinki", "stockholm", "moscow", "copenhagen", "dublin", "london", "amsterdam", "berlin", "warsaw", "brussels", "paris", "budapest", "bern", "belgrade", "bucharest", "lisbon", "madrid", "sofia", "rome", "ankara", "athens"],
-        "minimum": 10
+        "minimum": 9
       }
     ],
     "specials": {

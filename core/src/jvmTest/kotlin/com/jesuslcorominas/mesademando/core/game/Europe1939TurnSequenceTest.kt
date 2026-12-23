@@ -70,7 +70,7 @@ class Europe1939TurnSequenceTest {
         assertTrue(played.turnStarts.all { it.order == AXIS_FIRST && it.initiative.isEmpty() })
         assertEquals(3 + 18 * 3 * StandardRuleset.PHASES.size, played.positions.size)
         assertEquals(TurnPosition(18, Side.WESTERN_ALLIES, StandardRuleset.END), played.end.position)
-        // Nobody moves, so the allies keep the capitals they start with, at least 10 of the 22.
+        // Nobody moves, so the allies keep the capitals they start with, at least 9 of the 22.
         assertEquals(
             GameResult.Won(listOf(Side.WESTERN_ALLIES, Side.USSR), VictoryReason.HOLD_CITIES_AT_END, 18),
             played.end.result,

@@ -194,7 +194,7 @@ class Europe1939RulesetsTest {
         // The same cities the AI takes as objectives when the rules name none: its play does not change.
         assertEquals(capitals, majority.cities.toSet())
         assertEquals(22, majority.cities.size)
-        assertEquals(10, majority.minimum)
+        assertEquals(9, majority.minimum)
         assertEquals(null, majority.sides)
     }
 
