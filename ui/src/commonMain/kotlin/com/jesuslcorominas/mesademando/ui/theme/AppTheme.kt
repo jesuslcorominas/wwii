@@ -6,11 +6,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 
-private val LocalAppTextStyles = staticCompositionLocalOf<AppTextStyles> { error("WwiiTheme is not set") }
+private val LocalAppTextStyles = staticCompositionLocalOf<AppTextStyles> { error("AppTheme is not set") }
 
 /** Theme of the app: dark Material 3 with the colors, type, radii and spacing of the design tokens. */
 @Composable
-fun WwiiTheme(content: @Composable () -> Unit) {
+fun AppTheme(content: @Composable () -> Unit) {
     val styles = rememberAppTextStyles()
     CompositionLocalProvider(LocalAppTextStyles provides styles) {
         MaterialTheme(
@@ -22,7 +22,7 @@ fun WwiiTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Access to the app's own styles inside [WwiiTheme]. */
+/** Access to the app's own styles inside [AppTheme]. */
 internal object AppTheme {
     val type: AppTextStyles
         @Composable @ReadOnlyComposable

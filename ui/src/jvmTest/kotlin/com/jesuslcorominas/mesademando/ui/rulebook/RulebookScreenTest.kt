@@ -19,7 +19,7 @@ import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialFiles
@@ -57,7 +57,7 @@ class RulebookScreenTest {
             val chapters = chapters(index)
             for (chapter in ChapterId.entries) {
                 ImageComposeScene(WIDTH, HEIGHT, Density(2f)) {
-                    WwiiTheme { Rulebook(chapters, onBack = {}, opened = chapter) }
+                    AppTheme { Rulebook(chapters, onBack = {}, opened = chapter) }
                 }.use { scene ->
                     val image = scene.render()
                     if (chapter == ChapterId.COMBAT) {
@@ -75,7 +75,7 @@ class RulebookScreenTest {
         var left = false
         ImageComposeScene(WIDTH, HEIGHT, Density(2f)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
-                WwiiTheme { Rulebook(chapters(0), onBack = { left = true }, opened = ChapterId.MOVEMENT) }
+                AppTheme { Rulebook(chapters(0), onBack = { left = true }, opened = ChapterId.MOVEMENT) }
             }
         }.use { scene ->
             scene.render()
@@ -177,7 +177,7 @@ class RulebookScreenTest {
         ImageComposeScene(WIDTH, HEIGHT, Density(DENSITY)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 SettingsHost(settings) {
-                    WwiiTheme {
+                    AppTheme {
                         RulebookScreen(
                             campaign,
                             onBack = {},

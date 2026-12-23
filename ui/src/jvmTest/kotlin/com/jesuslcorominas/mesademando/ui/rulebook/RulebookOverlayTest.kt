@@ -17,7 +17,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.rb_combat_factors
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -45,7 +45,7 @@ class RulebookOverlayTest {
         var gameBack = 0
         ImageComposeScene(WIDTH, HEIGHT, Density(1.5f)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
-                WwiiTheme {
+                AppTheme {
                     // The game's own «back», registered first as GameScreen does.
                     BackInterceptor { gameBack++ }
                     Box(Modifier.fillMaxSize().background(AppColors.background)) {

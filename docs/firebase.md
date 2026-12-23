@@ -76,9 +76,9 @@ En local viven en un directorio fuera del repo, con una carpeta por proyecto:
     firebase-web.json
 ```
 
-La build lo encontrará con la propiedad de Gradle `wwii.firebaseConfigDir` (en
+La build lo encontrará con la propiedad de Gradle `mesademando.firebaseConfigDir` (en
 `~/.gradle/gradle.properties`, nunca en el `gradle.properties` del repo) o con la variable de entorno
-`WWII_FIREBASE_CONFIG_DIR`. Sin el directorio, la build funciona igual y la app usa `AppServices.local()`.
+`MESADEMANDO_FIREBASE_CONFIG_DIR`. Sin el directorio, la build funciona igual y la app usa `AppServices.local()`.
 Las compilaciones de desarrollo usan `dev/` y las de publicación, `prod/`.
 
 ### Secrets de la CI

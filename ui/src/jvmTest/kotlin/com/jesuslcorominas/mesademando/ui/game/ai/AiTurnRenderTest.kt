@@ -19,7 +19,7 @@ import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -82,7 +82,7 @@ class AiTurnRenderTest {
         val height = (heightDp * density).toInt()
         ImageComposeScene(width, height, Density(density)) {
             SettingsHost(settings) {
-                WwiiTheme {
+                AppTheme {
                     GameHud(
                         data,
                         session,

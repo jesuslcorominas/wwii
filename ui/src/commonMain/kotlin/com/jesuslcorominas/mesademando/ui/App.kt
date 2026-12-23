@@ -52,7 +52,7 @@ import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.SettingsScreen
 import com.jesuslcorominas.mesademando.ui.settings.rememberKeyValueStore
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialRun
 import com.jesuslcorominas.mesademando.ui.tutorial.withTutorialProgress
@@ -79,7 +79,7 @@ fun App(
     val saves = remember(saveStorage) { SavedGames(saveStorage) }
     if (measureOnStart) {
         SettingsHost(settings) {
-            WwiiTheme {
+            AppTheme {
                 Box(Modifier.fillMaxSize().background(AppColors.background)) { SampleBoard(measureOnStart = true) }
             }
         }
@@ -136,7 +136,7 @@ internal fun AppContent(
 ) {
     val back = remember { BackDispatcher() }
     SettingsHost(settings) {
-        WwiiTheme {
+        AppTheme {
             WindowWidthClassProvider {
                 CompositionLocalProvider(LocalBackDispatcher provides back) {
                     AppNavHost(navigator, library, tutorial, saves, back, loadFailed, onRetry)

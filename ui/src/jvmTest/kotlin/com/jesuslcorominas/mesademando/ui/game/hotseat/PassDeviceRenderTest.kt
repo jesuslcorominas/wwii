@@ -13,7 +13,7 @@ import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -43,7 +43,7 @@ class PassDeviceRenderTest {
         val density = 2f
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
         ImageComposeScene((widthDp * density).toInt(), (heightDp * density).toInt(), Density(density)) {
-            SettingsHost(settings) { WwiiTheme { PassDeviceScreen(session.initialState, player) {} } }
+            SettingsHost(settings) { AppTheme { PassDeviceScreen(session.initialState, player) {} } }
         }.use { scene ->
             scene.render(0)
             val image = scene.render(FRAME_NANOS)

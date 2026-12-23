@@ -16,7 +16,7 @@ import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
-import com.jesuslcorominas.mesademando.ui.theme.WwiiTheme
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -57,7 +57,7 @@ class HudRenderTest {
         ImageComposeScene(width, height, Density(density)) {
             SettingsHost(
                 settings,
-            ) { WwiiTheme { GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {} } }
+            ) { AppTheme { GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {} } }
         }.use { scene ->
             repeat(FRAMES) { scene.render(it * FRAME_NANOS) }
             val image = scene.render(FRAMES * FRAME_NANOS)

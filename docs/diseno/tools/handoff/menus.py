@@ -122,7 +122,5 @@ logo = (f'<svg width="120" height="138" viewBox="-60 -69 120 138" aria-hidden="t
         f'<path d="M0 -64 L55.4 -32 L55.4 32 L0 64 L-55.4 32 L-55.4 -32 Z" fill="none" stroke="{BRASS}" stroke-width="5"></path>'
         f'<path d="M0 -50 L43.3 -25 L43.3 25 L0 50 L-43.3 25 L-43.3 -25 Z" fill="{PCONT}"></path>'
         f'<text x="0" y="14" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="40" fill="{ONPCONT}" letter-spacing="1">WWII</text></svg>')
-sp = (f'  <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px">{logo}</div>\n'
-      f'  <div style="padding: 0 0 48px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: {MUTED}">'
-      f'<span>Nombre provisional</span></div>')
+sp = f'  <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px">{logo}</div>'
 write('Splash.dc.html', 'Splash', 390, 844, m_root(sp))
