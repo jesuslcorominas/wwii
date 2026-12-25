@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.core.victory
 
+import com.jesuslcorominas.mesademando.core.catalog.Nation
 import com.jesuslcorominas.mesademando.core.catalog.NationRole
 import com.jesuslcorominas.mesademando.core.conquest.Conquest
 import com.jesuslcorominas.mesademando.core.conquest.TerritoryCities
@@ -64,6 +65,82 @@ object Victory {
         }
         return null
     }
+
+    /**
+     * What decided the game that ended in [state], or null if it has not ended. The result says which condition
+     * it was; the names and figures come from the final state, and for a draw by simultaneous victory so does
+     * the condition. When the winners meet several conditions of the same kind, it tells the first one.
+     */
+    fun explain(
+        context: GameContext,
+        state: GameState,
+    ): VictoryDetail? {
+        val coalitions = coalitions(context)
+        return when (val result = state.result) {
+            null -> null
+            is GameResult.Won -> explainVictory(context, state, result, coalitions)
+            is GameResult.Drawn ->
+                when (result.reason) {
+                    DrawReason.CAMPAIGN_OVER ->
+                        VictoryDetail.CampaignOver(
+                            coalitions.flatMap { coalition ->
+                                context.cityVictory
+                                    .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+                                    .filter { it.appliesTo(coalition) }
+                                    .map { standing(state, coalition, it) }
+                            },
+                        )
+                    DrawReason.SIMULTANEOUS_VICTORY ->
+                        conditions(context, state, coalitions)
+                            .firstOrNull { (_, metBy) -> coalitions.count(metBy) > 1 }
+                            ?.let { (reason, _) -> VictoryDetail.Simultaneous(reason) }
+                }
+        }
+    }
+
+    private fun explainVictory(
+        context: GameContext,
+        state: GameState,
+        result: GameResult.Won,
+        coalitions: List<List<Side>>,
+    ): VictoryDetail? {
+        val losers = coalitions.filter { it != result.sides }.flatten()
+        return when (result.reason) {
+            VictoryReason.SURRENDER ->
+                VictoryDetail.Surrender(majorsWithCities(context, state, losers).map { it.id })
+            VictoryReason.ANNIHILATION -> VictoryDetail.Annihilation(losers)
+            VictoryReason.FORCE_RATIO ->
+                VictoryDetail.ForceRatio(
+                    counters = countersInPlay(context, state, result.sides),
+                    enemyCounters = countersInPlay(context, state, losers),
+                )
+            VictoryReason.HOLD_ALL_CITIES ->
+                context.cityVictory
+                    .filterIsInstance<CityVictoryCondition.HoldAll>()
+                    .firstOrNull { held(state, result.sides, it.cities) == it.cities.size }
+                    ?.let { VictoryDetail.KeyCities(it.cities) }
+            VictoryReason.HOLD_CITIES_AT_END ->
+                context.cityVictory
+                    .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+                    .filter { it.appliesTo(result.sides) }
+                    .map { standing(state, result.sides, it) }
+                    .firstOrNull { it.held >= it.minimum }
+                    ?.let(VictoryDetail::EndGoal)
+        }
+    }
+
+    private fun standing(
+        state: GameState,
+        coalition: List<Side>,
+        goal: CityVictoryCondition.HoldAtLeastAtEnd,
+    ) = GoalStanding(coalition, held(state, coalition, goal.cities), goal.cities.size, goal.minimum)
+
+    /** How many of [cities] [coalition] controls. */
+    private fun held(
+        state: GameState,
+        coalition: List<Side>,
+        cities: List<CityId>,
+    ): Int = cities.count { state.controllerOf(it) in coalition }
 
     /** The coalitions of a game with every belligerent side: groups of sides allied with each other, in side order. */
     fun coalitions(): List<List<Side>> = coalitionsOf(BELLIGERENT_SIDES)
@@ -136,14 +213,22 @@ object Victory {
         state: GameState,
         sides: Collection<Side>,
     ): Boolean {
-        val withCities = TerritoryCities.of(context).filterValues { it.isNotEmpty() }.keys
-        val majors =
-            context.catalog.nations.filter { nation ->
-                nation.role == NationRole.MAJOR &&
-                    state.sideOfOrNull(nation.id) in sides &&
-                    context.map.territoriesOf(nation.id).any { it.id in withCities }
-            }
+        val majors = majorsWithCities(context, state, sides)
         return majors.isNotEmpty() && majors.all { Conquest.isConquered(context, state, it.id) }
+    }
+
+    /** The major nations fighting for [sides] now that have a territory with cities, in the order of the catalog. */
+    private fun majorsWithCities(
+        context: GameContext,
+        state: GameState,
+        sides: Collection<Side>,
+    ): List<Nation> {
+        val withCities = TerritoryCities.of(context).filterValues { it.isNotEmpty() }.keys
+        return context.catalog.nations.filter { nation ->
+            nation.role == NationRole.MAJOR &&
+                state.sideOfOrNull(nation.id) in sides &&
+                context.map.territoriesOf(nation.id).any { it.id in withCities }
+        }
     }
 
     /**
@@ -197,11 +282,6 @@ object Victory {
 
         fun enemyCounters(coalition: List<Side>) = others(coalition).sumOf { counters.getValue(it) }
 
-        fun holds(
-            coalition: List<Side>,
-            cities: List<CityId>,
-        ) = cities.count { state.controllerOf(it) in coalition }
-
         val cityConditions = context.cityVictory
         val holdAll = cityConditions.filterIsInstance<CityVictoryCondition.HoldAll>()
         // The majority only counts from the last turn of the campaign on.
@@ -217,9 +297,9 @@ object Victory {
                 { c -> counters.getValue(c) > 0 && enemyCounters(c) == 0 && others(c).none(toCome::contains) },
             VictoryReason.FORCE_RATIO to
                 { c -> enemyCounters(c) > 0 && counters.getValue(c) >= ratio * enemyCounters(c) },
-            VictoryReason.HOLD_ALL_CITIES to { c -> holdAll.any { holds(c, it.cities) == it.cities.size } },
+            VictoryReason.HOLD_ALL_CITIES to { c -> holdAll.any { held(state, c, it.cities) == it.cities.size } },
             VictoryReason.HOLD_CITIES_AT_END to
-                { c -> holdAtEnd.any { it.appliesTo(c) && holds(c, it.cities) >= it.minimum } },
+                { c -> holdAtEnd.any { it.appliesTo(c) && held(state, c, it.cities) >= it.minimum } },
         )
     }
 }
