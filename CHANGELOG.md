@@ -301,6 +301,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   ([ADR 0044](docs/decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
 - Ciudades objetivo del Avanzado con un criterio propio documentado: 33 ciudades y 8 clave, con metas de 23
   para los Aliados y 12 para el Eje ([diseño](docs/diseno-ciudades-objetivo.md)).
+- Francia 1940: Alemania empieza con una ficha terrestre más y el escenario queda equilibrado en los dos
+  reglamentos ([escenarios](docs/escenarios.md)).
 
 ### Corregido
 

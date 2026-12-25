@@ -26,10 +26,8 @@ criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fu
    que arriesga es el Eje como si son los Aliados. Antes, el reparto dependía de qué bando era más
    prudente (del 10 al 55 % del Eje).
 5. **Casos con poco margen:** el Eje en el Clásico con los Aliados en Difícil (21 %, mínimo 20 %) y, en los
-   escenarios del Clásico, Francia 1940 (Aliados 65,0 %) y Norte de África 1941 (Eje 63 %). Cualquier cambio
-   de ciudades, de IA o de datos obliga a volver a medirlos. Francia 1940 en el Avanzado (Aliados 67 %)
-   es una excepción conocida, pendiente de recalibrar
-   ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
+   escenarios del Clásico, Norte de África 1941 (Eje 63 %). Cualquier cambio de ciudades, de IA o de datos
+   obliga a volver a medirlos.
 
 ## Método
 
@@ -188,12 +186,11 @@ Escenarios del Clásico, IA Normal, 300 semillas. Victorias del Eje / del rival:
 El margen del 40 % sale de medir los escenarios: sin margen y contando cualquier ciudad, el bando con la
 iniciativa ganaba por desgaste (Norte de África 98 / 2 % con 100 semillas). Con un margen del 50 % o del
 60 %, Norte de África da 29 / 71 % (los dos umbrales deciden lo mismo, porque en el Clásico el valor de un
-ataque va a saltos). Francia 1940 queda justo en el umbral: un cambio pequeño puede hacerla fallar.
+ataque va a saltos).
 
-Francia 1940 en el Avanzado da 33 / 67 % con 300 semillas, igual antes y después de este cambio (con 100
-semillas daba 60 %). La medición la trata como excepción conocida al umbral del 65 %: el informe la marca
-y el resto de criterios se le exigen igual. Queda pendiente recalibrar sus datos
-([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
+Francia 1940 se quedaba sin margen: 65,0 % de los Aliados en el Clásico y 67 % en el Avanzado. Con una ficha
+terrestre alemana más al empezar da 43 / 57 % en el Clásico y 48 / 52 % en el Avanzado
+([Escenarios](escenarios.md#ajustes)).
 
 ## Ciudades objetivo del Avanzado
 
@@ -214,8 +211,3 @@ Campaña del Avanzado, 300 semillas. Victorias del Eje / de los Occidentales con
 - De las parejas de metas probadas (el Eje de 6 a 19, con distintos márgenes de tablas), solo 12 y 23 cumple
   todos los criterios: cambiar una ciudad obliga a volver a medir.
 - El Clásico no usa esta lista y no cambia.
-
-## Pendiente
-
-- **Francia 1940 en el Avanzado.** Los Aliados ganan el 67 %; hay que recalibrar el escenario
-  ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
