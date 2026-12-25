@@ -128,6 +128,13 @@ Las fuerzas de partida dejaban a un bando por encima del 80 % en los tres escena
 - **Norte de África.** Italia despliega 7 terrestres en Libia; el Reino Unido, 4 terrestres con una naval y
   una aérea en Egipto, y recibe dos terrestres en el turno 6 y una de cada tipo en el turno 8.
 
+**Partidas guardadas.** La ficha que Alemania gana al empezar en Francia 1940 cambia qué ficha llega en cada
+refuerzo, y ese calendario se calcula con los datos actuales
+([ADR 0023](decisiones/0023-refuerzos-con-calendario-derivado.md)). Una partida de este escenario
+guardada antes del cambio carga si aún no ha colocado los refuerzos alemanes del turno 4. Si ya los colocó, no
+se puede cargar: la app lo avisa y hay que empezarla de nuevo. Las de los demás escenarios y la campaña no
+cambian.
+
 Lo normal es que decida la mayoría de ciudades al final. Donde más pesa la superioridad de
 fuerzas es en el Clásico: 136 de las 300 partidas en Norte de África, donde la IA rara vez toma una ciudad
 defendida, 100 en Francia y 76 en Barbarroja. En Norte de África una misma ficha mueve los dos

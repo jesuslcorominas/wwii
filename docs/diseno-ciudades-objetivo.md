@@ -57,7 +57,7 @@ metas.
 | Reich e Italia | Berlín | `berlin` | Eje | P I L S | Capital del Reich y centro de su red ferroviaria |
 | Reich e Italia | Hamburgo | `hamburg` | Eje | I L | Astilleros y mayor puerto alemán |
 | Reich e Italia | Essen | `essen` | Eje | I S | Acero y carbón del Ruhr |
-| Reich e Italia | Viena | `vienna` | Eje | P L | Antigua capital y puerta del Danubio |
+| Reich e Italia | Viena | `vienna` | Eje | I L | Industria de guerra austriaca y puerta del Danubio |
 | Reich e Italia | Milán | `milan` | Eje | I L | Industria y ferrocarriles del norte de Italia |
 | Reich e Italia | Roma | `rome` | Eje | P S | Capital italiana |
 | Danubio y Balcanes | Ploiești | `ploiesti` | Eje | I S | El petróleo del Eje |
@@ -97,9 +97,12 @@ Todas tienen dos pesos o más; lo que las deja fuera es otra regla.
 | Birmingham | Vecina de Londres y de Liverpool (regla 5) |
 | Estambul | Es de una nación neutral (regla 1) |
 | Járkov y Rostov | El Este tiene sus plazas ocupadas y Stalino ya representa la industria del sur (reglas 3 y 6) |
+| Minsk | El Este tiene sus plazas ocupadas y Smolensk ya representa el camino de Moscú (reglas 3 y 6) |
+| Odesa | El Este tiene sus plazas ocupadas y Sebastopol ya representa el mar Negro (reglas 3 y 6) |
 | Oslo | Noruega ya aporta Narvik, que añade el mineral de hierro (reglas 4 y 6) |
 | Copenhague | El Norte tiene sus plazas ocupadas por el hierro, los convoyes y el golfo de Finlandia (reglas 3 y 6) |
-| Nápoles, Praga y Alejandría | Sus frentes tienen las plazas ocupadas y Roma, Viena y Suez ya cubren su zona (reglas 3 y 6) |
+| Sofía | Danubio y Balcanes tiene sus plazas ocupadas y Belgrado ya representa el centro de los Balcanes (reglas 3 y 6) |
+| Nápoles, Praga, El Cairo y Alejandría | Sus frentes tienen las plazas ocupadas y Roma, Viena y Suez ya cubren su zona (reglas 3 y 6) |
 
 ## Metas al acabar la campaña
 
@@ -112,5 +115,7 @@ Todas tienen dos pesos o más; lo que las deja fuera es otra regla.
   principio, la campaña acaba en tablas.
 - **No pueden cumplirse a la vez.** Las dos metas suman 35 y solo hay 33 ciudades.
 - **Medidas.** Con 300 semillas y tres combinaciones de niveles de IA, cumplen todos los
-  [criterios de equilibrio](equilibrio-campana.md). De las metas probadas para esta lista, es la única pareja
-  que los cumple todos. Cambiar una ciudad obliga a volver a medir.
+  [criterios de equilibrio](equilibrio-campana.md). Con esta lista solo los cumple otra pareja, 11 y 22, que
+  da el mismo reparto. Se eligen 12 y 23 porque con 11 y 22 las dos coaliciones empiezan con su meta
+  cumplida y el reparto inicial sería una victoria simultánea, que acaba en empate. Cambiar una ciudad obliga
+  a volver a medir.

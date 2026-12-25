@@ -208,6 +208,7 @@ Campaña del Avanzado, 300 semillas. Victorias del Eje / de los Occidentales con
 
 - Cumple los criterios en las tres combinaciones y ninguna partida queda sin terminar.
 - Las tablas son las partidas en que cada coalición acaba con tantas ciudades como al empezar, 11 y 22.
-- De las parejas de metas probadas (el Eje de 6 a 19, con distintos márgenes de tablas), solo 12 y 23 cumple
-  todos los criterios: cambiar una ciudad obliga a volver a medir.
+- Con esta lista, de todas las parejas de metas solo dos cumplen los criterios: 12 y 23, y 11 y 22. Dan el
+  mismo reparto: con 11 y 22, el reparto inicial cumple las dos metas a la vez y también acaba en empate. Se
+  eligen 12 y 23 porque no pueden cumplirse a la vez. Cambiar una ciudad obliga a volver a medir.
 - El Clásico no usa esta lista y no cambia.

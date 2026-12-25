@@ -1,6 +1,7 @@
 # 0043. Metas de victoria por coalición y medición del equilibrio con una matriz de IA
 
-- **Estado:** Aceptada
+- **Estado:** Sustituida en parte por [0046](0046-ciudades-objetivo-del-avanzado.md): las metas del Avanzado
+  y su número de ciudades. El resto sigue vigente.
 - **Fecha:** 2026-12-23
 
 ## Contexto
