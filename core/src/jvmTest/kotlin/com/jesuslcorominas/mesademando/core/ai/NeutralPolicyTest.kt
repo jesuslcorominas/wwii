@@ -7,10 +7,13 @@ import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.NationStatus
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 import com.jesuslcorominas.mesademando.core.map.CityKind
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryRules
 import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,10 +25,12 @@ import kotlin.test.fail
  * land counters next to a neutral; the policy reads everything from the state and the data.
  */
 class NeutralPolicyTest {
-    private val context = Europe1939AiWorld.context(Europe1939Rulesets.advanced)
-    private val start = Europe1939AiWorld.afterDeployment(context)
     private val spain = NationId("ESP")
     private val portugal = NationId("PRT")
+
+    /** The advanced rules with an objective city in one neutral, whatever cities the preset lists. */
+    private val context = contextWithObjectiveIn(spain)
+    private val start = Europe1939AiWorld.afterDeployment(context)
 
     /** Every rule of the neutral at once, so each test changes one. */
     private val lenient = AiProfiles.NORMAL.copy(neutralInvasionRatio = 1.0, hostileNeutralRatio = 1.0)
@@ -79,9 +84,9 @@ class NeutralPolicyTest {
 
     /**
      * The motive of the only way by land. The gate is found in the data by its role: a neutral without an
-     * objective city, with hexes inside it that touch no other land. The side's land counters are only on
-     * those hexes, and the gate's land neighbours are made enemies at war: their objective cities can only be
-     * reached across the gate.
+     * objective city, with neutral land neighbours and hexes inside it that touch no other land. The side's
+     * land counters are only on those hexes, and the gate's land neighbours are made enemies at war: their
+     * objective cities can only be reached across the gate.
      */
     @Test
     fun `a neutral without an objective city is invaded when it is the only way by land to an enemy objective`() {
@@ -94,7 +99,8 @@ class NeutralPolicyTest {
                 .firstOrNull { nation ->
                     citiesOf(nation).none { it in objectives } &&
                         interiorOf(nation).isNotEmpty() &&
-                        landNeighboursOf(nation).isNotEmpty()
+                        landNeighboursOf(nation).isNotEmpty() &&
+                        landNeighboursOf(nation).all { start.sideOfOrNull(it) == Side.NEUTRAL }
                 }
                 ?: fail("The data have no neutral without an objective city, with inner hexes and land neighbours")
         val neighbours = landNeighboursOf(gate)
@@ -146,6 +152,25 @@ class NeutralPolicyTest {
                     }?.id
             }
         assertEquals(capitals.toSet(), objectives)
+    }
+
+    /** The real data with the advanced rules, whose objectives are those of the preset and a city of [neutral]. */
+    private fun contextWithObjectiveIn(neutral: NationId): GameContext {
+        val real = Europe1939AiWorld.context(Europe1939Rulesets.advanced)
+        val city =
+            real.map
+                .territoriesOf(neutral)
+                .flatMap { real.map.hexesOf(it.id) }
+                .firstNotNullOf {
+                    real.map
+                        .hex(it)
+                        ?.city
+                        ?.id
+                }
+        val objectives = real.cityVictory.flatMap { it.cities }.distinct()
+        val goal = CityVictoryCondition.HoldAtLeastAtEnd((objectives + city).distinct(), 1)
+        val config = real.ruleset.config.copy(cityVictory = CityVictoryRules(listOf(goal)))
+        return GameContext(real.map, real.catalog, real.setup, StandardRuleset(config))
     }
 
     private fun citiesOf(nation: NationId) =
