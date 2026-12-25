@@ -17,19 +17,22 @@ victoria simultánea ni siquiera dice cuál fue.
 
 ## Decisión
 
-- **Una fuente para cómo se gana.** `VictoryGoals.of(context)`, en `core`, da como datos la proporción de
-  fichas, las listas de ciudades clave, las metas del final con las coaliciones que pueden cumplirlas, el
-  último turno y qué pasa después. Lee lo mismo que `Victory`: `GameContext.cityVictory`, las coaliciones de
-  la partida y la configuración del reglamento.
+- **Una fuente para cómo se gana.** `VictoryGoals.of(context)`, en `core`, da como datos las potencias que
+  rinden a cada coalición, la proporción de fichas, las listas de ciudades clave, las metas del final con las
+  coaliciones que pueden cumplirlas, el último turno y qué pasa después. Lee lo mismo que `Victory`:
+  `GameContext.cityVictory`, las coaliciones de la partida y la configuración del reglamento.
 - **Solo lo que se puede cumplir.** Una meta con `sides` nombra las coaliciones enteras que pueden cumplirla.
-  Si ninguna de la partida puede, no aparece.
+  Si ninguna de la partida puede, no aparece. Lo mismo vale para la rendición: se nombran las potencias que
+  cuentan para `Victory.hasSurrendered`, las que tienen territorio con ciudades en el mapa de la partida, y una
+  coalición sin ninguna no aparece, porque no se rinde nunca (el Eje en Barbarroja 1941).
 - **La razón sale del estado final.** `Victory.explain(context, state)` da los nombres y las cifras de lo que
   decidió la partida: potencias conquistadas, bandos vencidos, fichas de cada parte, ciudades clave o
   ciudades frente a la meta. En unas tablas dice cómo quedó cada coalición o qué condición cumplieron a la
-  vez. Es una consulta pura; `Victory.judge` no cambia.
+  vez, con las cifras de cada una si fue su meta de ciudades. Es una consulta pura; `Victory.judge` no cambia.
 - **El motor no escribe frases.** `core` da datos y la interfaz pone el texto en cada idioma.
 - **El reglamento de la app** explica las ciudades del escenario cuando este fija las suyas, y no las marca
-  como distintas entre reglamentos.
+  como distintas entre reglamentos. Que el escenario sustituya al reglamento se decide en un solo sitio,
+  `GameSetup.cityVictoryWith`, que usan el motor y el reglamento de la app.
 
 ## Alternativas consideradas
 

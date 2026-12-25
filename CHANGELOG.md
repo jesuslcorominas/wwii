@@ -367,7 +367,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   mar, y solo coloca refuerzos en su territorio. Sus fichas ya no ocupan territorio aliado donde nadie puede
   atacarlas. La validación de los datos avisa si a una nación sin territorio le llegan refuerzos antes de entrar.
 - Reglamento de la app: dentro de un escenario con condiciones de victoria propias explica sus ciudades, no
-  las del reglamento.
+  las del reglamento, y la rendición nombra las potencias que cuentan en esa partida.
 - Listas en español: «e» en lugar de «y» delante de un nombre que empieza por «i», como «Alemania e Italia».
 - Panel de objetivos: las ciudades se ordenan sin contar la tilde («Ámsterdam» va con la A), y los nombres de
   los bandos ya no se parten a media palabra con el texto grande.
