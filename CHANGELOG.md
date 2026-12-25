@@ -369,6 +369,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Reglamento de la app: dentro de un escenario con condiciones de victoria propias explica sus ciudades, no
   las del reglamento.
 - Listas en español: «e» en lugar de «y» delante de un nombre que empieza por «i», como «Alemania e Italia».
+- Panel de objetivos: las ciudades se ordenan sin contar la tilde («Ámsterdam» va con la A), y los nombres de
+  los bandos ya no se parten a media palabra con el texto grande.
 
 ### Seguridad
 

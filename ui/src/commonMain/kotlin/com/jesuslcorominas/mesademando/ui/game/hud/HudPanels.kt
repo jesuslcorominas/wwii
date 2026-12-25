@@ -29,11 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jesuslcorominas.mesademando.core.conquest.TerritoryStatus
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.PhasedTurnSequence
@@ -358,7 +360,8 @@ internal fun ColumnScope.ObjectivesPanel(
                 sideName(side.side),
                 style = AppTheme.type.labelLg,
                 color = AppColors.onSurface,
-                modifier = Modifier.width(110.dp),
+                // It grows with the text, so that no name is cut in the middle of a word.
+                modifier = Modifier.width(with(LocalDensity.current) { 110.sp.toDp() }),
             )
             Box(
                 Modifier

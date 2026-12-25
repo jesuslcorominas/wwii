@@ -8,6 +8,7 @@ import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
+import com.jesuslcorominas.mesademando.ui.components.sortKey
 
 /** An objective city and where it is, so the panel can centre the map on it. */
 data class ObjectiveCity(
@@ -53,7 +54,7 @@ data class ObjectivesSummary(
                         val hex = context.map.cityHex(id) ?: return@mapNotNull null
                         val city = context.map.hex(hex)?.city ?: return@mapNotNull null
                         ObjectiveCity(city, hex)
-                    }.sortedBy { it.city.name }
+                    }.sortedBy { sortKey(it.city.name) }
             return ObjectivesSummary(
                 total = objectives.size,
                 sides =

@@ -92,7 +92,10 @@ internal data class VictoryGoalsPhrases(
                 }
             val lists =
                 goals.endGoals.groupBy { it.cities.toSet() }.values.map { sameCities ->
-                    CityList(goals = sameCities.flatMap(::endGoal), cities = names(sameCities.first().cities).sorted())
+                    CityList(
+                        goals = sameCities.flatMap(::endGoal),
+                        cities = names(sameCities.first().cities).sortedBy(::sortKey),
+                    )
                 }
             return VictoryGoalsPhrases(
                 immediate =

@@ -36,3 +36,30 @@ internal fun HexMap.cityName(id: CityId): String =
         ?.let(::hex)
         ?.city
         ?.name ?: id.value
+
+/** Letters with marks that names of the maps use, by the plain letter they go with in a list. */
+private val PLAIN_LETTERS: Map<Char, Char> =
+    listOf(
+        'a' to "áàâäãåă",
+        'c' to "çćč",
+        'e' to "éèêëę",
+        'i' to "íìîïı",
+        'l' to "ł",
+        'n' to "ń",
+        'o' to "óòôöõøő",
+        's' to "šśș",
+        't' to "ț",
+        'u' to "úùûüű",
+        'z' to "źžż",
+    ).flatMap { (plain, marked) -> marked.map { it to plain } }.toMap()
+
+/**
+ * What a name is sorted by in the lists: without marks, so «Ámsterdam» goes with the A. The «ñ» is a letter of
+ * its own, after the «n».
+ */
+internal fun sortKey(name: String): String =
+    name
+        .lowercase()
+        .map { PLAIN_LETTERS[it] ?: it }
+        .joinToString("")
+        .replace("ñ", "n~")
