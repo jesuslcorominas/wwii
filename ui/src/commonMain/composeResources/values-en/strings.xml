@@ -66,6 +66,28 @@
     <string name="start_game">Start game</string>
 
 
+    <!-- How to win: written from the victory conditions of the game -->
+    <string name="goals_title">How to win</string>
+    <string name="goals_expanded">Unfolded</string>
+    <string name="goals_collapsed">Folded</string>
+    <string name="goals_immediate">Immediate victory, at the end of any turn:</string>
+    <string name="goals_surrender">Surrender: conquer every major enemy power.</string>
+    <string name="goals_annihilation">Annihilation: leave the enemy with no counters in play and none to come.</string>
+    <string name="goals_ratio">Superiority: have at least %1$d times the enemy's counters in play.</string>
+    <string name="goals_key_cities">Key cities: hold %1$s at the same time.</string>
+    <string name="goals_end">When turn %1$d ends:</string>
+    <string name="goals_end_each">When turn %1$d ends, each coalition has its own goal:</string>
+    <string name="goals_from">From turn %1$d on, at the end of every turn:</string>
+    <string name="goals_from_each">From turn %1$d on, at the end of every turn, each coalition has its own goal:</string>
+    <string name="goals_end_any">The coalition holding at least %1$d of the %2$d objective cities wins.</string>
+    <string name="goals_end_sides">%1$s: %2$d of the %3$d objective cities.</string>
+    <string name="goals_cities_show">Show cities</string>
+    <string name="goals_cities_hide">Hide cities</string>
+    <string name="goals_draw">Draw if nobody manages it, or if both coalitions meet the same condition at once.</string>
+    <string name="goals_draw_turn">Draw if turn %1$d ends with no victor, or if both coalitions meet the same condition at once.</string>
+    <string name="goals_keep">If nobody manages it, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
+    <string name="goals_keep_turn">If turn %1$d ends with no victor, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
+
     <!-- Game over -->
     <string name="game_over_eyebrow">Game over · turn %1$d</string>
     <string name="game_over_victory">Victory: %1$s</string>
@@ -304,7 +326,8 @@
         <item quantity="other">%1$d cities</item>
     </plurals>
     <string name="objectives_turn_draw">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, it is a draw.</string>
-    <string name="objectives_turn_keep">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, the game goes on.</string>
+    <string name="objectives_turn_keep">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, the war goes on.</string>
+    <string name="objectives_turn_over">Turn %1$d, beyond turn %2$d: play goes on until someone wins.</string>
     <string name="objectives_hint">Tap a city to centre it on the map.</string>
     <string name="objectives_none">None</string>
     <plurals name="objectives_counters">

@@ -2,7 +2,6 @@ package com.jesuslcorominas.mesademando.ui.rulebook
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
-import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
@@ -20,6 +19,7 @@ import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
 import com.jesuslcorominas.mesademando.core.ruleset.SpecialSelection
 import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderRule
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_combat
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_conquest
@@ -546,7 +546,7 @@ object Rulebook {
         private fun victory(): List<RuleSection> {
             val cities =
                 cityConditions(config).map { condition ->
-                    val names = RuleArg.Names(condition.cities.map(::cityName))
+                    val names = RuleArg.Names(condition.cities.map(source.map::cityName))
                     when (condition) {
                         is CityVictoryCondition.HoldAll ->
                             section(
@@ -596,12 +596,5 @@ object Rulebook {
             ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = ::cityConditions)) } +
                 listOf(section(Res.string.rb_victory_priority), afterLastTurn)
         }
-
-        private fun cityName(id: CityId): String =
-            source.map
-                .cityHex(id)
-                ?.let(source.map::hex)
-                ?.city
-                ?.name ?: id.value
     }
 }

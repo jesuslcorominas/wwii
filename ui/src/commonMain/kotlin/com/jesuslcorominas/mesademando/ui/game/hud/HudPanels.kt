@@ -21,6 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,11 +39,15 @@ import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.PhasedTurnSequence
 import com.jesuslcorominas.mesademando.core.map.CityKind
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.map.Terrain
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
+import com.jesuslcorominas.mesademando.ui.components.FoldRow
 import com.jesuslcorominas.mesademando.ui.components.SidePresentation
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
 import com.jesuslcorominas.mesademando.ui.components.joinedList
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -49,6 +57,9 @@ import com.jesuslcorominas.mesademando.ui.resources.direction_2
 import com.jesuslcorominas.mesademando.ui.resources.direction_3
 import com.jesuslcorominas.mesademando.ui.resources.direction_4
 import com.jesuslcorominas.mesademando.ui.resources.direction_5
+import com.jesuslcorominas.mesademando.ui.resources.goals_collapsed
+import com.jesuslcorominas.mesademando.ui.resources.goals_expanded
+import com.jesuslcorominas.mesademando.ui.resources.goals_title
 import com.jesuslcorominas.mesademando.ui.resources.hex_airport
 import com.jesuslcorominas.mesademando.ui.resources.hex_city
 import com.jesuslcorominas.mesademando.ui.resources.hex_control
@@ -88,6 +99,7 @@ import com.jesuslcorominas.mesademando.ui.resources.objectives_title
 import com.jesuslcorominas.mesademando.ui.resources.objectives_total
 import com.jesuslcorominas.mesademando.ui.resources.objectives_turn_draw
 import com.jesuslcorominas.mesademando.ui.resources.objectives_turn_keep
+import com.jesuslcorominas.mesademando.ui.resources.objectives_turn_over
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppRadii
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
@@ -326,6 +338,7 @@ internal fun ColumnScope.HexDetailPanel(
 @Composable
 internal fun ColumnScope.ObjectivesPanel(
     summary: ObjectivesSummary,
+    map: HexMap,
     onCity: (ObjectiveCity) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -361,12 +374,13 @@ internal fun ColumnScope.ObjectivesPanel(
             Text(side.objectiveCities.toString(), style = AppTheme.type.titleMd, color = AppColors.onSurface)
         }
     }
+    HowToWin(summary.goals, map)
     Text(
         stringResource(
-            if (summary.afterLastTurn == AfterLastTurn.KEEP_PLAYING) {
-                Res.string.objectives_turn_keep
-            } else {
-                Res.string.objectives_turn_draw
+            when {
+                summary.afterLastTurn == AfterLastTurn.DRAW -> Res.string.objectives_turn_draw
+                summary.turn > summary.lastTurn -> Res.string.objectives_turn_over
+                else -> Res.string.objectives_turn_keep
             },
             summary.turn,
             summary.lastTurn,
@@ -408,6 +422,22 @@ internal fun ColumnScope.ObjectivesPanel(
             }
         }
     }
+}
+
+/** «How to win», folded until asked for so that it does not push the cities away. */
+@Composable
+private fun HowToWin(
+    goals: VictoryGoals,
+    map: HexMap,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    FoldRow(
+        text = stringResource(Res.string.goals_title),
+        expanded = expanded,
+        state = stringResource(if (expanded) Res.string.goals_expanded else Res.string.goals_collapsed),
+        onToggle = { expanded = !expanded },
+    )
+    if (expanded) VictoryGoalsText(goals, map)
 }
 
 @Composable

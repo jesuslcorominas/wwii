@@ -37,7 +37,7 @@
     <string name="options_hint">Cada bloque de reglas se toma entero del reglamento que elijas.</string>
     <string name="rules_changed">Con cambios: %1$s</string>
     <string name="after_last_turn">Al acabar el turno %1$d sin ganador</string>
-    <string name="after_last_turn_draw">Empate</string>
+    <string name="after_last_turn_draw">Tablas</string>
     <string name="after_last_turn_keep_playing">Seguir jugando</string>
     <string name="block_combat">Combate</string>
     <string name="block_mountain">Montaña</string>
@@ -65,6 +65,28 @@
     <string name="difficulty_hard">Difícil</string>
     <string name="start_game">Empezar partida</string>
 
+
+    <!-- How to win: written from the victory conditions of the game -->
+    <string name="goals_title">Cómo se gana</string>
+    <string name="goals_expanded">Desplegado</string>
+    <string name="goals_collapsed">Plegado</string>
+    <string name="goals_immediate">Victoria inmediata, al cerrar cualquier turno:</string>
+    <string name="goals_surrender">Rendición: conquistar todas las grandes potencias enemigas.</string>
+    <string name="goals_annihilation">Aniquilación: dejar al enemigo sin fichas en juego ni por llegar.</string>
+    <string name="goals_ratio">Superioridad: tener al menos %1$d veces las fichas en juego del enemigo.</string>
+    <string name="goals_key_cities">Ciudades clave: controlar a la vez %1$s.</string>
+    <string name="goals_end">Al acabar el turno %1$d:</string>
+    <string name="goals_end_each">Al acabar el turno %1$d, cada coalición tiene su meta:</string>
+    <string name="goals_from">Desde el turno %1$d, al cerrar cada turno:</string>
+    <string name="goals_from_each">Desde el turno %1$d, al cerrar cada turno, cada coalición tiene su meta:</string>
+    <string name="goals_end_any">Vence la coalición que controle al menos %1$d de las %2$d ciudades objetivo.</string>
+    <string name="goals_end_sides">%1$s: %2$d de las %3$d ciudades objetivo.</string>
+    <string name="goals_cities_show">Ver ciudades</string>
+    <string name="goals_cities_hide">Ocultar ciudades</string>
+    <string name="goals_draw">Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición.</string>
+    <string name="goals_draw_turn">Tablas si el turno %1$d acaba sin vencedor, o si las dos coaliciones cumplen a la vez la misma condición.</string>
+    <string name="goals_keep">Si nadie lo consigue, la guerra sigue turno a turno hasta que alguien venza. Tablas solo si las dos coaliciones cumplen a la vez la misma condición.</string>
+    <string name="goals_keep_turn">Si el turno %1$d acaba sin vencedor, la guerra sigue turno a turno hasta que alguien venza. Tablas solo si las dos coaliciones cumplen a la vez la misma condición.</string>
 
     <!-- Game over -->
     <string name="game_over_eyebrow">Fin de la partida · turno %1$d</string>
@@ -301,8 +323,9 @@
         <item quantity="one">%1$d ciudad</item>
         <item quantity="other">%1$d ciudades</item>
     </plurals>
-    <string name="objectives_turn_draw">Turno %1$d de %2$d. Si nadie ha ganado al acabar el turno %2$d, empate.</string>
-    <string name="objectives_turn_keep">Turno %1$d de %2$d. Si nadie ha ganado al acabar el turno %2$d, se sigue jugando.</string>
+    <string name="objectives_turn_draw">Turno %1$d de %2$d. Si nadie vence al acabar el turno %2$d, tablas.</string>
+    <string name="objectives_turn_keep">Turno %1$d de %2$d. Si nadie vence al acabar el turno %2$d, la guerra sigue.</string>
+    <string name="objectives_turn_over">Turno %1$d, más allá del %2$d: se juega hasta que alguien venza.</string>
     <string name="objectives_hint">Toca una ciudad para centrarla en el mapa.</string>
     <string name="objectives_none">Ninguna</string>
     <plurals name="objectives_counters">

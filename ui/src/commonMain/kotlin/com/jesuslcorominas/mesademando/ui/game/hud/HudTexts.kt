@@ -11,6 +11,7 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.setup.TurnPeriod
+import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.components.joinedList
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.components.sideNames
@@ -201,16 +202,8 @@ internal fun entryText(
         }
         is LogEntry.CounterLost -> counterSentence(context, Res.string.log_lost, entry.counter, entry.hex)
         is LogEntry.CounterRetreated -> counterSentence(context, Res.string.log_retreat, entry.counter, entry.to)
-        is LogEntry.CityTaken -> {
-            val city =
-                context.map.cityHex(entry.city)?.let {
-                    context.map
-                        .hex(it)
-                        ?.city
-                        ?.name
-                } ?: entry.city.value
-            stringResource(Res.string.log_city, nation(entry.to), city, nation(entry.from))
-        }
+        is LogEntry.CityTaken ->
+            stringResource(Res.string.log_city, nation(entry.to), context.map.cityName(entry.city), nation(entry.from))
         is LogEntry.TerritoryConquered ->
             stringResource(Res.string.log_territory_conquered, territoryName(context, entry.territory))
         is LogEntry.TerritoryLiberated ->

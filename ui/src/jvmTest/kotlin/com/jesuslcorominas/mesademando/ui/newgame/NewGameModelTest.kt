@@ -5,14 +5,17 @@ import com.jesuslcorominas.mesademando.core.game.GameEngine
 import com.jesuslcorominas.mesademando.core.game.PlayerId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
 import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
 import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
+import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
 import com.jesuslcorominas.mesademando.ui.TestData
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -280,5 +283,42 @@ class NewGameModelTest {
             assertEquals(difficulty.profileId, AiProfiles.byId(difficulty.profileId)?.id, "Profile of $difficulty")
         }
         assertEquals(AiProfiles.byIdOrDefault(null).id, AiDifficulty.NORMAL.profileId)
+    }
+
+    /** What [model] says it takes to win is what the engine will judge in the game it starts. */
+    private fun assertGoalsOfTheGame(model: NewGameModel) {
+        val context = model.start(seed = 1).context
+        assertEquals(VictoryGoals.of(context), model.victoryGoals(), "${model.setupId} ${model.rulesConfig}")
+        assertEquals(
+            context.cityVictory.filterIsInstance<CityVictoryCondition.HoldAll>().map { it.cities },
+            model.victoryGoals().keyCities,
+        )
+    }
+
+    @Test
+    fun howToWinIsThatOfTheGameWithEverySetupPresetAndOption() {
+        for (setup in library.setups) {
+            val opened = NewGameModel.initial(library, setup.setup.id)
+            for (preset in setup.presets) {
+                val model = opened.selectPreset(preset.id)
+                assertGoalsOfTheGame(model)
+                for (source in setup.presets) {
+                    RuleBlock.entries.forEach { assertGoalsOfTheGame(model.selectBlockSource(it, source.id)) }
+                }
+                for (rule in AfterLastTurn.entries) {
+                    assertEquals(rule, model.selectAfterLastTurn(rule).victoryGoals().afterLastTurn)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theCityVictoryBlockOfAnotherPresetChangesHowToWin() {
+        val model = NewGameModel.initial(library)
+        val other = model.setup.presets.first { it.config.cityVictory != model.preset.config.cityVictory }
+        val changed = model.selectBlockSource(RuleBlock.CITY_VICTORY, other.id)
+
+        assertNotEquals(model.victoryGoals(), changed.victoryGoals())
+        assertEquals(model.selectPreset(other.id).victoryGoals().endGoals, changed.victoryGoals().endGoals)
     }
 }

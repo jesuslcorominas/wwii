@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import com.jesuslcorominas.mesademando.ui.components.ScreenHeader
 import com.jesuslcorominas.mesademando.ui.components.SectionLabel
 import com.jesuslcorominas.mesademando.ui.components.Segmented
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
 import com.jesuslcorominas.mesademando.ui.components.joinedList
 import com.jesuslcorominas.mesademando.ui.components.label
 import com.jesuslcorominas.mesademando.ui.components.setupFacts
@@ -64,6 +66,7 @@ import com.jesuslcorominas.mesademando.ui.resources.after_last_turn_keep_playing
 import com.jesuslcorominas.mesademando.ui.resources.difficulty_easy
 import com.jesuslcorominas.mesademando.ui.resources.difficulty_hard
 import com.jesuslcorominas.mesademando.ui.resources.difficulty_normal
+import com.jesuslcorominas.mesademando.ui.resources.goals_title
 import com.jesuslcorominas.mesademando.ui.resources.new_game_title
 import com.jesuslcorominas.mesademando.ui.resources.options_hide
 import com.jesuslcorominas.mesademando.ui.resources.options_hint
@@ -119,8 +122,8 @@ internal fun NewGameScreen(
                     SetupSummary(model, Modifier.weight(1f).fillMaxHeight().padding(top = AppSpacing.xxl))
                     Column(Modifier.width(MENU_COLUMN_WIDTH).fillMaxHeight()) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            // The summary on the left already gives the description.
-                            NewGameOptions(model, withDescription = false) { model = it }
+                            // The panel on the left already gives the description and how to win.
+                            NewGameOptions(model, withSummary = false) { model = it }
                         }
                         Spacer(Modifier.height(AppSpacing.lg))
                         PrimaryButton(stringResource(Res.string.start_game), start, enabled = model.canStart)
@@ -128,7 +131,7 @@ internal fun NewGameScreen(
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    NewGameOptions(model, withDescription = true) { model = it }
+                    NewGameOptions(model, withSummary = true) { model = it }
                     Spacer(Modifier.height(AppSpacing.xxl))
                 }
                 PrimaryButton(
@@ -187,7 +190,22 @@ private fun SetupSummary(
         Spacer(Modifier.height(AppSpacing.sm))
         Text(model.preset.name, style = AppTheme.type.titleLg, color = AppColors.onSurface)
         RulesChangedHint(model)
+        Spacer(Modifier.height(AppSpacing.sm))
+        Text(
+            stringResource(Res.string.goals_title),
+            style = AppTheme.type.titleLg,
+            color = AppColors.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        HowToWin(model)
     }
+}
+
+/** How to win the game as it is chosen now: it follows the setup, the rules and every loose option. */
+@Composable
+private fun HowToWin(model: NewGameModel) {
+    val goals = remember(model.setupId, model.rulesConfig) { model.victoryGoals() }
+    VictoryGoalsText(goals, model.setup.map)
 }
 
 /** The text that puts [setup] in context, as the data give it; nothing when it has none. */
@@ -226,7 +244,7 @@ private fun RulesChangedHint(model: NewGameModel) {
 @Composable
 private fun NewGameOptions(
     model: NewGameModel,
-    withDescription: Boolean,
+    withSummary: Boolean,
     onChange: (NewGameModel) -> Unit,
 ) {
     val setups = model.library.setups
@@ -241,12 +259,16 @@ private fun NewGameOptions(
             )
         }
     }
-    if (withDescription) SetupDescription(model.setup.setup, Modifier.padding(top = AppSpacing.md))
+    if (withSummary) SetupDescription(model.setup.setup, Modifier.padding(top = AppSpacing.md))
 
     val presets = model.setup.presets
     SectionLabel(stringResource(Res.string.section_rules))
     Segmented(presets.map { it.id to it.name }, model.presetId, { onChange(model.selectPreset(it)) })
     RulesChangedHint(model)
+    if (withSummary) {
+        SectionLabel(stringResource(Res.string.goals_title))
+        HowToWin(model)
+    }
 
     OptionsToggle(model.optionsExpanded) { onChange(model.toggleOptions()) }
     if (model.optionsExpanded) {
