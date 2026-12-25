@@ -5,6 +5,7 @@ import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
 import com.jesuslcorominas.mesademando.core.map.json.MapJson
 import com.jesuslcorominas.mesademando.core.nation.NationId
+import com.jesuslcorominas.mesademando.core.ruleset.Europe1939Rulesets
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,14 +75,19 @@ class Europe1939MapTest {
     }
 
     @Test
-    fun hasTheObjectiveCities() {
-        val missing = OBJECTIVE_CITIES.filter { it !in cities }
-        assertEquals(emptyList(), missing)
-        assertEquals(36, OBJECTIVE_CITIES.size)
+    fun hasTheCitiesOfTheVictoryConditionsOfTheRules() {
+        for (preset in Europe1939Rulesets.all) {
+            val named =
+                preset.config.cityVictory.conditions
+                    .flatMap { it.cities }
+                    .toSet()
+            assertTrue(named.isNotEmpty(), "${preset.id} names no city")
+            assertEquals(emptyList(), named.filter { it.value !in cities }, preset.id)
+        }
     }
 
     @Test
-    fun objectiveCitiesBelongToTheExpectedNations() {
+    fun citiesBelongToTheExpectedNations() {
         val expected =
             mapOf(
                 "london" to "GBR",
@@ -162,46 +168,6 @@ class Europe1939MapTest {
                 "ESP-MAR",
                 "DNK-ISL",
                 "SUN-BAL",
-            )
-
-        val OBJECTIVE_CITIES =
-            listOf(
-                "london",
-                "paris",
-                "moscow",
-                "berlin",
-                "rome",
-                "stalingrad",
-                "leningrad",
-                "suez",
-                "tripoli",
-                "helsinki",
-                "gibraltar",
-                "kiev",
-                "valletta",
-                "copenhagen",
-                "oslo",
-                "athens",
-                "sofia",
-                "bucharest",
-                "budapest",
-                "belgrade",
-                "warsaw",
-                "brussels",
-                "rotterdam",
-                "algiers",
-                "casablanca",
-                "madrid",
-                "barcelona",
-                "dublin",
-                "ankara",
-                "istanbul",
-                "bern",
-                "stockholm",
-                "amman",
-                "tunis",
-                "kharkov",
-                "kursk",
             )
 
         // Sea hex of each strait (axial coordinates, see tools/mapgen/europe1939.py) and its shores.
