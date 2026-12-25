@@ -539,9 +539,13 @@ object Rulebook {
             ) + entries.ifEmpty { listOf(section(Res.string.rb_war_none_delayed, part = { it.warEntry })) }
         }
 
+        /** The city conditions of the game: those of the scenario, if it has any, replace those of [rules]. */
+        private fun cityConditions(rules: RulesConfig): List<CityVictoryCondition> =
+            source.setup.victory ?: rules.cityVictory.conditions
+
         private fun victory(): List<RuleSection> {
             val cities =
-                config.cityVictory.conditions.map { condition ->
+                cityConditions(config).map { condition ->
                     val names = RuleArg.Names(condition.cities.map(::cityName))
                     when (condition) {
                         is CityVictoryCondition.HoldAll ->
@@ -549,7 +553,7 @@ object Rulebook {
                                 Res.string.rb_victory_hold_all,
                                 number(condition.cities.size),
                                 names,
-                                part = { it.cityVictory },
+                                part = ::cityConditions,
                             )
                         is CityVictoryCondition.HoldAtLeastAtEnd -> {
                             val sides = condition.sides
@@ -559,7 +563,7 @@ object Rulebook {
                                     number(condition.minimum),
                                     number(condition.cities.size),
                                     names,
-                                    part = { it.cityVictory },
+                                    part = ::cityConditions,
                                 )
                             } else {
                                 section(
@@ -568,7 +572,7 @@ object Rulebook {
                                     number(condition.minimum),
                                     number(condition.cities.size),
                                     names,
-                                    part = { it.cityVictory },
+                                    part = ::cityConditions,
                                 )
                             }
                         }
@@ -589,7 +593,7 @@ object Rulebook {
                     number(config.victory.forceRatio),
                     part = { it.victory.forceRatio },
                 ),
-            ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = { it.cityVictory })) } +
+            ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = ::cityConditions)) } +
                 listOf(section(Res.string.rb_victory_priority), afterLastTurn)
         }
 
