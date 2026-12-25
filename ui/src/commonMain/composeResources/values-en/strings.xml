@@ -372,9 +372,9 @@
     <string name="combat_fighter">%1$s · factor %2$d</string>
     <string name="combat_fighter_bonus">%1$s · factor %2$d · +%3$d to the roll</string>
     <string name="combat_win_probability">Chance of victory</string>
-    <string name="combat_win">Victory %1$s</string>
+    <string name="combat_win">Victory %1$s</string>
     <string name="combat_tie">No effect %1$s</string>
-    <string name="combat_lose">Defeat %1$s</string>
+    <string name="combat_lose">Defeat %1$s</string>
     <string name="combat_expected">Expected losses: yours %1$s · enemy %2$s</string>
     <string name="combat_roll">Roll the dice</string>
     <string name="combat_cancel">Cancel</string>
