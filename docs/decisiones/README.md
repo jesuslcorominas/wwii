@@ -53,6 +53,7 @@ se descartaron y sus consecuencias.
 | [0044](0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md) | La IA decide el ataque según el sistema de combate (intercambio esperado cuando el perdedor queda eliminado) | Aceptada |
 | [0045](0045-identidad-y-propiedad-intelectual.md) | Identidad del juego («Mesa de Mando: WWII», una app por conflicto) y criterio de propiedad intelectual | Aceptada |
 | [0047](0047-servicios-externos-en-el-modulo-services.md) | Servicios externos detrás de interfaces en el módulo `services`, con implementación local | Aceptada |
+| [0048](0048-como-se-gana-desde-las-condiciones.md) | Cómo se gana y por qué se ha ganado, desde las condiciones de victoria | Aceptada |
 
 ## Cómo añadir un ADR
 

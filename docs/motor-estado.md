@@ -489,6 +489,8 @@ decisiones de fondo en la [ADR 0024](decisiones/0024-victoria-al-final-de-cada-t
 | `Victory.hasCountersToCome(context, state, bandos)` | Si les quedan fichas por llegar: esperando al despliegue, o en la reserva con llegada por turno posterior al actual y no después del último, de una nación no conquistada |
 | `Victory.hasSurrendered(context, state, bandos)` | Si están conquistadas todas sus naciones mayores con territorio con ciudades |
 | `Victory.objectiveCities(context, state)` | Ciudades que miden el peso de cada bando: las de la condición de mayoría de la partida (`context.cityVictory`) o, sin ella, todas |
+| `Victory.explain(context, state)` | `VictoryDetail` de una partida acabada: los nombres y las cifras de lo que la decidió, del estado final. En unas tablas, cómo quedó cada coalición o qué condición cumplieron a la vez |
+| `VictoryGoals.of(context)` | Lo que hace falta para ganar la partida, como datos: proporción de fichas, ciudades clave, metas del final por coalición, último turno y qué pasa después ([ADR 0048](decisiones/0048-como-se-gana-desde-las-condiciones.md)) |
 | `Victory.breakdown(context, state, bandos)` | `SideShare(bando, ciudades objetivo, fichas en juego)` de cada bando ganador |
 
 | `GameResult` | Campos |

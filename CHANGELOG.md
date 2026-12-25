@@ -247,6 +247,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   a `data-test/` y deja de ofrecerse.
 - Tutorial guiado en «Reglamento y tutorial»: una partida corta de Francia 1940 contra la IA con pasos que
   explican y dejan probar desplegar, mover, combatir y reforzar, enlazados con el reglamento.
+- «Cómo se gana» en «Nueva partida» y en el panel de objetivos: qué da la victoria inmediata, qué cuenta al
+  acabar el último turno, con la meta de cada coalición, y cuándo hay tablas o se sigue jugando. Se escribe
+  desde las condiciones de victoria de la partida elegida, en español e inglés.
 
 ### Cambiado
 
@@ -299,6 +302,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - IA: cuando el perdedor de un combate queda eliminado (Clásico), ataca según el intercambio esperado y no
   según una probabilidad mínima fija; con retirada juega igual. Los escenarios se miden con 300 semillas
   ([ADR 0044](docs/decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
+- Textos de victoria, derrota, tablas y combate: el fin de partida cuenta qué decidió la partida con sus
+  nombres y cifras y, si las hay, las ciudades tomadas en el último turno; el resultado de un ataque separa las
+  bajas y los repliegues propios de los enemigos; el registro nombra quién vence a quién.
 
 ### Corregido
 
@@ -360,6 +366,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Entrada en guerra: una nación que aún no está en guerra solo se mueve por su propio territorio y por el
   mar, y solo coloca refuerzos en su territorio. Sus fichas ya no ocupan territorio aliado donde nadie puede
   atacarlas. La validación de los datos avisa si a una nación sin territorio le llegan refuerzos antes de entrar.
+- Reglamento de la app: dentro de un escenario con condiciones de victoria propias explica sus ciudades, no
+  las del reglamento.
+- Listas en español: «e» en lugar de «y» delante de un nombre que empieza por «i», como «Alemania e Italia».
 
 ### Seguridad
 

@@ -1,0 +1,47 @@
+# 0048. Cómo se gana y por qué se ha ganado, desde las condiciones de victoria
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-25
+
+## Contexto
+
+Antes de empezar una partida no se decía qué hace falta para ganarla, y al acabar la razón era genérica
+(«los ganadores controlan las ciudades objetivo que exige la partida»). Para explicarlo hacen falta las
+condiciones de victoria de esa partida, que dependen del reglamento, del escenario y de los bandos que
+juegan.
+
+Cada pantalla que las leía por su cuenta podía equivocarse: el reglamento de la app, abierto dentro de un
+escenario, explicaba las ciudades del reglamento y no las del escenario, que son las que juzga el motor.
+Además, el resultado guardado dice qué condición decidió, pero no con qué cifras, y en unas tablas por
+victoria simultánea ni siquiera dice cuál fue.
+
+## Decisión
+
+- **Una fuente para cómo se gana.** `VictoryGoals.of(context)`, en `core`, da como datos la proporción de
+  fichas, las listas de ciudades clave, las metas del final con las coaliciones que pueden cumplirlas, el
+  último turno y qué pasa después. Lee lo mismo que `Victory`: `GameContext.cityVictory`, las coaliciones de
+  la partida y la configuración del reglamento.
+- **Solo lo que se puede cumplir.** Una meta con `sides` nombra las coaliciones enteras que pueden cumplirla.
+  Si ninguna de la partida puede, no aparece.
+- **La razón sale del estado final.** `Victory.explain(context, state)` da los nombres y las cifras de lo que
+  decidió la partida: potencias conquistadas, bandos vencidos, fichas de cada parte, ciudades clave o
+  ciudades frente a la meta. En unas tablas dice cómo quedó cada coalición o qué condición cumplieron a la
+  vez. Es una consulta pura; `Victory.judge` no cambia.
+- **El motor no escribe frases.** `core` da datos y la interfaz pone el texto en cada idioma.
+- **El reglamento de la app** explica las ciudades del escenario cuando este fija las suyas, y no las marca
+  como distintas entre reglamentos.
+
+## Alternativas consideradas
+
+- **Leer las condiciones en cada pantalla:** varias lecturas que pueden divergir, como ya pasaba.
+- **Generar las frases en `core`:** metería el idioma en el motor.
+- **Guardar en el resultado la condición y las cifras:** obliga a cambiar el formato de partida para algo que
+  se deduce del estado final.
+- **Un texto escrito en los datos de cada escenario:** se quedaría viejo al cambiar una meta y habría que
+  traducirlo aparte.
+
+## Consecuencias
+
+- Cambiar una lista o una meta en los datos cambia los textos sin tocar código.
+- Un tipo nuevo de condición o de razón de victoria obliga a ampliar `VictoryGoals` y `Victory.explain`.
+- Si varias condiciones del mismo tipo se cumplen a la vez, se cuenta la primera de la lista.
