@@ -17,6 +17,7 @@ import com.jesuslcorominas.mesademando.ui.resources.block_transport
 import com.jesuslcorominas.mesademando.ui.resources.block_turn_order
 import com.jesuslcorominas.mesademando.ui.resources.block_war_entry
 import com.jesuslcorominas.mesademando.ui.resources.list_last_separator
+import com.jesuslcorominas.mesademando.ui.resources.list_last_separator_before_i
 import com.jesuslcorominas.mesademando.ui.resources.list_separator
 import com.jesuslcorominas.mesademando.ui.resources.turns
 import org.jetbrains.compose.resources.StringResource
@@ -28,9 +29,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun joinedList(items: List<String>): String {
     if (items.size <= 1) return items.firstOrNull().orEmpty()
     val separator = stringResource(Res.string.list_separator)
-    val last = stringResource(Res.string.list_last_separator)
+    val last =
+        stringResource(
+            if (startsWithI(items.last())) Res.string.list_last_separator_before_i else Res.string.list_last_separator,
+        )
     return items.dropLast(1).joinToString(separator) + last + items.last()
 }
+
+/** Whether [name] starts with the sound «i»: «Italia» or «Hilo», but not «Hielo». */
+private fun startsWithI(name: String): Boolean =
+    Regex("^h?[ií](?![aeou])", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
 /** Names of [sides] joined as a list. */
 @Composable

@@ -246,13 +246,14 @@ private fun AppNavHost(
                     saveId = destination.saveId,
                     loaded = destination.log,
                     saves = saves,
-                    onGameOver = { navigator.gameOver(destination.session, it) },
+                    onGameOver = { state, taken -> navigator.gameOver(destination.session, state, taken) },
                     onExit = navigator::backToMainMenu,
                 )
             is Destination.GameOver ->
                 GameOverScreen(
                     destination.session,
                     destination.finalState,
+                    destination.takenLastTurn,
                     onNewGame = {
                         navigator.backToMainMenu()
                         navigator.openNewGame()
@@ -287,7 +288,7 @@ private fun AppNavHost(
                     saveId = null,
                     loaded = null,
                     saves = saves,
-                    onGameOver = { navigator.gameOver(destination.session, it) },
+                    onGameOver = { state, taken -> navigator.gameOver(destination.session, state, taken) },
                     onExit = navigator::backToMainMenu,
                     guide = destination.tutorial,
                 )

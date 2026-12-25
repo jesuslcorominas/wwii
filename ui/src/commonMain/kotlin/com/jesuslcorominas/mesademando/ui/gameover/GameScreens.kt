@@ -24,15 +24,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.jesuslcorominas.mesademando.core.game.DrawReason
 import com.jesuslcorominas.mesademando.core.game.GameState
-import com.jesuslcorominas.mesademando.core.game.VictoryReason
+import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.ui.components.Hint
 import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
 import com.jesuslcorominas.mesademando.ui.components.RowDivider
 import com.jesuslcorominas.mesademando.ui.components.SecondaryButton
 import com.jesuslcorominas.mesademando.ui.components.SectionLabel
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.phraseText
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.components.sideNames
 import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
@@ -43,6 +43,7 @@ import com.jesuslcorominas.mesademando.ui.resources.breakdown_cities
 import com.jesuslcorominas.mesademando.ui.resources.breakdown_counters
 import com.jesuslcorominas.mesademando.ui.resources.breakdown_objectives
 import com.jesuslcorominas.mesademando.ui.resources.breakdown_side
+import com.jesuslcorominas.mesademando.ui.resources.game_over_defeat
 import com.jesuslcorominas.mesademando.ui.resources.game_over_draw
 import com.jesuslcorominas.mesademando.ui.resources.game_over_eyebrow
 import com.jesuslcorominas.mesademando.ui.resources.game_over_victory
@@ -51,47 +52,22 @@ import com.jesuslcorominas.mesademando.ui.resources.game_over_you_won
 import com.jesuslcorominas.mesademando.ui.resources.heaviest_winner
 import com.jesuslcorominas.mesademando.ui.resources.menu
 import com.jesuslcorominas.mesademando.ui.resources.menu_new_game
-import com.jesuslcorominas.mesademando.ui.resources.reason_annihilation
-import com.jesuslcorominas.mesademando.ui.resources.reason_campaign_over
-import com.jesuslcorominas.mesademando.ui.resources.reason_force_ratio
-import com.jesuslcorominas.mesademando.ui.resources.reason_hold_all_cities
-import com.jesuslcorominas.mesademando.ui.resources.reason_hold_cities_at_end
-import com.jesuslcorominas.mesademando.ui.resources.reason_simultaneous_victory
-import com.jesuslcorominas.mesademando.ui.resources.reason_surrender
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppRadii
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-private fun reasonText(
-    summary: GameOverSummary,
-    session: GameSession,
-): String =
-    when (summary.victoryReason) {
-        VictoryReason.SURRENDER -> stringResource(Res.string.reason_surrender)
-        VictoryReason.ANNIHILATION -> stringResource(Res.string.reason_annihilation)
-        VictoryReason.FORCE_RATIO ->
-            stringResource(Res.string.reason_force_ratio, session.context.ruleset.config.victory.forceRatio)
-        VictoryReason.HOLD_ALL_CITIES -> stringResource(Res.string.reason_hold_all_cities)
-        VictoryReason.HOLD_CITIES_AT_END -> stringResource(Res.string.reason_hold_cities_at_end)
-        null ->
-            when (summary.drawReason) {
-                DrawReason.CAMPAIGN_OVER -> stringResource(Res.string.reason_campaign_over)
-                DrawReason.SIMULTANEOUS_VICTORY, null -> stringResource(Res.string.reason_simultaneous_victory)
-            }
-    }
-
 /** End of the game (mock `FinPartida`): result, reason and the breakdown by side. */
 @Composable
 internal fun GameOverScreen(
     session: GameSession,
     finalState: GameState,
+    takenLastTurn: List<CityId>,
     onNewGame: () -> Unit,
     onMenu: () -> Unit,
 ) {
-    val summary = GameOverSummary.of(session, finalState)
+    val summary = GameOverSummary.of(session, finalState, takenLastTurn)
     MenuFrame {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(
@@ -116,10 +92,10 @@ internal fun GameOverScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    if (summary.isDraw) {
-                        stringResource(Res.string.game_over_draw)
-                    } else {
-                        stringResource(Res.string.game_over_victory, sideNames(summary.winners))
+                    when {
+                        summary.isDraw -> stringResource(Res.string.game_over_draw)
+                        summary.youWon == false -> stringResource(Res.string.game_over_defeat)
+                        else -> stringResource(Res.string.game_over_victory, sideNames(summary.winners))
                     },
                     style = AppTheme.type.headlineLg,
                     color = AppColors.onSurface,
@@ -128,20 +104,26 @@ internal fun GameOverScreen(
                 )
                 summary.youWon?.let { won ->
                     Text(
-                        stringResource(if (won) Res.string.game_over_you_won else Res.string.game_over_you_lost),
+                        if (won) {
+                            stringResource(Res.string.game_over_you_won)
+                        } else {
+                            stringResource(Res.string.game_over_you_lost, sideNames(summary.winners))
+                        },
                         style = AppTheme.type.titleMd,
                         color = if (won) AppColors.primary else AppColors.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Text(
-                    reasonText(summary, session),
-                    style = AppTheme.type.bodyLg,
-                    color = AppColors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
-                )
+                gameOverReasons(summary, session.context).forEach {
+                    Text(
+                        phraseText(it),
+                        style = AppTheme.type.bodyLg,
+                        color = AppColors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+                    )
+                }
 
                 SectionLabel(stringResource(Res.string.breakdown))
                 Breakdown(summary)

@@ -10,6 +10,7 @@ import com.jesuslcorominas.mesademando.core.game.EngineEvent
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameEvent
 import com.jesuslcorominas.mesademando.core.game.GameResult
+import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
@@ -122,6 +123,26 @@ object EventLog {
         }
         close()
         return turns.asReversed()
+    }
+
+    /**
+     * The cities the winners of the game of [log] took in its last turn and still hold, in the order they fell;
+     * none when the game has no winner. A loaded game replays its events, so it tells the same.
+     */
+    fun takenLastTurn(log: PlayLog): List<CityId> = takenLastTurn(log.events, log.state)
+
+    internal fun takenLastTurn(
+        events: List<List<GameEvent>>,
+        state: GameState,
+    ): List<CityId> {
+        val winners = (state.result as? GameResult.Won)?.sides ?: return emptyList()
+        return events
+            .flatten()
+            .takeLastWhile { it !is EngineEvent.TurnStarted }
+            .filterIsInstance<ConquestEvent.CityCaptured>()
+            .filter { state.sideOfOrNull(it.to) in winners && state.controllerOf(it.city) in winners }
+            .map { it.city }
+            .distinct()
     }
 
     /** The lines of the actions of [log] in [range], oldest first, without the starts of turn. */

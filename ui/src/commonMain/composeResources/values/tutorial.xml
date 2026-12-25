@@ -20,7 +20,7 @@
     <string name="tut_state_collapsed">Plegada</string>
     <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
     <string name="tut_goal_title">El objetivo y los bandos</string>
-    <string name="tut_goal_body">«%1$s» es una partida entre bandos; los bandos aliados entre sí forman una coalición que gana o pierde junta. El bando que se controla es: %2$s. El resto lo juega la IA. Se gana cumpliendo las condiciones de victoria, y para ellas pesan las ciudades objetivo (en juego: %3$d).</string>
+    <string name="tut_goal_body">«%1$s» es una partida entre bandos; los bandos aliados entre sí forman una coalición que gana o pierde junta. El bando que se controla es: %2$s. El resto lo juega la IA. Se gana tomando ciudades objetivo (en juego: %3$d) o quebrando al enemigo; el panel de objetivos explica cómo.</string>
     <string name="tut_map_title">El mapa</string>
     <string name="tut_map_body">El tablero es una rejilla de hexágonos de tierra, mar o lago, y la tierra se reparte en territorios de naciones. Los ríos corren por los lados de los hexes y las montañas ocupan hexes enteros. Las ciudades deciden quién domina cada territorio. En cada hex cabe una sola ficha. El mapa se arrastra para recorrerlo y se puede acercar o alejar.</string>
     <string name="tut_deploy_title">Desplegar las fichas</string>
@@ -36,5 +36,5 @@
     <string name="tut_reinforce_title">Reforzar</string>
     <string name="tut_reinforce_body">En algunos turnos llegan fichas nuevas, que se colocan en la fase de refuerzos en territorio propio o aliado, o en territorio enemigo conquistado del todo. En un territorio invadido hay menos sitios disponibles: los hexes resaltados muestran dónde se puede. Las fichas sin colocar al cerrar la fase se pierden. Este paso espera a que haya refuerzos.</string>
     <string name="tut_victory_title">Cómo se gana</string>
-    <string name="tut_victory_body">La victoria se comprueba al final de cada turno y las coaliciones ganan juntas. En «%1$s», las ciudades objetivo en juego son %3$d; el panel de objetivos indica quién las tiene. Aquí termina la guía: la partida sigue hasta su final o hasta salir.</string>
+    <string name="tut_victory_body">La victoria se comprueba al final de cada turno y las coaliciones ganan juntas. En «%1$s», las ciudades objetivo en juego son %3$d; el panel de objetivos indica quién las tiene y qué hace falta para ganar. Aquí termina la guía: la partida sigue hasta su final o hasta salir.</string>
 </resources>

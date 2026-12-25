@@ -7,6 +7,11 @@ import com.jesuslcorominas.mesademando.core.combat.BattleKind
 import com.jesuslcorominas.mesademando.core.combat.CombatEvent
 import com.jesuslcorominas.mesademando.core.combat.Fighter
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_enemy
+import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_own
+import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_enemy
+import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_own
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -65,5 +70,35 @@ class CombatOutcomeTest {
         assertEquals(listOf(first), outcome.attackersRetreated)
         assertEquals(listOf(second), outcome.attackersEliminated)
         assertEquals(emptyList(), outcome.standChecks)
+    }
+
+    private fun outcome(vararg events: CombatEvent) = CombatPanelModel.Outcome.of(CombatResult(battle, events.toList()))
+
+    @Test
+    fun theLossesOfEachSideAreToldApart() {
+        val outcome =
+            outcome(
+                CombatEvent.CounterEliminated(first, HexCoord(0, 0)),
+                CombatEvent.CounterRetreated(second, HexCoord(1, 0), HexCoord(2, 0)),
+                CombatEvent.CounterEliminated(defender, HexCoord(1, 1)),
+            )
+
+        assertEquals(
+            listOf(
+                Res.string.combat_eliminated_enemy to listOf(defender),
+                Res.string.combat_eliminated_own to listOf(first),
+                Res.string.combat_retreated_own to listOf(second),
+            ),
+            casualties(outcome),
+        )
+        assertEquals(
+            listOf(Res.string.combat_retreated_enemy to listOf(defender)),
+            casualties(outcome(CombatEvent.CounterRetreated(defender, HexCoord(1, 1), HexCoord(2, 1)))),
+        )
+    }
+
+    @Test
+    fun withoutLossesThereAreNoLines() {
+        assertEquals(emptyList(), casualties(outcome()))
     }
 }

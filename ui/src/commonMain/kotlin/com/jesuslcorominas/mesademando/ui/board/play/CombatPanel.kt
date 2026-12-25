@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +56,8 @@ import com.jesuslcorominas.mesademando.ui.resources.combat_continue
 import com.jesuslcorominas.mesademando.ui.resources.combat_decimal
 import com.jesuslcorominas.mesademando.ui.resources.combat_defender_wins
 import com.jesuslcorominas.mesademando.ui.resources.combat_defenders
-import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated
+import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_enemy
+import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_own
 import com.jesuslcorominas.mesademando.ui.resources.combat_expected
 import com.jesuslcorominas.mesademando.ui.resources.combat_face
 import com.jesuslcorominas.mesademando.ui.resources.combat_fighter
@@ -80,7 +83,8 @@ import com.jesuslcorominas.mesademando.ui.resources.combat_reject_not_enemy
 import com.jesuslcorominas.mesademando.ui.resources.combat_reject_obligation
 import com.jesuslcorominas.mesademando.ui.resources.combat_reject_other
 import com.jesuslcorominas.mesademando.ui.resources.combat_reject_too_many
-import com.jesuslcorominas.mesademando.ui.resources.combat_retreated
+import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_enemy
+import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_own
 import com.jesuslcorominas.mesademando.ui.resources.combat_roll
 import com.jesuslcorominas.mesademando.ui.resources.combat_rolling
 import com.jesuslcorominas.mesademando.ui.resources.combat_round
@@ -101,6 +105,8 @@ import com.jesuslcorominas.mesademando.ui.rulebook.RuleHelpLine
 import com.jesuslcorominas.mesademando.ui.rulebook.modifierText
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -469,10 +475,10 @@ private fun Played(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            stringResource(verdict),
+            stringResource(verdict).uppercase(),
             color = AppColors["on-primary-container"],
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppTheme.type.headlineLg,
+            modifier = Modifier.semantics { heading() },
         )
         if (outcome.casualtyRolls.isNotEmpty()) {
             Text(
@@ -481,21 +487,8 @@ private fun Played(
                 fontSize = 14.sp,
             )
         }
-        val eliminated = outcome.attackersEliminated + outcome.defendersEliminated
-        val retreated = outcome.attackersRetreated + outcome.defendersRetreated
-        if (eliminated.isNotEmpty()) {
-            Text(
-                stringResource(Res.string.combat_eliminated, names(context, eliminated)),
-                color = content,
-                fontSize = 14.sp,
-            )
-        }
-        if (retreated.isNotEmpty()) {
-            Text(
-                stringResource(Res.string.combat_retreated, names(context, retreated)),
-                color = content,
-                fontSize = 14.sp,
-            )
+        for ((text, counters) in casualties(outcome)) {
+            Text(stringResource(text, names(context, counters)), color = content, fontSize = 14.sp)
         }
         for (check in outcome.standChecks) {
             val text =
@@ -516,6 +509,18 @@ private fun Played(
         }
     }
 }
+
+/**
+ * What each side lost, with the counters of each line; only the lines with some. The panel only shows the
+ * combats of the person at the device, always as the attacker: the defenders are the enemy.
+ */
+internal fun casualties(outcome: CombatPanelModel.Outcome): List<Pair<StringResource, List<CounterId>>> =
+    listOf(
+        Res.string.combat_eliminated_enemy to outcome.defendersEliminated,
+        Res.string.combat_retreated_enemy to outcome.defendersRetreated,
+        Res.string.combat_eliminated_own to outcome.attackersEliminated,
+        Res.string.combat_retreated_own to outcome.attackersRetreated,
+    ).filter { (_, counters) -> counters.isNotEmpty() }
 
 @Composable
 private fun names(

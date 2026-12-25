@@ -4,9 +4,11 @@ import com.jesuslcorominas.mesademando.core.game.DrawReason
 import com.jesuslcorominas.mesademando.core.game.GameResult
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.VictoryReason
+import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.victory.SideShare
 import com.jesuslcorominas.mesademando.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.victory.VictoryDetail
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 
 /** What the end of game screen shows, worked out from the final state with the rules of `core`. */
@@ -24,6 +26,10 @@ data class GameOverSummary(
     val heaviestWinner: SideShare?,
     /** Whether the person at the device won: null on a draw and in a hotseat game, where several people play. */
     val youWon: Boolean?,
+    /** What decided the game, with its names and figures; null when the state does not bear the result out. */
+    val detail: VictoryDetail?,
+    /** Cities the winners took in the last turn and still hold. */
+    val takenLastTurn: List<CityId>,
 ) {
     val isDraw: Boolean get() = winners.isEmpty()
 
@@ -31,6 +37,7 @@ data class GameOverSummary(
         fun of(
             session: GameSession,
             state: GameState,
+            takenLastTurn: List<CityId> = emptyList(),
         ): GameOverSummary {
             val result = checkNotNull(state.result) { "The game has not ended" }
             val shares = Victory.breakdown(session.context, state, session.sides)
@@ -49,6 +56,8 @@ data class GameOverSummary(
                         ?.maxWithOrNull(compareBy<SideShare> { it.objectiveCities }.thenBy { it.countersInPlay }),
                 youWon =
                     if (winners.isEmpty() || session.isHotseat) null else winners.any { it in session.yourSides },
+                detail = Victory.explain(session.context, state),
+                takenLastTurn = takenLastTurn,
             )
         }
     }
