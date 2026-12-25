@@ -157,7 +157,7 @@ La pantalla de partida juega con la IA toda fase de un bando que no es de la per
 ## Con los datos de Europa 1939
 
 - Desde que cada reglamento tiene metas de ciudades al acabar la campaña (9 de las 22 capitales en el
-  Clásico; 20 de las 36 ciudades objetivo para los Aliados y 11 para el Eje en el Avanzado), el resultado
+  Clásico; 23 de las 33 ciudades objetivo para los Aliados y 12 para el Eje en el Avanzado), el resultado
   de una semilla suelta dice poco. El reparto con 300 semillas y tres combinaciones de niveles está en
   [Equilibrio de la campaña](equilibrio-campana.md).
 

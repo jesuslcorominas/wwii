@@ -305,6 +305,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Textos de victoria, derrota, tablas y combate: el fin de partida cuenta qué decidió la partida con sus
   nombres y cifras y, si las hay, las ciudades tomadas en el último turno; el resultado de un ataque separa las
   bajas y los repliegues propios de los enemigos; el registro nombra quién vence a quién.
+- Ciudades objetivo del Avanzado con un criterio propio documentado: 33 ciudades y 8 clave, con metas de 23
+  para los Aliados y 12 para el Eje ([diseño](docs/diseno-ciudades-objetivo.md)).
+- Francia 1940: Alemania empieza con una ficha terrestre más y el escenario queda equilibrado en los dos
+  reglamentos ([escenarios](docs/escenarios.md)). Las partidas de este escenario guardadas antes, si ya pasaron
+  los refuerzos alemanes del turno 4, no se pueden cargar: la app lo avisa.
 
 ### Corregido
 

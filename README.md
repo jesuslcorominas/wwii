@@ -200,6 +200,8 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   iniciales, fichas por tipo y validación cruzada con el mapa.
 - [Despliegue y refuerzos: modelo y formato JSON](docs/formato-despliegue.md): despliegue inicial,
   refuerzos por turno, refuerzos especiales y su validación.
+- [Diseño de las ciudades objetivo](docs/diseno-ciudades-objetivo.md): el criterio de las ciudades que
+  deciden la victoria en el Avanzado y de sus metas.
 - [Diseño de la tabla de refuerzos](docs/diseno-refuerzos.md): el porqué de cada cifra y cómo
   reequilibrarlas.
 - [Equilibrio de la campaña](docs/equilibrio-campana.md): cómo se mide, antes y después del ajuste y lo

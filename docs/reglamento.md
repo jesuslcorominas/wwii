@@ -95,8 +95,8 @@ Valores de los dos presets de `data/rulesets/`. T/N/A = terrestre / naval / aér
 | **Conquista** (`CITY_CAPTURE`) | | |
 | Ciudad enemiga tomada (al cerrar su turno el bando que la toma) | Con una ficha terrestre propia dentro o completamente rodeada (por tierra, si es costera) | Con una ficha terrestre propia dentro |
 | **Victoria por ciudades** (`CITY_VICTORY`) | | |
-| Controlar todas al final de cualquier turno | — | london, paris, moscow, berlin, rome, stalingrad, leningrad, suez, tripoli, helsinki |
-| Controlar un mínimo al acabar la campaña | 9 de las 22 capitales nacionales (cualquier coalición) | Occidentales con la URSS: 20 de las 36 ciudades objetivo que lista el preset; Eje: 11 de esas mismas 36 |
+| Controlar todas al final de cualquier turno | — | berlin, rome, essen, ploiesti, london, moscow, suez, grozny |
+| Controlar un mínimo al acabar la campaña | 9 de las 22 capitales nacionales (cualquier coalición) | Occidentales con la URSS: 23 de las 33 ciudades objetivo que lista el preset; Eje: 12 de esas mismas 33 ([criterio](diseno-ciudades-objetivo.md)) |
 | **Refuerzos especiales** (`SPECIAL_REINFORCEMENTS`) | | |
 | Especiales del setup en juego | Ninguno | Todos |
 | **Entrada en guerra** (`WAR_ENTRY`) | | |
@@ -547,9 +547,8 @@ como opción.
      turno de más con `KEEP_PLAYING`), controla al menos `minimum` de la lista. Con `sides`, la condición
      es la meta de esos bandos: solo la cumple una coalición que incluya alguno de ellos. Sin `sides`, vale
      para cualquier coalición. Así un reglamento asimétrico da a cada coalición una meta a su medida sobre
-     la misma lista. En Europa 1939: en el Avanzado, los Occidentales con la URSS necesitan 20 de las 36
-     ciudades objetivo y el Eje 11 (cumplir las dos a la vez exige tomar ciudades de neutrales y es
-     muy improbable; si pasa, la partida acaba en empate); en el Clásico, cualquier
+     la misma lista. En Europa 1939: en el Avanzado, los Occidentales con la URSS necesitan 23 de las 33
+     ciudades objetivo y el Eje 12 (no pueden cumplirse las dos a la vez); en el Clásico, cualquier
      coalición necesita 9 de las 22 capitales nacionales.
 - **Prioridad.** Gana la condición de mayor prioridad que cumpla alguna de las dos coaliciones, aunque la
   otra cumpla una de menos prioridad. Solo hay empate (`SIMULTANEOUS_VICTORY`) si las dos cumplen a la vez
@@ -566,8 +565,8 @@ como opción.
   22 capitales; si el reglamento no tiene ninguna, todas las del mapa) y cuántas fichas tiene en juego. No
   se elige un aliado principal.
 - **Con los datos.** Los dos reglamentos se deciden casi siempre por ciudades al acabar el turno 18. En
-  el Avanzado, los Aliados empiezan con 22 de las 36 ciudades objetivo y les basta no perder más de dos;
-  el Eje empieza con 7 y tiene que llegar a 11. En el Clásico, los Aliados empiezan con al menos 9 de las
+  el Avanzado, los Aliados empiezan con 22 de las 33 ciudades objetivo y necesitan 23; el Eje empieza con 11
+  y necesita 12. En el Clásico, los Aliados empiezan con al menos 9 de las
   22 capitales: si nadie las toma, ganan al acabar el turno 18. Una campaña en que nadie cumple su meta
   (ni la rendición, la aniquilación o la superioridad) acaba en empate. Las cifras están en
   [Equilibrio de la campaña](equilibrio-campana.md).

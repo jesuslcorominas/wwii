@@ -153,7 +153,12 @@ class BoardModelTest {
             }
         val advancedStart = AutoDeployment.start(advanced.context, SampleCampaign.SEED)
         val objectives = GameLayers.of(advanced.context, advancedStart, advanced.mapLayers).objectives
-        assertEquals(36, objectives.size)
+        assertEquals(
+            advanced.context.cityVictory
+                .flatMap { it.cities }
+                .toSet(),
+            objectives.toSet(),
+        )
         assertTrue(layers.cities.map { it.id }.containsAll(objectives))
     }
 
