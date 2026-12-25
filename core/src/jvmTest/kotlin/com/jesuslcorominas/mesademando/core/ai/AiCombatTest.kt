@@ -3,6 +3,7 @@ package com.jesuslcorominas.mesademando.core.ai
 import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.cleared
 import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.placed
 import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.reserveOf
+import com.jesuslcorominas.mesademando.core.ai.Europe1939AiWorld.withoutCountersOf
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.combat.Combat
 import com.jesuslcorominas.mesademando.core.combat.CombatPreview
@@ -156,7 +157,7 @@ class AiCombatTest {
         val engine = GameEngine(context)
         val base = Europe1939AiWorld.afterDeployment(context)
         val city = requireNotNull(context.map.cityHex(CityId("warsaw")))
-        val cleared = base.cleared(city, CLEAR_RADIUS)
+        val cleared = base.cleared(city, CLEAR_RADIUS).withoutCountersOf("POL")
         val attacker = cleared.reserveOf("DEU").first()
         val second = cleared.reserveOf("DEU")[1]
         val defenders = cleared.reserveOf("POL")

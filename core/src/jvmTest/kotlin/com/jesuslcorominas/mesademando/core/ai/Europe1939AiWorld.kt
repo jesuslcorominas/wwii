@@ -131,6 +131,13 @@ object Europe1939AiWorld {
         return state
     }
 
+    /** [this] with every counter of [nation] on the board back in the reserve. */
+    fun GameState.withoutCountersOf(nation: String): GameState =
+        counters.entries
+            .filter { (id, at) ->
+                at is CounterLocation.OnMap && catalog.counters.first { it.id == id }.nation == NationId(nation)
+            }.fold(this) { state, (id, _) -> state.withCounter(id, CounterLocation.Reserve) }
+
     /** Counters of [nation] and [type] in the reserve of [state], by id. */
     fun GameState.reserveOf(
         nation: String,

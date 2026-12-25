@@ -655,8 +655,8 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
   (`VictoryTest`) y el resultado en JSON y en replay (`VictoryJsonTest`). `AfterLastTurnSequenceTest`
   prueba la secuencia tras el último turno con orden fijo e iniciativa.
 - `jvmTest/.../victory/Europe1939VictoryTest`: con los datos reales y los dos presets, las mayores leídas
-  del catálogo, la rendición de cada coalición, la proporción de fichas, las 10 ciudades clave y las 36
-  objetivo, el empate por defecto y los turnos 19 y 20 con «seguir jugando».
+  del catálogo, la rendición de cada coalición, la proporción de fichas, las ciudades clave y las metas de
+  ciudades objetivo, el empate por defecto y los turnos 19 y 20 con «seguir jugando».
 - `jvmTest/.../game/Europe1939TurnSequenceTest`: los 18 turnos reales con los dos presets (orden de cada
   bloque del Avanzado, desempate contra el turno anterior, replay por JSON), un jugador con Aliados y
   URSS, y el calendario.

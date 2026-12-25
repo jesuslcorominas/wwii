@@ -51,9 +51,9 @@ class Europe1939VictoryTest {
     private val gbr = NationId("GBR")
     private val esp = NationId("ESP")
 
-    private val keyCities =
-        listOf("london", "paris", "moscow", "berlin", "rome", "stalingrad", "leningrad", "suez", "tripoli", "helsinki")
-            .map(::CityId)
+    private val advancedConditions = Europe1939Rulesets.advanced.config.cityVictory.conditions
+    private val keyCities = advancedConditions.filterIsInstance<CityVictoryCondition.HoldAll>().single().cities
+    private val advancedGoals = advancedConditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
 
     private fun context(
         preset: RulesPreset,
@@ -210,43 +210,33 @@ class Europe1939VictoryTest {
     }
 
     @Test
-    fun theAdvancedPresetHasTheTenKeyCitiesAndTheThirtySixObjectives() {
-        val conditions = Europe1939Rulesets.advanced.config.cityVictory.conditions
-        val holdAll = conditions.filterIsInstance<CityVictoryCondition.HoldAll>().single()
-        val goals = conditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
-
-        assertEquals(keyCities, holdAll.cities)
-        assertEquals(listOf(20, 11), goals.map { it.minimum })
-        for (goal in goals) {
-            assertEquals(36, goal.cities.size)
+    fun theKeyCitiesOfTheAdvancedPresetAreObjectivesOnTheMap() {
+        for (goal in advancedGoals) {
             assertTrue(goal.cities.containsAll(keyCities))
             assertTrue(goal.cities.all { map.cityHex(it) != null })
         }
     }
 
     @Test
-    fun theAxisWinsTheAdvancedCampaignWithElevenObjectives() {
+    fun eachCoalitionWinsTheAdvancedCampaignWithItsGoalAndNotWithOneCityFewer() {
         val context = context(Europe1939Rulesets.advanced)
-        val objectives = Victory.objectiveCities(context, lastSideOf(context, 18))
         val start = lastSideOf(context, 18)
-        val axisNow = objectives.count { start.controllerOf(it) == Side.AXIS }
-        // The axis takes allied objectives (never London) until it holds 11; the allies then miss their 20.
-        val taken =
-            objectives
-                .filter { start.controllerOf(it) in allies && it != CityId("london") }
-                .take(11 - axisNow)
-                .associateWith { deu }
+        for ((coalition, taker) in listOf(axis to deu, allies to gbr)) {
+            val goal = advancedGoals.single { it.appliesTo(coalition) }
+            val (own, others) = goal.cities.partition { start.controllerOf(it) in coalition }
+            // The coalition takes objectives of the others that are no key cities until it meets its goal.
+            val taken = others.filter { it !in keyCities }.take(goal.minimum - own.size)
+            assertTrue(taken.isNotEmpty(), "$coalition starts with its goal met")
 
-        assertEquals(
-            GameResult.Won(axis, VictoryReason.HOLD_CITIES_AT_END, 18),
-            endPhase(context, lastSideOf(context, 18, owners = taken)).state.result,
-        )
-        // One objective fewer and nobody reaches the goal: the campaign ends drawn.
-        val short = taken.keys.drop(1).associateWith { deu }
-        assertEquals(
-            GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER),
-            endPhase(context, lastSideOf(context, 18, owners = short)).state.result,
-        )
+            assertEquals(
+                GameResult.Won(coalition, VictoryReason.HOLD_CITIES_AT_END, 18),
+                endPhase(context, lastSideOf(context, 18, owners = taken.associateWith { taker })).state.result,
+            )
+            assertEquals(
+                GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER),
+                endPhase(context, lastSideOf(context, 18, owners = taken.drop(1).associateWith { taker })).state.result,
+            )
+        }
     }
 
     @Test
@@ -274,7 +264,7 @@ class Europe1939VictoryTest {
     }
 
     @Test
-    fun holdingTheTenKeyCitiesWinsOnlyWithTheAdvancedPreset() {
+    fun holdingTheKeyCitiesWinsOnlyWithTheAdvancedPreset() {
         val owners = keyCities.associateWith { deu }
 
         val advanced = context(Europe1939Rulesets.advanced)
@@ -282,28 +272,34 @@ class Europe1939VictoryTest {
             GameResult.Won(axis, VictoryReason.HOLD_ALL_CITIES, 5),
             endPhase(advanced, lastSideOf(advanced, 5, owners = owners)).state.result,
         )
+        // Without one of them, in the hands of its owner, nobody wins.
+        val start = lastSideOf(advanced, 5)
+        val missing = keyCities.first { start.controllerOf(it) in allies }
+        assertNull(endPhase(advanced, lastSideOf(advanced, 5, owners = owners - missing)).state.result)
 
         val classic = context(Europe1939Rulesets.classic)
         assertNull(endPhase(classic, lastSideOf(classic, 5, owners = owners)).state.result)
     }
 
     @Test
-    fun theAlliesStartWithTheMajorityOfObjectivesAndItOnlyCountsInTheLastTurn() {
+    fun theInitialObjectivesGiveADrawAndTheGoalsOnlyCountInTheLastTurn() {
         val context = context(Europe1939Rulesets.advanced)
+        val start = lastSideOf(context, 18)
+        assertEquals(GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER), endPhase(context, start).state.result)
 
-        val turn17 = endPhase(context, lastSideOf(context, 17)).state
-        assertNull(turn17.result)
-
-        val turn18 = endPhase(context, lastSideOf(context, 18)).state
+        // The allies take one objective: nothing in turn 17, the game in turn 18.
+        val objectives = Victory.objectiveCities(context, start)
+        val taken = objectives.first { start.controllerOf(it) == Side.AXIS && it !in keyCities }
+        val owners = mapOf(taken to gbr)
+        assertNull(endPhase(context, lastSideOf(context, 17, owners = owners)).state.result)
+        val turn18 = endPhase(context, lastSideOf(context, 18, owners = owners)).state
         assertEquals(GameResult.Won(allies, VictoryReason.HOLD_CITIES_AT_END, 18), turn18.result)
 
         // The breakdown: each allied side with its objectives (by the nation of their territory) and counters.
-        val objectives = Victory.objectiveCities(context, turn18)
-
         fun initialSideOf(city: CityId) = catalog.nation(map.territoryAt(map.cityHex(city)!!)!!.nation)!!.initialSide
         assertEquals(
             listOf(
-                SideShare(Side.WESTERN_ALLIES, objectives.count { initialSideOf(it) == Side.WESTERN_ALLIES }, 1),
+                SideShare(Side.WESTERN_ALLIES, objectives.count { initialSideOf(it) == Side.WESTERN_ALLIES } + 1, 1),
                 SideShare(Side.USSR, objectives.count { initialSideOf(it) == Side.USSR }, 0),
             ),
             Victory.breakdown(context, turn18),

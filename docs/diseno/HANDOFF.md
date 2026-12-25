@@ -76,7 +76,7 @@ Lo que el diseño da por fijado, en resumen. El detalle está en `DESIGN.md`.
 | Rejilla | Hex pointy-top de 110 km sobre Lambert cónica conforme (paralelos 38° y 62°, meridiano 18° E): 42 × 49 hexes, con 1140 de tierra y 278 ciudades. |
 | Territorios de 1939 | Uno por nación, con colonias y posesiones aparte. |
 | Estrechos | 8 estrechos jugables: Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch. |
-| Ciudades | Cada ciudad tiene un id estable y nada se refiere a ella por el nombre visible. Hay 36 ciudades objetivo. |
+| Ciudades | Cada ciudad tiene un id estable y nada se refiere a ella por el nombre visible. Las ciudades objetivo las lista cada reglamento. |
 | Símbolo de tipo de ficha | Silueta detallada y maciza, igual para todas las naciones. |
 | Regla de lados | En dos paneles, el mapa a la izquierda y los controles a la derecha. |
 | Fondo del tablero | Relieve sombreado de Natural Earth en baldosas, con las capas del juego en vectorial encima. |

@@ -15,7 +15,7 @@ El mismo generador escribe el [relieve del fondo del tablero](#relieve).
 | Rejilla | Hex en punta de 110 km, 42 columnas × 49 filas sobre la proyección cónica conforme de Lambert (paralelos 38° y 62°, origen 50° N y 18° E) |
 | Hexes | 1939: 1140 de tierra, 797 de mar y 2 de lago. La tierra fuera del juego queda fuera del tablero |
 | Territorios | 39: 22 países y 17 colonias y posesiones, con las fronteras de septiembre de 1939 |
-| Ciudades | 278, cada una con su id estable; 22 capitales de nación, 17 capitales de territorio y las 36 ciudades objetivo |
+| Ciudades | 278, cada una con su id estable; 22 capitales de nación, 17 capitales de territorio |
 | Aeropuertos sin ciudad | 2 (Banak y Sidi Barrani); toda ciudad es además aeropuerto |
 | Montañas | 152 hexes |
 | Ríos | 371 lados de hex |
@@ -44,12 +44,9 @@ Rutenia subcarpática, Finlandia con Carelia y Petsamo, y Turquía con Hatay.
 
 ### Ciudades objetivo
 
-El mapa contiene las 36 ciudades objetivo, pero no las marca: qué ciudades cuentan para la victoria
-y cómo lo decide el reglamento, que las cita por su id. Son `london`, `paris`, `moscow`, `berlin`,
-`rome`, `stalingrad`, `leningrad`, `suez`, `tripoli`, `helsinki`, `gibraltar`, `kiev`, `valletta`,
-`copenhagen`, `oslo`, `athens`, `sofia`, `bucharest`, `budapest`, `belgrade`, `warsaw`, `brussels`,
-`rotterdam`, `algiers`, `casablanca`, `madrid`, `barcelona`, `dublin`, `ankara`, `istanbul`, `bern`,
-`stockholm`, `amman`, `tunis`, `kharkov` y `kursk`.
+El mapa contiene las ciudades objetivo de los reglamentos, pero no las marca: qué ciudades cuentan para la
+victoria y cómo lo decide el reglamento, que las cita por su id. Las del Avanzado, con su criterio, están en
+[Diseño de las ciudades objetivo](diseno-ciudades-objetivo.md); las del Clásico son las 22 capitales de nación.
 
 Los ids de ciudad son el exónimo inglés en minúsculas ASCII cuando hay uno de uso común (`rome`,
 `kharkov`); si no, el nombre local sin acentos (`lodz`, `brest-litovsk`). El nombre visible está en
@@ -93,7 +90,7 @@ Reglas del generador:
   Solo cuentan los lados entre dos hexes de tierra.
 - **Ciudades.** En el hex que contiene sus coordenadas. Si ese hex es de mar, de otro territorio o ya
   tiene ciudad, la ciudad pasa al hex libre más cercano de su territorio, a 135 km como mucho.
-  Primero se colocan las capitales y luego las ciudades objetivo.
+  Se colocan en el orden de la lista `CITIES`: primero las capitales.
 - **Estrechos.** Se eligen a mano en coordenadas axiales, mirando la rejilla generada: el hex de mar
   y sus dos orillas de tierra.
 - **Retoques.** `FORCED_HEXES` (por longitud y latitud) y `HEX_OVERRIDES` (por `(q, r)`) cambian
@@ -262,7 +259,8 @@ de `europe1939.py`, que siguen valiendo para lo que se decide por diseño.
 - **Fronteras de 1939, ciudades, estrechos y retoques**: datos propios en `europe1939.py`, a partir de
   conocimiento histórico general. Las coordenadas de las ciudades son hechos geográficos.
 - **Ningún tablero de terceros.** La rejilla, el trazado de los territorios y la posición de las
-  ciudades son propios. Las 36 ciudades objetivo las fija el diseño del juego.
+  ciudades son propios. El criterio de las ciudades objetivo está en
+  [Diseño de las ciudades objetivo](diseno-ciudades-objetivo.md).
 
 ## Límites conocidos
 

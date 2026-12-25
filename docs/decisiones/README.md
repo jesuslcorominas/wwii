@@ -49,9 +49,10 @@ se descartaron y sus consecuencias.
 | [0040](0040-edicion-de-ruta-por-etapas.md) | Edición de la ruta por etapas: alcance con prefijo en el motor | Aceptada |
 | [0041](0041-retoques-del-mapa-exportados-desde-el-editor.md) | Retoques del mapa exportados desde el editor como parche de datos del generador | Aceptada |
 | [0042](0042-tutorial-guiado-desde-los-datos.md) | Tutorial guiado: la partida en los datos (`data/tutorial/tutorial.json`) y los pasos en la app | Aceptada |
-| [0043](0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md) | Metas de victoria por coalición (`sides` opcional en la mayoría de ciudades) y medición del equilibrio con una matriz de IA | Aceptada |
+| [0043](0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md) | Metas de victoria por coalición (`sides` opcional en la mayoría de ciudades) y medición del equilibrio con una matriz de IA | Sustituida en parte por [0046](0046-ciudades-objetivo-del-avanzado.md) |
 | [0044](0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md) | La IA decide el ataque según el sistema de combate (intercambio esperado cuando el perdedor queda eliminado) | Aceptada |
 | [0045](0045-identidad-y-propiedad-intelectual.md) | Identidad del juego («Mesa de Mando: WWII», una app por conflicto) y criterio de propiedad intelectual | Aceptada |
+| [0046](0046-ciudades-objetivo-del-avanzado.md) | Ciudades objetivo del Avanzado con criterio propio documentado, y sus metas | Aceptada |
 | [0047](0047-servicios-externos-en-el-modulo-services.md) | Servicios externos detrás de interfaces en el módulo `services`, con implementación local | Aceptada |
 
 ## Cómo añadir un ADR

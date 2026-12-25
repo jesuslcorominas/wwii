@@ -299,6 +299,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - IA: cuando el perdedor de un combate queda eliminado (Clásico), ataca según el intercambio esperado y no
   según una probabilidad mínima fija; con retirada juega igual. Los escenarios se miden con 300 semillas
   ([ADR 0044](docs/decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
+- Ciudades objetivo del Avanzado con un criterio propio documentado: 33 ciudades y 8 clave, con metas de 23
+  para los Aliados y 12 para el Eje ([diseño](docs/diseno-ciudades-objetivo.md)).
+- Francia 1940: Alemania empieza con una ficha terrestre más y el escenario queda equilibrado en los dos
+  reglamentos ([escenarios](docs/escenarios.md)). Las partidas de este escenario guardadas antes, si ya pasaron
+  los refuerzos alemanes del turno 4, no se pueden cargar: la app lo avisa.
 
 ### Corregido
 

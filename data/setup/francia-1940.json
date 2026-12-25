@@ -21,7 +21,7 @@
     {"type": "hold_at_least_at_end", "cities": ["paris", "lille", "reims", "dijon", "strasbourg", "le-havre", "brussels", "antwerp", "liege", "amsterdam", "rotterdam", "cologne", "essen", "frankfurt", "hamburg", "bremen", "hannover"], "minimum": 9}
   ],
   "deployment": [
-    {"nation": "DEU", "territory": "DEU", "land": 14, "naval": 2, "air": 4},
+    {"nation": "DEU", "territory": "DEU", "land": 15, "naval": 2, "air": 4},
     {"nation": "FRA", "territory": "FRA", "land": 5, "naval": 1, "air": 1},
     {"nation": "GBR", "territory": "FRA", "land": 1, "air": 1},
     {"nation": "GBR", "territory": "GBR", "land": 2, "naval": 3, "air": 2},
