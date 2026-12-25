@@ -74,7 +74,8 @@ class RulebookTest {
                     .sides
             },
         )
-        assertEquals(listOf(listOf(20, 36), listOf(11, 36)), goals.map(::numbers))
+        val conditions = advanced.cityVictory.conditions.filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+        assertEquals(conditions.map { listOf(it.minimum, it.cities.size) }, goals.map(::numbers))
 
         val classic = presets.single { it != advanced }
         val chapters = chapters(classic)

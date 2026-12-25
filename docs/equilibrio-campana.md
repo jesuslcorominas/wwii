@@ -4,17 +4,19 @@ Este documento recoge cómo se mide el equilibrio de la campaña de 18 turnos
 (`data/setup/europe-1939.json`) con los dos reglamentos, los resultados y los ajustes hechos. El criterio
 de las cifras de la tabla de refuerzos está en [Diseño de la tabla de refuerzos](diseno-refuerzos.md); el
 de los escenarios cortos, en [Escenarios](escenarios.md). La decisión sobre las metas de victoria está en
-la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md), y la de cómo decide
-la IA un ataque, en la [ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md).
+la [ADR 0043](decisiones/0043-victoria-por-coalicion-y-medicion-con-matriz-de-ia.md), con las cifras del
+Avanzado en la [ADR 0046](decisiones/0046-ciudades-objetivo-del-avanzado.md), y la de cómo decide la IA un
+ataque, en la [ADR 0044](decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md).
 
 ## En resumen
 
 Con 300 semillas por reglamento y tres combinaciones de niveles de IA, la campaña cumple todos los
-criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fuera-de-la-guerra) y con la
-[IA que ataca según el sistema de combate](#ia-con-el-perdedor-eliminado)):
+criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fuera-de-la-guerra), la
+[IA que ataca según el sistema de combate](#ia-con-el-perdedor-eliminado) y las
+[ciudades objetivo actuales del Avanzado](#ciudades-objetivo-del-avanzado)):
 
-1. **Avanzado:** cada coalición tiene su meta de ciudades objetivo al acabar (los Aliados conservar 20 de
-   las 36, el Eje llegar a 11). Con IA Normal, 41 % Eje, 43 % Aliados y 16 % tablas. Antes, el Eje no
+1. **Avanzado:** cada coalición tiene su meta de ciudades objetivo al acabar (23 de las 33
+   los Aliados, 12 el Eje). Con IA Normal, 44 % Eje, 42 % Aliados y 14 % tablas. Antes, el Eje no
    ganaba nunca y más de la mitad de las partidas acababa en tablas.
 2. **Clásico:** gana la coalición que al acabar controla 9 de las 22 capitales nacionales. Con IA Normal,
    28 % Eje, 53 % Aliados y 18 % tablas. Antes, casi nueve de cada diez partidas acababan en tablas.
@@ -56,23 +58,24 @@ criterios (cifras con la regla de las [naciones fuera de la guerra](#naciones-fu
      con más ciudades objetivo al acabar tiene de media menos de 1,5 veces las de la otra.
 - El informe da además los motivos de victoria y de tablas, el turno de fin, las fichas en juego y las
   ciudades de cada coalición al final, y sobre qué ciudades se cuenta el reparto: en el Clásico, las 22
-  capitales nacionales; en el Avanzado, sus 36 ciudades objetivo.
+  capitales nacionales; en el Avanzado, sus 33 ciudades objetivo.
 
 ### Por qué la ventaja en tablas se mide en ciudades
 
 La medida anterior, en fichas en juego, daba por buena la simetría en fichas. El catálogo no es simétrico
 (80 fichas aliadas frente a 61 del Eje) y en el Avanzado los Aliados acaban con unas 1,6 veces las fichas
 del Eje en todas las partidas, no solo en las tablas: la medida castigaba el catálogo, no el resultado. Las
-ciudades objetivo son lo que decide la partida. Con metas distintas por coalición (20 frente a 11), el
-cociente de ciudades del Avanzado también es alto (1,9x en sus tablas), por eso solo se exige cuando las
+ciudades objetivo son lo que decide la partida. Con metas distintas por coalición (23 frente a 12), el
+cociente de ciudades del Avanzado también es alto (2x en sus tablas), por eso solo se exige cuando las
 tablas son muchas: con pocas, la media es ruido y la partida ya se decide casi siempre.
 
 ## Resultado
 
 Las cifras de esta sección miden el cambio de las condiciones de victoria, antes de la regla de las
 [naciones fuera de la guerra](#naciones-fuera-de-la-guerra) y de la
-[IA con el perdedor eliminado](#ia-con-el-perdedor-eliminado). Las actuales están en esa última sección y
-en el resumen.
+[IA con el perdedor eliminado](#ia-con-el-perdedor-eliminado), y con las ciudades y
+metas que tenía entonces el Avanzado. Las actuales están en el resumen, en esa última sección (Clásico) y en
+[Ciudades objetivo del Avanzado](#ciudades-objetivo-del-avanzado).
 
 Victorias del Eje / de los Occidentales con la URSS / tablas, 300 partidas por fila. «Antes» son las
 condiciones de victoria anteriores (Avanzado: 20 de 36 para cualquier coalición; Clásico: sin victoria
@@ -144,8 +147,8 @@ los Occidentales con la URSS / tablas, sin la regla y con ella:
 | Avanzado | Aliados Difíciles | 34 / 54 / 12 % | 30 / 58 / 12 % |
 
 - La regla quita al Eje entre 4 y 13 puntos, que pasan a los Aliados y a las tablas.
-- Todas las combinaciones siguen dentro de los criterios sin cambiar las metas (Avanzado 20 y 11, Clásico
-  9). El margen más corto es el del Eje en el Clásico con los Aliados en Difícil (24 %, mínimo 20 %).
+- Todas las combinaciones siguen dentro de los criterios sin cambiar las metas de entonces (Avanzado 20 y 11,
+  Clásico 9). El margen más corto es el del Eje en el Clásico con los Aliados en Difícil (24 %, mínimo 20 %).
 - Los escenarios cortos no tienen naciones fuera de la guerra y dan exactamente los mismos resultados.
 
 ## IA con el perdedor eliminado
@@ -192,9 +195,27 @@ semillas daba 60 %). La medición la trata como excepción conocida al umbral de
 y el resto de criterios se le exigen igual. Queda pendiente recalibrar sus datos
 ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
 
+## Ciudades objetivo del Avanzado
+
+El Avanzado cuenta 33 ciudades objetivo y 8 clave, elegidas con el criterio de
+[Diseño de las ciudades objetivo](diseno-ciudades-objetivo.md). Cada coalición necesita al acabar una más de
+las que tiene al empezar: el Eje 12 y los Aliados 23.
+
+Campaña del Avanzado, 300 semillas. Victorias del Eje / de los Occidentales con la URSS / tablas:
+
+| IA | Resultado |
+|---|---|
+| Normal contra Normal | 44 / 42 / 14 % |
+| Eje Difícil | 40 / 46 / 13 % |
+| Aliados Difíciles | 28 / 60 / 12 % |
+
+- Cumple los criterios en las tres combinaciones y ninguna partida queda sin terminar.
+- Las tablas son las partidas en que cada coalición acaba con tantas ciudades como al empezar, 11 y 22.
+- De las parejas de metas probadas (el Eje de 6 a 19, con distintos márgenes de tablas), solo 12 y 23 cumple
+  todos los criterios: cambiar una ciudad obliga a volver a medir.
+- El Clásico no usa esta lista y no cambia.
+
 ## Pendiente
 
 - **Francia 1940 en el Avanzado.** Los Aliados ganan el 67 %; hay que recalibrar el escenario
   ([#153](https://github.com/jesuslcorominas/wwii/issues/153)).
-- **Listas propias de ciudades del Avanzado.** Las 36 ciudades objetivo incluyen siete de naciones neutrales;
-  cambiar la lista obliga a recalibrar los umbrales de 20 y 11.

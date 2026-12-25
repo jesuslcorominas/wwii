@@ -29,7 +29,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Catálogo de naciones y fichas por tipo | `data/catalogs/europe-1939.json` | Propio | Cifras del diseño del juego |
 | Despliegue inicial y tabla de refuerzos | `data/setup/`, [diseño de los refuerzos](diseno-refuerzos.md) | Propio | Cifras con criterio documentado |
 | Reglamentos Clásico y Avanzado (parámetros) | `data/rulesets/` | Propio | Mecánicas expresadas como configuración |
-| Ciudades objetivo del reglamento Avanzado | `cityVictory` de `data/rulesets/europe-1939-advanced.json` | **Pendiente** | Selección pendiente de un criterio propio documentado: [#132](https://github.com/jesuslcorominas/wwii/issues/132) |
+| Ciudades objetivo del reglamento Avanzado | `cityVictory` de `data/rulesets/europe-1939-advanced.json` | Propio | Selección con [criterio documentado](diseno-ciudades-objetivo.md) |
 | Texto del reglamento integrado y ayudas del tablero | `ui/.../values*/rulebook.xml` | Propio | Redactado desde la configuración del reglamento ([ADR 0037](decisiones/0037-reglamento-y-ayuda-desde-las-reglas.md)) |
 | Textos de la interfaz | `ui/.../values*/strings.xml`, `androidApp/.../strings.xml` | Propio | |
 | Escenarios | Motor ([ADR 0039](decisiones/0039-escenarios-en-el-motor.md)), `docs/diseno/map/escenario-*.svg` | Propio | Regiones y fechas históricas; recorte y condiciones del diseño del juego |
@@ -44,12 +44,10 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 
 ## Pendientes antes de publicar
 
-1. Documentar un criterio propio para las ciudades objetivo del Avanzado y aplicarlo a la selección
-   ([#132](https://github.com/jesuslcorominas/wwii/issues/132)).
-2. Mostrar en la app las licencias y los avisos de las bibliotecas
+1. Mostrar en la app las licencias y los avisos de las bibliotecas
    ([#133](https://github.com/jesuslcorominas/wwii/issues/133)).
-3. Hacer el icono final.
-4. Repetir la búsqueda de marcas del nombre definitivo (ver el [ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)).
+2. Hacer el icono final.
+3. Repetir la búsqueda de marcas del nombre definitivo (ver el [ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)).
 
 ## Cómo se mantiene
 

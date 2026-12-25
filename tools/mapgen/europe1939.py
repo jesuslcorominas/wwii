@@ -221,18 +221,18 @@ STRAITS = [
 ]
 
 # ------------------------------------------------------------------ cities
-# Cities whose capture counts for victory (the 36 objective cities of the rules); the map only
+# Cities whose capture counts for victory (the objective cities of the advanced rules); the map only
 # makes sure they exist, the rule set decides how they are used.
 OBJECTIVE_CITIES = [
-    "Londres", "París", "Moscú", "Berlín", "Roma", "Stalingrado", "Leningrado", "Suez", "Trípoli",
-    "Helsinki", "Gibraltar", "Kiev", "La Valeta", "Copenhague", "Oslo", "Atenas", "Sofía", "Bucarest",
-    "Budapest", "Belgrado", "Varsovia", "Bruselas", "Róterdam", "Argel", "Casablanca", "Madrid",
-    "Barcelona", "Dublín", "Ankara", "Estambul", "Berna", "Estocolmo", "Amán", "Túnez", "Járkov", "Kursk",
+    "Londres", "Liverpool", "París", "Marsella", "Amberes", "Narvik", "Murmansk", "Helsinki",
+    "Gibraltar", "La Valeta", "Suez", "Tobruk", "Trípoli", "Argel", "Berlín", "Hamburgo", "Essen",
+    "Viena", "Milán", "Roma", "Ploiești", "Budapest", "Belgrado", "Atenas", "Varsovia",
+    "Leningrado", "Moscú", "Kiev", "Smolensk", "Stalino", "Stalingrado", "Sebastopol", "Grozni",
 ]
 
 NC, TC, C = "national_capital", "territory_capital", "city"
 OPT = {"optional": True}
-# (name, lon, lat, kind, territory[, options]). Capitals first, then objectives, then the rest:
+# (name, lon, lat, kind, territory[, options]). Capitals first, then the rest; the order matters:
 # when two fall in the same hex the later one moves to the nearest free hex of its territory.
 CITIES = [
     # capitals
@@ -275,7 +275,7 @@ CITIES = [
     ("Tetuán", -5.37, 35.57, TC, "ESP-MAR"),
     ("Reikiavik", -21.94, 64.15, TC, "DNK-ISL"),
     ("Riga", 24.11, 56.95, TC, "SUN-BAL"),
-    # objectives that are not capitals
+    # placed right after the capitals
     ("Stalingrado", 44.52, 48.71, C, "SUN"),
     ("Leningrado", 30.32, 59.94, C, "SUN"),
     ("Kiev", 30.52, 50.45, C, "SUN"),

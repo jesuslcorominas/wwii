@@ -1,6 +1,7 @@
 package com.jesuslcorominas.mesademando.core.ruleset
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
+import com.jesuslcorominas.mesademando.core.catalog.NationRole
 import com.jesuslcorominas.mesademando.core.catalog.json.CatalogJson
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.CityKind
@@ -171,18 +172,46 @@ class Europe1939RulesetsTest {
     @Test
     fun advancedCityVictoryUsesTheObjectiveCities() {
         val (holdAll, alliedGoal, axisGoal) = Europe1939Rulesets.advanced.config.cityVictory.conditions
-        assertEquals(10, (holdAll as CityVictoryCondition.HoldAll).cities.size)
+        assertEquals(8, (holdAll as CityVictoryCondition.HoldAll).cities.size)
         alliedGoal as CityVictoryCondition.HoldAtLeastAtEnd
         axisGoal as CityVictoryCondition.HoldAtLeastAtEnd
-        assertEquals(36, alliedGoal.cities.size)
+        assertEquals(33, alliedGoal.cities.size)
         assertTrue(alliedGoal.cities.containsAll(holdAll.cities))
-        assertTrue(CityId("kursk") in alliedGoal.cities)
-        // One goal for each coalition over the same 36 objectives.
+        // One goal for each coalition over the same objectives.
         assertEquals(alliedGoal.cities, axisGoal.cities)
-        assertEquals(20, alliedGoal.minimum)
+        assertEquals(23, alliedGoal.minimum)
         assertEquals(setOf(Side.WESTERN_ALLIES, Side.USSR), alliedGoal.sides)
-        assertEquals(11, axisGoal.minimum)
+        assertEquals(12, axisGoal.minimum)
         assertEquals(setOf(Side.AXIS), axisGoal.sides)
+    }
+
+    /** The rules of docs/diseno-ciudades-objetivo.md that the data can tell. */
+    @Test
+    fun advancedObjectiveCitiesFollowTheirDesign() {
+        val dataDir = File(requireNotNull(System.getProperty("wwii.dataDir")))
+        val map = MapJson.decode(File(dataDir, "maps/europe-1939.json").readText())
+        val catalog = CatalogJson.decode(File(dataDir, "catalogs/europe-1939.json").readText())
+        val (holdAll, alliedGoal, axisGoal) = Europe1939Rulesets.advanced.config.cityVictory.conditions
+        val cities = alliedGoal.cities
+        val hexes = cities.associateWith { requireNotNull(map.cityHex(it)) { "$it is not on the map" } }
+
+        fun nationOf(city: CityId) =
+            requireNotNull(catalog.nation(requireNotNull(map.territoryAt(hexes.getValue(city))).nation))
+
+        fun startsAxis(city: CityId) = nationOf(city).initialSide == Side.AXIS
+
+        assertEquals(emptyList(), cities.filter { nationOf(it).initialSide == Side.NEUTRAL }, "neutral cities")
+        val neighbours =
+            cities.flatMap { a -> cities.filter { b -> hexes.getValue(a).distanceTo(hexes.getValue(b)) == 1 } }
+        assertEquals(emptyList(), neighbours, "objectives next to each other")
+        val minors = cities.map(::nationOf).filter { it.role == NationRole.MINOR }.map { it.id }
+        assertEquals(minors.distinct(), minors, "more than one city of a minor nation")
+
+        // Each coalition needs one more than it starts with, and both start with as many key cities.
+        val axisStart = cities.count(::startsAxis)
+        assertEquals(axisStart + 1, (axisGoal as CityVictoryCondition.HoldAtLeastAtEnd).minimum)
+        assertEquals(cities.size - axisStart + 1, (alliedGoal as CityVictoryCondition.HoldAtLeastAtEnd).minimum)
+        assertEquals(holdAll.cities.size, 2 * holdAll.cities.count(::startsAxis))
     }
 
     @Test
