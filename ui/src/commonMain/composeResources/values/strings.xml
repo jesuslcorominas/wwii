@@ -20,6 +20,11 @@
     <string name="side_western_allies">Aliados occidentales</string>
     <string name="side_ussr">URSS</string>
     <string name="side_neutral">Neutrales</string>
+    <!-- A side as the owner of something, on its own or in a list: «la rendición del Eje». -->
+    <string name="side_axis_of">del Eje</string>
+    <string name="side_western_allies_of">de los Aliados occidentales</string>
+    <string name="side_ussr_of">de la URSS</string>
+    <string name="side_neutral_of">de los neutrales</string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> y </string>
     <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->
@@ -73,7 +78,7 @@
     <string name="goals_expanded">Desplegado</string>
     <string name="goals_collapsed">Plegado</string>
     <string name="goals_immediate">Victoria inmediata, al cerrar cualquier turno:</string>
-    <string name="goals_surrender">Rendición: conquistar todas las grandes potencias enemigas.</string>
+    <string name="goals_surrender">Rendición %1$s: conquistar todos los territorios de %2$s en el mapa.</string>
     <string name="goals_annihilation">Aniquilación: dejar al enemigo sin fichas en juego ni por llegar.</string>
     <string name="goals_ratio">Superioridad: tener al menos %1$d veces las fichas en juego del enemigo.</string>
     <string name="goals_key_cities">Ciudades clave: controlar a la vez %1$s.</string>
@@ -86,8 +91,10 @@
     <string name="goals_cities_show">Ver ciudades</string>
     <string name="goals_cities_hide">Ocultar ciudades</string>
     <string name="goals_draw">Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición.</string>
+    <string name="goals_draw_each">Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición o cada una su meta.</string>
     <string name="goals_draw_turn">Tablas si el turno %1$d acaba sin vencedor, o si las dos coaliciones cumplen a la vez la misma condición.</string>
     <string name="goals_keep">Si nadie lo consigue, la guerra sigue turno a turno hasta que alguien venza. Tablas solo si las dos coaliciones cumplen a la vez la misma condición.</string>
+    <string name="goals_keep_each">Si nadie lo consigue, la guerra sigue turno a turno hasta que alguien venza. Tablas solo si las dos coaliciones cumplen a la vez la misma condición o cada una su meta.</string>
     <string name="goals_keep_turn">Si el turno %1$d acaba sin vencedor, la guerra sigue turno a turno hasta que alguien venza. Tablas solo si las dos coaliciones cumplen a la vez la misma condición.</string>
 
     <!-- Game over -->
@@ -101,8 +108,14 @@
     <string name="reason_surrender_lost">La rendición llega en el turno %2$d. Potencias conquistadas: %1$s.</string>
     <string name="reason_annihilation">Turno %1$d: al enemigo no le queda una sola ficha en el mapa ni refuerzos en camino.</string>
     <string name="reason_annihilation_lost">Turno %1$d: a tu bando no le queda una sola ficha en el mapa ni refuerzos en camino.</string>
-    <string name="reason_force_ratio">El frente enemigo se derrumba en el turno %1$d: %2$d fichas contra %3$d.</string>
-    <string name="reason_force_ratio_lost">Tu frente se derrumba en el turno %1$d: %2$d fichas contra %3$d.</string>
+    <plurals name="reason_force_ratio">
+        <item quantity="one">El frente enemigo se derrumba en el turno %1$d: %2$d ficha contra %3$d.</item>
+        <item quantity="other">El frente enemigo se derrumba en el turno %1$d: %2$d fichas contra %3$d.</item>
+    </plurals>
+    <plurals name="reason_force_ratio_lost">
+        <item quantity="one">Tu frente se derrumba en el turno %1$d: %2$d ficha contra %3$d.</item>
+        <item quantity="other">Tu frente se derrumba en el turno %1$d: %2$d fichas contra %3$d.</item>
+    </plurals>
     <string name="reason_key_cities">Las ciudades clave están en las mismas manos al cerrar el turno %2$d: %1$s.</string>
     <string name="reason_end_goal">Objetivos del alto mando cumplidos en el turno %1$d: %2$d de las %3$d ciudades objetivo, con una meta de %4$d.</string>
     <string name="reason_end_goal_lost">Objetivos del alto mando enemigo cumplidos en el turno %1$d: %2$d de las %3$d ciudades objetivo, con una meta de %4$d.</string>

@@ -44,6 +44,11 @@ private fun startsWithI(name: String): Boolean =
 @Composable
 internal fun sideNames(sides: Collection<Side>): String = joinedList(sides.map { sideName(it) })
 
+/** [sides] as the owners of something: «del Eje», «de los Aliados occidentales y de la URSS». */
+@Composable
+internal fun ofSides(sides: Collection<Side>): String =
+    joinedList(sides.map { stringResource(SidePresentation.nameOf(it)) })
+
 /** Name of a block of rules, the unit of the loose options. */
 internal fun RuleBlock.label(): StringResource =
     when (this) {

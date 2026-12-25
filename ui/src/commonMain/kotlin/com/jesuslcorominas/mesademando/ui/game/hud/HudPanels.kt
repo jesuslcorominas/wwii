@@ -41,7 +41,6 @@ import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.PhasedTurnSequence
 import com.jesuslcorominas.mesademando.core.map.CityKind
 import com.jesuslcorominas.mesademando.core.map.HexCoord
-import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.map.Terrain
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
@@ -340,7 +339,7 @@ internal fun ColumnScope.HexDetailPanel(
 @Composable
 internal fun ColumnScope.ObjectivesPanel(
     summary: ObjectivesSummary,
-    map: HexMap,
+    context: GameContext,
     onCity: (ObjectiveCity) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -377,7 +376,7 @@ internal fun ColumnScope.ObjectivesPanel(
             Text(side.objectiveCities.toString(), style = AppTheme.type.titleMd, color = AppColors.onSurface)
         }
     }
-    HowToWin(summary.goals, map)
+    HowToWin(summary.goals, context)
     Text(
         stringResource(
             when {
@@ -431,7 +430,7 @@ internal fun ColumnScope.ObjectivesPanel(
 @Composable
 private fun HowToWin(
     goals: VictoryGoals,
-    map: HexMap,
+    context: GameContext,
 ) {
     var expanded by remember { mutableStateOf(false) }
     FoldRow(
@@ -440,7 +439,7 @@ private fun HowToWin(
         state = stringResource(if (expanded) Res.string.goals_expanded else Res.string.goals_collapsed),
         onToggle = { expanded = !expanded },
     )
-    if (expanded) VictoryGoalsText(goals, map)
+    if (expanded) VictoryGoalsText(goals, context.map, context.catalog)
 }
 
 @Composable

@@ -121,7 +121,7 @@
 
     <!-- Rulebook: victory -->
     <string name="rb_victory_when">La victoria se comprueba al final de cada turno. Las coaliciones ganan juntas.</string>
-    <string name="rb_victory_surrender">Rendición: gana la coalición que conquista todas las naciones principales de la otra.</string>
+    <string name="rb_victory_surrender">Rendición %1$s: gana la otra coalición si conquista todos los territorios de %2$s en el mapa.</string>
     <string name="rb_victory_annihilation">Aniquilación: gana la coalición que deja a la otra sin fichas en juego ni por llegar.</string>
     <string name="rb_victory_ratio">Superioridad: gana la coalición que tiene al menos %1$d veces las fichas en juego de la otra.</string>
     <string name="rb_victory_hold_all">Ciudades clave: gana la coalición que controla a la vez estas %1$d ciudades: %2$s.</string>

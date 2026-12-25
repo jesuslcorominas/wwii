@@ -366,7 +366,7 @@ internal fun GameHud(
                     Scrolling {
                         ObjectivesPanel(
                             objectives,
-                            context.map,
+                            context,
                             onCity = { camera.zoomToPlay(data, it.hex, density) },
                             onClose = { panel = HudPanel.Summary },
                         )

@@ -2,9 +2,12 @@ package com.jesuslcorominas.mesademando.core.victory
 
 import com.jesuslcorominas.mesademando.core.catalog.TestCatalogs
 import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld
+import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.AA
 import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.ALFA
+import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.BB
 import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.BRAVO_A
 import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.RED
+import com.jesuslcorominas.mesademando.core.conquest.ConquestWorld.RR
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 import com.jesuslcorominas.mesademando.core.map.CityId
@@ -44,6 +47,14 @@ class VictoryGoalsTest {
 
         assertEquals(5, goals.forceRatio)
         assertEquals(4, goals.lastTurn)
+    }
+
+    @Test
+    fun eachCoalitionSurrendersWithItsMajors() {
+        assertEquals(
+            listOf(SurrenderGoal(axis, listOf(AA)), SurrenderGoal(allies, listOf(BB, RR))),
+            goals().surrenders,
+        )
     }
 
     @Test

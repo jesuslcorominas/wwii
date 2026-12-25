@@ -38,9 +38,13 @@ sealed interface VictoryDetail {
         val standings: List<GoalStanding>,
     ) : VictoryDetail
 
-    /** More than one coalition met the condition of [reason] at once. */
+    /**
+     * More than one coalition met the condition of [reason] at once; when it is a goal of the end of the
+     * campaign, [standings] tells how each of them reached its own, and otherwise it is empty.
+     */
     data class Simultaneous(
         val reason: VictoryReason,
+        val standings: List<GoalStanding> = emptyList(),
     ) : VictoryDetail
 }
 

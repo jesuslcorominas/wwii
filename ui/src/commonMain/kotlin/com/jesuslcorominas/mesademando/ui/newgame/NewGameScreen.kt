@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -38,8 +36,7 @@ import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
-import com.jesuslcorominas.mesademando.ui.components.Chevron
-import com.jesuslcorominas.mesademando.ui.components.ChevronDirection
+import com.jesuslcorominas.mesademando.ui.components.FoldRow
 import com.jesuslcorominas.mesademando.ui.components.GroupRow
 import com.jesuslcorominas.mesademando.ui.components.Hint
 import com.jesuslcorominas.mesademando.ui.components.OptionCard
@@ -205,7 +202,7 @@ private fun SetupSummary(
 @Composable
 private fun HowToWin(model: NewGameModel) {
     val goals = remember(model.setupId, model.rulesConfig) { model.victoryGoals() }
-    VictoryGoalsText(goals, model.setup.map)
+    VictoryGoalsText(goals, model.setup.map, model.setup.catalog)
 }
 
 /** The text that puts [setup] in context, as the data give it; nothing when it has none. */
@@ -331,27 +328,15 @@ private fun NewGameOptions(
 private fun OptionsToggle(
     expanded: Boolean,
     onToggle: () -> Unit,
-) {
-    val state = stringResource(if (expanded) Res.string.options_hide else Res.string.options_show)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = AppSpacing.lg)
-            .clip(RoundedCornerShape(AppRadii.md))
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics { stateDescription = state }
-            .heightIn(min = AppSpacing.touchTarget),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.section_options).uppercase(),
-            style = AppTheme.type.labelSm,
-            color = AppColors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Chevron(if (expanded) ChevronDirection.UP else ChevronDirection.DOWN)
-    }
-}
+) = FoldRow(
+    text = stringResource(Res.string.section_options).uppercase(),
+    expanded = expanded,
+    state = stringResource(if (expanded) Res.string.options_hide else Res.string.options_show),
+    onToggle = onToggle,
+    modifier = Modifier.padding(top = AppSpacing.lg),
+    style = AppTheme.type.labelSm,
+    color = AppColors.onSurfaceVariant,
+)
 
 /** A side and who plays it; tapping the row goes to the next player, and after the last one to the AI. */
 @Composable

@@ -121,7 +121,7 @@
 
     <!-- Rulebook: victory -->
     <string name="rb_victory_when">Victory is checked at the end of each turn. Coalitions win together.</string>
-    <string name="rb_victory_surrender">Surrender: a coalition wins when it conquers every major nation of the other.</string>
+    <string name="rb_victory_surrender">Surrender %1$s: the other coalition wins by conquering every territory of %2$s on the map.</string>
     <string name="rb_victory_annihilation">Annihilation: a coalition wins when the other has no counters in play and none to come.</string>
     <string name="rb_victory_ratio">Superiority: a coalition wins with at least %1$d times the counters in play of the other.</string>
     <string name="rb_victory_hold_all">Key cities: a coalition wins when it holds all these %1$d cities at once: %2$s.</string>

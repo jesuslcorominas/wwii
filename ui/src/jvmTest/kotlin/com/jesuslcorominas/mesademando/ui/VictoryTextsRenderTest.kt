@@ -132,7 +132,7 @@ class VictoryTextsRenderTest {
                     Column(
                         Modifier.width(width.dp).background(AppColors.surfaceContainer).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) { ObjectivesPanel(summary, session.context.map, onCity = {}, onClose = {}) }
+                    ) { ObjectivesPanel(summary, session.context, onCity = {}, onClose = {}) }
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.jesuslcorominas.mesademando.core.victory
 
 import com.jesuslcorominas.mesademando.core.catalog.Nation
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.catalog.NationRole
 import com.jesuslcorominas.mesademando.core.conquest.Conquest
 import com.jesuslcorominas.mesademando.core.conquest.TerritoryCities
@@ -12,12 +13,15 @@ import com.jesuslcorominas.mesademando.core.game.GameResult
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.VictoryReason
 import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.nation.isAlliedWith
 import com.jesuslcorominas.mesademando.core.reinforcement.Arrival
 import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.setup.ScenarioMap
 
 /**
  * Victory and end of the game. The conditions are checked at the end of every campaign turn, once the last
@@ -93,7 +97,15 @@ object Victory {
                     DrawReason.SIMULTANEOUS_VICTORY ->
                         conditions(context, state, coalitions)
                             .firstOrNull { (_, metBy) -> coalitions.count(metBy) > 1 }
-                            ?.let { (reason, _) -> VictoryDetail.Simultaneous(reason) }
+                            ?.let { (reason, metBy) ->
+                                val standings =
+                                    if (reason == VictoryReason.HOLD_CITIES_AT_END) {
+                                        coalitions.filter(metBy).mapNotNull { metGoal(context, state, it) }
+                                    } else {
+                                        emptyList()
+                                    }
+                                VictoryDetail.Simultaneous(reason, standings)
+                            }
                 }
         }
     }
@@ -107,7 +119,9 @@ object Victory {
         val losers = coalitions.filter { it != result.sides }.flatten()
         return when (result.reason) {
             VictoryReason.SURRENDER ->
-                VictoryDetail.Surrender(majorsWithCities(context, state, losers).map { it.id })
+                VictoryDetail.Surrender(
+                    majorsWithCities(context.map, context.catalog, losers, state::sideOfOrNull).map { it.id },
+                )
             VictoryReason.ANNIHILATION -> VictoryDetail.Annihilation(losers)
             VictoryReason.FORCE_RATIO ->
                 VictoryDetail.ForceRatio(
@@ -120,14 +134,21 @@ object Victory {
                     .firstOrNull { held(state, result.sides, it.cities) == it.cities.size }
                     ?.let { VictoryDetail.KeyCities(it.cities) }
             VictoryReason.HOLD_CITIES_AT_END ->
-                context.cityVictory
-                    .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
-                    .filter { it.appliesTo(result.sides) }
-                    .map { standing(state, result.sides, it) }
-                    .firstOrNull { it.held >= it.minimum }
-                    ?.let(VictoryDetail::EndGoal)
+                metGoal(context, state, result.sides)?.let(VictoryDetail::EndGoal)
         }
     }
+
+    /** How [coalition] stands in the first goal of the end of the campaign it meets. */
+    private fun metGoal(
+        context: GameContext,
+        state: GameState,
+        coalition: List<Side>,
+    ): GoalStanding? =
+        context.cityVictory
+            .filterIsInstance<CityVictoryCondition.HoldAtLeastAtEnd>()
+            .filter { it.appliesTo(coalition) }
+            .map { standing(state, coalition, it) }
+            .firstOrNull { it.held >= it.minimum }
 
     private fun standing(
         state: GameState,
@@ -213,21 +234,45 @@ object Victory {
         state: GameState,
         sides: Collection<Side>,
     ): Boolean {
-        val majors = majorsWithCities(context, state, sides)
+        val majors = majorsWithCities(context.map, context.catalog, sides, state::sideOfOrNull)
         return majors.isNotEmpty() && majors.all { Conquest.isConquered(context, state, it.id) }
     }
 
-    /** The major nations fighting for [sides] now that have a territory with cities, in the order of the catalog. */
+    /**
+     * What makes each coalition of a game of [setup] surrender: the nations [hasSurrendered] counts, as the game
+     * starts. A coalition that never surrenders is left out. [map] is the whole map or that of the game.
+     */
+    fun surrenderGoals(
+        map: HexMap,
+        catalog: NationCatalog,
+        setup: GameSetup,
+    ): List<SurrenderGoal> {
+        val played = ScenarioMap.crop(map, setup.region)
+        val coalitions = coalitionsOf(setup.sidesOfTheGame(catalog))
+        // Alone, a coalition has nobody to surrender to.
+        if (coalitions.size < 2) return emptyList()
+        return coalitions
+            .map { coalition ->
+                val majors = majorsWithCities(played, catalog, coalition) { setup.startingSideOf(it, catalog) }
+                SurrenderGoal(coalition, majors.map { it.id })
+            }.filter { it.nations.isNotEmpty() }
+    }
+
+    /**
+     * The major nations that fight for [sides], as [sideOf] tells, and have a territory with cities on [map], in
+     * the order of the catalog.
+     */
     private fun majorsWithCities(
-        context: GameContext,
-        state: GameState,
+        map: HexMap,
+        catalog: NationCatalog,
         sides: Collection<Side>,
+        sideOf: (NationId) -> Side?,
     ): List<Nation> {
-        val withCities = TerritoryCities.of(context).filterValues { it.isNotEmpty() }.keys
-        return context.catalog.nations.filter { nation ->
+        val withCities = TerritoryCities.of(map).filterValues { it.isNotEmpty() }.keys
+        return catalog.nations.filter { nation ->
             nation.role == NationRole.MAJOR &&
-                state.sideOfOrNull(nation.id) in sides &&
-                context.map.territoriesOf(nation.id).any { it.id in withCities }
+                sideOf(nation.id) in sides &&
+                map.territoriesOf(nation.id).any { it.id in withCities }
         }
     }
 

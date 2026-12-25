@@ -117,6 +117,39 @@ class GameOverReasonsTest {
         )
 
     @Test
+    fun aSingleCounterIsToldInTheSingular() {
+        val detail = VictoryDetail.ForceRatio(counters = 3, enemyCounters = 1)
+        val alone = VictoryDetail.ForceRatio(counters = 1, enemyCounters = 1)
+
+        assertEquals("Tu frente se derrumba en el turno 7: 1 ficha contra 3.", told(summary(theirs, detail)).single())
+        assertEquals(
+            "Your front collapses on turn 7: 1 counter against 3.",
+            told(summary(theirs, detail), AppLanguage.ENGLISH).single(),
+        )
+        assertEquals(
+            "El frente enemigo se derrumba en el turno 7: 1 ficha contra 1.",
+            told(summary(yours, alone)).single(),
+        )
+    }
+
+    @Test
+    fun aDrawByGoalsGivesTheFiguresOfEachCoalition() {
+        val detail =
+            VictoryDetail.Simultaneous(
+                VictoryReason.HOLD_CITIES_AT_END,
+                listOf(
+                    GoalStanding(listOf(Side.AXIS), held = 4, total = 8, minimum = 3),
+                    GoalStanding(listOf(Side.WESTERN_ALLIES, Side.USSR), held = 4, total = 8, minimum = 4),
+                ),
+            )
+
+        assertEquals(
+            listOf("Eje: 4 de 8 ciudades, meta 3.", "Aliados occidentales y URSS: 4 de 8 ciudades, meta 4."),
+            told(summary(null, detail)).drop(1),
+        )
+    }
+
+    @Test
     fun keyCitiesAreNamed() {
         val (a, b) = cities.map { it.name }
         val spanish = "Las ciudades clave están en las mismas manos al cerrar el turno 7: $a y $b."

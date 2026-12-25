@@ -5,6 +5,7 @@ import com.jesuslcorominas.mesademando.core.game.VictoryReason
 import com.jesuslcorominas.mesademando.core.victory.GoalStanding
 import com.jesuslcorominas.mesademando.core.victory.VictoryDetail
 import com.jesuslcorominas.mesademando.ui.components.Phrase
+import com.jesuslcorominas.mesademando.ui.components.PhraseText
 import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.game.hud.nationName
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -66,12 +67,12 @@ internal fun gameOverReasons(
                 listOf(
                     if (lost) {
                         Phrase(
-                            Res.string.reason_force_ratio_lost,
+                            PhraseText.Counted(Res.plurals.reason_force_ratio_lost, detail.enemyCounters),
                             numbers = listOf(turn, detail.enemyCounters, detail.counters),
                         )
                     } else {
                         Phrase(
-                            Res.string.reason_force_ratio,
+                            PhraseText.Counted(Res.plurals.reason_force_ratio, detail.counters),
                             numbers = listOf(turn, detail.counters, detail.enemyCounters),
                         )
                     },
@@ -93,9 +94,7 @@ internal fun gameOverReasons(
                 )
             is VictoryDetail.CampaignOver ->
                 listOf(Phrase(Res.string.reason_campaign_over, numbers = listOf(turn))) +
-                    detail.standings.map {
-                        Phrase(Res.string.reason_standing, sides = it.coalition, numbers = figures(it))
-                    }
+                    detail.standings.map(::standing)
             is VictoryDetail.Simultaneous ->
                 listOf(
                     Phrase(
@@ -103,12 +102,15 @@ internal fun gameOverReasons(
                         term = conditionName(detail.reason),
                         numbers = listOf(turn),
                     ),
-                )
+                ) + detail.standings.map(::standing)
             null -> emptyList()
         }
     val taken = summary.takenLastTurn.map(context.map::cityName)
     return if (taken.isEmpty()) decided else decided + Phrase(Res.string.taken_last_turn, names = taken)
 }
+
+private fun standing(standing: GoalStanding) =
+    Phrase(Res.string.reason_standing, sides = standing.coalition, numbers = figures(standing))
 
 private fun figures(standing: GoalStanding) = listOf(standing.held, standing.total, standing.minimum)
 

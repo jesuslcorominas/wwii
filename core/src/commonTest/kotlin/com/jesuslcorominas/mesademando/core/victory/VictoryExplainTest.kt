@@ -157,6 +157,25 @@ class VictoryExplainTest {
     }
 
     @Test
+    fun aDrawByGoalsTellsHowEachCoalitionReachedItsOwn() {
+        val alliedGoal = CityVictoryCondition.HoldAtLeastAtEnd(cities, minimum = 1, sides = setOf(Side.USSR))
+        val context = context(axisGoal, alliedGoal)
+        // The axis takes red: two cities each.
+        val state = ended(context, owners = mapOf(RED to AA), turn = 4)
+
+        assertEquals(
+            VictoryDetail.Simultaneous(
+                VictoryReason.HOLD_CITIES_AT_END,
+                listOf(
+                    GoalStanding(axis, held = 2, total = 4, minimum = 2),
+                    GoalStanding(allies, held = 2, total = 4, minimum = 1),
+                ),
+            ),
+            Victory.explain(context, state),
+        )
+    }
+
+    @Test
     fun aSimultaneousVictoryTellsWhichConditionBothMet() {
         val surrender = context()
         val both = ended(surrender, owners = mapOf(ALFA to BB) + BRAVO_CITIES.associateWith { AA } + (RED to AA))
@@ -171,7 +190,7 @@ class VictoryExplainTest {
             Triple(goals, goalsMet, VictoryReason.HOLD_CITIES_AT_END),
         )) {
             assertEquals(DrawReason.SIMULTANEOUS_VICTORY, assertIs<GameResult.Drawn>(state.result).reason)
-            assertEquals(VictoryDetail.Simultaneous(reason), Victory.explain(context, state))
+            assertEquals(reason, assertIs<VictoryDetail.Simultaneous>(Victory.explain(context, state)).reason)
         }
     }
 }

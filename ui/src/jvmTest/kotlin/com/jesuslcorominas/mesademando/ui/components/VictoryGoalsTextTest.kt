@@ -1,8 +1,10 @@
 package com.jesuslcorominas.mesademando.ui.components
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
+import com.jesuslcorominas.mesademando.core.victory.SurrenderGoal
 import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.click
@@ -10,6 +12,7 @@ import com.jesuslcorominas.mesademando.ui.composed
 import com.jesuslcorominas.mesademando.ui.labels
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.node
+import com.jesuslcorominas.mesademando.ui.nodes
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.settle
@@ -21,12 +24,13 @@ import kotlin.test.assertTrue
 
 /** «How to win» in words, one test per kind of condition, on invented goals over the real map. */
 class VictoryGoalsTextTest {
-    private val map =
+    private val setup =
         GameLibrary
             .of(TestData.documents())
             .setups
             .first()
-            .map
+    private val map = setup.map
+    private val nations = setup.catalog.nations.take(2)
     private val cities =
         map.hexes
             .mapNotNull { it.city }
@@ -40,10 +44,11 @@ class VictoryGoalsTextTest {
     fun restoreLanguage() = applyAppLocale("es")
 
     private fun goals(
+        surrenders: List<SurrenderGoal> = emptyList(),
         keyCities: List<List<CityId>> = emptyList(),
         endGoals: List<VictoryGoals.EndGoal> = emptyList(),
         afterLastTurn: AfterLastTurn = AfterLastTurn.DRAW,
-    ) = VictoryGoals(forceRatio = 7, keyCities, endGoals, lastTurn = 9, afterLastTurn)
+    ) = VictoryGoals(surrenders, forceRatio = 7, keyCities, endGoals, lastTurn = 9, afterLastTurn)
 
     private fun goal(
         minimum: Int,
@@ -55,14 +60,18 @@ class VictoryGoalsTextTest {
         goals: VictoryGoals,
         language: AppLanguage = AppLanguage.SPANISH,
     ): List<String> =
-        composed(language, content = { VictoryGoalsText(goals, map) }) { scene -> scene.labels().filter { it != "•" } }
+        composed(language, content = { VictoryGoalsText(goals, map, setup.catalog) }) { scene ->
+            scene.labels().filter {
+                it !=
+                    "•"
+            }
+        }
 
     @Test
     fun withoutCityConditionsItNeverSpeaksOfCities() {
         assertEquals(
             listOf(
                 "Victoria inmediata, al cerrar cualquier turno:",
-                "Rendición: conquistar todas las grandes potencias enemigas.",
                 "Aniquilación: dejar al enemigo sin fichas en juego ni por llegar.",
                 "Superioridad: tener al menos 7 veces las fichas en juego del enemigo.",
                 "Tablas si el turno 9 acaba sin vencedor, o si las dos coaliciones cumplen a la vez la misma condición.",
@@ -72,13 +81,39 @@ class VictoryGoalsTextTest {
         assertEquals(
             listOf(
                 "Immediate victory, at the end of any turn:",
-                "Surrender: conquer every major enemy power.",
                 "Annihilation: leave the enemy with no counters in play and none to come.",
                 "Superiority: have at least 7 times the enemy's counters in play.",
                 "Draw if turn 9 ends with no victor, or if both coalitions meet the same condition at once.",
             ),
             written(goals(), AppLanguage.ENGLISH),
         )
+    }
+
+    @Test
+    fun eachCoalitionThatCanSurrenderHasItsLine() {
+        val (a, b) = nations.map { it.name }
+        val goals =
+            goals(
+                surrenders =
+                    listOf(
+                        SurrenderGoal(axis, listOf(nations[0].id)),
+                        SurrenderGoal(allies, nations.map { it.id }),
+                    ),
+            )
+        val list = if (b.startsWith("I")) "$a e $b" else "$a y $b"
+
+        assertEquals(
+            listOf(
+                "Rendición del Eje: conquistar todos los territorios de $a en el mapa.",
+                "Rendición de los Aliados occidentales y de la URSS: conquistar todos los territorios de $list en el mapa.",
+            ),
+            written(goals).drop(1).take(2),
+        )
+        assertEquals(
+            "Surrender of the Axis: conquer every territory of $a on the map.",
+            written(goals, AppLanguage.ENGLISH)[1],
+        )
+        assertFalse(written(goals()).any { "Rendición" in it })
     }
 
     @Test
@@ -101,7 +136,7 @@ class VictoryGoalsTextTest {
                 "Ver ciudades",
                 "Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición.",
             ),
-            written(goals).drop(4),
+            written(goals).drop(3),
         )
         assertEquals(
             listOf(
@@ -110,12 +145,12 @@ class VictoryGoalsTextTest {
                 "Show cities",
                 "Draw if nobody manages it, or if both coalitions meet the same condition at once.",
             ),
-            written(goals, AppLanguage.ENGLISH).drop(4),
+            written(goals, AppLanguage.ENGLISH).drop(3),
         )
     }
 
     @Test
-    fun eachCoalitionHasItsOwnFigureAndTheySharetheList() {
+    fun eachCoalitionHasItsOwnFigureAndTheyShareTheList() {
         // The second goal counts the same cities in another order: the list is still one.
         val goals = goals(endGoals = listOf(goal(1, axis), goal(3, allies, of = ids.reversed())))
 
@@ -125,9 +160,13 @@ class VictoryGoalsTextTest {
                 "Eje: 1 de las 3 ciudades objetivo.",
                 "Aliados occidentales y URSS: 3 de las 3 ciudades objetivo.",
                 "Ver ciudades",
+                "Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición " +
+                    "o cada una su meta.",
             ),
-            written(goals).drop(4).dropLast(1),
+            written(goals).drop(3),
         )
+        val keep = written(goals.copy(afterLastTurn = AfterLastTurn.KEEP_PLAYING)).last()
+        assertTrue(keep.endsWith("la misma condición o cada una su meta."), keep)
     }
 
     @Test
@@ -155,9 +194,22 @@ class VictoryGoalsTextTest {
     }
 
     @Test
+    fun itsHeadingsAreHeadingsForAScreenReader() {
+        val goals = goals(endGoals = listOf(goal(2)))
+        val headings =
+            composed(AppLanguage.SPANISH, content = { VictoryGoalsText(goals, map, setup.catalog) }) { scene ->
+                scene.nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.labels }
+            }
+
+        assertEquals(listOf("Victoria inmediata, al cerrar cualquier turno:", "Al acabar el turno 9:"), headings)
+    }
+
+    @Test
     fun theCitiesUnfoldAndFold() {
         val (a, b, c) = cities.map { it.name }
-        composed(AppLanguage.SPANISH, content = { VictoryGoalsText(goals(endGoals = listOf(goal(2))), map) }) { scene ->
+        composed(AppLanguage.SPANISH, content = {
+            VictoryGoalsText(goals(endGoals = listOf(goal(2))), map, setup.catalog)
+        }) { scene ->
             assertFalse("$a, $b y $c" in scene.labels())
             scene.node("Ver ciudades")!!.click()
             scene.settle()

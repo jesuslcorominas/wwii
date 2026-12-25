@@ -17,9 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
@@ -29,6 +33,7 @@ import com.jesuslcorominas.mesademando.ui.resources.goals_annihilation
 import com.jesuslcorominas.mesademando.ui.resources.goals_cities_hide
 import com.jesuslcorominas.mesademando.ui.resources.goals_cities_show
 import com.jesuslcorominas.mesademando.ui.resources.goals_draw
+import com.jesuslcorominas.mesademando.ui.resources.goals_draw_each
 import com.jesuslcorominas.mesademando.ui.resources.goals_draw_turn
 import com.jesuslcorominas.mesademando.ui.resources.goals_end
 import com.jesuslcorominas.mesademando.ui.resources.goals_end_any
@@ -38,6 +43,7 @@ import com.jesuslcorominas.mesademando.ui.resources.goals_from
 import com.jesuslcorominas.mesademando.ui.resources.goals_from_each
 import com.jesuslcorominas.mesademando.ui.resources.goals_immediate
 import com.jesuslcorominas.mesademando.ui.resources.goals_keep
+import com.jesuslcorominas.mesademando.ui.resources.goals_keep_each
 import com.jesuslcorominas.mesademando.ui.resources.goals_keep_turn
 import com.jesuslcorominas.mesademando.ui.resources.goals_key_cities
 import com.jesuslcorominas.mesademando.ui.resources.goals_ratio
@@ -73,6 +79,7 @@ internal data class VictoryGoalsPhrases(
         fun of(
             goals: VictoryGoals,
             map: HexMap,
+            catalog: NationCatalog,
         ): VictoryGoalsPhrases {
             fun names(cities: List<CityId>) = cities.map(map::cityName)
             val keepPlaying = goals.afterLastTurn == AfterLastTurn.KEEP_PLAYING
@@ -99,17 +106,25 @@ internal data class VictoryGoalsPhrases(
                 }
             return VictoryGoalsPhrases(
                 immediate =
-                    listOf(
-                        Phrase(Res.string.goals_surrender),
-                        Phrase(Res.string.goals_annihilation),
-                        Phrase(Res.string.goals_ratio, numbers = listOf(goals.forceRatio)),
-                    ) + goals.keyCities.map { Phrase(Res.string.goals_key_cities, names = names(it)) },
+                    goals.surrenders.map { goal ->
+                        Phrase(
+                            Res.string.goals_surrender,
+                            of = goal.coalition,
+                            names = goal.nations.map { catalog.nation(it)?.name ?: it.value },
+                        )
+                    } +
+                        listOf(
+                            Phrase(Res.string.goals_annihilation),
+                            Phrase(Res.string.goals_ratio, numbers = listOf(goals.forceRatio)),
+                        ) + goals.keyCities.map { Phrase(Res.string.goals_key_cities, names = names(it)) },
                 end = if (lists.isEmpty()) null else End(Phrase(title, numbers = turn), lists),
                 withoutWinner =
                     when {
                         lists.isEmpty() && keepPlaying -> Phrase(Res.string.goals_keep_turn, numbers = turn)
                         lists.isEmpty() -> Phrase(Res.string.goals_draw_turn, numbers = turn)
+                        keepPlaying && each -> Phrase(Res.string.goals_keep_each)
                         keepPlaying -> Phrase(Res.string.goals_keep)
+                        each -> Phrase(Res.string.goals_draw_each)
                         else -> Phrase(Res.string.goals_draw)
                     },
             )
@@ -128,9 +143,10 @@ internal data class VictoryGoalsPhrases(
 internal fun VictoryGoalsText(
     goals: VictoryGoals,
     map: HexMap,
+    catalog: NationCatalog,
     modifier: Modifier = Modifier,
 ) {
-    val phrases = remember(goals, map) { VictoryGoalsPhrases.of(goals, map) }
+    val phrases = remember(goals, map, catalog) { VictoryGoalsPhrases.of(goals, map, catalog) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         Heading(stringResource(Res.string.goals_immediate))
         phrases.immediate.forEach { Line(it) }
@@ -155,7 +171,12 @@ private fun Heading(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(text, style = AppTheme.type.labelLg, color = AppColors.onSurface, modifier = modifier)
+    Text(
+        text,
+        style = AppTheme.type.labelLg,
+        color = AppColors.onSurface,
+        modifier = modifier.semantics { heading() },
+    )
 }
 
 /** A sentence with a bullet, or with the swatches of the sides it is about. */
@@ -199,6 +220,8 @@ internal fun FoldRow(
     state: String?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    style: TextStyle = AppTheme.type.labelLg,
+    color: Color = AppColors.onSurface,
 ) {
     Row(
         modifier
@@ -209,12 +232,7 @@ internal fun FoldRow(
             .heightIn(min = AppSpacing.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text,
-            style = AppTheme.type.labelLg,
-            color = AppColors.onSurface,
-            modifier = Modifier.weight(1f),
-        )
+        Text(text, style = style, color = color, modifier = Modifier.weight(1f))
         Chevron(if (expanded) ChevronDirection.UP else ChevronDirection.DOWN)
     }
 }

@@ -19,6 +19,7 @@ import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
 import com.jesuslcorominas.mesademando.core.ruleset.SpecialSelection
 import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderRule
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_combat
@@ -151,6 +152,11 @@ sealed interface RuleArg {
     ) : RuleArg
 
     data class Sides(
+        val sides: List<Side>,
+    ) : RuleArg
+
+    /** Sides as the owners of something: «del Eje». */
+    data class OfSides(
         val sides: List<Side>,
     ) : RuleArg
 
@@ -539,9 +545,7 @@ object Rulebook {
             ) + entries.ifEmpty { listOf(section(Res.string.rb_war_none_delayed, part = { it.warEntry })) }
         }
 
-        /** The city conditions of the game: those of the scenario, if it has any, replace those of [rules]. */
-        private fun cityConditions(rules: RulesConfig): List<CityVictoryCondition> =
-            source.setup.victory ?: rules.cityVictory.conditions
+        private fun cityConditions(rules: RulesConfig): List<CityVictoryCondition> = source.setup.cityVictoryWith(rules)
 
         private fun victory(): List<RuleSection> {
             val cities =
@@ -584,16 +588,23 @@ object Rulebook {
                     AfterLastTurn.KEEP_PLAYING ->
                         section(Res.string.rb_victory_after_keep_playing, part = { it.victory.afterLastTurn })
                 }
-            return listOf(
-                section(Res.string.rb_victory_when),
-                section(Res.string.rb_victory_surrender),
-                section(Res.string.rb_victory_annihilation),
-                section(
-                    Res.string.rb_victory_ratio,
-                    number(config.victory.forceRatio),
-                    part = { it.victory.forceRatio },
-                ),
-            ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = ::cityConditions)) } +
+            val surrenders =
+                Victory.surrenderGoals(source.map, source.catalog, source.setup).map { goal ->
+                    section(
+                        Res.string.rb_victory_surrender,
+                        RuleArg.OfSides(goal.coalition),
+                        RuleArg.Names(goal.nations.map { source.catalog.nation(it)?.name ?: it.value }),
+                    )
+                }
+            return listOf(section(Res.string.rb_victory_when)) + surrenders +
+                listOf(
+                    section(Res.string.rb_victory_annihilation),
+                    section(
+                        Res.string.rb_victory_ratio,
+                        number(config.victory.forceRatio),
+                        part = { it.victory.forceRatio },
+                    ),
+                ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = ::cityConditions)) } +
                 listOf(section(Res.string.rb_victory_priority), afterLastTurn)
         }
     }

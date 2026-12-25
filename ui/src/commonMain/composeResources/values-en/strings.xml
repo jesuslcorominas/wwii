@@ -20,6 +20,11 @@
     <string name="side_western_allies">Western Allies</string>
     <string name="side_ussr">USSR</string>
     <string name="side_neutral">Neutrals</string>
+    <!-- A side as the owner of something, on its own or in a list: «the surrender of the Axis». -->
+    <string name="side_axis_of">of the Axis</string>
+    <string name="side_western_allies_of">of the Western Allies</string>
+    <string name="side_ussr_of">of the USSR</string>
+    <string name="side_neutral_of">of the neutrals</string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> and </string>
     <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->
@@ -73,7 +78,7 @@
     <string name="goals_expanded">Unfolded</string>
     <string name="goals_collapsed">Folded</string>
     <string name="goals_immediate">Immediate victory, at the end of any turn:</string>
-    <string name="goals_surrender">Surrender: conquer every major enemy power.</string>
+    <string name="goals_surrender">Surrender %1$s: conquer every territory of %2$s on the map.</string>
     <string name="goals_annihilation">Annihilation: leave the enemy with no counters in play and none to come.</string>
     <string name="goals_ratio">Superiority: have at least %1$d times the enemy's counters in play.</string>
     <string name="goals_key_cities">Key cities: hold %1$s at the same time.</string>
@@ -86,8 +91,10 @@
     <string name="goals_cities_show">Show cities</string>
     <string name="goals_cities_hide">Hide cities</string>
     <string name="goals_draw">Draw if nobody manages it, or if both coalitions meet the same condition at once.</string>
+    <string name="goals_draw_each">Draw if nobody manages it, or if both coalitions meet the same condition, or each its own goal, at once.</string>
     <string name="goals_draw_turn">Draw if turn %1$d ends with no victor, or if both coalitions meet the same condition at once.</string>
     <string name="goals_keep">If nobody manages it, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
+    <string name="goals_keep_each">If nobody manages it, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition, or each its own goal, at once.</string>
     <string name="goals_keep_turn">If turn %1$d ends with no victor, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
 
     <!-- Game over -->
@@ -101,8 +108,14 @@
     <string name="reason_surrender_lost">Surrender comes on turn %2$d. Powers conquered: %1$s.</string>
     <string name="reason_annihilation">Turn %1$d: the enemy has not one counter left on the map, and no reinforcements on the way.</string>
     <string name="reason_annihilation_lost">Turn %1$d: your side has not one counter left on the map, and no reinforcements on the way.</string>
-    <string name="reason_force_ratio">The enemy front collapses on turn %1$d: %2$d counters against %3$d.</string>
-    <string name="reason_force_ratio_lost">Your front collapses on turn %1$d: %2$d counters against %3$d.</string>
+    <plurals name="reason_force_ratio">
+        <item quantity="one">The enemy front collapses on turn %1$d: %2$d counter against %3$d.</item>
+        <item quantity="other">The enemy front collapses on turn %1$d: %2$d counters against %3$d.</item>
+    </plurals>
+    <plurals name="reason_force_ratio_lost">
+        <item quantity="one">Your front collapses on turn %1$d: %2$d counter against %3$d.</item>
+        <item quantity="other">Your front collapses on turn %1$d: %2$d counters against %3$d.</item>
+    </plurals>
     <string name="reason_key_cities">The key cities are in the same hands as turn %2$d ends: %1$s.</string>
     <string name="reason_end_goal">High command's objectives met on turn %1$d: %2$d of the %3$d objective cities, with a goal of %4$d.</string>
     <string name="reason_end_goal_lost">Enemy high command's objectives met on turn %1$d: %2$d of the %3$d objective cities, with a goal of %4$d.</string>

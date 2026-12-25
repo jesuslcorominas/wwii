@@ -41,7 +41,7 @@ class HowToWinPanelTest {
         val summary = ObjectivesSummary.of(session.context, state, session.sides)
         return composed(AppLanguage.SPANISH, content = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ObjectivesPanel(summary, session.context.map, onCity = {}, onClose = {})
+                ObjectivesPanel(summary, session.context, onCity = {}, onClose = {})
             }
         }, read = read)
     }
@@ -51,7 +51,10 @@ class HowToWinPanelTest {
         for (setup in library.setups) {
             val model = NewGameModel.initial(library, setup.setup.id)
             val told =
-                composed(AppLanguage.SPANISH, content = { VictoryGoalsText(model.victoryGoals(), setup.map) }) {
+                composed(
+                    AppLanguage.SPANISH,
+                    content = { VictoryGoalsText(model.victoryGoals(), setup.map, setup.catalog) },
+                ) {
                     it.labels()
                 }
             panel(model) { scene ->

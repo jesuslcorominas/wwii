@@ -4,30 +4,58 @@ import androidx.compose.runtime.Composable
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.nation.Side
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A sentence worked out from the game before knowing the language: its [text] and what fills it. The
- * placeholders of the text go in this order: the [sides] as one list, the [names] as another, the [term] and
- * the [numbers]; what a sentence does not have takes no placeholder.
+ * placeholders of the text go in this order: the [sides] as one list, the [of] sides as another («del Eje»),
+ * the [names], the [term] and the [numbers]; what a sentence does not have takes no placeholder.
  */
 internal data class Phrase(
-    val text: StringResource,
+    val text: PhraseText,
     val sides: List<Side> = emptyList(),
+    val of: List<Side> = emptyList(),
     val names: List<String> = emptyList(),
     val term: StringResource? = null,
     val numbers: List<Int> = emptyList(),
-)
+) {
+    constructor(
+        text: StringResource,
+        sides: List<Side> = emptyList(),
+        of: List<Side> = emptyList(),
+        names: List<String> = emptyList(),
+        term: StringResource? = null,
+        numbers: List<Int> = emptyList(),
+    ) : this(PhraseText.Plain(text), sides, of, names, term, numbers)
+}
+
+internal sealed interface PhraseText {
+    data class Plain(
+        val text: StringResource,
+    ) : PhraseText
+
+    /** A sentence whose words change with [quantity], one of its numbers. */
+    data class Counted(
+        val text: PluralStringResource,
+        val quantity: Int,
+    ) : PhraseText
+}
 
 @Composable
 internal fun phraseText(phrase: Phrase): String {
     val args = mutableListOf<Any>()
     if (phrase.sides.isNotEmpty()) args += sideNames(phrase.sides)
+    if (phrase.of.isNotEmpty()) args += ofSides(phrase.of)
     if (phrase.names.isNotEmpty()) args += joinedList(phrase.names)
     phrase.term?.let { args += stringResource(it) }
     args.addAll(phrase.numbers)
-    return stringResource(phrase.text, *args.toTypedArray())
+    return when (val text = phrase.text) {
+        is PhraseText.Plain -> stringResource(text.text, *args.toTypedArray())
+        is PhraseText.Counted -> pluralStringResource(text.text, text.quantity, *args.toTypedArray())
+    }
 }
 
 /** Name of the city [id] as the map gives it. */
