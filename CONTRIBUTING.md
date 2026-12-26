@@ -232,8 +232,10 @@ juego publicado.
 
 ## Releases
 
-1. Crea `release/<versión>` desde `develop` y actualiza `app.versionName` y `app.versionCode` en
-   `gradle.properties` y el [CHANGELOG](CHANGELOG.md).
-2. Al hacer push de la rama, la CI abre la PR a `main`. Esa PR tiene que pasar `Tests & Lint`.
-3. Al mergearla, la CI crea el GitHub Release `v<versión>` y abre una PR de sincronización
-   `main → develop` con auto-merge.
+1. Crea `release/<versión>` desde `develop` y actualiza `app.versionName` en `gradle.properties`, las
+   Novedades de `distribution/whatsnew/` y el [CHANGELOG](CHANGELOG.md).
+2. Al hacer push de la rama, la CI abre la PR a `main` y sube la app a la beta de Google Play. Esa PR
+   tiene que pasar `Tests & Lint` y se queda abierta mientras dure la beta.
+3. **Al mergearla, la app pasa a producción en Google Play.** Después la CI crea el GitHub Release
+   `v<versión>` y abre una PR de sincronización `main → develop` con auto-merge. Detalle en
+   [Publicación](docs/publicacion.md#android).
