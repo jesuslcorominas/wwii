@@ -83,12 +83,13 @@ class EndingsTest {
         holds: String = city.value,
         won: String = story,
         version: Int = 1,
+        picture: String = "defence",
     ): Endings =
         EndingsDefinition
             .decode(
                 """
                 { "formatVersion": $version, "setup": "$setupId",
-                  "endings": [ { "winner": "$winner", "holds": ["$holds"], "won": $won, "lost": $story } ] }
+                  "endings": [ { "winner": "$winner", "holds": ["$holds"], "won": $won, "lost": $story, "picture": "$picture" } ] }
                 """,
             ).resolve(library)
 
@@ -98,6 +99,7 @@ class EndingsTest {
         assertEquals(Side.AXIS, valid.cases.single().winner)
         assertEquals(listOf(city), valid.cases.single().holds)
         assertNull(valid.draw)
+        assertEquals(Picture.DEFENCE, valid.cases.single().picture)
 
         assertFailsWith<IllegalArgumentException> { decode(version = 2) }
         assertFailsWith<IllegalArgumentException> { decode(setupId = "nowhere") }
@@ -106,6 +108,7 @@ class EndingsTest {
         assertFailsWith<IllegalArgumentException> { decode(holds = "atlantis") }
         assertFailsWith<IllegalArgumentException> { decode(won = """{ "es": { "headline": "a", "body": "b" } }""") }
         assertFailsWith<IllegalArgumentException> { decode(won = story.replace("\"c\"", "\" \"")) }
+        assertFailsWith<IllegalArgumentException> { decode(picture = "parade") }
         assertFailsWith<IllegalArgumentException> { EndingsDefinition.decode("{") }
     }
 

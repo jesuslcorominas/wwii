@@ -2,6 +2,7 @@ package com.jesuslcorominas.mesademando.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -294,14 +295,16 @@ class VictoryTextsRenderTest {
             for ((shown, look) in listOf("end", "details").flatMap { shown -> looks.map { shown to it } }) {
                 val more = if (look.language == AppLanguage.SPANISH) "Más información" else "More information"
                 draw("$shown-$name", look, prepare = { if (shown == "details") it.node(more)!!.click() }) {
-                    GameOverScreen(
-                        session,
-                        state,
-                        takenLastTurn = if (name == "draw") emptyList() else taken,
-                        endings = endings[session.context.setup.id],
-                        onNewGame = {},
-                        onMenu = {},
-                    )
+                    Box(Modifier.background(AppColors.background)) {
+                        GameOverScreen(
+                            session,
+                            state,
+                            takenLastTurn = if (name == "draw") emptyList() else taken,
+                            endings = endings[session.context.setup.id],
+                            onNewGame = {},
+                            onMenu = {},
+                        )
+                    }
                 }
             }
         }

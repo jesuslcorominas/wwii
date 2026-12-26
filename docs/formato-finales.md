@@ -14,6 +14,7 @@ del formato de los escenarios ni del de las partidas guardadas. El porqué está
     {
       "winner": "axis",
       "holds": ["paris"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "París ha caído", "body": "Las columnas blindadas desfilan por la capital…" },
         "en": { "headline": "Paris has fallen", "body": "Armoured columns parade through the capital…" }
@@ -35,13 +36,15 @@ del formato de los escenarios ni del de las partidas guardadas. El porqué está
 | `endings[].lacks` | Opcional. Ciudades que no controla |
 | `endings[].won` | Texto para quien gana, en `es` y `en`. En tercera persona: con varias personas en el mismo dispositivo lo leen todas |
 | `endings[].lost` | Texto para quien pierde |
+| `endings[].picture` | Opcional. Dibujo de la portada: `advance` (el frente se rompe), `defence` (resiste) o `armistice`. Sin él, `armistice` |
 | `draw` | Opcional. Texto de las tablas |
 
 ## Cómo se elige
 
 Se usa el primer final cuyo `winner` está en la coalición ganadora y cuyos `holds` y `lacks` se cumplen en el
 estado final. Si no hay fichero, si ninguno se cumple o si el fichero tiene un error, salen los textos
-generales de la app, que dependen de la regla que dio la victoria.
+generales de la app, que dependen de la regla que dio la victoria, con el dibujo del armisticio. Las tablas
+llevan siempre ese dibujo.
 
 ## Al escribir uno
 

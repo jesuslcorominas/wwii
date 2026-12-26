@@ -100,8 +100,24 @@
 
     <!-- Game over -->
     <string name="game_over_turn">Fin de la partida · turno %1$d</string>
-    <string name="game_over_date">Fin de la partida · %1$s</string>
-    <string name="game_over_title">Fin de la partida</string>
+    <string name="newspaper_name">El Parte de Guerra</string>
+    <string name="newspaper_edition">Edición extraordinaria</string>
+    <plurals name="brief_taken">
+        <item quantity="one">%1$s, tomada en los últimos combates.</item>
+        <item quantity="other">%1$s, tomadas en los últimos combates.</item>
+    </plurals>
+    <plurals name="brief_lost">
+        <item quantity="one">%1$s, perdida en los últimos combates.</item>
+        <item quantity="other">%1$s, perdidas en los últimos combates.</item>
+    </plurals>
+    <plurals name="brief_held">
+        <item quantity="one">Al callar las armas, %2$s seguía en manos %1$s.</item>
+        <item quantity="other">Al callar las armas, %2$s seguían en manos %1$s.</item>
+    </plurals>
+    <plurals name="brief_held_too">
+        <item quantity="one">%2$s permanecía en manos %1$s.</item>
+        <item quantity="other">%2$s permanecían en manos %1$s.</item>
+    </plurals>
     <string name="game_over_more">Más información</string>
     <string name="game_over_victory">Victoria</string>
     <string name="game_over_draw">Tablas</string>

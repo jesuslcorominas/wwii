@@ -5,6 +5,7 @@
     {
       "winner": "axis",
       "holds": ["suez"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "Suez ha caído", "body": "Las columnas del desierto alcanzan el canal y cortan el paso a Oriente." },
         "en": { "headline": "Suez has fallen", "body": "The desert columns reach the canal and cut the passage to the East." }
@@ -17,6 +18,7 @@
     {
       "winner": "axis",
       "lacks": ["suez"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "El desierto es del Eje", "body": "Las tropas británicas se repliegan hacia el canal, que sigue en sus manos." },
         "en": { "headline": "The desert belongs to the Axis", "body": "British troops fall back to the canal, which is still in their hands." }
@@ -29,6 +31,7 @@
     {
       "winner": "western_allies",
       "holds": ["suez"],
+      "picture": "defence",
       "won": {
         "es": { "headline": "El canal está a salvo", "body": "La ofensiva del Eje se pierde en la arena y el desierto vuelve al silencio." },
         "en": { "headline": "The canal is safe", "body": "The Axis offensive is lost in the sand and the desert falls silent again." }

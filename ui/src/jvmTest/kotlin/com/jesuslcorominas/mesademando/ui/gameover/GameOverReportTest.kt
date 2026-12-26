@@ -88,6 +88,17 @@ class GameOverReportTest {
     }
 
     @Test
+    fun theDrawingIsThatOfTheNewsOrTheArmistice() {
+        val drawn =
+            Endings.Case(yours.first(), emptyList(), emptyList(), story("won"), story("lost"), Picture.ADVANCE)
+
+        assertEquals(Picture.ADVANCE, report(yours, endings = endings(drawn)).picture)
+        assertEquals(Picture.ARMISTICE, report(yours, endings = endings(case(yours.first()))).picture)
+        assertEquals(Picture.ARMISTICE, report(theirs, endings = endings(drawn)).picture)
+        assertEquals(Picture.ARMISTICE, report(null, endings = endings(drawn)).picture)
+    }
+
+    @Test
     fun aDrawHasItsNewsOrTheGeneralOnes() {
         val draw = report(null, endings = endings())
         assertEquals(Outcome.DRAW to Story.Written(story("draw")), draw.outcome to draw.story)

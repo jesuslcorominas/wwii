@@ -40,6 +40,8 @@ data class EndingsDefinition(
         /** For who won, and for everybody when several people play at the device: in the third person. */
         val won: EndingTexts,
         val lost: EndingTexts,
+        /** The drawing of the front page: the lower case name of a [Picture]. */
+        val picture: String? = null,
     )
 
     /** These news matched with [library]; throws [IllegalArgumentException] with the reason if they do not fit. */
@@ -60,6 +62,9 @@ data class EndingsDefinition(
             }
             return texts
         }
+
+        fun picture(name: String) =
+            requireNotNull(Picture.entries.firstOrNull { it.name.lowercase() == name }) { "Unknown picture $name" }
         return Endings(
             setup = setup,
             cases =
@@ -75,6 +80,7 @@ data class EndingsDefinition(
                         lacks = cities(ending.lacks),
                         won = checked(ending.won),
                         lost = checked(ending.lost),
+                        picture = ending.picture?.let(::picture),
                     )
                 },
             draw = draw?.let(::checked),
@@ -106,6 +112,7 @@ class Endings(
         val lacks: List<CityId>,
         val won: EndingTexts,
         val lost: EndingTexts,
+        val picture: Picture? = null,
     )
 
     /**

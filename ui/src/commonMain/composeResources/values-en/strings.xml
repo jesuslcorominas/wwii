@@ -100,8 +100,24 @@
 
     <!-- Game over -->
     <string name="game_over_turn">Game over · turn %1$d</string>
-    <string name="game_over_date">Game over · %1$s</string>
-    <string name="game_over_title">Game over</string>
+    <string name="newspaper_name">The War Report</string>
+    <string name="newspaper_edition">Special edition</string>
+    <plurals name="brief_taken">
+        <item quantity="one">%1$s, taken in the last of the fighting.</item>
+        <item quantity="other">%1$s, taken in the last of the fighting.</item>
+    </plurals>
+    <plurals name="brief_lost">
+        <item quantity="one">%1$s, lost in the last of the fighting.</item>
+        <item quantity="other">%1$s, lost in the last of the fighting.</item>
+    </plurals>
+    <plurals name="brief_held">
+        <item quantity="one">As the guns fell silent, %2$s was still in the hands %1$s.</item>
+        <item quantity="other">As the guns fell silent, %2$s were still in the hands %1$s.</item>
+    </plurals>
+    <plurals name="brief_held_too">
+        <item quantity="one">%2$s remained in the hands %1$s.</item>
+        <item quantity="other">%2$s remained in the hands %1$s.</item>
+    </plurals>
     <string name="game_over_more">More information</string>
     <string name="game_over_victory">Victory</string>
     <string name="game_over_draw">Draw</string>

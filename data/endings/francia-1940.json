@@ -5,6 +5,7 @@
     {
       "winner": "axis",
       "holds": ["paris"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "París ha caído", "body": "Las columnas blindadas desfilan por la capital y Francia depone las armas." },
         "en": { "headline": "Paris has fallen", "body": "Armoured columns parade through the capital and France lays down its arms." }
@@ -17,6 +18,7 @@
     {
       "winner": "axis",
       "lacks": ["paris"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "El frente occidental ha cedido", "body": "Las columnas blindadas ganan la batalla, aunque París sigue en pie." },
         "en": { "headline": "The Western Front has given way", "body": "The armoured columns win the battle, though Paris still stands." }
@@ -29,6 +31,7 @@
     {
       "winner": "western_allies",
       "holds": ["paris"],
+      "picture": "defence",
       "won": {
         "es": { "headline": "París resiste", "body": "La ofensiva del Reich se estrella ante la capital y las tropas invasoras han sido detenidas." },
         "en": { "headline": "Paris holds", "body": "The Reich’s offensive breaks before the capital and the invading troops have been stopped." }

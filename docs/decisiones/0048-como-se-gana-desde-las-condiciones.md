@@ -40,6 +40,10 @@ victoria simultánea ni siquiera dice cuál fue.
   declara las ciudades que el ganador controla o no al acabar, y solo sale si se cumple en el tablero. Sin
   ninguna que se cumpla, sale un texto general según la regla que dio la victoria. En el código no hay
   escenarios, ciudades ni bandos concretos.
+- **La noticia se lee en la portada de un periódico**, una hoja de papel igual con cualquier tema de la app. El
+  dibujo lo elige el dato `picture` de cada noticia. Los breves del pie solo dicen lo que muestra el tablero:
+  las ciudades caídas en el último turno y las que conserva quien no ha ganado. La portada recibe ya resuelto
+  `GameOverReport`, así que se puede cambiar o quitar sin tocar las noticias.
 
 ## Alternativas consideradas
 

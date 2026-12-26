@@ -5,6 +5,7 @@
     {
       "winner": "axis",
       "holds": ["moscow"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "Moscú ha caído", "body": "Las columnas blindadas entran en la capital y el frente del Este se derrumba." },
         "en": { "headline": "Moscow has fallen", "body": "Armoured columns enter the capital and the Eastern Front crumbles." }
@@ -17,6 +18,7 @@
     {
       "winner": "axis",
       "lacks": ["moscow"],
+      "picture": "advance",
       "won": {
         "es": { "headline": "El frente del Este ha cedido", "body": "Las tropas del Eje han conseguido sus objetivos, aunque Moscú sigue en pie." },
         "en": { "headline": "The Eastern Front has given way", "body": "Axis troops have achieved their objectives, though Moscow still stands." }
@@ -29,6 +31,7 @@
     {
       "winner": "ussr",
       "holds": ["moscow"],
+      "picture": "defence",
       "won": {
         "es": { "headline": "Moscú resiste", "body": "El Ejército Rojo ha detenido la invasión y las tropas del Reich se repliegan." },
         "en": { "headline": "Moscow holds", "body": "The Red Army has stopped the invasion and the troops of the Reich fall back." }

@@ -210,8 +210,8 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
     partida (`TutorialRun`) y las tarjetas de entrada y de paso. Ver
     [0042](decisiones/0042-tutorial-guiado-desde-los-datos.md).
   - `gameover`: fin de partida. Las noticias de cada setup, leídas de `data/endings/` y resueltas contra los
-    datos (`Endings`), lo que se cuenta sin saber cómo se muestra (`GameOverReport`), la pantalla y la ventana
-    de «Más información». Ver [Finales de partida](formato-finales.md).
+    datos (`Endings`), lo que se cuenta sin saber cómo se muestra (`GameOverReport`), la portada de periódico
+    (`NewspaperFront`, con sus dibujos en código) y la ventana de «Más información». Ver [Finales de partida](formato-finales.md).
 - Las opciones de nueva partida (campañas y escenarios, reglamentos, bloques, bandos y turnos) salen siempre
   de los datos. Cada setup da sus turnos y su periodo con mes y año, y solo se asigna jugador a los bandos
   que lo juegan: los del catálogo con alguna nación activa por su bando inicial (`GameSetup.playingSides`).

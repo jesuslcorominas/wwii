@@ -62,6 +62,10 @@ internal data class GameOverReport(
     /** When the last turn took place, or null when the setup has no calendar. */
     val period: TurnPeriod?,
     val story: Story,
+    /** The drawing that goes with the [story]. */
+    val picture: Picture,
+    /** What else the front page tells, at most two sentences and always true of the final state. */
+    val briefs: List<Phrase>,
     val turn: Int,
     /** The rule that gave the victory, null on a draw. */
     val rule: VictoryReason?,
@@ -91,6 +95,11 @@ internal data class GameOverReport(
                 }
             val endGoals = VictoryGoals.of(context).endGoals
 
+            val case =
+                endings
+                    ?.takeIf { it.setup == context.setup.id && !summary.isDraw }
+                    ?.caseOf(state, summary.winners)
+
             fun goalOf(side: Side) =
                 endGoals.firstOrNull { goal -> goal.coalitions?.any { side in it } ?: true }?.minimum
             return GameOverReport(
@@ -101,7 +110,10 @@ internal data class GameOverReport(
                     context.setup.calendar
                         ?.takeIf { summary.turn >= 1 }
                         ?.periodOf(summary.turn),
-                story = storyOf(outcome, summary, state, endings?.takeIf { it.setup == context.setup.id }),
+                story = storyOf(outcome, summary, case, endings?.takeIf { it.setup == context.setup.id }?.draw),
+                // Without one of its own, the quiet of the armistice: it is true of any end.
+                picture = case?.picture ?: Picture.ARMISTICE,
+                briefs = newsBriefs(summary, context, state),
                 turn = summary.turn,
                 rule = summary.victoryReason,
                 reasons = gameOverReasons(summary, context),
@@ -124,15 +136,14 @@ internal data class GameOverReport(
         private fun storyOf(
             outcome: Outcome,
             summary: GameOverSummary,
-            state: GameState,
-            endings: Endings?,
+            case: Endings.Case?,
+            draw: EndingTexts?,
         ): Story {
             if (outcome == Outcome.DRAW) {
-                return endings?.draw?.let(Story::Written)
+                return draw?.let(Story::Written)
                     ?: Story.General(Res.string.ending_draw_headline, Res.string.ending_draw_body)
             }
             val lost = outcome == Outcome.DEFEAT
-            val case = endings?.caseOf(state, summary.winners)
             return if (case != null) Story.Written(if (lost) case.lost else case.won) else general(summary, lost)
         }
 

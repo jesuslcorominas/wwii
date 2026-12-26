@@ -303,8 +303,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   según una probabilidad mínima fija; con retirada juega igual. Los escenarios se miden con 300 semillas
   ([ADR 0044](docs/decisiones/0044-la-ia-decide-el-ataque-segun-el-sistema-de-combate.md)).
 - Fin de partida: un titular y una frase, propios de cada campaña o escenario y distintos para quien gana y para
-  quien pierde. «Más información» abre la regla cumplida, las cifras, las ciudades del último turno y el desglose
-  por bando ([formato](docs/formato-finales.md)).
+  quien pierde, en la portada de un periódico con su dibujo y los breves del último turno. «Más información» abre
+  la regla cumplida, las cifras, las ciudades del último turno y el desglose por bando
+  ([formato](docs/formato-finales.md)).
 - Textos de combate: el resultado de un ataque separa las bajas y los repliegues propios de los enemigos, y el
   registro nombra quién vence a quién.
 - Ciudades objetivo del Avanzado con un criterio propio documentado: 33 ciudades y 8 clave, con metas de 23
