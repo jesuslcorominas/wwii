@@ -171,21 +171,30 @@ keytool -list -v -keystore ~/claves/wwii-upload.jks -alias wwii-upload
 keytool -list -v -keystore "$HOME\claves\wwii-upload.jks" -alias wwii-upload
 ```
 
-El keystore en base64 va directo al secret `KEYSTORE_BASE64` con `gh`, sin pasar por el portapapeles:
+El keystore en base64 va directo al secret `KEYSTORE_BASE64` con `gh`, sin pasar por el portapapeles. El comando
+comprueba antes que el fichero existe y no está vacío: sin eso, `gh` crearía un secret vacío. Si no sale el
+mensaje de `gh` que confirma el secret, no se ha guardado nada y hay que revisar la ruta.
 
 ```bash
-base64 < ~/claves/wwii-upload.jks | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii
+test -s ~/claves/wwii-upload.jks && base64 < ~/claves/wwii-upload.jks | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii
 ```
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\claves\wwii-upload.jks")) | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii
+if ($b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\claves\wwii-upload.jks"))) { $b64 | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii }
 ```
 
-Los otros tres se crean en la web o con el mismo comando sin nada delante, que pregunta el valor sin mostrarlo:
+Los otros tres se crean en la web o con estos comandos, iguales en Bash y en PowerShell. Cada uno pregunta el
+valor sin mostrarlo, así que hay que lanzarlos de uno en uno:
 
 ```powershell
 gh secret set KEYSTORE_PASSWORD --repo jesuslcorominas/wwii
+```
+
+```powershell
 gh secret set KEY_ALIAS --repo jesuslcorominas/wwii
+```
+
+```powershell
 gh secret set KEY_PASSWORD --repo jesuslcorominas/wwii
 ```
 
@@ -209,6 +218,13 @@ Play Console:
 
 Hasta que esa primera versión esté publicada, las subidas desde la CI pueden fallar.
 
+> [!NOTE]
+> En las cuentas personales de Play creadas después del 13 de noviembre de 2023, la prueba abierta no está
+> disponible hasta tener acceso a producción. Para pedirlo hace falta antes una prueba cerrada con al menos 12
+> testers apuntados durante 14 días seguidos
+> ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465?hl=es)). Con una cuenta
+> así, este flujo no sirve hasta completar ese paso.
+
 #### 4. Crear la cuenta de servicio
 
 1. En un proyecto de Google Cloud, activar **Google Play Developer API**.
@@ -216,14 +232,15 @@ Hasta que esa primera versión esté publicada, las subidas desde la CI pueden f
 3. En Play Console → Usuarios y permisos, invitar al correo de esa cuenta y darle permisos solo sobre esta app:
    ver la información de la app y publicar en las pistas de prueba y en producción.
 4. Guardar el JSON en el secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` y borrar después el fichero descargado, que
-   no lleva contraseña. Si hiciera falta otra vez, se crea una clave nueva.
+   no lleva contraseña. Si hiciera falta otra vez, se crea una clave nueva. Igual que con el keystore, el comando
+   no hace nada si el fichero no existe o está vacío: hay que borrarlo solo después de ver la confirmación de `gh`.
 
 ```bash
-gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii < clave.json
+test -s clave.json && gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii < clave.json
 ```
 
 ```powershell
-Get-Content -Raw clave.json | gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii
+if ($json = Get-Content -Raw clave.json) { $json | gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii }
 ```
 
 ### Cada release
@@ -231,8 +248,9 @@ Get-Content -Raw clave.json | gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --r
 1. Crear la rama `release/x.y.z` desde `develop`. En ella, poner esa versión en `app.versionName`
    (`gradle.properties`) y actualizar `distribution/whatsnew/whatsnew-es-ES` y `CHANGELOG.md`.
 2. Empujar la rama. Se abre sola la PR a `main` y `Publish Android` sube la build a beta.
-3. Para corregir algo, empujar más commits a la misma rama: cada push sube una build nueva a beta. La PR
-   sigue abierta mientras dure la prueba.
+3. Para corregir algo, empujar más commits a la misma rama: cada push sube una build nueva a beta. Si se hacen
+   varios pushes seguidos, los runs van de uno en uno y los intermedios pueden cancelarse; el último sí se sube.
+   La PR sigue abierta mientras dure la prueba.
 4. Cuando la build esté lista para todo el mundo, y con el `Publish Android` del último commit en verde,
    fusionar la PR. **Ese merge la publica en producción.**
 
