@@ -3,6 +3,7 @@ package com.jesuslcorominas.mesademando.core.movement
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.combat.CombatLog
 import com.jesuslcorominas.mesademando.core.game.ActionResult
+import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameEngine
@@ -187,6 +188,16 @@ class MovementTest {
         )
     }
 
+    @Test
+    fun aircraftMayEndAtSea() {
+        for (rules in listOf(MovementWorld.classic, MovementWorld.advanced)) {
+            val world = world(mapOf(aaAir to hex(0, 2)), rules)
+
+            assertTrue(hex(1, 3) in reach(world, aaAir))
+            assertEquals(2, cost(applied(world, move(Side.AXIS, aaAir, hex(0, 3), hex(1, 3)))))
+        }
+    }
+
     // --- Passing over counters ---
 
     @Test
@@ -369,6 +380,19 @@ class MovementTest {
         )
         assertTrue(reach(world, rrLand).destinations.keys.none { it.q >= 5 })
         applied(world, move(Side.USSR, rrLand, hex(3, 4), hex(2, 4)))
+    }
+
+    @Test
+    fun anAircraftOutOfTheWarMayEndAtSeaAndStaysOutOfIt() {
+        val (context, atWar) = world(mapOf(bbAir to hex(5, 2)), side = Side.WESTERN_ALLIES)
+        val outOfWar = NationStatus(Side.WESTERN_ALLIES, atWar = false)
+        val world = context to atWar.withNation(BB, outOfWar)
+
+        val result = applied(world, move(Side.WESTERN_ALLIES, bbAir, hex(5, 3)))
+
+        assertTrue(hex(5, 3) in reach(world, bbAir))
+        assertEquals(CounterLocation.OnMap(hex(5, 3)), result.state.locationOf(bbAir))
+        assertEquals(outOfWar, result.state.nations[BB])
     }
 
     @Test

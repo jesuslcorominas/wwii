@@ -103,6 +103,25 @@ class RulesContextValidatorTest {
         assertEquals(listOf(RulesContextIssue.EntryAfterLastTurn(NationId("AA"), 5, 4)), validate(config))
     }
 
+    @Test
+    fun aDelayedEntryInTheLastTurnIsWithinTheCampaign() {
+        fun issuesOfAnEntryIn(turn: Int) =
+            validate(
+                TestRulesets.scaled().config.copy(
+                    warEntry =
+                        WarEntryRules(
+                            listOf(DelayedEntry(NationId("AA"), turn, true), DelayedEntry(NationId("CC"), 3, false)),
+                        ),
+                ),
+            )
+
+        assertEquals(emptyList(), issuesOfAnEntryIn(setup.lastTurn))
+        assertEquals(
+            listOf(RulesContextIssue.EntryAfterLastTurn(NationId("AA"), setup.lastTurn + 1, setup.lastTurn)),
+            issuesOfAnEntryIn(setup.lastTurn + 1),
+        )
+    }
+
     /** Entries and segments after the last turn of a short scenario: AA and CC enter in turn 5, a segment starts in 5. */
     private val lateSchedule =
         TestRulesets.scaled().config.copy(

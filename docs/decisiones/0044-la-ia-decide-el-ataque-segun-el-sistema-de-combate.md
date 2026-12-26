@@ -11,9 +11,13 @@ nivel (`minAttackOdds`, 0,55 en Normal). Entre los ataques que lo cumplían eleg
 Con retirada, perder un combate cuesta poco y ese umbral funciona. Cuando el sistema de combate elimina a
 todo el bando que pierde, el umbral es un mal criterio. Rechaza ataques que salen a cuenta, como una ficha
 contra otra sobre una capital al 50 %, y acepta otros que no, como arriesgar mucho por poco con algo más
-del 55 %. Además, el reparto de la campaña dependía de que los dos bandos fueran igual de prudentes: con
-un bando que atacaba desde el 45 %, el otro pasaba a ganar casi dos de cada tres partidas. Un jugador que
-arriesga más que la IA veía otro equilibrio que el medido.
+del 55 %.
+
+Además, el reparto de la campaña dependía de que los dos bandos fueran igual de prudentes. En el Clásico,
+antes de este cambio, con los dos bandos en Normal ganaba el Eje el 40 % de las partidas y los Aliados el
+44 % (300 semillas). Contra un Eje que atacaba desde el 45 %, los Aliados ganaban el 82 %. Si los que
+atacaban así eran los Aliados, el Eje ganaba el 55 %. Un jugador que arriesga más que la IA veía otro
+equilibrio que el medido.
 
 ## Decisión
 

@@ -51,7 +51,7 @@ class AiCombatTest {
         val state = classic.oneOnCity()
         val odds = classic.odds(state, listOf(classic.city))
         assertTrue(odds < AiProfiles.NORMAL.minAttackOdds, "odds $odds")
-        assertTrue(classic.value(state, AiProfiles.NORMAL) > 0.0)
+        assertTrue(classic.worthAttacking(state, AiProfiles.NORMAL))
         assertEquals(listOf(listOf(classic.city)), classic.attacksOn(state, AiProfiles.NORMAL).map { it.targets })
     }
 
@@ -62,7 +62,7 @@ class AiCombatTest {
         assertTrue(classic.odds(state, listOf(classic.city), attackers) >= AiProfiles.NORMAL.minAttackOdds)
         // Every own counter lost weighs so much that even a likely win is a bad exchange.
         val careful = AiProfiles.NORMAL.copy(lossAversion = 100.0)
-        assertTrue(classic.value(state, careful, attackers) <= 0.0)
+        assertFalse(classic.worthAttacking(state, careful, attackers))
         assertTrue(classic.attacksOn(state, careful).isEmpty())
         assertFalse(classic.attacksOn(state, AiProfiles.NORMAL).isEmpty(), "a fair exchange is taken")
     }
@@ -99,7 +99,7 @@ class AiCombatTest {
         assertTrue(retreating.attacksOn(retreating.oneOnCity(), profile).isEmpty())
         val eliminated = Scene(eliminating)
         val state = eliminated.oneOnCity()
-        assertTrue(eliminated.value(state, profile) > 0.0)
+        assertTrue(eliminated.worthAttacking(state, profile))
         assertFalse(eliminated.attacksOn(state, profile).isEmpty())
     }
 
@@ -217,15 +217,16 @@ class AiCombatTest {
             attackers: List<CounterId> = listOf(attacker),
         ): Double = preview(state, targets, attackers).odds.attackerWins
 
-        /** Value of the attack of [attackers] on the city, as the AI with [profile] sees it. */
-        fun value(
+        /** Whether the AI with [profile] finds the attack of [attackers] on the city worth making. */
+        fun worthAttacking(
             state: GameState,
             profile: AiProfile,
             attackers: List<CounterId> = listOf(attacker),
-        ): Double {
+        ): Boolean {
             val assessment = Assessment(context, state, Side.AXIS, profile)
             val preview = preview(state, listOf(city), attackers)
-            return assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(city)))
+            val value = assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(city)))
+            return assessment.judge.worthAttacking(preview, value)
         }
 
         fun preview(
