@@ -163,21 +163,27 @@ for k, h in hexes.items():
 
 # ciudades: nombre, lon, lat, tipo (N=capital nacion, T=capital territorio, C=ciudad), objetivo
 CITIES = [
- ('Londres',-0.13,51.51,'N',1),('París',2.35,48.86,'N',1),('Moscú',37.62,55.75,'N',1),('Berlín',13.4,52.52,'N',1),('Roma',12.5,41.9,'N',1),
- ('Stalingrado',44.5,48.7,'C',1),('Leningrado',30.3,59.94,'C',1),('Suez',32.55,29.97,'C',1),('Trípoli',13.19,32.89,'T',1),('Helsinki',24.94,60.17,'N',1),
- ('Gibraltar',-5.35,36.14,'T',1),('Kiev',30.52,50.45,'C',1),('Malta',14.51,35.9,'T',1),('Copenhague',12.57,55.68,'N',1),('Oslo',10.75,59.91,'N',1),
- ('Atenas',23.73,37.98,'N',1),('Sofía',23.32,42.7,'N',1),('Bucarest',26.1,44.43,'N',1),('Budapest',19.04,47.5,'N',1),('Belgrado',20.46,44.82,'N',1),
- ('Varsovia',21.01,52.23,'N',1),('Bruselas',4.35,50.85,'N',1),('Róterdam',4.48,51.92,'C',1),('Argel',3.06,36.75,'T',1),('Casablanca',-7.59,33.57,'C',1),
- ('Madrid',-3.7,40.42,'N',1),('Barcelona',2.17,41.39,'C',1),('Dublín',-6.26,53.35,'N',1),('Ankara',32.85,39.93,'N',1),('Estambul',28.98,41.01,'C',1),
- ('Berna',7.45,46.95,'N',1),('Estocolmo',18.07,59.33,'N',1),('Amán',35.93,31.95,'T',1),('Túnez',10.18,36.81,'T',1),('Járkov',36.23,49.99,'C',1),('Kursk',36.19,51.73,'C',1),
- ('Lisboa',-9.14,38.72,'C',0),('Ámsterdam',4.9,52.37,'N',0),('Viena',16.37,48.21,'C',0),('Praga',14.42,50.08,'C',0),('Hamburgo',9.99,53.55,'C',0),
- ('Múnich',11.58,48.14,'C',0),('Milán',9.19,45.46,'C',0),('Nápoles',14.27,40.85,'C',0),('Marsella',5.37,43.3,'C',0),('Burdeos',-0.58,44.84,'C',0),
- ('Brest',-4.49,48.39,'C',0),('Glasgow',-4.25,55.86,'C',0),('Mánchester',-2.24,53.48,'C',0),('Königsberg',20.5,54.7,'C',0),('Minsk',27.56,53.9,'C',0),
- ('Riga',24.1,56.95,'C',0),('Odesa',30.73,46.48,'C',0),('Sebastopol',33.52,44.6,'C',0),('Rostov',39.7,47.23,'C',0),('Smolensk',32.05,54.78,'C',0),
- ('Bengasi',20.07,32.12,'C',0),('Tobruk',23.96,32.08,'C',0),('El Cairo',31.24,30.04,'T',0),('Alejandría',29.92,31.2,'C',0),('Damasco',36.29,33.51,'T',0),
- ('Beirut',35.5,33.89,'T',0),('Jerusalén',35.22,31.77,'T',0),('Rabat',-6.84,34.02,'T',0),('Orán',-0.64,35.7,'C',0),('Palermo',13.36,38.12,'C',0),
- ('Tirana',19.82,41.33,'T',0),('Narvik',17.43,68.44,'C',0),('Trondheim',10.4,63.43,'C',0),('Bergen',5.32,60.39,'C',0),('Murmansk',33.08,68.97,'C',0),
- ('Arcángel',40.54,64.54,'C',0),('Gorki',44.0,56.33,'C',0),('Vorónezh',39.2,51.67,'C',0),('Sevilla',-5.98,37.39,'C',0),('Esmirna',27.14,38.42,'C',0),
+ ('Londres',-0.13,51.51,'N',1),('Liverpool',-2.98,53.41,'C',1),('Glasgow',-4.25,55.86,'C',0),('Dublín',-6.26,53.35,'N',0),
+ ('París',2.35,48.86,'N',1),('Marsella',5.37,43.3,'C',1),('Burdeos',-0.58,44.84,'C',0),('Brest',-4.49,48.39,'C',0),
+ ('Bruselas',4.35,50.85,'N',0),('Amberes',4.4,51.22,'C',1),('Ámsterdam',4.9,52.37,'N',0),('Róterdam',4.48,51.92,'C',0),
+ ('Copenhague',12.57,55.68,'N',0),('Oslo',10.75,59.91,'N',0),('Narvik',17.43,68.44,'C',1),('Trondheim',10.4,63.43,'C',0),('Bergen',5.32,60.39,'C',0),
+ ('Estocolmo',18.07,59.33,'N',0),('Helsinki',24.94,60.17,'N',1),
+ ('Berlín',13.4,52.52,'N',1),('Hamburgo',9.99,53.55,'C',1),('Essen',7.01,51.46,'C',1),('Múnich',11.58,48.14,'C',0),('Viena',16.37,48.21,'C',1),
+ ('Praga',14.42,50.08,'C',0),('Königsberg',20.5,54.7,'C',0),
+ ('Roma',12.5,41.9,'N',1),('Milán',9.19,45.46,'C',1),('Nápoles',14.27,40.85,'C',0),('Palermo',13.36,38.12,'C',0),('Tirana',19.82,41.33,'T',0),
+ ('Berna',7.45,46.95,'N',0),('Madrid',-3.7,40.42,'N',0),('Barcelona',2.17,41.39,'C',0),('Sevilla',-5.98,37.39,'C',0),('Lisboa',-9.14,38.72,'C',0),
+ ('Gibraltar',-5.35,36.14,'T',1),('Malta',14.51,35.9,'T',1),
+ ('Varsovia',21.01,52.23,'N',1),('Budapest',19.04,47.5,'N',1),('Bucarest',26.1,44.43,'N',0),('Ploiești',26.02,44.94,'C',1),('Sofía',23.32,42.7,'N',0),
+ ('Belgrado',20.46,44.82,'N',1),('Atenas',23.73,37.98,'N',1),
+ ('Moscú',37.62,55.75,'N',1),('Leningrado',30.3,59.94,'C',1),('Stalingrado',44.5,48.7,'C',1),('Kiev',30.52,50.45,'C',1),('Smolensk',32.05,54.78,'C',1),
+ ('Stalino',37.8,48.0,'C',1),('Sebastopol',33.52,44.6,'C',1),('Grozni',45.69,43.32,'C',1),('Murmansk',33.08,68.97,'C',1),
+ ('Járkov',36.23,49.99,'C',0),('Kursk',36.19,51.73,'C',0),('Minsk',27.56,53.9,'C',0),('Riga',24.1,56.95,'C',0),('Odesa',30.73,46.48,'C',0),
+ ('Rostov',39.7,47.23,'C',0),('Arcángel',40.54,64.54,'C',0),('Gorki',44.0,56.33,'C',0),('Vorónezh',39.2,51.67,'C',0),
+ ('Ankara',32.85,39.93,'N',0),('Estambul',28.98,41.01,'C',0),('Esmirna',27.14,38.42,'C',0),('Damasco',36.29,33.51,'T',0),('Beirut',35.5,33.89,'T',0),
+ ('Jerusalén',35.22,31.77,'T',0),('Amán',35.93,31.95,'T',0),
+ ('Suez',32.55,29.97,'C',1),('El Cairo',31.24,30.04,'T',0),('Alejandría',29.92,31.2,'C',0),('Tobruk',23.96,32.08,'C',1),('Bengasi',20.07,32.12,'C',0),
+ ('Trípoli',13.19,32.89,'T',1),('Túnez',10.18,36.81,'T',0),('Argel',3.06,36.75,'T',1),('Orán',-0.64,35.7,'C',0),('Rabat',-6.84,34.02,'T',0),
+ ('Casablanca',-7.59,33.57,'C',0),
 ]
 STRAITS = [('Gibraltar',-5.6,35.95),('Dover',1.45,51.0),('Øresund',12.9,56.35),('Sicilia',15.6,38.25),('Dardanelos',26.4,40.2),('Bósforo',29.05,41.15),('Kerch',36.5,45.3)]
 SEAS = [('OCÉANO ATLÁNTICO',-17,46,0),('MAR DEL NORTE',3.5,56.5,0),('MAR BÁLTICO',19.2,57.8,-25),('MAR MEDITERRÁNEO',17.5,35.0,0),
@@ -268,7 +274,9 @@ def build(view=None, region=None, title=None):
         size = 14 if t == 'N' else 12
         weight = 700 if t == 'N' else 600
         lab = nm.upper() if t == 'N' else nm
-        g.append(f'<text x="11" y="4.5" font-family="{FONT}" font-size="{size}" font-weight="{weight}" fill="{INK}" stroke="{PAPER}" stroke-width="3" paint-order="stroke" stroke-linejoin="round">{lab}</text>')
+        # junto al borde derecho, la etiqueta va a la izquierda para no cortarse
+        at = 'x="-11" text-anchor="end"' if cx > W_PX - 60 else 'x="11"'
+        g.append(f'<text {at} y="4.5" font-family="{FONT}" font-size="{size}" font-weight="{weight}" fill="{INK}" stroke="{PAPER}" stroke-width="3" paint-order="stroke" stroke-linejoin="round">{lab}</text>')
         g.append('</g>'); o.append(''.join(g))
     # zona fuera de escenario
     if region is not None:

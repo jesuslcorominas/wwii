@@ -46,9 +46,9 @@ def ctrl(x, y, name, side):
             f'<circle cx="{x}" cy="{y}" r="14" fill="none" stroke="#b07f1e" stroke-width="2.5"></circle>'
             f'<text x="{x}" y="{y + 28}" text-anchor="middle" font-size="10" font-family="Inter, sans-serif" font-weight="600" fill="#3a3222" stroke="#ece3c9" stroke-width="3" paint-order="stroke">{name}</text>')
 objs = (ctrl(*P(2.5, 3), 'Varsovia', 'eje') + ctrl(*P(10.5, 1), 'Leningrado', 'urss') + ctrl(*P(12, 4), 'Moscú', 'urss')
-        + ctrl(*P(10, 5), 'Kiev', 'eje') + ctrl(*P(12.5, 7), 'Járkov', 'urss') + ctrl(*P(5, 7), 'Bucarest', 'eje'))
+        + ctrl(*P(10, 5), 'Kiev', 'eje') + ctrl(*P(12.5, 7), 'Stalino', 'urss') + ctrl(*P(5, 7), 'Ploiești', 'eje'))
 mo = mapsvg(504, 346, objs, 'hexob', vx=0, label='Mapa con las ciudades objetivo coloreadas por quien las controla')
-def bar(side, n, total=36):
+def bar(side, n, total=33):
     f, b, _ = SIDE[side]
     return (f'<div style="display: flex; align-items: center; gap: 8px; font-size: 13px">{side_dot(side)}<span style="width: 92px">{SIDE_NAME[side]}</span>'
             f'<span style="flex-grow: 1; height: 8px; background: {HIGH}; border-radius: 4px; display: block"><span style="display: block; height: 8px; width: {n / total * 100:.0f}%; background: {f}; border-radius: 4px; outline: 1.5px solid {SOFT if side == "eje" else f}"></span></span>'
@@ -57,12 +57,12 @@ def owned(side, names):
     return (f'<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: {MUTED}">{side_dot(side, 10)}{SIDE_NAME[side].upper()}</span>'
             f'<span style="font-size: 12px; line-height: 1.45; color: {SOFT}">{names}</span></div>')
 po = panel(
-    f'<div style="display: flex; justify-content: space-between; align-items: baseline">{h2("Objetivos")}<span style="font-size: 12px; color: {MUTED}">36 ciudades</span></div>'
-    + bar('eje', 15) + bar('occ', 11) + bar('urss', 10)
+    f'<div style="display: flex; justify-content: space-between; align-items: baseline">{h2("Objetivos")}<span style="font-size: 12px; color: {MUTED}">33 ciudades</span></div>'
+    + bar('eje', 15) + bar('occ', 10) + bar('urss', 8)
     + f'<div style="font-size: 12px; color: {SOFT}; background: {HIGH}; border-radius: 8px; padding: 8px 10px">Turno 7 de 18. Termina al final del turno 18.</div>'
     + '<div style="display: flex; flex-direction: column; gap: 8px; overflow: hidden">'
-    + owned('eje', 'Berlín, Roma, Varsovia, Kiev, Bucarest…')
-    + owned('occ', 'Londres, Gibraltar, Suez, Argel…') + owned('urss', 'Moscú, Leningrado, Járkov…') + '</div>',
+    + owned('eje', 'Berlín, Roma, Varsovia, Kiev, Ploiești…')
+    + owned('occ', 'Londres, Gibraltar, Suez, Argel…') + owned('urss', 'Moscú, Leningrado, Stalino…') + '</div>',
     'Objetivos')
 write('Objetivos.dc.html', 'Objetivos', 844, 390, b_root(b_header('Turno 7 / 18', 'Primavera 1942', cur=1), 504, mo + float_box('Toca un objetivo para centrarlo en el mapa', 'left: 10px; top: 10px'), po))
 
