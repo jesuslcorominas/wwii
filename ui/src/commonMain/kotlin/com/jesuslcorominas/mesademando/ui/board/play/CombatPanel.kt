@@ -43,6 +43,7 @@ import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyRejection
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.Rejection
 import com.jesuslcorominas.mesademando.ui.board.BoardStyle
+import com.jesuslcorominas.mesademando.ui.game.hud.nationName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_advance
 import com.jesuslcorominas.mesademando.ui.resources.combat_advance_change
@@ -499,7 +500,7 @@ private fun Played(
                     else -> Res.string.combat_stand_failed
                 }
             Text(
-                stringResource(text, counterName(context, check.counter), check.face),
+                standText(context, text, check),
                 color = content,
                 fontSize = 14.sp,
             )
@@ -508,6 +509,19 @@ private fun Played(
             Text(stringResource(Res.string.combat_no_losses), color = content, fontSize = 14.sp)
         }
     }
+}
+
+/** A sentence about the counter of [check], with its type and nation as words of it. */
+@Composable
+internal fun standText(
+    context: GameContext,
+    text: StringResource,
+    check: CombatPanelModel.StandCheck,
+): String {
+    val counter = context.counter(check.counter)
+    val type = counter?.let { stringResource(typeName(it.type)).lowercase() }.orEmpty()
+    val nation = counter?.let { nationName(context, it.nation) } ?: check.counter.value
+    return stringResource(text, type, nation, check.face)
 }
 
 /**

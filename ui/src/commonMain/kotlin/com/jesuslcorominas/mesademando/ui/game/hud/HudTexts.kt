@@ -13,6 +13,7 @@ import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.setup.TurnPeriod
 import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.components.joinedList
+import com.jesuslcorominas.mesademando.ui.components.ofSides
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.components.sideNames
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -219,7 +220,7 @@ internal fun entryText(
         is LogEntry.NationLiberated -> stringResource(Res.string.log_nation_liberated, nation(entry.nation))
         is LogEntry.GameOver ->
             when (val result = entry.result) {
-                is GameResult.Won -> stringResource(Res.string.log_game_won, sideNames(result.sides))
+                is GameResult.Won -> stringResource(Res.string.log_game_won, ofSides(result.sides))
                 is GameResult.Drawn -> stringResource(Res.string.log_game_drawn)
             }
     }

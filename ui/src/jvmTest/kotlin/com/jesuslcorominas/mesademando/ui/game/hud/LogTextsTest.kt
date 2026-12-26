@@ -63,7 +63,7 @@ class LogTextsTest {
         val won = GameResult.Won(listOf(Side.WESTERN_ALLIES, Side.USSR), VictoryReason.SURRENDER, 3)
         val drawn = GameResult.Drawn(3, DrawReason.CAMPAIGN_OVER)
 
-        assertEquals("Fin de la partida. Victoria: Aliados occidentales y URSS.", told(LogEntry.GameOver(won)))
-        assertEquals("Fin de la partida. Tablas.", told(LogEntry.GameOver(drawn)))
+        assertEquals("Victoria de los Aliados occidentales y de la URSS.", told(LogEntry.GameOver(won)))
+        assertEquals("Tablas: callan las armas sin vencedor.", told(LogEntry.GameOver(drawn)))
     }
 }

@@ -74,7 +74,7 @@ class VictoryGoalsTextTest {
                 "Victoria inmediata, al cerrar cualquier turno:",
                 "Aniquilación: dejar al enemigo sin fichas en juego ni por llegar.",
                 "Superioridad: tener al menos 7 veces las fichas en juego del enemigo.",
-                "Tablas si el turno 9 acaba sin vencedor, o si las dos coaliciones cumplen a la vez la misma condición.",
+                "Tablas si el último turno (9) acaba sin vencedor, o si las dos coaliciones cumplen a la vez la misma condición.",
             ),
             written(goals()),
         )
@@ -83,7 +83,7 @@ class VictoryGoalsTextTest {
                 "Immediate victory, at the end of any turn:",
                 "Annihilation: leave the enemy with no counters in play and none to come.",
                 "Superiority: have at least 7 times the enemy's counters in play.",
-                "Draw if turn 9 ends with no victor, or if both coalitions meet the same condition at once.",
+                "Draw if the last turn (9) ends with no victor, or if both coalitions meet the same condition at once.",
             ),
             written(goals(), AppLanguage.ENGLISH),
         )
@@ -131,7 +131,7 @@ class VictoryGoalsTextTest {
 
         assertEquals(
             listOf(
-                "Al acabar el turno 9:",
+                "Al acabar el último turno (9):",
                 "Vence la coalición que controle al menos 2 de las 3 ciudades objetivo.",
                 "Ver ciudades",
                 "Tablas si nadie lo consigue, o si las dos coaliciones cumplen a la vez la misma condición.",
@@ -140,7 +140,7 @@ class VictoryGoalsTextTest {
         )
         assertEquals(
             listOf(
-                "When turn 9 ends:",
+                "When the last turn (9) ends:",
                 "The coalition holding at least 2 of the 3 objective cities wins.",
                 "Show cities",
                 "Draw if nobody manages it, or if both coalitions meet the same condition at once.",
@@ -156,7 +156,7 @@ class VictoryGoalsTextTest {
 
         assertEquals(
             listOf(
-                "Al acabar el turno 9, cada coalición tiene su meta:",
+                "Al acabar el último turno (9), cada coalición tiene su meta:",
                 "Eje: 1 de las 3 ciudades objetivo.",
                 "Aliados occidentales y URSS: 3 de las 3 ciudades objetivo.",
                 "Ver ciudades",
@@ -171,7 +171,7 @@ class VictoryGoalsTextTest {
 
     @Test
     fun aGoalOfOneCoalitionDoesNotSayThatEachHasOne() {
-        assertTrue("Al acabar el turno 9:" in written(goals(endGoals = listOf(goal(1, axis)))))
+        assertTrue("Al acabar el último turno (9):" in written(goals(endGoals = listOf(goal(1, axis)))))
     }
 
     @Test
@@ -201,7 +201,10 @@ class VictoryGoalsTextTest {
                 scene.nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.labels }
             }
 
-        assertEquals(listOf("Victoria inmediata, al cerrar cualquier turno:", "Al acabar el turno 9:"), headings)
+        assertEquals(
+            listOf("Victoria inmediata, al cerrar cualquier turno:", "Al acabar el último turno (9):"),
+            headings,
+        )
     }
 
     @Test

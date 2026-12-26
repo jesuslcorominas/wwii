@@ -81,6 +81,7 @@ internal fun gameOverReasons(
                 listOf(
                     Phrase(
                         Res.string.reason_key_cities,
+                        of = summary.winners,
                         names = detail.cities.map(context.map::cityName),
                         numbers = listOf(turn),
                     ),

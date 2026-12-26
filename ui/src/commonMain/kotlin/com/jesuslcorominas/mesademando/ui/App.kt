@@ -26,6 +26,7 @@ import com.jesuslcorominas.mesademando.services.CrashReporter
 import com.jesuslcorominas.mesademando.ui.board.SampleBoard
 import com.jesuslcorominas.mesademando.ui.game.GameScreen
 import com.jesuslcorominas.mesademando.ui.gamedata.ResourceGameData
+import com.jesuslcorominas.mesademando.ui.gameover.Endings
 import com.jesuslcorominas.mesademando.ui.gameover.GameOverScreen
 import com.jesuslcorominas.mesademando.ui.menu.MainMenuScreen
 import com.jesuslcorominas.mesademando.ui.menu.SplashScreen
@@ -88,6 +89,7 @@ fun App(
     val navigator = remember { Navigator() }
     var library by remember { mutableStateOf<GameLibrary?>(null) }
     var tutorial by remember { mutableStateOf<Tutorial?>(null) }
+    var endings by remember { mutableStateOf<Map<String, Endings>>(emptyMap()) }
     var loadFailed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) {
@@ -97,11 +99,25 @@ fun App(
         // Loaded apart: a broken tutorial only takes its card away.
         tutorial = library?.let { loadOrReport(services.crashReporter) { ResourceGameData.tutorial(it) } }
         if (library != null && navigator.current == Destination.Splash) navigator.splashFinished()
+        // Last and one by one: a broken file only leaves its setup with the general news.
+        endings = library?.let { loadEndings(services.crashReporter, it) }.orEmpty()
     }
     CompositionLocalProvider(LocalAppServices provides services) {
-        AppContent(settings, navigator, library, saves, loadFailed, onRetry = { attempt++ }, tutorial = tutorial)
+        AppContent(settings, navigator, library, saves, loadFailed, onRetry = {
+            attempt++
+        }, tutorial = tutorial, endings = endings)
     }
 }
+
+/** The news of the ends of the games by setup id, without the files that fail. */
+private suspend fun loadEndings(
+    crashReporter: CrashReporter,
+    library: GameLibrary,
+): Map<String, Endings> =
+    loadOrReport(crashReporter) { ResourceGameData.index().endings }
+        .orEmpty()
+        .mapNotNull { name -> loadOrReport(crashReporter) { ResourceGameData.endings(name, library) } }
+        .associateBy { it.setup }
 
 /** The external services of the app, provided by [App]: the local ones outside it (previews, tests). */
 internal val LocalAppServices = staticCompositionLocalOf { AppServices.local() }
@@ -133,13 +149,14 @@ internal fun AppContent(
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
     tutorial: Tutorial? = null,
+    endings: Map<String, Endings> = emptyMap(),
 ) {
     val back = remember { BackDispatcher() }
     SettingsHost(settings) {
         AppTheme {
             WindowWidthClassProvider {
                 CompositionLocalProvider(LocalBackDispatcher provides back) {
-                    AppNavHost(navigator, library, tutorial, saves, back, loadFailed, onRetry)
+                    AppNavHost(navigator, library, tutorial, endings, saves, back, loadFailed, onRetry)
                 }
             }
         }
@@ -153,6 +170,7 @@ private fun AppNavHost(
     navigator: Navigator,
     library: GameLibrary?,
     tutorial: Tutorial?,
+    endings: Map<String, Endings>,
     saves: SavedGames,
     back: BackDispatcher,
     loadFailed: Boolean,
@@ -254,6 +272,7 @@ private fun AppNavHost(
                     destination.session,
                     destination.finalState,
                     destination.takenLastTurn,
+                    endings[destination.session.context.setup.id],
                     onNewGame = {
                         navigator.backToMainMenu()
                         navigator.openNewGame()

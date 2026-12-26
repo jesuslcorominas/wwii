@@ -51,6 +51,7 @@ import kotlin.test.assertTrue
  */
 class VictoryTextsRenderTest {
     private val library = GameLibrary.of(TestData.documents())
+    private val endings = TestData.endings(library)
     private val outputDir = File("build/reports/victory-texts")
 
     @AfterTest
@@ -290,12 +291,14 @@ class VictoryTextsRenderTest {
                 },
             )
             val taken = Victory.objectiveCities(session.context, state).take(2)
-            for (look in looks) {
-                draw("end-$name", look) {
+            for ((shown, look) in listOf("end", "details").flatMap { shown -> looks.map { shown to it } }) {
+                val more = if (look.language == AppLanguage.SPANISH) "Más información" else "More information"
+                draw("$shown-$name", look, prepare = { if (shown == "details") it.node(more)!!.click() }) {
                     GameOverScreen(
                         session,
                         state,
                         takenLastTurn = if (name == "draw") emptyList() else taken,
+                        endings = endings[session.context.setup.id],
                         onNewGame = {},
                         onMenu = {},
                     )

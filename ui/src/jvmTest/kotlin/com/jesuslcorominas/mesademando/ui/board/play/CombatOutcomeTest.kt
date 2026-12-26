@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.ui.board.play
 
+import androidx.compose.material3.Text
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.combat.Battle
@@ -7,11 +8,18 @@ import com.jesuslcorominas.mesademando.core.combat.BattleKind
 import com.jesuslcorominas.mesademando.core.combat.CombatEvent
 import com.jesuslcorominas.mesademando.core.combat.Fighter
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.ui.composed
+import com.jesuslcorominas.mesademando.ui.labels
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_enemy
 import com.jesuslcorominas.mesademando.ui.resources.combat_eliminated_own
 import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_enemy
 import com.jesuslcorominas.mesademando.ui.resources.combat_retreated_own
+import com.jesuslcorominas.mesademando.ui.resources.combat_stand_eliminated
+import com.jesuslcorominas.mesademando.ui.resources.combat_stand_retreated
+import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
+import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -100,5 +108,29 @@ class CombatOutcomeTest {
     @Test
     fun withoutLossesThereAreNoLines() {
         assertEquals(emptyList(), casualties(outcome()))
+    }
+
+    @Test
+    fun aStandCheckReadsAsASentence() {
+        val context = RealGames.context(RealGames.ADVANCED)
+        val counter = context.catalog.counters.first { it.type == CounterType.AIR }
+        val nation = context.catalog.nation(counter.nation)!!.name
+
+        fun told(
+            text: StringResource,
+            language: AppLanguage = AppLanguage.SPANISH,
+        ): String {
+            val check = CombatPanelModel.StandCheck(counter.id, face = 7, held = false, fate = null)
+            return composed(language, content = { Text(standText(context, text, check)) }) { it.labels().single() }
+        }
+        assertEquals(
+            "La retirada arrastra a una ficha aérea de $nation (dado 7), que se repliega.",
+            told(Res.string.combat_stand_retreated),
+        )
+        assertEquals(
+            "The retreat sweeps along one air counter of $nation (die 7), which is eliminated.",
+            told(Res.string.combat_stand_eliminated, AppLanguage.ENGLISH),
+        )
+        applyAppLocale("es")
     }
 }

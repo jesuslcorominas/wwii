@@ -1,0 +1,69 @@
+{
+  "formatVersion": 1,
+  "setup": "europe-1939",
+  "endings": [
+    {
+      "winner": "axis",
+      "holds": ["paris", "brussels", "amsterdam"],
+      "won": {
+        "es": { "headline": "Europa Occidental ha caído", "body": "Las tropas del Eje han conseguido todos sus objetivos." },
+        "en": { "headline": "Western Europe has fallen", "body": "Axis troops have achieved all their objectives." }
+      },
+      "lost": {
+        "es": { "headline": "Europa Occidental está en manos del enemigo", "body": "Los Aliados firman el armisticio y las últimas emisoras guardan silencio." },
+        "en": { "headline": "Western Europe is in enemy hands", "body": "The Allies sign the armistice and the last radio stations fall silent." }
+      }
+    },
+    {
+      "winner": "axis",
+      "holds": ["paris"],
+      "won": {
+        "es": { "headline": "París ha caído", "body": "Las tropas del Eje han conseguido sus objetivos y los Aliados piden el armisticio." },
+        "en": { "headline": "Paris has fallen", "body": "Axis troops have achieved their objectives and the Allies sue for an armistice." }
+      },
+      "lost": {
+        "es": { "headline": "París está en manos del enemigo", "body": "Los Aliados firman el armisticio y Europa queda a oscuras." },
+        "en": { "headline": "Paris is in enemy hands", "body": "The Allies sign the armistice and darkness falls over Europe." }
+      }
+    },
+    {
+      "winner": "axis",
+      "won": {
+        "es": { "headline": "Los Aliados piden el armisticio", "body": "Las tropas del Eje han conseguido sus objetivos y callan las armas." },
+        "en": { "headline": "The Allies sue for an armistice", "body": "Axis troops have achieved their objectives and the guns fall silent." }
+      },
+      "lost": {
+        "es": { "headline": "La guerra está perdida", "body": "Los Aliados firman el armisticio y las radios guardan silencio." },
+        "en": { "headline": "The war is lost", "body": "The Allies sign the armistice and the radios fall silent." }
+      }
+    },
+    {
+      "winner": "western_allies",
+      "holds": ["berlin"],
+      "won": {
+        "es": { "headline": "Berlín ha capitulado", "body": "Las armas callan en Europa y las campanas anuncian el final de la guerra." },
+        "en": { "headline": "Berlin has capitulated", "body": "The guns fall silent across Europe and the bells ring out the end of the war." }
+      },
+      "lost": {
+        "es": { "headline": "El frente se ha hundido", "body": "El alto mando firma la rendición y la guerra ha terminado." },
+        "en": { "headline": "The front has collapsed", "body": "The high command signs the surrender and the war is over." }
+      }
+    },
+    {
+      "winner": "western_allies",
+      "lacks": ["berlin"],
+      "won": {
+        "es": { "headline": "Europa ha resistido", "body": "El Reich pide el armisticio y las campanas anuncian el final de la guerra." },
+        "en": { "headline": "Europe has held out", "body": "The Reich sues for an armistice and the bells ring out the end of the war." }
+      },
+      "lost": {
+        "es": { "headline": "La guerra está perdida", "body": "El alto mando pide el armisticio y los soldados vuelven a casa." },
+        "en": { "headline": "The war is lost", "body": "The high command sues for an armistice and the soldiers go home." }
+      }
+    }
+  ],
+  "draw": {
+    "es": { "headline": "Europa, exhausta, firma un armisticio", "body": "Nadie ha vencido y nadie olvida lo perdido." },
+    "en": { "headline": "Europe, exhausted, signs an armistice", "body": "No one has won, and no one forgets what was lost." }
+  }
+}

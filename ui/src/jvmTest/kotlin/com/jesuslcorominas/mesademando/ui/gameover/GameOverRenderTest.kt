@@ -69,6 +69,7 @@ class GameOverRenderTest {
                             hotseat,
                             state,
                             takenLastTurn = emptyList(),
+                            endings = null,
                             onNewGame = {},
                             onMenu = {},
                         )

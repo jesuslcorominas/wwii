@@ -76,11 +76,12 @@ class GameOverReasonsTest {
         won: String,
         lost: String,
         english: String,
+        toHotseat: String = won,
     ) {
         assertEquals(listOf(won), told(summary(yours, detail)))
         assertEquals(listOf(lost), told(summary(theirs, detail)))
         assertEquals(
-            listOf(won),
+            listOf(toHotseat),
             told(summary(theirs, detail, of = hotseat)),
             "a hotseat game tells it from the winners",
         )
@@ -152,12 +153,16 @@ class GameOverReasonsTest {
     @Test
     fun keyCitiesAreNamed() {
         val (a, b) = cities.map { it.name }
-        val spanish = "Las ciudades clave están en las mismas manos al cerrar el turno 7: $a y $b."
         assertTold(
             VictoryDetail.KeyCities(cities.map { it.id }),
-            won = spanish,
-            lost = spanish,
-            english = "The key cities are in the same hands as turn 7 ends: $a and $b.",
+            won = "Todas las ciudades clave están en manos del Eje al cerrar el turno 7: $a y $b.",
+            lost =
+                "Todas las ciudades clave están en manos de los Aliados occidentales y de la URSS " +
+                    "al cerrar el turno 7: $a y $b.",
+            english = "All the key cities are in the hands of the Axis as turn 7 ends: $a and $b.",
+            toHotseat =
+                "Todas las ciudades clave están en manos de los Aliados occidentales y de la URSS " +
+                    "al cerrar el turno 7: $a y $b.",
         )
     }
 
@@ -222,7 +227,7 @@ class GameOverReasonsTest {
     ): List<String> {
         val state = of.initialState.copy(result = resultOf(winners))
         return composed(language, content = {
-            GameOverScreen(of, state, takenLastTurn = emptyList(), onNewGame = {}, onMenu = {})
+            GameOverScreen(of, state, takenLastTurn = emptyList(), endings = null, onNewGame = {}, onMenu = {})
         }) { it.labels() }
     }
 
@@ -232,19 +237,17 @@ class GameOverReasonsTest {
 
     @Test
     fun theTitleIsAVictoryADefeatOrADraw() {
-        val won = screen(yours)
-        assertTrue("Victoria: Eje" in won && "La victoria es tuya." in won)
-        val lost = screen(theirs)
-        assertTrue("Derrota" in lost && "Vence: Aliados occidentales y URSS" in lost)
-        assertTrue("Tablas" in screen(null))
-        val english = screen(theirs, language = AppLanguage.ENGLISH)
-        assertTrue("Defeat" in english && english.any { it.startsWith("Victory goes to: ") })
+        assertTrue("VICTORIA" in screen(yours))
+        assertTrue("DERROTA" in screen(theirs))
+        assertTrue("TABLAS" in screen(null))
+        assertTrue("DEFEAT" in screen(theirs, language = AppLanguage.ENGLISH))
     }
 
     @Test
-    fun aHotseatGameNamesTheWinnersWithoutADefeat() {
+    fun onlyAHotseatGameNamesTheWinners() {
+        val names = "Aliados occidentales y URSS"
         val texts = screen(theirs, of = hotseat)
-        assertTrue("Victoria: Aliados occidentales y URSS" in texts)
-        assertFalse(texts.any { it == "Derrota" || it == "La victoria es tuya." || it.startsWith("Vence:") })
+        assertTrue("VICTORIA" in texts && names in texts)
+        assertFalse(names in screen(theirs))
     }
 }

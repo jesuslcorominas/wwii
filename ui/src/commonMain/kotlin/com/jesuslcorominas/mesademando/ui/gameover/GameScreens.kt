@@ -1,7 +1,5 @@
 package com.jesuslcorominas.mesademando.ui.gameover
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,194 +9,164 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.CityId
-import com.jesuslcorominas.mesademando.ui.components.Hint
 import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
-import com.jesuslcorominas.mesademando.ui.components.RowDivider
 import com.jesuslcorominas.mesademando.ui.components.SecondaryButton
-import com.jesuslcorominas.mesademando.ui.components.SectionLabel
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
-import com.jesuslcorominas.mesademando.ui.components.phraseText
-import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.components.sideNames
+import com.jesuslcorominas.mesademando.ui.game.hud.periodText
+import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
 import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.resources.Res
-import com.jesuslcorominas.mesademando.ui.resources.breakdown
-import com.jesuslcorominas.mesademando.ui.resources.breakdown_cities
-import com.jesuslcorominas.mesademando.ui.resources.breakdown_counters
-import com.jesuslcorominas.mesademando.ui.resources.breakdown_objectives
-import com.jesuslcorominas.mesademando.ui.resources.breakdown_side
+import com.jesuslcorominas.mesademando.ui.resources.content_language
+import com.jesuslcorominas.mesademando.ui.resources.game_over_date
 import com.jesuslcorominas.mesademando.ui.resources.game_over_defeat
 import com.jesuslcorominas.mesademando.ui.resources.game_over_draw
-import com.jesuslcorominas.mesademando.ui.resources.game_over_eyebrow
+import com.jesuslcorominas.mesademando.ui.resources.game_over_more
+import com.jesuslcorominas.mesademando.ui.resources.game_over_title
 import com.jesuslcorominas.mesademando.ui.resources.game_over_victory
-import com.jesuslcorominas.mesademando.ui.resources.game_over_you_lost
-import com.jesuslcorominas.mesademando.ui.resources.game_over_you_won
-import com.jesuslcorominas.mesademando.ui.resources.heaviest_winner
 import com.jesuslcorominas.mesademando.ui.resources.menu
 import com.jesuslcorominas.mesademando.ui.resources.menu_new_game
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
-import com.jesuslcorominas.mesademando.ui.theme.AppRadii
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** End of the game (mock `FinPartida`): result, reason and the breakdown by side. */
+/** End of the game: the news of how it ended, and the facts behind them on demand ([GameOverDetails]). */
 @Composable
 internal fun GameOverScreen(
     session: GameSession,
     finalState: GameState,
     takenLastTurn: List<CityId>,
+    endings: Endings?,
     onNewGame: () -> Unit,
     onMenu: () -> Unit,
 ) {
-    val summary = GameOverSummary.of(session, finalState, takenLastTurn)
+    val report =
+        remember(session, finalState, takenLastTurn, endings) {
+            GameOverReport.of(session, finalState, takenLastTurn, endings)
+        }
+    var details by remember { mutableStateOf(false) }
+    val more = remember { FocusRequester() }
+
+    fun close() {
+        details = false
+        // Back to where the person was, for a keyboard or a screen reader.
+        more.requestFocus()
+    }
+    // Whoever gets the key or the gesture, the dialog or the app, back closes the details first.
+    BackInterceptor(enabled = details, onBack = ::close)
     MenuFrame {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            News(report, Modifier.weight(1f))
             Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = AppSpacing.xxl),
+                Modifier.padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Spacer(Modifier.height(AppSpacing.xxxl))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.md, Alignment.CenterHorizontally),
-                ) {
-                    summary.winners.forEach { SideSwatch(it, size = 48.dp) }
-                }
-                Spacer(Modifier.height(AppSpacing.lg))
-                Text(
-                    stringResource(Res.string.game_over_eyebrow, summary.turn).uppercase(),
-                    style = AppTheme.type.labelSm,
-                    color = AppColors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                SecondaryButton(
+                    stringResource(Res.string.game_over_more),
+                    onClick = { details = true },
+                    modifier = Modifier.fillMaxWidth().focusRequester(more),
                 )
-                Text(
-                    when {
-                        summary.isDraw -> stringResource(Res.string.game_over_draw)
-                        summary.youWon == false -> stringResource(Res.string.game_over_defeat)
-                        else -> stringResource(Res.string.game_over_victory, sideNames(summary.winners))
-                    },
-                    style = AppTheme.type.headlineLg,
-                    color = AppColors.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().semantics { heading() },
-                )
-                summary.youWon?.let { won ->
-                    Text(
-                        if (won) {
-                            stringResource(Res.string.game_over_you_won)
-                        } else {
-                            stringResource(Res.string.game_over_you_lost, sideNames(summary.winners))
-                        },
-                        style = AppTheme.type.titleMd,
-                        color = if (won) AppColors.primary else AppColors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                gameOverReasons(summary, session.context).forEach {
-                    Text(
-                        phraseText(it),
-                        style = AppTheme.type.bodyLg,
-                        color = AppColors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
-                    )
-                }
-
-                SectionLabel(stringResource(Res.string.breakdown))
-                Breakdown(summary)
-                Hint(stringResource(Res.string.breakdown_objectives, summary.objectiveCities))
-                summary.heaviestWinner?.let {
-                    Hint(
-                        stringResource(Res.string.heaviest_winner, sideName(it.side), it.objectiveCities),
-                        color = AppColors.onSurface,
-                    )
-                }
-                Spacer(Modifier.height(AppSpacing.xxl))
-            }
-            Column(Modifier.padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.lg)) {
                 PrimaryButton(stringResource(Res.string.menu_new_game), onNewGame)
-                Spacer(Modifier.height(AppSpacing.sm))
                 SecondaryButton(stringResource(Res.string.menu), onMenu, Modifier.fillMaxWidth())
             }
         }
     }
+    if (details) GameOverDetails(report, ::close)
 }
 
 @Composable
-private fun Breakdown(summary: GameOverSummary) {
-    val shape = RoundedCornerShape(AppRadii.lg)
+private fun News(
+    report: GameOverReport,
+    modifier: Modifier = Modifier,
+) {
+    val story = storyText(report.story)
     Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AppColors.surfaceContainer)
-            .border(1.dp, AppColors.outlineVariant, shape)
-            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
+        modifier.verticalScroll(rememberScrollState()).padding(horizontal = AppSpacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BreakdownRow(
-            first = {
-                Text(
-                    stringResource(Res.string.breakdown_side),
-                    style = AppTheme.type.labelMd,
-                    color = AppColors.onSurfaceVariant,
-                )
-            },
-            counters = stringResource(Res.string.breakdown_counters),
-            cities = stringResource(Res.string.breakdown_cities),
-            header = true,
+        Spacer(Modifier.height(AppSpacing.xxxl))
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+            report.winners.forEach { SideSwatch(it, size = 48.dp) }
+        }
+        Spacer(Modifier.height(AppSpacing.lg))
+        Text(
+            dateLine(report).uppercase(),
+            style = AppTheme.type.labelSm,
+            color = AppColors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
-        summary.shares.forEach { share ->
-            RowDivider()
-            BreakdownRow(
-                first = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        SideSwatch(share.side)
-                        Text(sideName(share.side), style = AppTheme.type.titleMd, color = AppColors.onSurface)
-                    }
-                },
-                counters = share.countersInPlay.toString(),
-                cities = share.objectiveCities.toString(),
+        Text(
+            outcomeText(report.outcome).uppercase(),
+            style = AppTheme.type.headlineLg,
+            color = AppColors.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (report.namesWinners) {
+            Text(
+                sideNames(report.winners),
+                style = AppTheme.type.titleMd,
+                color = AppColors.primary,
+                textAlign = TextAlign.Center,
             )
         }
+        Text(
+            story.headline,
+            style = AppTheme.type.headlineMd,
+            color = AppColors.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = AppSpacing.lg),
+        )
+        Text(
+            story.body,
+            style = AppTheme.type.bodyLg,
+            color = AppColors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = AppSpacing.sm, bottom = AppSpacing.xxl),
+        )
     }
 }
 
 @Composable
-private fun BreakdownRow(
-    first: @Composable () -> Unit,
-    counters: String,
-    cities: String,
-    header: Boolean = false,
-) {
-    val style = if (header) AppTheme.type.labelMd else AppTheme.type.bodyLg
-    val color = if (header) AppColors.onSurfaceVariant else AppColors.onSurface
-    Row(Modifier.fillMaxWidth().padding(vertical = AppSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f)) { first() }
-        Text(counters, style = style, color = color, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
-        Text(cities, style = style, color = color, textAlign = TextAlign.End, modifier = Modifier.width(80.dp))
+internal fun outcomeText(outcome: Outcome): String =
+    stringResource(
+        when (outcome) {
+            Outcome.VICTORY -> Res.string.game_over_victory
+            Outcome.DEFEAT -> Res.string.game_over_defeat
+            Outcome.DRAW -> Res.string.game_over_draw
+        },
+    )
+
+/** «Fin de la partida · May–ago 1945», without the date when the setup has no calendar. */
+@Composable
+private fun dateLine(report: GameOverReport): String =
+    report.period?.let { stringResource(Res.string.game_over_date, periodText(it)) }
+        ?: stringResource(Res.string.game_over_title)
+
+/** [story] in the language of the interface. */
+@Composable
+internal fun storyText(story: Story): EndingStory =
+    when (story) {
+        is Story.General -> EndingStory(stringResource(story.headline), stringResource(story.body))
+        is Story.Written -> story.texts.getValue(stringResource(Res.string.content_language))
     }
-}
