@@ -5,7 +5,6 @@ import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.movement.MapGraph
-import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.reinforcement.ReinforcementSchedule
 import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
@@ -59,11 +58,10 @@ class GameContext(
      * Sides that take part, in side order: the belligerent sides, or only those with an active nation when the
      * setup lists its nations ([GameSetup.playingSides]).
      */
-    val playingSides: List<Side> =
-        setup.playingSides(catalog).let { sides -> BELLIGERENT_SIDES.filter { sides == null || it in sides } }
+    val playingSides: List<Side> = setup.sidesOfTheGame(catalog)
 
     /** City conditions of the game: those of the scenario, which replace those of the rules, or the rules' ones. */
-    val cityVictory: List<CityVictoryCondition> = setup.victory ?: ruleset.config.cityVictory.conditions
+    val cityVictory: List<CityVictoryCondition> = setup.cityVictoryWith(ruleset.config)
 
     private val counterById: Map<CounterId, Counter> = catalog.counters.associateBy { it.id }
 

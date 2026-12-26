@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "setup": "barbarroja-1941",
+  "endings": [
+    {
+      "winner": "axis",
+      "holds": ["moscow"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "Moscú ha caído", "body": "Las columnas blindadas entran en la capital y el frente del Este se derrumba." },
+        "en": { "headline": "Moscow has fallen", "body": "Armoured columns enter the capital and the Eastern Front crumbles." }
+      },
+      "lost": {
+        "es": { "headline": "Moscú está en manos del enemigo", "body": "El gobierno se retira hacia el este y las fábricas callan." },
+        "en": { "headline": "Moscow is in enemy hands", "body": "The government withdraws to the east and the factories fall silent." }
+      }
+    },
+    {
+      "winner": "axis",
+      "lacks": ["moscow"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "El frente del Este ha cedido", "body": "Las tropas del Eje han conseguido sus objetivos, aunque Moscú sigue en pie." },
+        "en": { "headline": "The Eastern Front has given way", "body": "Axis troops have achieved their objectives, though Moscow still stands." }
+      },
+      "lost": {
+        "es": { "headline": "El frente ha cedido", "body": "Moscú sigue en pie, pero columnas de refugiados marchan hacia el este." },
+        "en": { "headline": "The front has given way", "body": "Moscow still stands, but columns of refugees head east." }
+      }
+    },
+    {
+      "winner": "ussr",
+      "holds": ["moscow"],
+      "picture": "defence",
+      "won": {
+        "es": { "headline": "Moscú resiste", "body": "El Ejército Rojo ha detenido la invasión y las tropas del Reich se repliegan." },
+        "en": { "headline": "Moscow holds", "body": "The Red Army has stopped the invasion and the troops of the Reich fall back." }
+      },
+      "lost": {
+        "es": { "headline": "La ofensiva del Este ha fracasado", "body": "Moscú sigue en manos soviéticas y el alto mando ordena el repliegue." },
+        "en": { "headline": "The offensive in the East has failed", "body": "Moscow remains in Soviet hands and the high command orders a withdrawal." }
+      }
+    }
+  ]
+}

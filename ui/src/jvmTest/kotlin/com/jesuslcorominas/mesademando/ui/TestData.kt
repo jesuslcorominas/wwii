@@ -1,6 +1,9 @@
 package com.jesuslcorominas.mesademando.ui
 
+import com.jesuslcorominas.mesademando.ui.gameover.Endings
+import com.jesuslcorominas.mesademando.ui.gameover.EndingsDefinition
 import com.jesuslcorominas.mesademando.ui.newgame.GameDocuments
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import java.io.File
 
 /** The real game data of the repo (`data/`), read as the app reads them: every file of each folder, by name. */
@@ -37,4 +40,8 @@ object TestData {
             setups = texts("setup"),
             rulesets = texts("rulesets"),
         )
+
+    /** The news of `data/endings/` by setup id, matched with [library]. */
+    internal fun endings(library: GameLibrary): Map<String, Endings> =
+        texts("endings").map { EndingsDefinition.decode(it).resolve(library) }.associateBy { it.setup }
 }

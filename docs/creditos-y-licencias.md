@@ -34,8 +34,10 @@ las mismas bibliotecas de Kotlin y Compose, compiladas a nativo.
 |---|---|---|---|
 | Barlow Condensed (The Barlow Project Authors) | `font/barlow_condensed_bold.ttf`, `font/barlow_condensed_semibold.ttf` | SIL Open Font License 1.1 | `files/licenses/barlow-condensed-OFL.txt` |
 | Inter (The Inter Project Authors) | `font/inter_variable.ttf` | SIL Open Font License 1.1 | `files/licenses/inter-OFL.txt` |
+| Mesa de Mando Titulares, recorte de Playfair Display (The Playfair Display Project Authors) | `font/newspaper_headline.ttf` | SIL Open Font License 1.1 | `files/licenses/newspaper-headline-OFL.txt` |
 
-Las rutas son relativas a `ui/src/commonMain/composeResources/`.
+Las rutas son relativas a `ui/src/commonMain/composeResources/`. El recorte se genera con
+[`tools/fonts/`](../tools/fonts/README.md).
 
 ### Datos geográficos
 
@@ -59,14 +61,15 @@ baldosas la lleva y la app la muestra.
   el nombre de los autores para promocionar el producto.
 - **SIL OFL 1.1 (fuentes).** La fuente puede ir embebida en la app. Hay que acompañarla del aviso de
   copyright y de la licencia, no venderla por separado y no usar el nombre reservado de la fuente en
-  versiones modificadas (aquí no se modifica).
+  versiones modificadas. Barlow Condensed e Inter van sin modificar. La de los titulares es un recorte de
+  Playfair Display, que reserva su nombre, y por eso lleva otro.
 - **Dominio público (Natural Earth).** Ninguna obligación; se atribuye por cortesía.
 
 ## Estado en la app
 
 La pantalla **Ajustes › Créditos y licencias** muestra:
 
-- Las dos fuentes, con el texto completo de la licencia OFL.
+- Las tres fuentes, con el texto completo de la licencia OFL.
 - Natural Earth, como fuente de la geografía y el relieve.
 - Las bibliotecas que se distribuyen, agrupadas por licencia: cada licencia se despliega con sus
   bibliotecas (nombre, versión y plataformas), los avisos propios y su texto completo.

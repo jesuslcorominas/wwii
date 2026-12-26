@@ -32,6 +32,7 @@ import com.jesuslcorominas.mesademando.core.ai.AiProfiles
 import com.jesuslcorominas.mesademando.core.ai.HeuristicAi
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.ui.board.BoardCamera
 import com.jesuslcorominas.mesademando.ui.board.BoardData
@@ -119,7 +120,7 @@ internal fun GameScreen(
     saveId: String?,
     loaded: PlayLog?,
     saves: SavedGames,
-    onGameOver: (GameState) -> Unit,
+    onGameOver: (finalState: GameState, takenLastTurn: List<CityId>) -> Unit,
     onExit: () -> Unit,
     guide: Tutorial? = null,
 ) {
@@ -189,7 +190,7 @@ internal fun GameScreen(
     LaunchedEffect(state) {
         if (state.result != null) {
             saver?.delete()?.await()
-            onGameOver(state)
+            onGameOver(state, EventLog.takenLastTurn(log))
         }
     }
     // Registered before the board, so a selection on the board takes «back» first; with the menu open the
@@ -365,6 +366,7 @@ internal fun GameHud(
                     Scrolling {
                         ObjectivesPanel(
                             objectives,
+                            context,
                             onCity = { camera.zoomToPlay(data, it.hex, density) },
                             onClose = { panel = HudPanel.Summary },
                         )

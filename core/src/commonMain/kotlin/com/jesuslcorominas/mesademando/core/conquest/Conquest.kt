@@ -9,6 +9,7 @@ import com.jesuslcorominas.mesademando.core.game.GameEvent
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexCoord
+import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.map.Territory
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
 import com.jesuslcorominas.mesademando.core.nation.NationId
@@ -197,11 +198,13 @@ object Conquest {
 
 /** Cities of each territory of the map, by id. */
 internal object TerritoryCities {
-    fun of(context: GameContext): Map<TerritoryId, List<CityId>> {
-        val byTerritory = context.map.territories.associate { it.id to mutableListOf<CityId>() }
-        for (hex in context.map.hexes) {
+    fun of(context: GameContext): Map<TerritoryId, List<CityId>> = of(context.map)
+
+    fun of(map: HexMap): Map<TerritoryId, List<CityId>> {
+        val byTerritory = map.territories.associate { it.id to mutableListOf<CityId>() }
+        for (hex in map.hexes) {
             val city = hex.city ?: continue
-            val territory: Territory = context.map.territoryAt(hex.coord) ?: continue
+            val territory: Territory = map.territoryAt(hex.coord) ?: continue
             byTerritory.getValue(territory.id) += city.id
         }
         return byTerritory.mapValues { (_, cities) -> cities.sortedBy { it.value } }

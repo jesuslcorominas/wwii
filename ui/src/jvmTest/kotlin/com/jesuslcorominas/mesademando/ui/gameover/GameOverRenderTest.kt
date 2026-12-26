@@ -63,7 +63,18 @@ class GameOverRenderTest {
         for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
             val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
             ImageComposeScene(780, 1688, Density(2f)) {
-                SettingsHost(settings) { AppTheme { GameOverScreen(hotseat, state, onNewGame = {}, onMenu = {}) } }
+                SettingsHost(settings) {
+                    AppTheme {
+                        GameOverScreen(
+                            hotseat,
+                            state,
+                            takenLastTurn = emptyList(),
+                            endings = null,
+                            onNewGame = {},
+                            onMenu = {},
+                        )
+                    }
+                }
             }.use { scene ->
                 scene.render(0)
                 val image = scene.render(FRAME_NANOS)

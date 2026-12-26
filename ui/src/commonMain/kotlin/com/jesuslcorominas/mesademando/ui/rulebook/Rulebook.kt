@@ -2,7 +2,6 @@ package com.jesuslcorominas.mesademando.ui.rulebook
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
-import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
@@ -20,6 +19,8 @@ import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
 import com.jesuslcorominas.mesademando.core.ruleset.SpecialSelection
 import com.jesuslcorominas.mesademando.core.ruleset.TurnOrderRule
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
+import com.jesuslcorominas.mesademando.core.victory.Victory
+import com.jesuslcorominas.mesademando.ui.components.cityName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_combat
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_conquest
@@ -151,6 +152,11 @@ sealed interface RuleArg {
     ) : RuleArg
 
     data class Sides(
+        val sides: List<Side>,
+    ) : RuleArg
+
+    /** Sides as the owners of something: «del Eje». */
+    data class OfSides(
         val sides: List<Side>,
     ) : RuleArg
 
@@ -539,17 +545,19 @@ object Rulebook {
             ) + entries.ifEmpty { listOf(section(Res.string.rb_war_none_delayed, part = { it.warEntry })) }
         }
 
+        private fun cityConditions(rules: RulesConfig): List<CityVictoryCondition> = source.setup.cityVictoryWith(rules)
+
         private fun victory(): List<RuleSection> {
             val cities =
-                config.cityVictory.conditions.map { condition ->
-                    val names = RuleArg.Names(condition.cities.map(::cityName))
+                cityConditions(config).map { condition ->
+                    val names = RuleArg.Names(condition.cities.map(source.map::cityName))
                     when (condition) {
                         is CityVictoryCondition.HoldAll ->
                             section(
                                 Res.string.rb_victory_hold_all,
                                 number(condition.cities.size),
                                 names,
-                                part = { it.cityVictory },
+                                part = ::cityConditions,
                             )
                         is CityVictoryCondition.HoldAtLeastAtEnd -> {
                             val sides = condition.sides
@@ -559,7 +567,7 @@ object Rulebook {
                                     number(condition.minimum),
                                     number(condition.cities.size),
                                     names,
-                                    part = { it.cityVictory },
+                                    part = ::cityConditions,
                                 )
                             } else {
                                 section(
@@ -568,7 +576,7 @@ object Rulebook {
                                     number(condition.minimum),
                                     number(condition.cities.size),
                                     names,
-                                    part = { it.cityVictory },
+                                    part = ::cityConditions,
                                 )
                             }
                         }
@@ -580,24 +588,24 @@ object Rulebook {
                     AfterLastTurn.KEEP_PLAYING ->
                         section(Res.string.rb_victory_after_keep_playing, part = { it.victory.afterLastTurn })
                 }
-            return listOf(
-                section(Res.string.rb_victory_when),
-                section(Res.string.rb_victory_surrender),
-                section(Res.string.rb_victory_annihilation),
-                section(
-                    Res.string.rb_victory_ratio,
-                    number(config.victory.forceRatio),
-                    part = { it.victory.forceRatio },
-                ),
-            ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = { it.cityVictory })) } +
+            val surrenders =
+                Victory.surrenderGoals(source.map, source.catalog, source.setup).map { goal ->
+                    section(
+                        Res.string.rb_victory_surrender,
+                        RuleArg.OfSides(goal.coalition),
+                        RuleArg.Names(goal.nations.map { source.catalog.nation(it)?.name ?: it.value }),
+                    )
+                }
+            return listOf(section(Res.string.rb_victory_when)) + surrenders +
+                listOf(
+                    section(Res.string.rb_victory_annihilation),
+                    section(
+                        Res.string.rb_victory_ratio,
+                        number(config.victory.forceRatio),
+                        part = { it.victory.forceRatio },
+                    ),
+                ) + cities.ifEmpty { listOf(section(Res.string.rb_victory_cities_none, part = ::cityConditions)) } +
                 listOf(section(Res.string.rb_victory_priority), afterLastTurn)
         }
-
-        private fun cityName(id: CityId): String =
-            source.map
-                .cityHex(id)
-                ?.let(source.map::hex)
-                ?.city
-                ?.name ?: id.value
     }
 }

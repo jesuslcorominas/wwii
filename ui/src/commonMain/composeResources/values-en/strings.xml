@@ -2,6 +2,7 @@
 <resources>
     <!-- App -->
     <string name="app_name">Mesa de Mando: WWII</string>
+    <string name="content_language">en</string>
     <!-- Short text inside the hexagon of the loading screen, until the final icon. -->
     <string name="app_mark">WWII</string>
     <string name="app_subtitle">Europe and North Africa · 1939–1945</string>
@@ -20,8 +21,17 @@
     <string name="side_western_allies">Western Allies</string>
     <string name="side_ussr">USSR</string>
     <string name="side_neutral">Neutrals</string>
+    <!-- A side as the owner of something, on its own or in a list: «the surrender of the Axis». -->
+    <string name="side_axis_of">of the Axis</string>
+    <string name="side_western_allies_of">of the Western Allies</string>
+    <string name="side_ussr_of">of the USSR</string>
+    <string name="side_neutral_of">of the neutrals</string>
+    <!-- Names of the data that take an article inside a sentence, with it, separated by «|»: none, they are in Spanish. -->
+    <string name="names_with_article"></string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> and </string>
+    <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->
+    <string name="list_last_separator_before_i"> and </string>
 
     <!-- New game -->
     <string name="new_game_title">New game</string>
@@ -36,7 +46,7 @@
     <string name="options_hide">Hide options</string>
     <string name="options_hint">Each block of rules is taken whole from the ruleset you pick.</string>
     <string name="rules_changed">Changed: %1$s</string>
-    <string name="after_last_turn">When turn %1$d ends with no winner</string>
+    <string name="after_last_turn">When the last turn (%1$d) ends with no winner</string>
     <string name="after_last_turn_draw">Draw</string>
     <string name="after_last_turn_keep_playing">Keep playing</string>
     <string name="block_combat">Combat</string>
@@ -66,25 +76,103 @@
     <string name="start_game">Start game</string>
 
 
+    <!-- How to win: written from the victory conditions of the game -->
+    <string name="goals_title">How to win</string>
+    <string name="goals_expanded">Unfolded</string>
+    <string name="goals_collapsed">Folded</string>
+    <string name="goals_immediate">Immediate victory, at the end of any turn:</string>
+    <string name="goals_surrender">Surrender %1$s: conquer every territory of %2$s on the map.</string>
+    <string name="goals_annihilation">Annihilation: leave the enemy with no counters in play and none to come.</string>
+    <string name="goals_ratio">Superiority: have at least %1$d times the enemy's counters in play.</string>
+    <string name="goals_key_cities">Key cities: hold %1$s at the same time.</string>
+    <string name="goals_end">When the last turn (%1$d) ends:</string>
+    <string name="goals_end_each">When the last turn (%1$d) ends, each coalition has its own goal:</string>
+    <string name="goals_from">From turn %1$d on, at the end of every turn:</string>
+    <string name="goals_from_each">From turn %1$d on, at the end of every turn, each coalition has its own goal:</string>
+    <string name="goals_end_any">The coalition holding at least %1$d of the %2$d objective cities wins.</string>
+    <string name="goals_end_sides">%1$s: %2$d of the %3$d objective cities.</string>
+    <string name="goals_cities_show">Show cities</string>
+    <string name="goals_cities_hide">Hide cities</string>
+    <string name="goals_draw">Draw if nobody manages it, or if both coalitions meet the same condition at once.</string>
+    <string name="goals_draw_each">Draw if nobody manages it, or if both coalitions meet the same condition, or each its own goal, at once.</string>
+    <string name="goals_draw_turn">Draw if the last turn (%1$d) ends with no victor, or if both coalitions meet the same condition at once.</string>
+    <string name="goals_keep">If nobody manages it, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
+    <string name="goals_keep_each">If nobody manages it, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition, or each its own goal, at once.</string>
+    <string name="goals_keep_turn">If turn %1$d ends with no victor, the war goes on turn by turn until someone wins. Draw only if both coalitions meet the same condition at once.</string>
+
     <!-- Game over -->
-    <string name="game_over_eyebrow">Game over · turn %1$d</string>
-    <string name="game_over_victory">Victory: %1$s</string>
+    <string name="game_over_turn">Game over · turn %1$d</string>
+    <string name="newspaper_name">The War Report</string>
+    <string name="newspaper_edition">Special edition</string>
+    <plurals name="brief_taken">
+        <item quantity="one">%1$s, taken in the last of the fighting.</item>
+        <item quantity="other">%1$s, taken in the last of the fighting.</item>
+    </plurals>
+    <plurals name="brief_lost">
+        <item quantity="one">%1$s, lost in the last of the fighting.</item>
+        <item quantity="other">%1$s, lost in the last of the fighting.</item>
+    </plurals>
+    <plurals name="brief_held">
+        <item quantity="one">As the guns fell silent, %2$s was still in the hands %1$s.</item>
+        <item quantity="other">As the guns fell silent, %2$s were still in the hands %1$s.</item>
+    </plurals>
+    <plurals name="brief_held_too">
+        <item quantity="one">%2$s remained in the hands %1$s.</item>
+        <item quantity="other">%2$s remained in the hands %1$s.</item>
+    </plurals>
+    <string name="game_over_more">More information</string>
+    <string name="game_over_victory">Victory</string>
     <string name="game_over_draw">Draw</string>
-    <string name="game_over_you_won">You won.</string>
-    <string name="game_over_you_lost">You lost.</string>
-    <string name="reason_surrender">Every major power of the enemy has been conquered.</string>
-    <string name="reason_annihilation">The enemy has no counters in play and none to come.</string>
-    <string name="reason_force_ratio">The winners have at least %1$d times the enemy's counters in play.</string>
-    <string name="reason_hold_all_cities">The winners hold every city of a victory condition.</string>
-    <string name="reason_hold_cities_at_end">The winners hold the objective cities the game requires.</string>
-    <string name="reason_campaign_over">The last turn ended with no winner.</string>
-    <string name="reason_simultaneous_victory">Both coalitions met the same condition at the same time.</string>
-    <string name="breakdown">Breakdown</string>
-    <string name="breakdown_side">Side</string>
-    <string name="breakdown_counters">Counters</string>
-    <string name="breakdown_cities">Cities</string>
+    <string name="ending_surrender_won_headline">The enemy signs the surrender</string>
+    <string name="ending_surrender_won_body">The guns fall silent and the news runs from city to city.</string>
+    <string name="ending_surrender_lost_headline">The high command signs the surrender</string>
+    <string name="ending_surrender_lost_body">The guns fall silent and all is lost.</string>
+    <string name="ending_collapse_won_headline">The enemy front has collapsed</string>
+    <string name="ending_collapse_won_body">Its last columns withdraw and the road lies open.</string>
+    <string name="ending_collapse_lost_headline">The front has collapsed</string>
+    <string name="ending_collapse_lost_body">The last columns withdraw and the high command gives the battle up for lost.</string>
+    <string name="ending_goals_won_headline">The troops have achieved their objectives</string>
+    <string name="ending_goals_won_body">The high command announces the end of the fighting.</string>
+    <string name="ending_goals_lost_headline">The battle is lost</string>
+    <string name="ending_goals_lost_body">The high command orders a ceasefire.</string>
+    <string name="ending_draw_headline">The guns fall silent with no victor</string>
+    <string name="ending_draw_body">The two armies, exhausted, agree to a ceasefire.</string>
+    <string name="details_title">How the game ended</string>
+    <string name="details_rule">Rule met: %1$s</string>
+    <string name="rule_surrender">surrender</string>
+    <string name="rule_annihilation">annihilation</string>
+    <string name="rule_force_ratio">superiority</string>
+    <string name="rule_key_cities">key cities</string>
+    <string name="rule_end_goal">city goal</string>
+    <string name="details_goal">goal %1$d</string>
+    <string name="details_shared_goal">%1$s add up their cities for the goal.</string>
+    <string name="game_over_defeat">Defeat</string>
+    <string name="reason_surrender">The enemy surrenders on turn %2$d. Powers conquered: %1$s.</string>
+    <string name="reason_surrender_lost">Surrender comes on turn %2$d. Powers conquered: %1$s.</string>
+    <string name="reason_annihilation">Turn %1$d: the enemy has not one counter left on the map, and no reinforcements on the way.</string>
+    <string name="reason_annihilation_lost">Turn %1$d: your side has not one counter left on the map, and no reinforcements on the way.</string>
+    <plurals name="reason_force_ratio">
+        <item quantity="one">The enemy front collapses on turn %1$d: %2$d counter against %3$d.</item>
+        <item quantity="other">The enemy front collapses on turn %1$d: %2$d counters against %3$d.</item>
+    </plurals>
+    <plurals name="reason_force_ratio_lost">
+        <item quantity="one">Your front collapses on turn %1$d: %2$d counter against %3$d.</item>
+        <item quantity="other">Your front collapses on turn %1$d: %2$d counters against %3$d.</item>
+    </plurals>
+    <string name="reason_key_cities">All the key cities are in the hands %1$s as turn %3$d ends: %2$s.</string>
+    <string name="reason_end_goal">High command's objectives met on turn %1$d: %2$d of the %3$d objective cities, with a goal of %4$d.</string>
+    <string name="reason_end_goal_lost">Enemy high command's objectives met on turn %1$d: %2$d of the %3$d objective cities, with a goal of %4$d.</string>
+    <string name="reason_campaign_over">Turn %1$d closes with no victor.</string>
+    <string name="reason_standing">%1$s: %2$d of %3$d cities, goal %4$d.</string>
+    <string name="reason_simultaneous">Both coalitions reach the same objective at once on turn %2$d: %1$s.</string>
+    <string name="condition_surrender">the surrender of the enemy</string>
+    <string name="condition_annihilation">the annihilation of the enemy</string>
+    <string name="condition_force_ratio">superiority in counters</string>
+    <string name="condition_key_cities">the key cities</string>
+    <string name="condition_end_goal">the city goal</string>
+    <string name="taken_last_turn">Taken in the final turn: %1$s.</string>
     <string name="breakdown_objectives">%1$d objective cities in play.</string>
-    <string name="heaviest_winner">Weighed most in the victory: %1$s (%2$d cities).</string>
+    <string name="heaviest_winner">Carried the most weight in the victory: %1$s (%2$d cities).</string>
     <string name="menu">Menu</string>
 
     <!-- Settings -->
@@ -253,11 +341,11 @@
     <string name="log_roll">%1$s %2$d</string>
     <string name="log_war_scheduled">%1$s enters the war with %2$s.</string>
     <string name="log_war_attacked">%1$s enters the war with %2$s, attacked by %3$s.</string>
-    <string name="log_combat_attacker">%1$s attacks %2$s at %3$s: the attacker wins.</string>
-    <string name="log_combat_defender">%1$s attacks %2$s at %3$s: the defender holds.</string>
-    <string name="log_combat_none">%1$s attacks %2$s at %3$s: no effect.</string>
-    <string name="log_lost">%1$s loses a %2$s counter at %3$s.</string>
-    <string name="log_retreat">A %2$s counter of %1$s retreats to %3$s.</string>
+    <string name="log_combat_attacker">Victory for %1$s over %2$s at %3$s.</string>
+    <string name="log_combat_defender">Attack by %1$s repelled by %2$s at %3$s.</string>
+    <string name="log_combat_none">Attack by %1$s on %2$s at %3$s: neither side yields.</string>
+    <string name="log_lost">Loss at %3$s: a %2$s counter of %1$s.</string>
+    <string name="log_retreat">A %2$s counter of %1$s falls back to %3$s.</string>
     <string name="log_city">%1$s takes %2$s from %3$s.</string>
     <string name="log_territory_conquered">%1$s falls.</string>
     <string name="log_territory_liberated">%1$s is liberated.</string>
@@ -265,10 +353,10 @@
         <item quantity="one">%1$d counter surrenders in %2$s.</item>
         <item quantity="other">%1$d counters surrender in %2$s.</item>
     </plurals>
-    <string name="log_nation_conquered">All the territory of %1$s is conquered.</string>
+    <string name="log_nation_conquered">%1$s: all its territory is in enemy hands.</string>
     <string name="log_nation_liberated">%1$s gets territory back.</string>
-    <string name="log_game_won">Game over: %1$s wins.</string>
-    <string name="log_game_drawn">Game over: draw.</string>
+    <string name="log_game_won">Victory %1$s.</string>
+    <string name="log_game_drawn">Draw: the guns fall silent with no victor.</string>
     <string name="hex_terrain_land">Land</string>
     <string name="hex_terrain_sea">Sea</string>
     <string name="hex_terrain_lake">Lake</string>
@@ -304,7 +392,8 @@
         <item quantity="other">%1$d cities</item>
     </plurals>
     <string name="objectives_turn_draw">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, it is a draw.</string>
-    <string name="objectives_turn_keep">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, the game goes on.</string>
+    <string name="objectives_turn_keep">Turn %1$d of %2$d. If nobody has won when turn %2$d ends, the war goes on.</string>
+    <string name="objectives_turn_over">Turn %1$d, beyond turn %2$d: play goes on until someone wins.</string>
     <string name="objectives_hint">Tap a city to centre it on the map.</string>
     <string name="objectives_none">None</string>
     <plurals name="objectives_counters">
@@ -321,27 +410,29 @@
     <string name="combat_combined">Combined attack</string>
     <string name="combat_fighter">%1$s · factor %2$d</string>
     <string name="combat_fighter_bonus">%1$s · factor %2$d · +%3$d to the roll</string>
-    <string name="combat_win_probability">Chance of winning</string>
-    <string name="combat_win">Win %1$s</string>
+    <string name="combat_win_probability">Chance of victory</string>
+    <string name="combat_win">Victory %1$s</string>
     <string name="combat_tie">No effect %1$s</string>
-    <string name="combat_lose">Lose %1$s</string>
+    <string name="combat_lose">Defeat %1$s</string>
     <string name="combat_expected">Expected losses: yours %1$s · enemy %2$s</string>
     <string name="combat_roll">Roll the dice</string>
     <string name="combat_cancel">Cancel</string>
     <string name="combat_rolling">Rolling the dice…</string>
     <string name="combat_round">Roll %1$d</string>
     <string name="combat_face">die %1$d → %2$d</string>
-    <string name="combat_attacker_wins">The attacker wins</string>
-    <string name="combat_defender_wins">The defender wins</string>
-    <string name="combat_no_effect">No effect</string>
+    <string name="combat_attacker_wins">Victory</string>
+    <string name="combat_defender_wins">Attack repelled</string>
+    <string name="combat_no_effect">Neither side yields</string>
     <string name="combat_casualty_rolls">Elimination rolls: %1$s</string>
-    <string name="combat_eliminated">Eliminated: %1$s</string>
-    <string name="combat_retreated">Retreat: %1$s</string>
-    <string name="combat_no_losses">Nobody falls or retreats.</string>
-    <string name="combat_stand_held">%1$s holds as the retreat goes through (die %2$d).</string>
-    <string name="combat_stand_retreated">%1$s does not hold as the retreat goes through (die %2$d) and retreats.</string>
-    <string name="combat_stand_eliminated">%1$s does not hold as the retreat goes through (die %2$d) and is eliminated.</string>
-    <string name="combat_stand_failed">%1$s does not hold as the retreat goes through (die %2$d).</string>
+    <string name="combat_eliminated_enemy">Enemy losses: %1$s</string>
+    <string name="combat_eliminated_own">Own losses: %1$s</string>
+    <string name="combat_retreated_enemy">The enemy falls back: %1$s</string>
+    <string name="combat_retreated_own">Own retreat: %1$s</string>
+    <string name="combat_no_losses">The lines do not move.</string>
+    <string name="combat_stand_held">One %1$s counter of %2$s holds its position despite the retreat (die %3$d).</string>
+    <string name="combat_stand_retreated">The retreat sweeps along one %1$s counter of %2$s (die %3$d), which falls back.</string>
+    <string name="combat_stand_eliminated">The retreat sweeps along one %1$s counter of %2$s (die %3$d), which is eliminated.</string>
+    <string name="combat_stand_failed">The retreat sweeps along one %1$s counter of %2$s (die %3$d).</string>
     <string name="combat_continue">Continue</string>
     <string name="combat_advance_text">The hex is empty. Advance with %1$s?</string>
     <string name="combat_advance_change">Tap another surviving attacker or another emptied hex to change it.</string>

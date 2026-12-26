@@ -176,12 +176,8 @@ class ScreensRenderTest {
             val image = scene.render(last + 1_000_000_000L)
             val pixels =
                 image.peekPixels()?.let { map ->
-                    (0 until 64).map {
-                        map.getColor(
-                            it * width / 64,
-                            it * height / 64,
-                        )
-                    }
+                    // All over the image: a sober screen can leave a whole diagonal empty.
+                    (0 until 64 * 64).map { map.getColor(it % 64 * width / 64, it / 64 * height / 64) }
                 }
             assertTrue(pixels == null || pixels.toSet().size > 1, "$name draws nothing")
             val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")

@@ -10,6 +10,7 @@ import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
 import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
 import com.jesuslcorominas.mesademando.core.ruleset.RulesDescription
 import com.jesuslcorominas.mesademando.core.ruleset.RulesPreset
+import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
 
 /**
  * What the new game screen has chosen, as plain data. Every option comes from [library]; the
@@ -72,6 +73,12 @@ data class NewGameModel(
     /** Where [rulesConfig] comes from among the presets of the setup. */
     val rulesDescription: RulesDescription get() = RulesDescription.of(rulesConfig, setup.presets)
 
+    /** What it takes to win the game that would start now. */
+    fun victoryGoals(): VictoryGoals = VictoryGoals.of(contextOf(rulesConfig))
+
+    private fun contextOf(config: RulesConfig): GameContext =
+        GameContext(setup.map, setup.catalog, setup.setup, StandardRuleset(config))
+
     /** Another campaign or scenario: its first preset, its own default end and seats. */
     fun selectSetup(id: String): NewGameModel = initial(library, id).copy(difficulty = difficulty)
 
@@ -115,7 +122,7 @@ data class NewGameModel(
         check(canStart) { "A game needs at least one side played by a person" }
         val chosen = setup
         val config = rulesConfig
-        val context = GameContext(chosen.map, chosen.catalog, chosen.setup, StandardRuleset(config))
+        val context = contextOf(config)
         val bySeat = seats.entries.groupBy({ it.value }, { it.key })
         return GameSession(
             context = context,

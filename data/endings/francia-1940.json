@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "setup": "francia-1940",
+  "endings": [
+    {
+      "winner": "axis",
+      "holds": ["paris"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "París ha caído", "body": "Las columnas blindadas desfilan por la capital y Francia depone las armas." },
+        "en": { "headline": "Paris has fallen", "body": "Armoured columns parade through the capital and France lays down its arms." }
+      },
+      "lost": {
+        "es": { "headline": "París está en manos del enemigo", "body": "El gobierno abandona la capital y los últimos barcos parten hacia Inglaterra." },
+        "en": { "headline": "Paris is in enemy hands", "body": "The government leaves the capital and the last ships sail for England." }
+      }
+    },
+    {
+      "winner": "axis",
+      "lacks": ["paris"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "El frente occidental ha cedido", "body": "Las columnas blindadas ganan la batalla, aunque París sigue en pie." },
+        "en": { "headline": "The Western Front has given way", "body": "The armoured columns win the battle, though Paris still stands." }
+      },
+      "lost": {
+        "es": { "headline": "El frente ha cedido", "body": "París sigue en pie, pero las carreteras se llenan de refugiados y el gobierno pide el alto el fuego." },
+        "en": { "headline": "The front has given way", "body": "Paris still stands, but the roads fill with refugees and the government asks for a ceasefire." }
+      }
+    },
+    {
+      "winner": "western_allies",
+      "holds": ["paris"],
+      "picture": "defence",
+      "won": {
+        "es": { "headline": "París resiste", "body": "La ofensiva del Reich se estrella ante la capital y las tropas invasoras han sido detenidas." },
+        "en": { "headline": "Paris holds", "body": "The Reich’s offensive breaks before the capital and the invading troops have been stopped." }
+      },
+      "lost": {
+        "es": { "headline": "La ofensiva ha fracasado", "body": "París sigue en manos aliadas y el alto mando ordena el repliegue." },
+        "en": { "headline": "The offensive has failed", "body": "Paris remains in Allied hands and the high command orders a withdrawal." }
+      }
+    }
+  ]
+}

@@ -17,7 +17,9 @@ import com.jesuslcorominas.mesademando.ui.resources.block_transport
 import com.jesuslcorominas.mesademando.ui.resources.block_turn_order
 import com.jesuslcorominas.mesademando.ui.resources.block_war_entry
 import com.jesuslcorominas.mesademando.ui.resources.list_last_separator
+import com.jesuslcorominas.mesademando.ui.resources.list_last_separator_before_i
 import com.jesuslcorominas.mesademando.ui.resources.list_separator
+import com.jesuslcorominas.mesademando.ui.resources.names_with_article
 import com.jesuslcorominas.mesademando.ui.resources.turns
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -28,13 +30,32 @@ import org.jetbrains.compose.resources.stringResource
 internal fun joinedList(items: List<String>): String {
     if (items.size <= 1) return items.firstOrNull().orEmpty()
     val separator = stringResource(Res.string.list_separator)
-    val last = stringResource(Res.string.list_last_separator)
+    val last =
+        stringResource(
+            if (startsWithI(items.last())) Res.string.list_last_separator_before_i else Res.string.list_last_separator,
+        )
     return items.dropLast(1).joinToString(separator) + last + items.last()
 }
+
+/** [names] of the data joined as a list inside a sentence: «Reino Unido, Francia y la Unión Soviética». */
+@Composable
+internal fun joinedNames(names: List<String>): String {
+    val withArticle = stringResource(Res.string.names_with_article).split('|').associateBy { it.substringAfter(' ') }
+    return joinedList(names.map { withArticle[it] ?: it })
+}
+
+/** Whether [name] starts with the sound «i»: «Italia» or «Hilo», but not «Hielo». */
+private fun startsWithI(name: String): Boolean =
+    Regex("^h?[ií](?![aeou])", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
 /** Names of [sides] joined as a list. */
 @Composable
 internal fun sideNames(sides: Collection<Side>): String = joinedList(sides.map { sideName(it) })
+
+/** [sides] as the owners of something: «del Eje», «de los Aliados occidentales y de la URSS». */
+@Composable
+internal fun ofSides(sides: Collection<Side>): String =
+    joinedList(sides.map { stringResource(SidePresentation.nameOf(it)) })
 
 /** Name of a block of rules, the unit of the loose options. */
 internal fun RuleBlock.label(): StringResource =

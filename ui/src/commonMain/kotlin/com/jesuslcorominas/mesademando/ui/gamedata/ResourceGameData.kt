@@ -1,5 +1,7 @@
 package com.jesuslcorominas.mesademando.ui.gamedata
 
+import com.jesuslcorominas.mesademando.ui.gameover.Endings
+import com.jesuslcorominas.mesademando.ui.gameover.EndingsDefinition
 import com.jesuslcorominas.mesademando.ui.newgame.GameDocuments
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -15,6 +17,7 @@ internal data class DataIndex(
     val catalogs: List<String> = emptyList(),
     val setup: List<String> = emptyList(),
     val rulesets: List<String> = emptyList(),
+    val endings: List<String> = emptyList(),
 )
 
 /** Reads the game data the build copies into the Compose resources (`files/data/`). */
@@ -42,6 +45,12 @@ internal object ResourceGameData {
     }
 
     suspend fun library(): GameLibrary = GameLibrary.of(documents())
+
+    /** The news of the file [name] of `data/endings/`, matched with [library]; throws if they do not match. */
+    suspend fun endings(
+        name: String,
+        library: GameLibrary,
+    ): Endings = EndingsDefinition.decode(text("endings/$name")).resolve(library)
 
     /** The tutorial of the data, matched with [library]; throws if it is missing or does not match. */
     suspend fun tutorial(library: GameLibrary): Tutorial =

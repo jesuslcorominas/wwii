@@ -27,6 +27,7 @@ class ResourceGameDataTest {
         assertEquals(namesIn("catalogs"), index.catalogs)
         assertEquals(namesIn("setup"), index.setup)
         assertEquals(namesIn("rulesets"), index.rulesets)
+        assertEquals(namesIn("endings"), index.endings)
     }
 
     @Test
@@ -43,6 +44,15 @@ class ResourceGameDataTest {
             listOf("europe-1939", "francia-1940", "norte-africa-1941", "barbarroja-1941"),
             library.setups.map { it.setup.id },
         )
+    }
+
+    @Test
+    fun theEndingsAreReadFromTheResources() {
+        val library = runBlocking { ResourceGameData.library() }
+        for (name in namesIn("endings")) {
+            val endings = runBlocking { ResourceGameData.endings(name, library) }
+            assertEquals(name, "${endings.setup}.json")
+        }
     }
 
     @Test

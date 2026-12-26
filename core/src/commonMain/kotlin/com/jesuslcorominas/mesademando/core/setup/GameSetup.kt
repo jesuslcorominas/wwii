@@ -3,9 +3,11 @@ package com.jesuslcorominas.mesademando.core.setup
 import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.TerritoryId
+import com.jesuslcorominas.mesademando.core.nation.BELLIGERENT_SIDES
 import com.jesuslcorominas.mesademando.core.nation.NationId
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.CityVictoryCondition
+import com.jesuslcorominas.mesademando.core.ruleset.RulesConfig
 
 /** [counts] of [nation] placed in [territory] when the game starts. */
 data class Deployment(
@@ -110,6 +112,13 @@ class GameSetup private constructor(
             ?.mapNotNull { startingSideOf(it, catalog) }
             ?.filter { it != Side.NEUTRAL }
             ?.toSet()
+
+    /** Sides that take part, in side order: [playingSides], or every belligerent side when it is null. */
+    fun sidesOfTheGame(catalog: NationCatalog): List<Side> =
+        playingSides(catalog).let { sides -> BELLIGERENT_SIDES.filter { sides == null || it in sides } }
+
+    /** City conditions of a game with [rules]: those of this setup, which replace those of the rules, or those. */
+    fun cityVictoryWith(rules: RulesConfig): List<CityVictoryCondition> = victory ?: rules.cityVictory.conditions
 
     override fun equals(other: Any?): Boolean =
         other is GameSetup &&

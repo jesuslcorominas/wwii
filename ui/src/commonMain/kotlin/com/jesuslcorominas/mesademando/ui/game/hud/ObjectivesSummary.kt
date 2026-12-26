@@ -7,6 +7,8 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.mesademando.core.victory.Victory
+import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
+import com.jesuslcorominas.mesademando.ui.components.sortKey
 
 /** An objective city and where it is, so the panel can centre the map on it. */
 data class ObjectiveCity(
@@ -36,6 +38,8 @@ data class ObjectivesSummary(
     val lastTurn: Int,
     /** What happens when the last turn ends without a winner. */
     val afterLastTurn: AfterLastTurn,
+    /** What it takes to win. */
+    val goals: VictoryGoals,
 ) {
     companion object {
         fun of(
@@ -50,7 +54,7 @@ data class ObjectivesSummary(
                         val hex = context.map.cityHex(id) ?: return@mapNotNull null
                         val city = context.map.hex(hex)?.city ?: return@mapNotNull null
                         ObjectiveCity(city, hex)
-                    }.sortedBy { it.city.name }
+                    }.sortedBy { sortKey(it.city.name) }
             return ObjectivesSummary(
                 total = objectives.size,
                 sides =
@@ -65,6 +69,7 @@ data class ObjectivesSummary(
                 turn = state.turn,
                 lastTurn = context.setup.lastTurn,
                 afterLastTurn = state.rules.victory.afterLastTurn,
+                goals = VictoryGoals.of(context),
             )
         }
     }

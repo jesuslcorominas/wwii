@@ -2,6 +2,7 @@ package com.jesuslcorominas.mesademando.ui.navigation
 
 import androidx.compose.runtime.mutableStateListOf
 import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.saves.ResumedGame
@@ -39,10 +40,11 @@ sealed interface Destination {
         val tutorial: TutorialData,
     ) : Destination
 
-    /** The end of [session], with the state it ended in. */
+    /** The end of [session], with the state it ended in and the cities the winners took in the last turn. */
     data class GameOver(
         val session: GameSession,
         val finalState: GameState,
+        val takenLastTurn: List<CityId> = emptyList(),
     ) : Destination
 
     data object Settings : Destination
@@ -109,7 +111,8 @@ class Navigator(
     fun gameOver(
         session: GameSession,
         finalState: GameState,
-    ) = resetTo(Destination.MainMenu, Destination.GameOver(session, finalState))
+        takenLastTurn: List<CityId> = emptyList(),
+    ) = resetTo(Destination.MainMenu, Destination.GameOver(session, finalState, takenLastTurn))
 
     fun backToMainMenu() = resetTo(Destination.MainMenu)
 

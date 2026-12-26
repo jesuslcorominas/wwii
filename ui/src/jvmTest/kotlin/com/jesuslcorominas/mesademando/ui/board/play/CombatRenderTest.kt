@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -23,6 +21,7 @@ import com.jesuslcorominas.mesademando.ui.board.RealData
 import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -74,7 +73,7 @@ class CombatRenderTest {
         val panel: @Composable (Modifier) -> Unit = {
             CombatPanel(on.context, data.style, view.panel, AnimationLevel.NONE, {}, {}, {}, {}, {}, it)
         }
-        MaterialTheme(colorScheme = darkColorScheme()) {
+        AppTheme {
             Surface(Modifier.fillMaxSize()) {
                 if (landscape) {
                     Row(Modifier.fillMaxSize()) {

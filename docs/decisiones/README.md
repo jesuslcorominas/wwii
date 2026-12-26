@@ -54,6 +54,7 @@ se descartaron y sus consecuencias.
 | [0045](0045-identidad-y-propiedad-intelectual.md) | Identidad del juego («Mesa de Mando: WWII», una app por conflicto) y criterio de propiedad intelectual | Aceptada |
 | [0046](0046-ciudades-objetivo-del-avanzado.md) | Ciudades objetivo del Avanzado con criterio propio documentado, y sus metas | Aceptada |
 | [0047](0047-servicios-externos-en-el-modulo-services.md) | Servicios externos detrás de interfaces en el módulo `services`, con implementación local | Aceptada |
+| [0048](0048-como-se-gana-desde-las-condiciones.md) | Cómo se gana y por qué se ha ganado, desde las condiciones de victoria | Aceptada |
 
 ## Cómo añadir un ADR
 

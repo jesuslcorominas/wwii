@@ -121,14 +121,14 @@
 
     <!-- Rulebook: victory -->
     <string name="rb_victory_when">La victoria se comprueba al final de cada turno. Las coaliciones ganan juntas.</string>
-    <string name="rb_victory_surrender">Rendición: gana la coalición que conquista todas las naciones principales de la otra.</string>
+    <string name="rb_victory_surrender">Rendición %1$s: gana la otra coalición si conquista todos los territorios de %2$s en el mapa.</string>
     <string name="rb_victory_annihilation">Aniquilación: gana la coalición que deja a la otra sin fichas en juego ni por llegar.</string>
     <string name="rb_victory_ratio">Superioridad: gana la coalición que tiene al menos %1$d veces las fichas en juego de la otra.</string>
     <string name="rb_victory_hold_all">Ciudades clave: gana la coalición que controla a la vez estas %1$d ciudades: %2$s.</string>
     <string name="rb_victory_hold_at_end">Mayoría de ciudades: desde el último turno de la campaña, gana la coalición que al final de un turno controla al menos %1$d de estas %2$d ciudades: %3$s.</string>
     <string name="rb_victory_hold_at_end_sides">Meta de ciudades (%1$s): desde el último turno de la campaña, su coalición gana si al final de un turno controla al menos %2$d de estas %3$d ciudades: %4$s.</string>
     <string name="rb_victory_cities_none">No hay victoria por ciudades.</string>
-    <string name="rb_victory_priority">Si las dos coaliciones cumplen alguna condición, gana la que cumple la de más arriba en esta lista. Si las dos cumplen esa misma condición, la partida acaba en empate.</string>
-    <string name="rb_victory_after_draw">Si nadie gana en el último turno, la partida acaba en empate.</string>
+    <string name="rb_victory_priority">Si las dos coaliciones cumplen alguna condición, gana la que cumple la de más arriba en esta lista. Si las dos cumplen esa misma condición, la partida acaba en tablas.</string>
+    <string name="rb_victory_after_draw">Si nadie gana en el último turno, la partida acaba en tablas.</string>
     <string name="rb_victory_after_keep_playing">Si nadie gana en el último turno, se sigue jugando turno a turno hasta que alguien gane.</string>
 </resources>

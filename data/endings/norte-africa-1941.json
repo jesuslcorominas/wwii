@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "setup": "norte-africa-1941",
+  "endings": [
+    {
+      "winner": "axis",
+      "holds": ["suez"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "Suez ha caído", "body": "Las columnas del desierto alcanzan el canal y cortan el paso a Oriente." },
+        "en": { "headline": "Suez has fallen", "body": "The desert columns reach the canal and cut the passage to the East." }
+      },
+      "lost": {
+        "es": { "headline": "Suez está en manos del enemigo", "body": "La flota abandona el canal y el paso a Oriente queda cortado." },
+        "en": { "headline": "Suez is in enemy hands", "body": "The fleet leaves the canal and the passage to the East is cut." }
+      }
+    },
+    {
+      "winner": "axis",
+      "lacks": ["suez"],
+      "picture": "advance",
+      "won": {
+        "es": { "headline": "El desierto es del Eje", "body": "Las tropas británicas se repliegan hacia el canal, que sigue en sus manos." },
+        "en": { "headline": "The desert belongs to the Axis", "body": "British troops fall back to the canal, which is still in their hands." }
+      },
+      "lost": {
+        "es": { "headline": "La batalla del desierto está perdida", "body": "Las tropas británicas se repliegan para defender el canal." },
+        "en": { "headline": "The battle for the desert is lost", "body": "British troops fall back to defend the canal." }
+      }
+    },
+    {
+      "winner": "western_allies",
+      "holds": ["suez"],
+      "picture": "defence",
+      "won": {
+        "es": { "headline": "El canal está a salvo", "body": "La ofensiva del Eje se pierde en la arena y el desierto vuelve al silencio." },
+        "en": { "headline": "The canal is safe", "body": "The Axis offensive is lost in the sand and the desert falls silent again." }
+      },
+      "lost": {
+        "es": { "headline": "La ofensiva del desierto ha fracasado", "body": "El canal sigue en manos británicas y las columnas emprenden la retirada." },
+        "en": { "headline": "The desert offensive has failed", "body": "The canal remains in British hands and the columns begin the retreat." }
+      }
+    }
+  ]
+}

@@ -20,7 +20,7 @@
     <string name="tut_state_collapsed">Collapsed</string>
     <!-- Tutorial steps. Every body is formatted with: %1$s scenario name, %2$s side of the person, %3$d objective cities -->
     <string name="tut_goal_title">Goal and sides</string>
-    <string name="tut_goal_body">“%1$s” is a game between sides; sides allied with each other form a coalition that wins or loses together. The side under control is: %2$s. The AI plays the rest. The game is won by meeting the victory conditions, where the objective cities carry weight (in play: %3$d).</string>
+    <string name="tut_goal_body">“%1$s” is a game between sides; sides allied with each other form a coalition that wins or loses together. The side under control is: %2$s. The AI plays the rest. The game is won by taking objective cities (in play: %3$d) or by breaking the enemy; the objectives panel explains how.</string>
     <string name="tut_map_title">The map</string>
     <string name="tut_map_body">The board is a grid of hexes of land, sea or lake, and the land is split into the territories of nations. Rivers run along hex sides and mountains take up whole hexes. Cities decide who holds each territory. Only one counter fits in a hex. Drag the map to look around, and zoom in or out as needed.</string>
     <string name="tut_deploy_title">Deploying the counters</string>
@@ -36,5 +36,5 @@
     <string name="tut_reinforce_title">Reinforcing</string>
     <string name="tut_reinforce_body">Some turns bring new counters, placed in the reinforcements phase in own or allied territory, or in enemy territory that has been fully conquered. An invaded territory has fewer places available: the highlighted hexes show where. Counters not placed when the phase closes are lost. This step waits until there are reinforcements.</string>
     <string name="tut_victory_title">How to win</string>
-    <string name="tut_victory_body">Victory is checked at the end of each turn and coalitions win together. In “%1$s”, the objective cities in play number %3$d; the objectives panel shows who holds them. The guide ends here: the game goes on until it finishes or until leaving it.</string>
+    <string name="tut_victory_body">Victory is checked at the end of each turn and coalitions win together. In “%1$s”, the objective cities in play number %3$d; the objectives panel shows who holds them and what it takes to win. The guide ends here: the game goes on until it finishes or until leaving it.</string>
 </resources>

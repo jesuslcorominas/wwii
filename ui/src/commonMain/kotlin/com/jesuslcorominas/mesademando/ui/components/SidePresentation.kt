@@ -15,9 +15,13 @@ import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.side_axis
+import com.jesuslcorominas.mesademando.ui.resources.side_axis_of
 import com.jesuslcorominas.mesademando.ui.resources.side_neutral
+import com.jesuslcorominas.mesademando.ui.resources.side_neutral_of
 import com.jesuslcorominas.mesademando.ui.resources.side_ussr
+import com.jesuslcorominas.mesademando.ui.resources.side_ussr_of
 import com.jesuslcorominas.mesademando.ui.resources.side_western_allies
+import com.jesuslcorominas.mesademando.ui.resources.side_western_allies_of
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -30,6 +34,8 @@ import org.jetbrains.compose.resources.stringResource
 internal object SidePresentation {
     private class Look(
         val name: StringResource,
+        /** The name with what «of» needs before it in each language: «del Eje». */
+        val nameOf: StringResource,
         /** Suffix of the `side-<token>` color tokens. */
         val token: String,
         /** Corner of the counter body on its 64-unit grid (`rounded.counter-*`); null for the chamfer. */
@@ -38,16 +44,24 @@ internal object SidePresentation {
 
     private fun look(side: Side): Look =
         when (side) {
-            Side.AXIS -> Look(Res.string.side_axis, "axis", cornerOf64 = 3)
-            Side.WESTERN_ALLIES -> Look(Res.string.side_western_allies, "western", cornerOf64 = 16)
-            Side.USSR -> Look(Res.string.side_ussr, "soviet", cornerOf64 = null)
-            Side.NEUTRAL -> Look(Res.string.side_neutral, "neutral", cornerOf64 = 3)
+            Side.AXIS -> Look(Res.string.side_axis, Res.string.side_axis_of, "axis", cornerOf64 = 3)
+            Side.WESTERN_ALLIES ->
+                Look(
+                    Res.string.side_western_allies,
+                    Res.string.side_western_allies_of,
+                    "western",
+                    cornerOf64 = 16,
+                )
+            Side.USSR -> Look(Res.string.side_ussr, Res.string.side_ussr_of, "soviet", cornerOf64 = null)
+            Side.NEUTRAL -> Look(Res.string.side_neutral, Res.string.side_neutral_of, "neutral", cornerOf64 = 3)
         }
 
     /** Chamfer of the soviet counter on its 64-unit grid (`rounded.counter-soviet-chamfer`). */
     private const val CHAMFER_OF_64 = 12
 
     fun name(side: Side): StringResource = look(side).name
+
+    fun nameOf(side: Side): StringResource = look(side).nameOf
 
     fun fill(side: Side): Color = AppColors["side-${look(side).token}"]
 

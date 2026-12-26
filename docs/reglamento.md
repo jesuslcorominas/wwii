@@ -557,6 +557,9 @@ como opción.
 - **Sin ganador en el último turno.** Empate o seguir jugando, según `afterLastTurn` (ver
   [Tras el último turno](#tras-el-último-turno-17)).
 - **Resultado.** Se guarda en el estado (`GameState.result`) y la partida no acepta más acciones.
+- **En la app.** «Nueva partida» y el panel de objetivos explican cómo se gana con `VictoryGoals`, y el fin de
+  partida cuenta por qué con `Victory.explain`. Los textos salen de estas condiciones: cambiar una lista o una
+  meta en los datos los cambia ([ADR 0048](decisiones/0048-como-se-gana-desde-las-condiciones.md)).
 - **Peso de cada aliado.** La victoria es de los dos, pero `Victory.breakdown` da para cada bando
   ganador cuántas ciudades objetivo controla (las de la primera condición de mayoría: en el Clásico, las
   22 capitales; si el reglamento no tiene ninguna, todas las del mapa) y cuántas fichas tiene en juego. No

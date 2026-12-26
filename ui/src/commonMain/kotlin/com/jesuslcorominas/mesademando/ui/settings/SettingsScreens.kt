@@ -218,6 +218,8 @@ private val FONT_CREDITS =
     listOf(
         FontCredit("Barlow Condensed", "files/licenses/barlow-condensed-OFL.txt"),
         FontCredit("Inter", "files/licenses/inter-OFL.txt"),
+        // A cut of Playfair Display, whose name is reserved for the original.
+        FontCredit("Mesa de Mando Titulares", "files/licenses/newspaper-headline-OFL.txt"),
     )
 
 /** Credits and licenses of what the app uses (table of `DESIGN.md`). */
