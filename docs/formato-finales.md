@@ -50,6 +50,7 @@ llevan siempre ese dibujo.
 
 - Todo lo que el texto afirme de una ciudad tiene que estar en `holds` o en `lacks`. «París sigue en pie» en una
   victoria del Eje necesita `"lacks": ["paris"]`. El resto (campanas, columnas, barcos) es ambiente.
+- Los breves de la portada no nombran las ciudades de `holds` ni de `lacks`: de ellas ya habla el texto.
 - El orden importa: lo más concreto, primero.
 - El titular es una frase corta sin punto final; el cuerpo es una sola frase y no repite la idea del titular.
 - Sin turnos, fichas, metas ni cifras: eso está en «Más información».

@@ -43,6 +43,7 @@ class NewsBriefsTest {
         holders: Map<CityId, Side>,
         taken: List<CityId> = emptyList(),
         language: AppLanguage = AppLanguage.SPANISH,
+        endings: Endings? = null,
     ): List<String> {
         val initial = session.initialState
         val nationOf = { side: Side ->
@@ -58,7 +59,7 @@ class NewsBriefsTest {
                     winners?.let { GameResult.Won(it, VictoryReason.FORCE_RATIO, 7) }
                         ?: GameResult.Drawn(7, DrawReason.CAMPAIGN_OVER),
             )
-        val phrases = GameOverReport.of(session, state, taken).briefs
+        val phrases = GameOverReport.of(session, state, taken, endings).briefs
         return composed(language, content = { phrases.forEach { Text(phraseText(it)) } }) { it.labels() }
     }
 
@@ -91,6 +92,43 @@ class NewsBriefsTest {
             ),
             briefs(listOf(Side.AXIS), mapOf(a to Side.USSR, b to Side.WESTERN_ALLIES)),
         )
+    }
+
+    /** News of [winner] that speak of the cities it [holds] and [lacks]. */
+    private fun newsOf(
+        winner: Side,
+        holds: List<CityId> = emptyList(),
+        lacks: List<CityId> = emptyList(),
+    ): Endings {
+        val story = listOf("es", "en").associateWith { EndingStory("headline", "body") }
+        return Endings(context.setup.id, listOf(Endings.Case(winner, holds, lacks, story, story)), draw = null)
+    }
+
+    /** The city fell and was taken back in the last turn, so the log gives it as taken by the winners. */
+    @Test
+    fun aCityThatHoldsInTheStoryIsNotTakenNorLostBesideIt() {
+        val (city, other) = short.take(2)
+        for ((winners, word) in listOf(yours to "tomada", theirs to "perdida")) {
+            val holders = mapOf(city to winners.first(), other to winners.first())
+            val news = newsOf(winners.first(), holds = listOf(city))
+
+            assertEquals(emptyList(), briefs(winners, holders, listOf(city), endings = news))
+            assertEquals(
+                listOf("${name(other)}, $word en los últimos combates."),
+                briefs(winners, holders, listOf(city, other), endings = news),
+            )
+        }
+    }
+
+    @Test
+    fun aCityTheStorySaysDidNotFallIsNotRepeated() {
+        val (city, other) = short.take(2)
+        val rival = theirs.first()
+        val news = newsOf(yours.first(), lacks = listOf(city))
+
+        assertEquals(emptyList(), briefs(yours, mapOf(city to rival), endings = news))
+        val told = briefs(yours, mapOf(city to rival, other to rival), endings = news).single()
+        assertTrue(name(other) in told && name(city) !in told, told)
     }
 
     @Test

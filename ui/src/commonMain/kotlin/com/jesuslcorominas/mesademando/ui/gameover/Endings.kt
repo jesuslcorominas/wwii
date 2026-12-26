@@ -113,7 +113,10 @@ class Endings(
         val won: EndingTexts,
         val lost: EndingTexts,
         val picture: Picture? = null,
-    )
+    ) {
+        /** The cities the texts speak of. */
+        val cities: Set<CityId> get() = (holds + lacks).toSet()
+    }
 
     /**
      * The first case true of [state], won by [winners], or null when there is none: what a text says of a city is

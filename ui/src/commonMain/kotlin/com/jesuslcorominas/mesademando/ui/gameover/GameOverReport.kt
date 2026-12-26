@@ -113,7 +113,7 @@ internal data class GameOverReport(
                 story = storyOf(outcome, summary, case, endings?.takeIf { it.setup == context.setup.id }?.draw),
                 // Without one of its own, the quiet of the armistice: it is true of any end.
                 picture = case?.picture ?: Picture.ARMISTICE,
-                briefs = newsBriefs(summary, context, state),
+                briefs = newsBriefs(summary, context, state, told = case?.cities.orEmpty()),
                 turn = summary.turn,
                 rule = summary.victoryReason,
                 reasons = gameOverReasons(summary, context),
