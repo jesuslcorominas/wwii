@@ -20,6 +20,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -29,19 +31,28 @@ import com.jesuslcorominas.mesademando.ui.components.sideNames
 import com.jesuslcorominas.mesademando.ui.game.hud.periodText
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.newspaper_edition
+import com.jesuslcorominas.mesademando.ui.resources.newspaper_headline
 import com.jesuslcorominas.mesademando.ui.resources.newspaper_name
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import com.jesuslcorominas.mesademando.ui.theme.PaperColors
+import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
 
-/** The letters of the front page, in one place: its name and its headline share the family. */
+/** The letters of the front page, in one place: its name and its headline share the family of a printed paper. */
 private object NewspaperType {
+    private val printed: TextStyle
+        @Composable get() =
+            TextStyle(
+                fontFamily = FontFamily(Font(Res.font.newspaper_headline, FontWeight.ExtraBold)),
+                fontWeight = FontWeight.ExtraBold,
+            )
+
     val name: TextStyle
-        @Composable get() = AppTheme.type.headlineLg
+        @Composable get() = AppTheme.type.headlineLg.merge(printed)
 
     val headline: TextStyle
-        @Composable get() = AppTheme.type.headlineMd
+        @Composable get() = AppTheme.type.headlineMd.merge(printed)
 }
 
 /** The end of the game as the front page of a newspaper: a printed sheet, the same in any theme. */

@@ -305,7 +305,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Fin de partida: un titular y una frase, propios de cada campaña o escenario y distintos para quien gana y para
   quien pierde, en la portada de un periódico con su dibujo y los breves del último turno. «Más información» abre
   la regla cumplida, las cifras, las ciudades del último turno y el desglose por bando
-  ([formato](docs/formato-finales.md)).
+  ([formato](docs/formato-finales.md)). La letra de la cabecera y del titular es un recorte de Playfair Display (SIL
+  OFL 1.1).
 - Textos de combate: el resultado de un ataque separa las bajas y los repliegues propios de los enemigos, y el
   registro nombra quién vence a quién.
 - Ciudades objetivo del Avanzado con un criterio propio documentado: 33 ciudades y 8 clave, con metas de 23

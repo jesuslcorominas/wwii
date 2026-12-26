@@ -36,7 +36,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Fichas (SVG) | `docs/diseno/counters/` | Propio | Generadas por `docs/diseno/tools/counters.py`: formas por bando y emblemas propios |
 | Mapa de referencia de estilo | `docs/diseno/map/europa-referencia.svg` | Propio sobre datos de terceros con licencia | `docs/diseno/tools/map.py` sobre Natural Earth 1:50m |
 | Guía visual, tokens, paleta, mocks y exportaciones | `docs/diseno/` | Propio | Los mocks HTML cargan las fuentes desde Google Fonts por URL; son documentación y no viajan con la app |
-| Fuentes | `ui/.../font/` | Tercero con licencia | Barlow Condensed e Inter, SIL OFL 1.1, con su licencia en la app |
+| Fuentes | `ui/.../font/` | Tercero con licencia | Barlow Condensed, Inter y un recorte renombrado de Playfair Display, SIL OFL 1.1, con su licencia en la app |
 | Bibliotecas | Dependencias de Gradle | Tercero con licencia | Apache 2.0 y BSD-3; falta mostrar sus avisos en la app: [#133](https://github.com/jesuslcorominas/wwii/issues/133) |
 | Icono de la app | (sin icono final) | **Pendiente** | Borrador en el lienzo de diseño (lámina `Icono`); se cierra con el nombre definitivo |
 | Nombre «Mesa de Mando: WWII» | `app_name`, rótulo del lanzador, título de la ventana de escritorio y de la página web | Propio | Nombre propio ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
