@@ -85,15 +85,23 @@ recurso `files/licenses/libraries.json`.
    - `licenses/`: el texto de cada licencia, uno por fichero. En modo offline el plugin no los descarga.
    - `libraries/`: lo que no sale del grafo de Gradle: Skia y sus componentes, el runtime Java del
      instalador de escritorio y el runtime AWT de Skiko, que es distinto en cada sistema operativo.
-   - `extras.json`: las plataformas de lo que añaden los lanzadores y no está en el grafo de `:ui`, y
-     los avisos propios de algunas entradas.
+   - `extras.json`: las plataformas de lo que añaden los lanzadores y no está en el grafo de `:ui`, el
+     módulo del que toma la versión el runtime AWT de Skiko y los avisos propios de algunas entradas.
 3. La tarea `generateLibraryLicenses` deja solo lo que distribuye cada destino. Recorre el grafo de
    runtime de Android, escritorio, web e iOS, con lo que quedan fuera las dependencias de test, y anota
-   las plataformas de cada biblioteca. Falla si una biblioteca no tiene licencia, si la licencia no
-   tiene su texto en `ui/licenses/licenses/` o si un módulo del grafo no tiene definición.
+   las plataformas de cada biblioteca. Los BOM no se listan, porque solo fijan versiones. Falla si una
+   biblioteca no tiene licencia, si la licencia no tiene su texto en `ui/licenses/licenses/` o si un
+   módulo del grafo no tiene definición.
 4. `checkLicenseCoverage`, en `:desktopApp` y en `:androidApp`, falla si el lanzador distribuye un
-   grupo de Maven que no está en el listado. Va enganchada a `check` y la CI de PR la ejecuta en el paso
-   que compila los lanzadores. La web no añade dependencias propias, así que no la necesita.
+   módulo de Maven que no está en el listado para su plataforma. Va enganchada a `check` y la CI de PR
+   la ejecuta en el paso que compila los lanzadores. La web no añade dependencias propias, así que no la
+   necesita.
+
+El listado lleva el módulo común de cada biblioteca multiplataforma (`ui`) y no el de cada plataforma
+(`ui-desktop`): las dos tareas los relacionan con lo que dice el grafo de Gradle, no por el nombre. La
+excepción son los módulos de Compose Desktop y de Skiko que llevan el sistema y la arquitectura en el
+nombre (`skiko-awt-runtime-linux-x64`), a los que `checkLicenseCoverage` quita ese sufijo. Un sistema o
+una arquitectura que no conoce hacen fallar la comprobación.
 
 Para ver el resultado: `./gradlew :ui:generateLibraryLicenses` y abrir
 `ui/build/generated/licenses/libraries.json`.
@@ -130,10 +138,12 @@ directorio `legal/` del propio runtime, dentro del instalador.
 - Al añadir o subir una dependencia de runtime, comprobar su licencia y si trae `NOTICE`, y
   actualizar la tabla de este documento en la misma PR. El listado de la app se actualiza solo. Si la
   dependencia trae una licencia que no está en `ui/licenses/licenses/`, el build falla hasta que se
-  añade su texto. Si la añade un lanzador y su grupo no está en el listado, falla `checkLicenseCoverage`
+  añade su texto. Si la añade un lanzador y no está en el listado, falla `checkLicenseCoverage`
   hasta que se añade a `ui/licenses/libraries/` o a `ui/licenses/extras.json`.
 - Al subir Skiko, mirar qué Skia lleva (`dependencies.skia` en `skiko/gradle.properties` de su
-  repositorio) y, en el `DEPS` de ese Skia, las revisiones de sus componentes. Actualizar la versión de
+  repositorio) y, en el `DEPS` de esa etiqueta en el fork del que se compila
+  ([JetBrains/skia](https://github.com/JetBrains/skia)), las revisiones de sus componentes. Las actuales
+  salen del `DEPS` de `m150-a3f509bf52`. Actualizar la versión de
   las entradas `native:*` de `ui/licenses/libraries/` y, si alguna licencia cambia, su texto en
   `ui/licenses/licenses/`.
 - Al cambiar el JDK con el que se empaqueta el escritorio, actualizar `runtime-eclipse-temurin.json` y

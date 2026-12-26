@@ -22,6 +22,9 @@
     "native:perfetto": ["desktop"],
     "runtime:eclipse-temurin": ["desktop"]
   },
+  "versionFrom": {
+    "org.jetbrains.skiko:skiko-awt-runtime": "org.jetbrains.skiko:skiko"
+  },
   "notices": {
     "native:skia": "Compiled into Skiko (org.jetbrains.skiko), Skia m150-a3f509bf52. Copyright (c) 2011 Google Inc.",
     "native:dng_sdk": "This product includes DNG technology under license by Adobe.",
