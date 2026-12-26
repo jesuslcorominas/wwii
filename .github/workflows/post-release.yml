@@ -56,7 +56,12 @@ jobs:
           fi
           echo "El bundle de ${HEAD_SHA:0:7} se subió a beta en el run $RUN_ID."
 
+      # The commit checked above, not the merge: its versionCode is the one that run uploaded, whatever
+      # main had.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
       - name: Promote versionCode from beta to production
         env:

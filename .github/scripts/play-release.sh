@@ -5,10 +5,8 @@
 #
 # Usage:
 #   play-release.sh token                       prints an access token (masked in Actions)
-#   play-release.sh bundle-exists <versionCode> prints true if Play already has that bundle
 #   play-release.sh next-code <versionCode>     prints that code if it is free in Play, or the
 #                                               first free one above every bundle in Play
-#   play-release.sh track-has <track> <code>    prints true if the track has a release with it
 #   play-release.sh promote <versionCode>       assigns that code, already in beta, to production
 #
 # Inputs (environment):
@@ -35,11 +33,6 @@ PLAY_TOKEN_URL="${PLAY_TOKEN_URL:-https://oauth2.googleapis.com/token}"
 NOTES_LANGUAGE="es-ES"
 
 # ─── Decisions (no network) ──────────────────────────────────────────────────────────────
-
-# bundle_has_code <bundles json> <code>: true if the list of bundles of an edit has the code.
-bundle_has_code() {
-  jq -r --arg c "$2" '[.bundles[]?.versionCode | tostring] | if index($c) == null then "false" else "true" end' <<<"$1"
-}
 
 # next_free_code <bundles json> <code>: the code itself if Play does not have it yet; if it
 # does, one more than the highest code in Play, so a single bump is always enough.
@@ -160,15 +153,6 @@ require_code() {
   [[ "${1:-}" =~ ^[0-9]+$ ]] || die "versionCode no válido: '${1:-}'."
 }
 
-cmd_bundle_exists() {
-  require_code "${1:-}"
-  local edit bundles
-  edit=$(open_edit)
-  bundles=$(api GET "edits/$edit/bundles")
-  discard_edit "$edit"
-  bundle_has_code "$bundles" "$1"
-}
-
 cmd_next_code() {
   require_code "${1:-}"
   local edit bundles
@@ -176,16 +160,6 @@ cmd_next_code() {
   bundles=$(api GET "edits/$edit/bundles")
   discard_edit "$edit"
   next_free_code "$bundles" "$1"
-}
-
-cmd_track_has() {
-  [[ -n "${1:-}" ]] || die "Falta la pista."
-  require_code "${2:-}"
-  local edit track
-  edit=$(open_edit)
-  track=$(api GET "edits/$edit/tracks/$1")
-  discard_edit "$edit"
-  track_has_code "$track" "$2"
 }
 
 cmd_promote() {
@@ -213,16 +187,14 @@ main() {
   shift || true
   case "$command" in
     token) get_token ;;
-    bundle-exists) TOKEN=$(get_token); cmd_bundle_exists "$@" ;;
     next-code) TOKEN=$(get_token); cmd_next_code "$@" ;;
-    track-has) TOKEN=$(get_token); cmd_track_has "$@" ;;
     promote)
       # The fraction is checked before asking for a token, so a bad value never reaches Play.
       rollout_fraction "${PLAY_ROLLOUT_FRACTION:-}" > /dev/null || exit 1
       TOKEN=$(get_token)
       cmd_promote "$@"
       ;;
-    *) die "Uso: play-release.sh token | bundle-exists <code> | next-code <code> | track-has <track> <code> | promote <code>" ;;
+    *) die "Uso: play-release.sh token | next-code <code> | promote <code>" ;;
   esac
 }
 

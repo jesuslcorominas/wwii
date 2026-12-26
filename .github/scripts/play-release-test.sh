@@ -43,11 +43,6 @@ expect() {
   source "$SCRIPT"
   set +e
   bundles='{"bundles":[{"versionCode":3},{"versionCode":4}]}'
-  expect "bundle present" true "$(bundle_has_code "$bundles" 4)"
-  expect "bundle absent" false "$(bundle_has_code "$bundles" 5)"
-  expect "bundle prefix is not a match" false "$(bundle_has_code '{"bundles":[{"versionCode":41}]}' 4)"
-  expect "no bundles at all" false "$(bundle_has_code '{}' 1)"
-
   expect "next code: free code is kept" 6 "$(next_free_code "$bundles" 6)"
   expect "next code: taken code goes above Play" 5 "$(next_free_code "$bundles" 4)"
   expect "next code: above the highest, not +1" 8 "$(next_free_code '{"bundles":[{"versionCode":5},{"versionCode":7}]}' 5)"
@@ -157,27 +152,18 @@ run() {
 BUNDLES='{"bundles":[{"versionCode":4},{"versionCode":5}]}'
 BETA5='{"track":"beta","releases":[{"status":"completed","versionCodes":["5"]}]}'
 
-run "bundle-exists: code taken" 0 true \
-  "^POST https://token.test" "^GET .*/edits/e1/bundles" "^DELETE .*/edits/e1" "!:commit" -- \
-  FAKE_BUNDLES="$BUNDLES" bash "$SCRIPT" bundle-exists 5
-run "bundle-exists: code free" 0 false "!:commit" -- \
-  FAKE_BUNDLES="$BUNDLES" bash "$SCRIPT" bundle-exists 6
-run "bundle-exists: API error fails the run" 1 - "!:commit" -- \
-  FAKE_FAIL="/bundles" bash "$SCRIPT" bundle-exists 6
-run "bundle-exists: bad code" 1 - -- \
-  bash "$SCRIPT" bundle-exists abc
 run "next-code: taken code" 0 6 "^DELETE .*/edits/e1" "!:commit" -- \
   FAKE_BUNDLES="$BUNDLES" bash "$SCRIPT" next-code 4
 run "next-code: free code" 0 6 "!:commit" -- \
   FAKE_BUNDLES="$BUNDLES" bash "$SCRIPT" next-code 6
+run "next-code: bad code never reaches the edits" 1 - "!/edits" -- \
+  bash "$SCRIPT" next-code abc
 run "next-code: API error fails the run" 1 - -- \
   FAKE_FAIL="/bundles" bash "$SCRIPT" next-code 6
 run "next-code: a failed DELETE does not fail the run" 0 6 "^DELETE " -- \
   FAKE_BUNDLES="$BUNDLES" FAKE_FAIL="DELETE" bash "$SCRIPT" next-code 4
 run "promote: not in beta and failed DELETE still says why" 1 - "!:commit" -- \
   FAKE_BETA="$BETA5" FAKE_FAIL="DELETE" bash "$SCRIPT" promote 6
-run "track-has: code in beta" 0 true "^GET .*/tracks/beta" "^DELETE " -- \
-  FAKE_BETA="$BETA5" bash "$SCRIPT" track-has beta 5
 
 run "promote: full rollout" 0 - \
   "^PUT .*/tracks/production .*\"status\":\"completed\"" "^POST .*/edits/e1:commit" "!userFraction" -- \
