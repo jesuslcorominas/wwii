@@ -37,8 +37,8 @@
         "en": { "headline": "The canal is safe", "body": "The Axis offensive is lost in the sand and the desert falls silent again." }
       },
       "lost": {
-        "es": { "headline": "La ofensiva del desierto ha fracasado", "body": "El canal no ha caído y las columnas emprenden la retirada." },
-        "en": { "headline": "The desert offensive has failed", "body": "The canal has not fallen and the columns begin the retreat." }
+        "es": { "headline": "La ofensiva del desierto ha fracasado", "body": "El canal sigue en manos británicas y las columnas emprenden la retirada." },
+        "en": { "headline": "The desert offensive has failed", "body": "The canal remains in British hands and the columns begin the retreat." }
       }
     }
   ]

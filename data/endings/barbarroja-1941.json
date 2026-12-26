@@ -37,8 +37,8 @@
         "en": { "headline": "Moscow holds", "body": "The Red Army has stopped the invasion and the troops of the Reich fall back." }
       },
       "lost": {
-        "es": { "headline": "La ofensiva del Este ha fracasado", "body": "Moscú no ha caído y el alto mando ordena el repliegue." },
-        "en": { "headline": "The offensive in the East has failed", "body": "Moscow has not fallen and the high command orders a withdrawal." }
+        "es": { "headline": "La ofensiva del Este ha fracasado", "body": "Moscú sigue en manos soviéticas y el alto mando ordena el repliegue." },
+        "en": { "headline": "The offensive in the East has failed", "body": "Moscow remains in Soviet hands and the high command orders a withdrawal." }
       }
     }
   ]
