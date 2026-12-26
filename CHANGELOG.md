@@ -256,6 +256,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - La app pasa a llamarse «Mesa de Mando: WWII» (ADR 0045): `applicationId` y bundle id de iOS
   `com.jesuslcorominas.mesademando.wwii`, instalador de escritorio `MesaDeMando-WWII`, paquetes de Kotlin
   en `com.jesuslcorominas.mesademando` y textos visibles; partidas y ajustes guardados se siguen leyendo.
+- El nombre bajo el icono en Android y iOS es «MdM: WWII», porque «Mesa de Mando» salía cortado.
 - El formato de partida de `GameJson` pasa a la versión 9: la partida guardada lleva, opcionales, los
   asientos de los jugadores y el perfil de la IA. La versión 8 se sigue leyendo.
 - El despliegue automático de la partida nueva se juega con acciones del motor, así que la partida

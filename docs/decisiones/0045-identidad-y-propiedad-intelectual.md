@@ -76,10 +76,10 @@ Hecha el 2026-12-22 con fuentes públicas, sin valor de dictamen jurídico:
    inicial.
 2. Fijar el `applicationId` antes de la primera subida a Google Play: después no se puede cambiar.
 
-### Opción abierta
+### Rótulo del lanzador
 
-El rótulo del lanzador se corta hacia los 12 caracteres y «Mesa de Mando» tiene 13. En la PR de
-renombrado se decide entre probar «Mesa de Mando» en dispositivos reales o usar un rótulo corto propio.
+El nombre bajo el icono, en Android y iOS, es **«MdM: WWII»** (9 caracteres): el rótulo se corta hacia
+los 12 y «Mesa de Mando» tiene 13. En todo lo demás se usa el nombre completo.
 
 ## Alternativas consideradas
 
