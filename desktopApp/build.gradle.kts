@@ -87,6 +87,7 @@ val packageReleaseAssets by tasks.registering(Sync::class) {
     }
 }
 
-// The credits must list every Maven group the desktop app ships (gradle/license-coverage.gradle.kts).
+// The credits must list every Maven module the desktop app ships (gradle/license-coverage.gradle.kts).
 extra["licenseCoverageConfiguration"] = "runtimeClasspath"
+extra["licenseCoveragePlatform"] = "desktop"
 apply(from = rootProject.file("gradle/license-coverage.gradle.kts"))

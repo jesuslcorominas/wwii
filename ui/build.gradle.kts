@@ -251,6 +251,10 @@ abstract class GenerateLibraryLicenses : DefaultTask() {
 
         @Suppress("UNCHECKED_CAST")
         val notices = extra["notices"].orEmpty() as Map<String, String>
+
+        // Library to the module of the graph that has its version, for a library that is not in the graph.
+        @Suppress("UNCHECKED_CAST")
+        val versionFrom = extra["versionFrom"].orEmpty() as Map<String, String>
         val known =
             licenseConfig
                 .get()
@@ -261,15 +265,26 @@ abstract class GenerateLibraryLicenses : DefaultTask() {
                 .map { it.nameWithoutExtension }
                 .toSet()
 
-        val modulesByPlatform = mutableMapOf<String, MutableSet<String>>()
+        // Platform to the modules it ships, with their versions.
+        val modulesByPlatform = mutableMapOf<String, MutableMap<String, String>>()
+        // Gradle resolves a multiplatform module to the one of the platform (ui to ui-desktop), and
+        // AboutLibraries defines the first: this goes back from the second to the first.
+        val rootsOf = mutableMapOf<String, MutableSet<String>>()
         graphs.get().forEach { (key, root) ->
-            val modules = modulesByPlatform.getOrPut(key.substringBefore('/')) { sortedSetOf() }
+            val modules = modulesByPlatform.getOrPut(key.substringBefore('/')) { sortedMapOf() }
             val seen = mutableSetOf<ResolvedComponentResult>()
             val pending = ArrayDeque(listOf(root))
             while (pending.isNotEmpty()) {
                 val component = pending.removeFirst()
                 if (!seen.add(component)) continue
-                (component.id as? ModuleComponentIdentifier)?.let { modules += "${it.group}:${it.module}" }
+                val id = component.id as? ModuleComponentIdentifier
+                if (id != null && !isBom(component)) {
+                    val module = "${id.group}:${id.module}"
+                    modules[module] = id.version
+                    component.variants
+                        .mapNotNull { it.externalVariant.orElse(null)?.owner as? ModuleComponentIdentifier }
+                        .forEach { rootsOf.getOrPut("${it.group}:${it.module}") { mutableSetOf() } += module }
+                }
                 component.dependencies
                     .filterIsInstance<ResolvedDependencyResult>()
                     .forEach { pending += it.selected }
@@ -278,7 +293,7 @@ abstract class GenerateLibraryLicenses : DefaultTask() {
 
         val ids = libraries.map { it["uniqueId"] as String }.toSet()
         val problems = mutableListOf<String>()
-        (extraPlatforms.keys + notices.keys).filter { it !in ids }.forEach {
+        (extraPlatforms.keys + versionFrom.keys + notices.keys).filter { it !in ids }.forEach {
             problems += "licenses/extras.json names $it, which no library definition has"
         }
         val kept =
@@ -293,19 +308,28 @@ abstract class GenerateLibraryLicenses : DefaultTask() {
                 licenseIds
                     .filter { it !in known || (licenses[it]?.get("content") as String?).isNullOrBlank() }
                     .forEach { problems += "$id: license $it is not in licenses/licenses (add its text there)" }
+                val version =
+                    versionFrom[id]?.let { source ->
+                        val versions = platforms.mapNotNull { modulesByPlatform[it]?.get(source) }.distinct()
+                        if (versions.size != 1) problems += "$id takes its version from $source, which has $versions"
+                        versions.firstOrNull()
+                    } ?: library["artifactVersion"]
                 buildMap<String, Any> {
                     put("uniqueId", id)
                     put("name", library["name"] ?: id)
-                    library["artifactVersion"]?.let { put("version", it) }
+                    version?.let { put("version", it) }
                     put("platforms", platforms)
                     put("licenses", licenseIds)
                     notices[id]?.let { put("notice", it) }
                 }
             }
-        val keptIds = kept.map { it["uniqueId"] as String }
+        val keptIds = kept.map { it["uniqueId"] as String }.toSet()
+
+        fun isDefined(module: String): Boolean = module in keptIds || rootsOf[module].orEmpty().any { isDefined(it) }
+
         modulesByPlatform.forEach { (platform, modules) ->
-            modules
-                .filter { module -> keptIds.none { module == it || module.startsWith("$it-") } }
+            modules.keys
+                .filterNot { isDefined(it) }
                 .forEach { problems += "$it ($platform) has no library definition" }
         }
         if (problems.isNotEmpty()) throw GradleException("Library licenses:\n" + problems.joinToString("\n"))
@@ -322,6 +346,15 @@ abstract class GenerateLibraryLicenses : DefaultTask() {
             )
         output.get().asFile.writeText(groovy.json.JsonOutput.toJson(result))
     }
+
+    /** A BOM only sets versions: it ships nothing. */
+    private fun isBom(component: ResolvedComponentResult): Boolean =
+        component.variants.isNotEmpty() &&
+            component.variants.all { variant ->
+                val category = variant.attributes.keySet().find { it.name == Category.CATEGORY_ATTRIBUTE.name }
+                category?.let { variant.attributes.getAttribute(it).toString() } in
+                    setOf(Category.REGULAR_PLATFORM, Category.ENFORCED_PLATFORM)
+            }
 }
 
 val generateLibraryLicenses by tasks.registering(GenerateLibraryLicenses::class) {
@@ -341,6 +374,15 @@ val generateLibraryLicenses by tasks.registering(GenerateLibraryLicenses::class)
         }
     }
     output.set(layout.buildDirectory.file("generated/licenses/libraries.json"))
+}
+
+// The launchers check the list against what they ship (gradle/license-coverage.gradle.kts).
+configurations.consumable("libraryLicensesElements") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+        attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named("library-licenses"))
+    }
+    outgoing.artifact(generateLibraryLicenses.flatMap { it.output })
 }
 
 // LibraryLicensesTest reads the generated list.
