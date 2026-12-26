@@ -33,6 +33,13 @@ victoria simultánea ni siquiera dice cuál fue.
 - **El reglamento de la app** explica las ciudades del escenario cuando este fija las suyas, y no las marca
   como distintas entre reglamentos. Que el escenario sustituya al reglamento se decide en un solo sitio,
   `GameSetup.cityVictoryWith`, que usan el motor y el reglamento de la app.
+- **El fin de partida es una noticia y los datos van aparte.** La pantalla da un titular y una frase, distintos
+  para quien gana y para quien pierde; la regla cumplida, las cifras y el desglose están en «Más información».
+  `GameOverReport` lo calcula todo sin saber cómo se muestra.
+- **Las noticias son datos de cada setup**, en `data/endings/` ([formato](../formato-finales.md)). Cada una
+  declara las ciudades que el ganador controla o no al acabar, y solo sale si se cumple en el tablero. Sin
+  ninguna que se cumpla, sale un texto general según la regla que dio la victoria. En el código no hay
+  escenarios, ciudades ni bandos concretos.
 
 ## Alternativas consideradas
 
@@ -41,7 +48,9 @@ victoria simultánea ni siquiera dice cuál fue.
 - **Guardar en el resultado la condición y las cifras:** obliga a cambiar el formato de partida para algo que
   se deduce del estado final.
 - **Un texto escrito en los datos de cada escenario:** se quedaría viejo al cambiar una meta y habría que
-  traducirlo aparte.
+  traducirlo aparte. Las noticias del final sí se escriben así: cuentan lo ocurrido, no las reglas.
+- **Las noticias dentro de `data/setup/`:** cambia el formato de los escenarios, que lee el motor, para un texto
+  que solo usa la interfaz.
 
 ## Consecuencias
 
