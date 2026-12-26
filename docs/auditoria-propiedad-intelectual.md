@@ -39,7 +39,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Fuentes | `ui/.../font/` | Tercero con licencia | Barlow Condensed, Inter y un recorte renombrado de Playfair Display, SIL OFL 1.1, con su licencia en la app |
 | Bibliotecas | Dependencias de Gradle | Tercero con licencia | Apache 2.0 y BSD-3; falta mostrar sus avisos en la app: [#133](https://github.com/jesuslcorominas/wwii/issues/133) |
 | Icono de la app | (sin icono final) | **Pendiente** | Borrador en el lienzo de diseño (lámina `Icono`); se cierra con el nombre definitivo |
-| Nombre «Mesa de Mando: WWII» | `app_name`, rótulo del lanzador, título de la ventana de escritorio y de la página web | Propio | Nombre propio ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
+| Nombre «Mesa de Mando: WWII» | `app_name`, título de la ventana de escritorio y de la página web; abreviado, «MdM: WWII», bajo el icono en Android y iOS | Propio | Nombre propio ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
 | Código | Todo el repositorio | Propio | Todos los derechos reservados ([ADR 0008](decisiones/0008-repo-publico-todos-los-derechos-reservados.md)) |
 
 ## Pendientes antes de publicar

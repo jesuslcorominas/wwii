@@ -17,7 +17,6 @@ class FileSaveStorageTest {
 
     @AfterTest
     fun cleanUp() {
-        root.walkBottomUp().forEach { it.setWritable(true) }
         root.deleteRecursively()
     }
 
@@ -68,8 +67,7 @@ class FileSaveStorageTest {
 
     @Test
     fun aFailedWriteIsAResultNotAnException() {
-        dir.mkdirs()
-        dir.setWritable(false)
+        blockTemporaryFile()
 
         assertIs<StorageResult.Failed>(storage.write("a.save", "text"))
         assertNull((storage.read("a.save") as StorageResult.Ok).value)
@@ -77,8 +75,7 @@ class FileSaveStorageTest {
 
     @Test
     fun aFailedWriteWithoutRoomForTheTextIsFullWhateverTheMessage() {
-        dir.mkdirs()
-        dir.setWritable(false)
+        blockTemporaryFile()
         val noRoom = FileSaveStorage(dir, usableSpace = { 3 })
 
         val failed = assertIs<StorageResult.Failed>(noRoom.write("a.save", "text"))
@@ -87,8 +84,7 @@ class FileSaveStorageTest {
 
     @Test
     fun aFailedWriteWithRoomIsNotFull() {
-        dir.mkdirs()
-        dir.setWritable(false)
+        blockTemporaryFile()
         val room = FileSaveStorage(dir, usableSpace = { Long.MAX_VALUE })
 
         assertFalse(assertIs<StorageResult.Failed>(room.write("a.save", "text")).full)
@@ -96,8 +92,7 @@ class FileSaveStorageTest {
 
     @Test
     fun aFailedWriteWithNoFreeSpaceAtAllIsFull() {
-        dir.mkdirs()
-        dir.setWritable(false)
+        blockTemporaryFile()
         val empty = FileSaveStorage(dir, usableSpace = { 0 })
 
         assertTrue(assertIs<StorageResult.Failed>(empty.write("a.save", "text")).full)
@@ -105,8 +100,7 @@ class FileSaveStorageTest {
 
     @Test
     fun aFailedWriteIsNotFullWhenTheFreeSpaceCannotBeRead() {
-        dir.mkdirs()
-        dir.setWritable(false)
+        blockTemporaryFile()
         val unknown = FileSaveStorage(dir, usableSpace = { null })
 
         assertFalse(assertIs<StorageResult.Failed>(unknown.write("a.save", "text")).full)
@@ -115,8 +109,7 @@ class FileSaveStorageTest {
     @Test
     fun theFreeSpaceIsReadFromTheFirstFolderThatExists() {
         val read = mutableListOf<File>()
-        root.setWritable(false)
-        FileSaveStorage(dir, usableSpace = {
+        FileSaveStorage(folderThatCannotBeCreated(), usableSpace = {
             read += it
             0
         }).write("a.save", "text")
@@ -126,8 +119,26 @@ class FileSaveStorageTest {
 
     @Test
     fun aMissingFolderThatCannotBeCreatedFailsToWrite() {
-        root.setWritable(false)
+        val missing = FileSaveStorage(folderThatCannotBeCreated())
 
-        assertIs<StorageResult.Failed>(storage.write("a.save", "text"))
+        assertIs<StorageResult.Failed>(missing.write("a.save", "text"))
+    }
+
+    // The writes are made to fail without permissions: on Windows a read-only folder still takes new files.
+
+    /** Makes the writes of "a.save" fail in a folder that exists: a folder takes the place of its temporary file. */
+    private fun blockTemporaryFile() {
+        val temporary = File(dir, "a.save.tmp")
+
+        assertTrue(temporary.mkdirs(), "the folder in the way was not created")
+    }
+
+    /** A folder that is missing and cannot be created: its name is longer than file systems allow (255). */
+    private fun folderThatCannotBeCreated(): File {
+        val folder = File(root, "x".repeat(300))
+
+        assertFalse(folder.mkdir(), "the folder was created")
+        assertFalse(folder.exists(), "the folder exists")
+        return folder
     }
 }
