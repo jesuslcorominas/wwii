@@ -26,6 +26,8 @@
     <string name="side_western_allies_of">de los Aliados occidentales</string>
     <string name="side_ussr_of">de la URSS</string>
     <string name="side_neutral_of">de los neutrales</string>
+    <!-- Names of the data that take an article inside a sentence, with it, separated by «|». -->
+    <string name="names_with_article">la Unión Soviética</string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> y </string>
     <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->

@@ -19,6 +19,7 @@ import com.jesuslcorominas.mesademando.ui.resources.block_war_entry
 import com.jesuslcorominas.mesademando.ui.resources.list_last_separator
 import com.jesuslcorominas.mesademando.ui.resources.list_last_separator_before_i
 import com.jesuslcorominas.mesademando.ui.resources.list_separator
+import com.jesuslcorominas.mesademando.ui.resources.names_with_article
 import com.jesuslcorominas.mesademando.ui.resources.turns
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -34,6 +35,13 @@ internal fun joinedList(items: List<String>): String {
             if (startsWithI(items.last())) Res.string.list_last_separator_before_i else Res.string.list_last_separator,
         )
     return items.dropLast(1).joinToString(separator) + last + items.last()
+}
+
+/** [names] of the data joined as a list inside a sentence: «Reino Unido, Francia y la Unión Soviética». */
+@Composable
+internal fun joinedNames(names: List<String>): String {
+    val withArticle = stringResource(Res.string.names_with_article).split('|').associateBy { it.substringAfter(' ') }
+    return joinedList(names.map { withArticle[it] ?: it })
 }
 
 /** Whether [name] starts with the sound «i»: «Italia» or «Hilo», but not «Hielo». */

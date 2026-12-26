@@ -26,6 +26,8 @@
     <string name="side_western_allies_of">of the Western Allies</string>
     <string name="side_ussr_of">of the USSR</string>
     <string name="side_neutral_of">of the neutrals</string>
+    <!-- Names of the data that take an article inside a sentence, with it, separated by «|»: none, they are in Spanish. -->
+    <string name="names_with_article"></string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> and </string>
     <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->

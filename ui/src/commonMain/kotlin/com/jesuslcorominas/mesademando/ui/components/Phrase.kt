@@ -49,7 +49,7 @@ internal fun phraseText(phrase: Phrase): String {
     val args = mutableListOf<Any>()
     if (phrase.sides.isNotEmpty()) args += sideNames(phrase.sides)
     if (phrase.of.isNotEmpty()) args += ofSides(phrase.of)
-    if (phrase.names.isNotEmpty()) args += joinedList(phrase.names)
+    if (phrase.names.isNotEmpty()) args += joinedNames(phrase.names)
     phrase.term?.let { args += stringResource(it) }
     args.addAll(phrase.numbers)
     return when (val text = phrase.text) {

@@ -40,6 +40,7 @@ import com.jesuslcorominas.mesademando.ui.components.ScreenHeader
 import com.jesuslcorominas.mesademando.ui.components.SectionLabel
 import com.jesuslcorominas.mesademando.ui.components.Segmented
 import com.jesuslcorominas.mesademando.ui.components.joinedList
+import com.jesuslcorominas.mesademando.ui.components.joinedNames
 import com.jesuslcorominas.mesademando.ui.components.ofSides
 import com.jesuslcorominas.mesademando.ui.components.sideNames
 import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
@@ -211,7 +212,7 @@ internal fun sectionText(section: RuleSection): String {
                 is RuleArg.Sides -> sideNames(arg.sides)
                 is RuleArg.OfSides -> ofSides(arg.sides)
                 is RuleArg.Values -> joinedList(arg.values.map { it.toString() })
-                is RuleArg.Names -> joinedList(arg.names)
+                is RuleArg.Names -> joinedNames(arg.names)
             }
         }
     return stringResource(section.text, *args.toTypedArray())
