@@ -22,6 +22,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.node
 import com.jesuslcorominas.mesademando.ui.nodes
+import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
@@ -50,8 +51,11 @@ class GameOverDetailsTest {
         applyAppLocale("es")
         val navigator = Navigator(Destination.MainMenu)
         navigator.gameOver(session, state)
+        // Not the language of the system, which is another one on each machine.
+        val settings = SettingsRepository(InMemoryKeyValueStore())
+        settings.update { it.copy(language = AppLanguage.SPANISH) }
         ImageComposeScene(780, 1688, Density(2f)) {
-            AppContent(SettingsRepository(InMemoryKeyValueStore()), navigator, library)
+            AppContent(settings, navigator, library)
         }.use { scene ->
             scene.settle()
             read(scene, navigator)
