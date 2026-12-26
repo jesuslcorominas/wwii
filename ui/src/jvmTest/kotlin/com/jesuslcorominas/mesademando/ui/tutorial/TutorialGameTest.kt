@@ -26,6 +26,7 @@ import com.jesuslcorominas.mesademando.ui.resources.back
 import com.jesuslcorominas.mesademando.ui.resources.game_exit
 import com.jesuslcorominas.mesademando.ui.resources.game_menu
 import com.jesuslcorominas.mesademando.ui.resources.game_save
+import com.jesuslcorominas.mesademando.ui.resources.phase_pending_unmoved
 import com.jesuslcorominas.mesademando.ui.resources.place_automatic
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_sides
 import com.jesuslcorominas.mesademando.ui.resources.rb_chapter_turn
@@ -44,15 +45,20 @@ import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.tagged
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import java.awt.EventQueue
+import java.util.concurrent.Executor
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -78,56 +84,67 @@ class TutorialGameTest {
         private var time = 0L
         lateinit var scene: ImageComposeScene
 
-        fun play(body: App.() -> Unit) {
-            settings.update {
-                it.copy(
-                    language = AppLanguage.SPANISH,
-                    animations = AnimationLevel.NONE,
-                    confirmPhaseWithPending = false,
-                    confirmPhaseWithUnplaced = false,
-                )
+        /** Plays [body] on [UI_THREAD], which it leaves free between frames. */
+        fun play(body: suspend App.() -> Unit) =
+            runBlocking(UI_THREAD) {
+                settings.update {
+                    it.copy(
+                        language = AppLanguage.SPANISH,
+                        animations = AnimationLevel.NONE,
+                        confirmPhaseWithPending = false,
+                        confirmPhaseWithUnplaced = false,
+                    )
+                }
+                applyAppLocale("es")
+                ImageComposeScene(WIDTH, HEIGHT, Density(1f), coroutineContext = UI_THREAD) {
+                    AppContent(settings, navigator, library, saves, tutorial = tutorial)
+                }.use {
+                    scene = it
+                    body()
+                }
             }
-            applyAppLocale("es")
-            ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
-                AppContent(settings, navigator, library, saves, tutorial = tutorial)
-            }.use {
-                scene = it
-                body()
-            }
-        }
 
         private fun frame() {
             time += FRAME_NANOS
             scene.render(time)
         }
 
-        fun settle() =
-            repeat(SETTLE_FRAMES) {
+        /** Draws until what is written on screen stays the same for [SETTLE_FRAMES] frames. */
+        suspend fun settle() {
+            var last = scene.labels()
+            var same = 0
+            repeat(MAX_FRAMES) {
                 frame()
-                Thread.sleep(FRAME_WAIT_MILLIS)
+                val now = scene.labels()
+                same = if (now == last) same + 1 else 0
+                if (same == SETTLE_FRAMES) return
+                last = now
+                delay(FRAME_WAIT_MILLIS)
             }
+            error("The screen never settled: ${scene.labels()}")
+        }
 
-        fun waitFor(
+        suspend fun waitFor(
             what: String,
             condition: () -> Boolean,
         ) {
             repeat(MAX_FRAMES) {
                 frame()
                 if (condition()) return settle()
-                Thread.sleep(FRAME_WAIT_MILLIS)
+                delay(FRAME_WAIT_MILLIS)
             }
             error("Never saw $what; on screen: ${scene.labels()}")
         }
 
         fun shows(label: String) = scene.node(label) != null
 
-        fun press(label: String) {
+        suspend fun press(label: String) {
             waitFor(label) { shows(label) }
             scene.node(label)!!.click()
             settle()
         }
 
-        fun waitForStep(number: Int) = waitFor(step(number)) { shows(step(number)) }
+        suspend fun waitForStep(number: Int) = waitFor(step(number)) { shows(step(number)) }
 
         /** The «next phase» button, when the game shows it enabled. */
         private fun phaseButton() =
@@ -135,27 +152,37 @@ class TutorialGameTest {
                 node.labels.any { it.endsWith("→") } && node.config.getOrNull(SemanticsProperties.Disabled) == null
             }
 
-        fun closePhase() {
+        suspend fun closePhase() {
             waitFor("the phase button") { phaseButton() != null }
             phaseButton()!!.click()
             settle()
         }
 
         /** The person deploys and closes the deployment; the AI deploys and the turn comes back. */
-        fun deploy() {
+        suspend fun deploy() {
             press(text(Res.string.place_automatic))
             closePhase()
             waitFor("the turn of the person") { phaseButton() != null && !shows(text(Res.string.place_automatic)) }
         }
 
-        /** A tap on the map at [point], then frames past the wait for a second tap. */
-        fun tap(point: Offset) {
+        suspend fun waitFor(label: String) = waitFor(label) { shows(label) }
+
+        /**
+         * Whether a tap on the map at [point] changes anything written on screen. The map only takes a tap
+         * once no second one has come, so it draws for longer than that wait before giving up.
+         */
+        suspend fun tapChanges(point: Offset): Boolean {
+            val before = scene.labels()
             scene.sendPointerEvent(PointerEventType.Move, point, timeMillis = time / NANOS_PER_MILLI)
             scene.sendPointerEvent(PointerEventType.Press, point, timeMillis = time / NANOS_PER_MILLI)
             frame()
             scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = time / NANOS_PER_MILLI)
-            settle()
-            settle()
+            repeat(TAP_FRAMES) {
+                frame()
+                if (scene.labels() != before) return true
+                delay(FRAME_WAIT_MILLIS)
+            }
+            return false
         }
     }
 
@@ -167,10 +194,10 @@ class TutorialGameTest {
         App(session).play {
             waitForStep(1)
 
-            assertTrue(shows(text(Res.string.place_automatic)))
-            assertTrue(shows(text(Res.string.rb_help_see_rule)))
-            assertTrue(shows(text(Res.string.tut_next)))
-            assertTrue(shows(text(Res.string.tut_exit)))
+            waitFor(text(Res.string.place_automatic))
+            waitFor(text(Res.string.rb_help_see_rule))
+            waitFor(text(Res.string.tut_next))
+            waitFor(text(Res.string.tut_exit))
         }
     }
 
@@ -186,11 +213,11 @@ class TutorialGameTest {
 
                 press(text(Res.string.rb_help_see_rule))
 
-                assertTrue(shows(text(chapter)))
+                waitFor(text(chapter))
                 // Back from the chapter to the list, and from the list to the board.
                 press(text(Res.string.back))
                 press(text(Res.string.back))
-                assertEquals(before, scene.labels())
+                waitFor("the board as it was: $before") { scene.labels() == before }
             }
         }
     }
@@ -220,15 +247,17 @@ class TutorialGameTest {
             // The reinforcements of the first turn bring nothing: on to the movement.
             closePhase()
             waitForStep(5)
+            // Counted in the background: were it to arrive after a tap, it would pass for what the tap changed.
+            val unmoved = runBlocking { getPluralString(Res.plurals.phase_pending_unmoved, 2, 2) }.substringAfter("2")
+            waitFor("the counters still to move") { scene.labels().any { it.endsWith(unmoved) } }
 
             val card = scene.tagged(TUTORIAL_CARD_TEST_TAG)!!.layoutBounds
             val map = scene.tagged(BOARD_TEST_TAG)!!.layoutBounds
-            val before = scene.labels()
             val below = (card.bottom + map.bottom) / 2
+            // From the middle of the map outwards: near its edges a tap may fall on nothing.
             val reached =
-                (1..TAPS).any {
-                    tap(Offset(map.left + map.width * it / (TAPS + 1), below))
-                    scene.labels() != before
+                (1..TAPS).sortedBy { abs(2 * it - TAPS) }.any {
+                    tapChanges(Offset(map.left + map.width * it / (TAPS + 1), below))
                 }
             assertTrue(reached, "no tap under the card changed anything")
 
@@ -247,7 +276,7 @@ class TutorialGameTest {
 
             press(text(Res.string.tut_exit))
 
-            assertEquals(Destination.MainMenu, navigator.current)
+            waitFor("the main menu") { navigator.current == Destination.MainMenu }
             assertTrue(saves.list(library).isEmpty())
 
             navigator.openRulebook()
@@ -267,12 +296,12 @@ class TutorialGameTest {
 
             press(text(Res.string.game_menu))
 
-            assertTrue(shows(text(Res.string.rb_menu_entry)))
+            waitFor(text(Res.string.rb_menu_entry))
             assertNull(scene.node(text(Res.string.game_save)))
 
             press(text(Res.string.game_exit))
 
-            assertEquals(Destination.MainMenu, navigator.current)
+            waitFor("the main menu") { navigator.current == Destination.MainMenu }
             assertTrue(saves.list(library).isEmpty())
         }
     }
@@ -288,10 +317,10 @@ class TutorialGameTest {
 
             press(text(Res.string.tut_finish))
 
-            assertNull(scene.tagged(TUTORIAL_CARD_TEST_TAG))
+            waitFor("the board without the card") { scene.tagged(TUTORIAL_CARD_TEST_TAG) == null }
             assertTrue(settings.settings.value.tutorialCompleted)
             assertEquals(TutorialScript.steps.size, settings.settings.value.tutorialFurthestStep)
-            assertNotNull(scene.node(text(Res.string.place_automatic)))
+            waitFor(text(Res.string.place_automatic))
             deploy()
             assertNull(scene.tagged(TUTORIAL_CARD_TEST_TAG))
             assertTrue(saves.list(library).isEmpty())
@@ -327,11 +356,19 @@ class TutorialGameTest {
     }
 
     private companion object {
+        /**
+         * The thread the desktop app draws on. Compose changes the scene from it whatever the context of the
+         * scene, and by default the scene goes on with the AI and the tiles of the map in the background: drawn
+         * from any other thread, it breaks now and then.
+         */
+        val UI_THREAD = Executor { EventQueue.invokeLater(it) }.asCoroutineDispatcher()
+
         const val WIDTH = 1280
         const val HEIGHT = 800
         const val TAPS = 8
         const val SETTLE_FRAMES = 4
         const val MAX_FRAMES = 600
+        const val TAP_FRAMES = 40
         const val FRAME_WAIT_MILLIS = 30L
         const val FRAME_NANOS = 100_000_000L
         const val NANOS_PER_MILLI = 1_000_000L

@@ -76,10 +76,10 @@ class AiMovementTest {
             val together = alone.placed(second, spots[1])
             val profile =
                 if (context.ruleset.config.combat.eliminatesLoser) {
-                    // The exchange decides: one against one is even, two against one pays.
+                    // The exchange decides: one against one does not pay enough, two against one does.
                     val normal = AiProfiles.NORMAL
-                    assertTrue(value(context, alone, enemyHex, listOf(first), normal) <= 0.0, preset.id)
-                    assertTrue(value(context, together, enemyHex, listOf(first, second), normal) > 0.0, preset.id)
+                    assertFalse(worthAttacking(context, alone, enemyHex, listOf(first), normal), preset.id)
+                    assertTrue(worthAttacking(context, together, enemyHex, listOf(first, second), normal), preset.id)
                     normal
                 } else {
                     val one = odds(context, alone, enemyHex, listOf(first))
@@ -156,17 +156,18 @@ class AiMovementTest {
         attackers: List<CounterId>,
     ): Double = preview(context, state, target, attackers).odds.attackerWins
 
-    /** Value of the attack of [attackers] on [target], as the AI with [profile] sees it. */
-    private fun value(
+    /** Whether the AI with [profile] finds the attack of [attackers] on [target] worth making. */
+    private fun worthAttacking(
         context: GameContext,
         state: GameState,
         target: HexCoord,
         attackers: List<CounterId>,
         profile: AiProfile,
-    ): Double {
+    ): Boolean {
         val assessment = Assessment(context, state, Side.AXIS, profile)
         val preview = preview(context, state, target, attackers)
-        return assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(target)))
+        val value = assessment.judge.value(preview, assessment.attackCitiesValue(state, preview, listOf(target)))
+        return assessment.judge.worthAttacking(preview, value)
     }
 
     private fun preview(
