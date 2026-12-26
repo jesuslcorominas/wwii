@@ -57,4 +57,6 @@ llevan siempre ese dibujo.
 - Sobrio: sin celebrar a ningún régimen, sin lemas ni símbolos.
 
 `EndingsTest` comprueba los ficheros reales: que casan con los datos, que están en los dos idiomas, que no
-llevan palabras técnicas y que, con cualquier reparto de las ciudades que nombran, el texto elegido es cierto.
+llevan palabras técnicas, que cada ciudad que nombra un texto está en los `holds` o `lacks` de su final y que, con
+cualquier reparto de esas ciudades, sale el final que les corresponde. Que la frase diga lo correcto de cada
+ciudad hay que leerlo.

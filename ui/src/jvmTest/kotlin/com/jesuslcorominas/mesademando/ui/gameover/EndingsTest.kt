@@ -1,5 +1,7 @@
 package com.jesuslcorominas.mesademando.ui.gameover
 
+import com.jesuslcorominas.mesademando.core.map.CityId
+import com.jesuslcorominas.mesademando.core.map.HexMap
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.setup.ScenarioMap
 import com.jesuslcorominas.mesademando.core.victory.Victory
@@ -42,6 +44,63 @@ class EndingsTest {
             assertTrue(!technical.containsMatchIn(story.headline + story.body), "$story")
             assertTrue(!story.headline.endsWith('.') && story.body.endsWith('.'), "$story")
         }
+    }
+
+    /**
+     * The cities of [map] that [story] names: in Spanish as the map writes them and in English by their ids, which
+     * are their English names. The canal is that of Suez.
+     */
+    private fun citiesNamed(
+        story: EndingStory,
+        language: String,
+        map: HexMap,
+    ): Set<CityId> {
+        val text = "${story.headline}. ${story.body}"
+
+        fun says(name: String) = Regex("(?<!\\p{L})${Regex.escape(name)}(?!\\p{L})").containsMatchIn(text)
+        val named =
+            map.hexes.mapNotNull { it.city }.filter { city ->
+                val english =
+                    city.id.value
+                        .split('-')
+                        .joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+                says(if (language == "es") city.name else english)
+            }
+        return named.map { it.id }.toSet() + if (says("canal")) setOf(CityId("suez")) else emptySet()
+    }
+
+    /** A text that says how a city ended is only true if its case asks for it. */
+    @Test
+    fun everyCityATextNamesIsDeclaredByItsCase() {
+        for (endings in real) {
+            val map = library.setups.first { it.setup.id == endings.setup }.map
+            for (case in endings.cases) {
+                for (texts in listOf(case.won, case.lost)) {
+                    for ((language, story) in texts) {
+                        val undeclared = citiesNamed(story, language, map) - (case.holds + case.lacks).toSet()
+                        assertEquals(emptySet(), undeclared, "${endings.setup}, $language: $story")
+                        // «The capital» is one of them too, though it has no name here.
+                        if ("capital" in story.body) assertTrue((case.holds + case.lacks).isNotEmpty(), "$story")
+                    }
+                }
+            }
+            // Nobody wins a draw, so it cannot ask for any city.
+            for ((language, story) in endings.draw.orEmpty()) {
+                assertEquals(emptySet(), citiesNamed(story, language, map), "$story")
+            }
+        }
+    }
+
+    @Test
+    fun theCitiesOfATextAreFoundInBothLanguages() {
+        val map = setup.map
+        val found = { text: String, language: String ->
+            citiesNamed(EndingStory("a", text), language, map).map { it.value }.toSet()
+        }
+        assertEquals(setOf("moscow", "paris"), found("París y Moscú siguen en pie.", "es"))
+        assertEquals(setOf("moscow", "paris"), found("Paris and Moscow still stand.", "en"))
+        assertEquals(setOf("le-havre", "suez"), found("The fleet leaves the canal for Le Havre.", "en"))
+        assertEquals(emptySet(), found("El Reich pide el armisticio.", "es"))
     }
 
     /** Every way the winners can hold the cities the texts speak of gives a case true of it, tried in order. */
