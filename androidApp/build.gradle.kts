@@ -13,10 +13,10 @@ kotlin {
 // only some, packaging a release fails and names the ones missing.
 val releaseSigningSources =
     mapOf(
-        "ANDROID_KEYSTORE_PATH" to "android.signing.storeFile",
-        "ANDROID_KEYSTORE_PASSWORD" to "android.signing.storePassword",
-        "ANDROID_KEY_ALIAS" to "android.signing.keyAlias",
-        "ANDROID_KEY_PASSWORD" to "android.signing.keyPassword",
+        "KEYSTORE_FILE" to "android.signing.storeFile",
+        "KEYSTORE_PASSWORD" to "android.signing.storePassword",
+        "KEY_ALIAS" to "android.signing.keyAlias",
+        "KEY_PASSWORD" to "android.signing.keyPassword",
     )
 val releaseSigning: Map<String, String?> =
     releaseSigningSources.mapValues { (variable, property) ->
@@ -53,10 +53,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(releaseSigning.getValue("ANDROID_KEYSTORE_PATH")!!)
-                storePassword = releaseSigning.getValue("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = releaseSigning.getValue("ANDROID_KEY_ALIAS")
-                keyPassword = releaseSigning.getValue("ANDROID_KEY_PASSWORD")
+                storeFile = file(releaseSigning.getValue("KEYSTORE_FILE")!!)
+                storePassword = releaseSigning.getValue("KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("KEY_PASSWORD")
             }
         }
     }

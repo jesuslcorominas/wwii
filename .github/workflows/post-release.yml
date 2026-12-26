@@ -6,20 +6,77 @@ on:
     branches:
       - main
 
-# Nothing by default. github-release writes the release with GITHUB_TOKEN; sync-develop
-# acts as botominas and only needs to read with GITHUB_TOKEN.
+# Nothing by default. promote only reads the repository and its runs; github-release writes the release
+# with GITHUB_TOKEN; sync-develop acts as botominas and only needs to read with GITHUB_TOKEN.
 permissions: {}
+
+env:
+  PACKAGE_NAME: com.jesuslcorominas.mesademando.wwii
 
 jobs:
   # ─────────────────────────────────────────────────────────────
-  # 1. GitHub Release (only on release/* merges)
+  # 1. Promote to production in Google Play (only on release/* merges)
+  # publish-android.yml already uploaded app.versionCode to the beta track from the release branch.
+  # This assigns that same code to production: nothing is built or uploaded. Full rollout by default;
+  # the repository variable PLAY_ROLLOUT_FRACTION (in (0, 1]) makes it staged. It fails, and publishes
+  # nothing, if the code is not in beta or the service account is missing.
+  #
+  # It also fails if the last commit of the release has no Publish Android run that uploaded its bundle:
+  # merged before that run ended (or before the versionCode bump), beta would still hold the build of an
+  # older commit. UPLOAD_JOB must be the exact name of the upload job in publish-android.yml.
+  # ─────────────────────────────────────────────────────────────
+  promote:
+    name: Promote to production
+    if: |
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check the merged commit is the one in beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPLOAD_JOB: Upload to Google Play (beta)
+        run: |
+          RUN_ID=$(gh api "repos/$GH_REPO/actions/workflows/publish-android.yml/runs?head_sha=$HEAD_SHA&status=success" \
+            --jq '.workflow_runs[0].id // empty')
+          UPLOADED=0
+          if [ -n "$RUN_ID" ]; then
+            UPLOADED=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+              --jq '[.jobs[] | select(.name == env.UPLOAD_JOB and .conclusion == "success")] | length')
+          fi
+          if [ "$UPLOADED" != "1" ]; then
+            echo "::error::El último commit de la release (${HEAD_SHA:0:7}) no tiene un run de Publish Android que haya subido su bundle a beta. No se promociona nada. Ver docs/publicacion.md."
+            exit 1
+          fi
+          echo "El bundle de ${HEAD_SHA:0:7} se subió a beta en el run $RUN_ID."
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Promote versionCode from beta to production
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_ROLLOUT_FRACTION: ${{ vars.PLAY_ROLLOUT_FRACTION }}
+        run: |
+          CODE=$(grep -E '^app\.versionCode=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          bash .github/scripts/play-release.sh promote "$CODE"
+
+  # ─────────────────────────────────────────────────────────────
+  # 2. GitHub Release (only on release/* merges, and only once promote succeeded)
   # The version comes from app.versionName in gradle.properties.
   # ─────────────────────────────────────────────────────────────
   github-release:
     name: Create GitHub Release
+    needs: promote
     if: |
       github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'release/')
+      startsWith(github.event.pull_request.head.ref, 'release/') &&
+      needs.promote.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,7 +107,7 @@ jobs:
           prerelease: false
 
   # ─────────────────────────────────────────────────────────────
-  # 2. Desktop installers attached to the release (only on release/* merges)
+  # 3. Desktop installers attached to the release (only on release/* merges)
   # desktop-packages builds dmg, msi and deb with read-only access. attach-desktop-packages
   # uploads them once the release exists, and only if all three built: never a partial set.
   # It runs no code from the repository (no checkout).
@@ -100,61 +157,8 @@ jobs:
           echo "Adjuntados a $TAG: ${files[*]}"
 
   # ─────────────────────────────────────────────────────────────
-  # 3. Signed Android bundle attached to the release (only on release/* merges)
-  # android-bundle builds and signs the AAB with read-only access. Without the signing secrets it
-  # warns and signs nothing, and attach-android-bundle is skipped: the release never fails for that.
-  # attach-android-bundle runs no code from the repository (no checkout).
-  # ─────────────────────────────────────────────────────────────
-  android-bundle:
-    name: Android bundle
-    needs: github-release
-    if: |
-      github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'release/')
-    permissions:
-      contents: read
-    uses: ./.github/workflows/android-bundle.yml
-    with:
-      sign: true
-    secrets:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
-  attach-android-bundle:
-    name: Attach Android bundle to the release
-    needs: [github-release, android-bundle]
-    if: |
-      github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'release/') &&
-      needs.android-bundle.outputs.signed == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download bundle
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: android-bundle
-          path: bundle
-
-      - name: Upload bundle to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v${{ needs.github-release.outputs.version_name }}
-        run: |
-          shopt -s nullglob
-          files=(bundle/*.aab)
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "::error::Se esperaba un AAB y hay ${#files[@]}; no se adjunta nada."
-            exit 1
-          fi
-          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
-          echo "Adjuntado a $TAG: ${files[*]}"
-
-  # ─────────────────────────────────────────────────────────────
   # 4. Sync main → develop (on any merge to main)
+  # Independent of promote: develop gets main back even if the promotion failed.
   # Always opens a PR (develop is protected by CI Gate). Without conflicts it
   # enables auto-merge so it lands as soon as CI passes.
   # ─────────────────────────────────────────────────────────────
