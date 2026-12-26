@@ -422,6 +422,14 @@ jobs:
       - name: Test the PR-Agent verdict
         run: bash .github/scripts/pr-agent-verdict-test.sh
 
+      # Publishing runs only on release branches and after a merge: the table tests of its scripts run
+      # here, against a fake Play and throwaway keys, so a change to them is checked before it lands.
+      - name: Test the Google Play script
+        run: bash .github/scripts/play-release-test.sh
+
+      - name: Test the bundle signature check
+        run: bash .github/scripts/verify-bundle-signature-test.sh
+
       - name: Check required jobs
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}

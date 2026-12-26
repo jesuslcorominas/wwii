@@ -236,8 +236,9 @@ GitHub Actions:
   en `main`.
 - Acciones fijadas por SHA, wrapper de Gradle verificado y sin secretos en los jobs que ejecutan código
   de la PR.
-- **Releases**: un push a `release/**` abre la PR a `main`; al mergearla se crea el GitHub Release
-  `v<versión>` y una PR de sincronización `main → develop`.
+- **Releases**: un push a `release/**` abre la PR a `main` y sube la app a la beta de Google Play; al
+  mergearla pasa a producción y se crean el GitHub Release `v<versión>` y una PR de sincronización
+  `main → develop` ([Publicación](docs/publicacion.md)).
 
 Más detalle en [CONTRIBUTING.md](CONTRIBUTING.md).
 

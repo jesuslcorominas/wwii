@@ -1,7 +1,7 @@
 # Publicación
 
-Cómo se distribuyen las versiones de la app. Por ahora cubre el escritorio y el bundle firmado de
-Android; la subida a Google Play y la versión web quedan pendientes.
+Cómo se distribuyen las versiones de la app: los instaladores de escritorio y Android en Google Play. iOS y
+la versión web quedan pendientes.
 
 ## Escritorio
 
@@ -30,10 +30,11 @@ funciona en esos equipos.
     empaquetado sin hacer una release.
   - Corre solo en las PR a `develop` que tocan `desktopApp/` o el propio workflow. No forma parte de
     `CI Gate`: un fallo se ve en la PR pero no bloquea el merge.
-- **Workflow `Post-Release`**: al mergear `release/*` en `main`, crea la release, llama a
-  `Desktop Packages` y, si los tres instaladores se han generado, los adjunta a la release. Si falla
-  alguno no se adjunta ninguno y la release queda creada sin instaladores; se pueden adjuntar después
-  lanzando `Desktop Packages` a mano sobre `main` y subiendo los artefactos a la release.
+- **Workflow `Post-Release`**: al mergear `release/*` en `main`, y si la versión de Android ha pasado a
+  producción en Google Play (ver [Android](#android)), crea la release, llama a `Desktop Packages` y, si
+  los tres instaladores se han generado, los adjunta a la release. Si falla alguno no se adjunta ninguno y
+  la release queda creada sin instaladores; se pueden adjuntar después lanzando `Desktop Packages` a mano
+  sobre `main` y subiendo los artefactos a la release.
 
 En local, `./gradlew :desktopApp:packageReleaseAssets` genera el instalador del sistema en el que se
 ejecuta y lo deja en `desktopApp/build/release-assets/` con el mismo nombre que en la release.
@@ -70,84 +71,225 @@ y un certificado de firma de código para Windows, guardados como secretos del r
 
 ## Android
 
-### Qué se publica
+La app se publica en Google Play desde la CI, en dos pasos:
 
-Cada release adjunta a la GitHub Release el Android App Bundle firmado con la clave de subida:
-`MesaDeMando-WWII-<versión>-android.aab`, con `<versión>` igual a `app.versionName` de `gradle.properties`. Es el
-fichero que se sube a Google Play; no se instala directamente en un dispositivo. El AAB solo aparece si
-los secrets de firma están cargados; sin ellos la release se crea igual, sin el AAB y con un aviso en el
-run.
+1. **Beta (prueba abierta).** Cada push a una rama `release/x.y.z` compila el bundle, lo firma y lo sube a la
+   pista beta.
+2. **Producción.** Al fusionar la PR de esa release en `main`, el mismo `versionCode` que está en beta pasa a
+   producción. No se compila ni se sube nada nuevo.
 
-### Cómo se genera
+> [!WARNING]
+> **Fusionar la PR de release en `main` publica la app en producción, para todo el mundo.** Mientras solo se
+> quiera repartir la beta, esa PR se deja abierta.
 
-- **Workflow `Android Bundle`** (`.github/workflows/android-bundle.yml`): construye
-  `:androidApp:bundleRelease`, lo firma, comprueba la firma con `jarsigner` y sube el AAB como artefacto
-  `android-bundle` del run (se guarda 7 días).
-  - Se lanza a mano desde la pestaña Actions (Run workflow) para generar un AAB firmado sin hacer una
-    release.
-  - En las PR a `develop` que tocan `androidApp/` o el propio workflow construye el AAB **sin firmar**,
-    solo para comprobar que se genera. Esos runs nunca leen los secrets de firma. No forma parte de
-    `CI Gate`.
-- **Workflow `Post-Release`**: al mergear `release/*` en `main`, tras crear la release llama a
-  `Android Bundle` con firma y adjunta el AAB a la release.
+### Cómo funciona
 
-### Clave de subida
+- **Workflow `Publish Android`** (`.github/workflows/publish-android.yml`): corre con cada push a `release/**`,
+  o a mano desde una de esas ramas. Comprueba la configuración, pregunta a Play si el `versionCode` está
+  libre, genera el bundle firmado y lo sube a beta con las Novedades de
+  `distribution/whatsnew/whatsnew-es-ES` (500 caracteres como máximo).
+- **Workflow `Post-Release`** (`.github/workflows/post-release.yml`): al fusionar `release/*` en `main`, el
+  job `promote` pasa la build de beta a producción. Solo si sale bien se crean la GitHub Release y los
+  instaladores de escritorio. La PR `main → develop` se abre en cualquier caso.
+- **Workflow `Android Bundle`** (`.github/workflows/android-bundle.yml`): compila y firma el bundle. Lo usa
+  `Publish Android` y también se puede lanzar a mano (Run workflow) para obtener un AAB firmado sin publicar
+  nada. En las PR a `develop` que tocan `androidApp/`, el workflow o el script de la firma compila **sin firmar**,
+  sin leer ningún secret; no forma parte de `CI Gate`.
 
-La firma usa una clave de subida guardada en un keystore que se genera una vez, fuera del repositorio.
-El repositorio ignora `*.jks` y `*.keystore`, pero el keystore no debe estar nunca dentro de la carpeta
-del proyecto.
+El AAB firmado queda 30 días como artefacto `android-bundle` del run. No se adjunta a la GitHub Release: el
+que vale es el que tiene Play, y un AAB no se instala directamente en un dispositivo.
 
-```bash
-keytool -genkeypair -v -keystore ~/claves/wwii-upload.jks -storetype PKCS12 \
-  -alias wwii-upload -keyalg RSA -keysize 4096 -validity 10000
-```
+Antes de subirlo, la CI comprueba que el AAB está firmado con el certificado esperado y no con cualquiera
+(`.github/scripts/verify-bundle-signature.sh`).
 
-`keytool` pide la contraseña del keystore y los datos del certificado. En un keystore PKCS12 la
-contraseña de la clave es la misma que la del keystore.
+### El versionCode
 
-### Secrets del repositorio
+Play no admite dos veces el mismo `versionCode`. Si el `app.versionCode` de `gradle.properties` ya está en
+Play, **botominas** lo cambia por el siguiente libre con el commit `chore: subir versionCode a N` en la misma
+rama. Ese push lanza otro run, que es el que sube el bundle. No hace falta tocarlo a mano, pero antes de
+volver a empujar hay que traerse ese commit con `git pull`.
 
-En Settings → Secrets and variables → Actions hay que crear cuatro secrets:
+Un run que ya ha subido su build no se relanza entero: su código ya está ocupado, así que fallaría o subiría
+otra build, y con el run en rojo la release no se promociona. Si falla solo la subida, se relanzan los jobs
+fallidos.
+
+### Secrets y variables
+
+Se crean en GitHub → Settings → Secrets and variables → Actions.
+
+En la pestaña **Secrets**:
 
 | Secret | Valor |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | El keystore codificado en base64: `base64 -i ~/claves/wwii-upload.jks \| pbcopy` en macOS, `base64 -w0 ~/claves/wwii-upload.jks` en Linux |
-| `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore |
-| `ANDROID_KEY_ALIAS` | Alias de la clave (`wwii-upload` en el ejemplo) |
-| `ANDROID_KEY_PASSWORD` | Contraseña de la clave |
+| `KEYSTORE_BASE64` | El keystore de la clave de subida, en base64 |
+| `KEYSTORE_PASSWORD` | Contraseña del keystore |
+| `KEY_ALIAS` | Alias de la clave (`wwii-upload` en el ejemplo de abajo) |
+| `KEY_PASSWORD` | Contraseña de la clave; en un keystore PKCS12 es la misma que la del keystore |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | El fichero JSON de la clave de la cuenta de servicio, entero |
+| `BOTOMINAS_TOKEN` | Ya existe. Se usa para subir el `versionCode` |
 
-Si falta alguno, `Android Bundle` avisa de cuáles faltan y termina sin AAB firmado.
+En la pestaña **Variables**:
+
+| Variable | Valor |
+|---|---|
+| `UPLOAD_CERT_SHA256` | Obligatoria. Huella SHA-256 del certificado de la clave de subida. No es secreta. Vale con o sin dos puntos, en mayúsculas o minúsculas |
+| `PLAY_ROLLOUT_FRACTION` | Opcional. Parte de los usuarios que recibe la versión de producción, mayor que 0 y como mucho 1 (por ejemplo, `0.2`). Sin ella, todos. Para ampliar después el despliegue se usa Play Console |
+
+### Una sola vez
+
+#### 1. Crear la clave de subida
+
+El keystore se guarda fuera de la carpeta del proyecto. `keytool` viene con el JDK y pregunta la contraseña y
+los datos del certificado.
+
+Bash:
+
+```bash
+mkdir -p ~/claves
+keytool -genkeypair -v -keystore ~/claves/wwii-upload.jks -storetype PKCS12 -alias wwii-upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\claves"
+keytool -genkeypair -v -keystore "$HOME\claves\wwii-upload.jks" -storetype PKCS12 -alias wwii-upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Hay que guardar el keystore y su contraseña en al menos dos sitios seguros fuera del repositorio. Los secrets
+de GitHub no sirven de copia: no se pueden leer una vez guardados.
+
+#### 2. Guardar la huella y los secrets de firma
+
+La huella es la línea `SHA256:` de este comando, y va en la variable `UPLOAD_CERT_SHA256`:
+
+```bash
+keytool -list -v -keystore ~/claves/wwii-upload.jks -alias wwii-upload
+```
+
+```powershell
+keytool -list -v -keystore "$HOME\claves\wwii-upload.jks" -alias wwii-upload
+```
+
+El keystore en base64 va directo al secret `KEYSTORE_BASE64` con `gh`, sin pasar por el portapapeles. El comando
+comprueba antes que el fichero existe y no está vacío: sin eso, `gh` crearía un secret vacío. Si no sale el
+mensaje de `gh` que confirma el secret, no se ha guardado nada y hay que revisar la ruta.
+
+```bash
+test -s ~/claves/wwii-upload.jks && base64 < ~/claves/wwii-upload.jks | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii
+```
+
+```powershell
+if ($b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\claves\wwii-upload.jks"))) { $b64 | gh secret set KEYSTORE_BASE64 --repo jesuslcorominas/wwii }
+```
+
+Los otros tres se crean en la web o con estos comandos, iguales en Bash y en PowerShell. Cada uno pregunta el
+valor sin mostrarlo, así que hay que lanzarlos de uno en uno:
+
+```powershell
+gh secret set KEYSTORE_PASSWORD --repo jesuslcorominas/wwii
+```
+
+```powershell
+gh secret set KEY_ALIAS --repo jesuslcorominas/wwii
+```
+
+```powershell
+gh secret set KEY_PASSWORD --repo jesuslcorominas/wwii
+```
+
+#### 3. Crear la app y subir la primera versión a mano
+
+La API de Play no funciona con una app que todavía no tiene ninguna versión
+([documentación](https://developers.google.com/android-publisher/edits)), así que la primera se sube desde
+Play Console:
+
+1. Crear la app en Play Console. El paquete queda fijado con la primera subida y ya no se puede cambiar:
+   `com.jesuslcorominas.mesademando.wwii` (ADR 0045).
+2. Mantener activado **Play App Signing**: Google guarda la clave de firma de la app y la de este documento es
+   solo la de subida, que se puede sustituir si se pierde.
+3. En GitHub, Actions → `Android Bundle` → Run workflow sobre `develop`. Descargar el artefacto
+   `android-bundle` y descomprimirlo: dentro está el AAB.
+4. Opcional: subirlo antes a la **prueba interna** (Probar y publicar → Pruebas → Prueba interna), con hasta
+   100 testers. Quien se apunte a la interna no recibe la prueba abierta hasta que salga de ella
+   ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9845334?hl=es)).
+5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB, y
+   enviarla a revisión. Es la pista `beta` de la API.
+
+Hasta que esa primera versión esté publicada, las subidas desde la CI pueden fallar.
+
+> [!NOTE]
+> En las cuentas personales de Play creadas después del 13 de noviembre de 2023, la prueba abierta no está
+> disponible hasta tener acceso a producción. Para pedirlo hace falta antes una prueba cerrada con al menos 12
+> testers apuntados durante 14 días seguidos
+> ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465?hl=es)). Con una cuenta
+> así, este flujo no sirve hasta completar ese paso.
+
+#### 4. Crear la cuenta de servicio
+
+1. En un proyecto de Google Cloud, activar **Google Play Developer API**.
+2. En IAM y administración → Cuentas de servicio, crear una cuenta y, dentro de ella, una clave de tipo JSON.
+3. En Play Console → Usuarios y permisos, invitar al correo de esa cuenta y darle permisos solo sobre esta app:
+   ver la información de la app y publicar en las pistas de prueba y en producción.
+4. Guardar el JSON en el secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` y borrar después el fichero descargado, que
+   no lleva contraseña. Si hiciera falta otra vez, se crea una clave nueva. Igual que con el keystore, el comando
+   no hace nada si el fichero no existe o está vacío: hay que borrarlo solo después de ver la confirmación de `gh`.
+
+```bash
+test -s clave.json && gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii < clave.json
+```
+
+```powershell
+if ($json = Get-Content -Raw clave.json) { $json | gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii }
+```
+
+### Cada release
+
+1. Crear la rama `release/x.y.z` desde `develop`. En ella, poner esa versión en `app.versionName`
+   (`gradle.properties`) y actualizar `distribution/whatsnew/whatsnew-es-ES` y `CHANGELOG.md`.
+2. Empujar la rama. Se abre sola la PR a `main` y `Publish Android` sube la build a beta.
+3. Para corregir algo, empujar más commits a la misma rama: cada push sube una build nueva a beta. Si se hacen
+   varios pushes seguidos, los runs van de uno en uno y los intermedios pueden cancelarse; el último sí se sube.
+   La PR sigue abierta mientras dure la prueba.
+4. Cuando la build esté lista para todo el mundo, y con el `Publish Android` del último commit en verde,
+   fusionar la PR. **Ese merge la publica en producción.**
+
+La primera vez que se pase a producción, antes hay que tener completas en Play Console la ficha, las
+declaraciones de la app y los países de producción. Esa primera vez `PLAY_ROLLOUT_FRACTION` tiene que estar sin
+crear: Play solo admite el despliegue gradual en las actualizaciones
+([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/6346149?hl=es)).
+
+### Si algo falla
+
+| Qué pasa | Qué hacer |
+|---|---|
+| «Falta configuración» | El mensaje nombra los secrets o la variable que faltan. No se ha publicado nada. Crearlos y relanzar el run |
+| «Está firmado con otro certificado» | El keystore del secret no es el de la huella de `UPLOAD_CERT_SHA256`. Revisar cuál de los dos está mal |
+| «Package not found» o un rechazo de Play al subir | La primera versión no está publicada todavía o la cuenta de servicio no tiene permisos sobre la app |
+| El `versionCode` de la última subida automática ya está en Play | O se ha relanzado un run que ya había subido su build, o algo ocupó ese código. Mirarlo en Play Console antes de volver a empujar |
+| «El último commit de la release no tiene un run…» al fusionar | Se fusionó antes de que esa build llegara a beta. No se ha tocado producción. Si su `Publish Android` acaba bien, relanzar los jobs fallidos de `Post-Release`. Si ese commit no va a tener build, promocionar una desde Play Console; entonces la GitHub Release se crea a mano |
+| La promoción falla por otro motivo | No se crean la GitHub Release ni los instaladores. Corregir la causa y relanzar los jobs fallidos de `Post-Release` |
 
 ### Firmar en local
 
-`androidApp/build.gradle.kts` lee los cuatro valores de variables de entorno o, si no están, de
-propiedades de Gradle (por ejemplo en `~/.gradle/gradle.properties`, nunca en el del proyecto):
+`androidApp/build.gradle.kts` lee los cuatro valores de variables de entorno o, si no están, de propiedades de
+Gradle (por ejemplo en `~/.gradle/gradle.properties`, nunca en el del proyecto):
 
 | Variable de entorno | Propiedad de Gradle |
 |---|---|
-| `ANDROID_KEYSTORE_PATH` (ruta absoluta al keystore) | `android.signing.storeFile` |
-| `ANDROID_KEYSTORE_PASSWORD` | `android.signing.storePassword` |
-| `ANDROID_KEY_ALIAS` | `android.signing.keyAlias` |
-| `ANDROID_KEY_PASSWORD` | `android.signing.keyPassword` |
+| `KEYSTORE_FILE` (ruta absoluta al keystore) | `android.signing.storeFile` |
+| `KEYSTORE_PASSWORD` | `android.signing.storePassword` |
+| `KEY_ALIAS` | `android.signing.keyAlias` |
+| `KEY_PASSWORD` | `android.signing.keyPassword` |
 
 Con los cuatro, `./gradlew :androidApp:bundleRelease` genera el AAB firmado en
-`androidApp/build/outputs/bundle/release/`. Sin ninguno, la release se genera sin firmar, como hasta
-ahora, y `check` y las builds de debug no cambian. Con solo una parte, empaquetar la release falla y
-nombra los que faltan. La build `benchmark` sigue firmada con la clave de debug.
+`androidApp/build/outputs/bundle/release/`. Sin ninguno, lo genera sin firmar, y `check` y las builds de debug
+no cambian. Con solo una parte, empaquetar la release falla y nombra los que faltan. La build `benchmark`
+sigue firmada con la clave de debug.
 
-### Copia de seguridad del keystore
+### Si se pierde la clave de subida
 
-Hay que guardar el keystore y sus contraseñas en al menos dos sitios seguros fuera del repositorio, por
-ejemplo un gestor de contraseñas y una copia cifrada aparte. Los secrets de GitHub no sirven de copia:
-no se pueden leer una vez guardados.
-
-Si la app se publica firmada directamente con esta clave y se pierde, no se puede publicar ninguna
-actualización: habría que darla de alta como una app nueva. Con **Play App Signing**, que Google Play
-activa por defecto en las apps nuevas, Google guarda la clave de firma de la app y esta pasa a ser solo
-la clave de subida: si se pierde o se filtra, se puede pedir a Google que registre una nueva. Conviene
-usar Play App Signing desde la primera subida.
-
-### Antes de la primera subida a Google Play
-
-El `applicationId` no se puede cambiar una vez publicada la app. Es `com.jesuslcorominas.mesademando.wwii`
-(ADR 0045), en `androidApp/build.gradle.kts`.
+Con Play App Signing se puede registrar otra: se crea una clave nueva, se exporta su certificado y se pide el
+cambio en la página de Play App Signing de Play Console
+([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9842756?hl=es)). Después hay que
+actualizar los cuatro secrets de firma y `UPLOAD_CERT_SHA256`.

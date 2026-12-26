@@ -12,7 +12,9 @@ concurrency:
 permissions:
   contents: read
 
-# Store publishing (Play, TestFlight) is added when there is an app to publish.
+# Publishing to Google Play runs in publish-android.yml (beta, on each push to the release branch) and
+# in post-release.yml (production, after the merge). This workflow runs the PR's code, so it never gets
+# the signing or Play credentials.
 
 jobs:
   # ─────────────────────────────────────────────────────────────
