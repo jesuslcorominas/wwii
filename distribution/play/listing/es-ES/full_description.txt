@@ -1,37 +1,23 @@
-Mesa de Mando: WWII es un juego de estrategia por turnos sobre la Segunda Guerra Mundial en Europa y el norte de África. Dirige al Eje, a los Aliados occidentales o a la URSS sobre un mapa de hexágonos: despliega tus fichas, muévelas por tierra, mar y aire, combate y toma las ciudades que deciden la guerra.
+Septiembre de 1939. El mapa de Europa está extendido sobre la mesa y todos esperan tus órdenes.
 
-CAMPAÑA Y ESCENARIOS
-• Campaña de Europa 1939-1945: 18 turnos, de septiembre de 1939 a agosto de 1945, con los tres bandos.
-• Francia 1940: 4 turnos.
-• Barbarroja 1941: 5 turnos.
-• Norte de África 1941-1942: 6 turnos.
-Los escenarios se juegan en una parte del mapa y tienen sus propias ciudades objetivo.
+Mesa de Mando: WWII te pone al frente del Eje, de los Aliados o de la Unión Soviética. Tú decides dónde resistir, cuándo atacar y qué ciudad no se puede perder. Ya sabes cómo acabó aquella guerra. Esta, todavía no.
 
-A TU MANERA
-• Contra la IA, con tres niveles de dificultad.
-• Con más gente en el mismo dispositivo, pasándolo en cada turno: hasta tres personas en la campaña y dos en los escenarios. El mapa se oculta hasta que la siguiente persona está lista.
-• Una persona puede llevar varios bandos y dejar el resto a la IA.
+ELIGE DÓNDE EMPIEZA TU GUERRA
+• Europa, 1939-1945. La guerra entera, desde los primeros disparos hasta que callan las armas.
+• Francia, 1940. Los blindados avanzan hacia París y queda muy poco tiempo para pararlos.
+• Barbarroja, 1941. Un frente inmenso, y Moscú al fondo.
+• Norte de África, 1941-1942. Arena, puertos lejanos y el canal de Suez en juego.
 
-DOS REGLAMENTOS
-• Clásico, más sencillo, y Avanzado, con retirada y avance tras el combate, iniciativa y ciudades clave.
-• Puedes combinar bloques de reglas de los dos al crear la partida.
+A SOLAS O EN COMPAÑÍA
+Mide tus planes contra la máquina, que puede ponértelo fácil o no darte tregua. O pásale el móvil a quien tengas al lado: en la guerra completa cabéis hasta tres. El mapa se tapa al cambiar de manos, así que nadie verá lo que estás tramando.
 
-EN EL TABLERO
-• Al tocar una ficha ves adónde puede llegar. Si no llega a un hexágono, el juego te dice por qué.
-• Antes de tirar los dados ves la probabilidad de ganar, de perder y de que no pase nada.
-• Barcos y aviones transportan tropas, y las ciudades conquistadas cambian de manos.
-• Un registro recoge lo que ha pasado en toda la partida.
+SI ES TU PRIMERA VEZ
+No hace falta que sepas de juegos de guerra. El tutorial te lleva de la mano por la Francia de 1940 y las reglas están siempre a mano. Antes de cada ataque sabrás qué opciones tienes de ganarlo. Lo demás es cosa de los dados.
 
-PARA EMPEZAR
-• Tutorial guiado sobre una partida corta de Francia 1940.
-• Reglamento completo dentro de la app, también durante la partida.
+Y si te tienes que ir, vete tranquilo: la partida se guarda sola y la guerra te espera.
 
-COMODIDAD
-• La partida se guarda sola al final de cada fase y puedes tener varias guardadas.
-• Tamaño del texto ajustable, tramas para distinguir los bandos sin depender del color y animaciones que se pueden acelerar o quitar.
-• En español e inglés. Los nombres de naciones, campañas y reglamentos aparecen en español.
+LO TUYO ES TUYO
+No es necesario que te registres, no hay anuncios y puedes jugar sin conexión. Tus partidas se quedan en tu móvil y nadie las ve. Si quieres leerlo con más detalle, aquí está la política de privacidad:
+https://jesuslcorominas.github.io/wwii/privacidad.html
 
-TU PRIVACIDAD
-• Sin cuentas, sin anuncios y sin conexión a internet.
-• Tus partidas y tus ajustes se guardan en tu dispositivo.
-Política de privacidad: https://jesuslcorominas.github.io/wwii/privacidad.html
+Mesa de Mando: WWII es un juego de estrategia por turnos, en español y en inglés.

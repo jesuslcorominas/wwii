@@ -357,6 +357,8 @@ Principios, en orden de prioridad:
 | Geografía del mapa (costas, países, ríos, lagos) | Natural Earth 1:50m | Dominio público |
 | Relieve sombreado con tintes de altitud (fondo del tablero) | Natural Earth | Dominio público |
 | Emblemas, símbolos de tipo, iconos de mapa e iconos de interfaz | Dibujo propio (SVG generado) | Propio |
+| Icono de la app y fondo de mapa (gráfico de la tienda y pantalla de carga) | Imagen aportada por el titular del proyecto | Propio |
+| Silueta monocroma del icono (Android) | Hexágono derivado del icono de la app, con el símbolo de tierra de las fichas | Propio |
 
 Toda incorporación nueva de fuente, icono o textura se añade a esta tabla antes de usarse.
 

@@ -264,6 +264,22 @@ Están en `distribution/play/listing/es-ES/`, solo en español. Los límites son
 La categoría es Juego → Estrategia y el correo de contacto, `admin@jesuslcorominas.com`. La ficha solo describe
 lo que la app hace en la versión publicada: al añadir o quitar una función se revisan los textos.
 
+#### Gráficos de la ficha
+
+También están en `distribution/play/listing/es-ES/`, con los requisitos de la
+[ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9866151?hl=es):
+
+| Fichero | Campo | Formato |
+|---|---|---|
+| `icon.png` | Icono de la aplicación | 512 × 512, PNG de 32 bits y 1024 KB como máximo. Cuadrado y opaco: Play redondea las esquinas y pone la sombra |
+| `feature_graphic.png` | Gráfico destacado | 1024 × 500, PNG de 24 bits sin transparencia |
+
+Texto alternativo del gráfico destacado (140 caracteres como máximo): «Carro de combate en un hexágono de latón con
+el mapa de Europa, junto al nombre Mesa de Mando: WWII».
+
+Play puede recortar los bordes del gráfico destacado: el hexágono y el nombre quedan a 50 px o más de cada uno.
+Faltan las capturas de pantalla.
+
 #### Política de privacidad
 
 El workflow `Pages` (`.github/workflows/pages.yml`) publica la carpeta `site/` en GitHub Pages con cada merge a
@@ -305,7 +321,7 @@ Console, así que estas respuestas van por tema:
 |---|---|---|
 | Violencia | Sí, leve y sin representar | Las unidades son fichas con una silueta sobre un mapa, y una baja es una ficha que desaparece. No hay personas, sangre ni heridas |
 | Contexto bélico real | Sí | Es la Segunda Guerra Mundial y se puede jugar con el Eje. Los textos nombran al Reich, las ciudades tomadas y a los refugiados |
-| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación. **Duda:** comprobarlo también en el icono, el gráfico destacado y las capturas |
+| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación, y el icono y el gráfico destacado, un carro sin insignias. **Duda:** comprobarlo también en las capturas |
 | Discriminación | No | **Duda:** el juego no menciona la persecución ni el exterminio. Si se pregunta por contenido histórico sensible, hay que indicar el contexto bélico |
 | Miedo, sexo, lenguaje soez y drogas | No | No aparecen |
 | Apuestas o azar simulado | No | Los dados resuelven combates, sin apuestas ni premios. **Duda:** si se pregunta por dados en general, contestar que sí y explicarlo |

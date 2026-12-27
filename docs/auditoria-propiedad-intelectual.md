@@ -38,7 +38,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 | Guía visual, tokens, paleta, mocks y exportaciones | `docs/diseno/` | Propio | Los mocks HTML cargan las fuentes desde Google Fonts por URL; son documentación y no viajan con la app |
 | Fuentes | `ui/.../font/` | Tercero con licencia | Barlow Condensed, Inter y un recorte renombrado de Playfair Display, SIL OFL 1.1, con su licencia en la app |
 | Bibliotecas | Dependencias de Gradle | Tercero con licencia | Apache 2.0 y BSD-3; falta mostrar sus avisos en la app: [#133](https://github.com/jesuslcorominas/wwii/issues/133) |
-| Icono de la app | (sin icono final) | **Pendiente** | Borrador en el lienzo de diseño (lámina `Icono`); se cierra con el nombre definitivo |
+| Icono de la app y fondo de mapa | `androidApp/.../res/`, `iosApp/iosApp/Assets.xcassets/`, `distribution/play/listing/es-ES/` | Propio | Imagen aportada por el titular del proyecto. De ella salen el icono, los gráficos de la tienda y la pantalla de carga. La silueta monocroma lleva dentro del hexágono el símbolo de tierra de las fichas |
 | Nombre «Mesa de Mando: WWII» | `app_name`, título de la ventana de escritorio y de la página web; abreviado, «MdM: WWII», bajo el icono en Android y iOS | Propio | Nombre propio ([ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)) |
 | Código | Todo el repositorio | Propio | Todos los derechos reservados ([ADR 0008](decisiones/0008-repo-publico-todos-los-derechos-reservados.md)) |
 
@@ -46,8 +46,7 @@ Fecha: 2026-12-22. No es un dictamen jurídico: es la revisión del propio proye
 
 1. Mostrar en la app las licencias y los avisos de las bibliotecas
    ([#133](https://github.com/jesuslcorominas/wwii/issues/133)).
-2. Hacer el icono final.
-3. Repetir la búsqueda de marcas del nombre definitivo (ver el [ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)).
+2. Repetir la búsqueda de marcas del nombre definitivo (ver el [ADR 0045](decisiones/0045-identidad-y-propiedad-intelectual.md)).
 
 ## Cómo se mantiene
 

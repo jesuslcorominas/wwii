@@ -87,6 +87,7 @@ Lo que el diseño da por fijado, en resumen. El detalle está en `DESIGN.md`.
 
 - Notificaciones push: dependen de Cloud Functions (plan Blaze). El diseño está listo en `Avisos`.
 - Lista de hexes de cada escenario: #29.
-- Nombre del juego: el icono y el splash usan «WWII» como texto provisional.
+- Icono y splash: las láminas `Icono` y `Splash` son el borrador, con «WWII» como texto provisional. El
+  icono final está en `androidApp` e `iosApp`, y el splash usa las imágenes que da el lanzador (hoy, solo Android).
 - Botones de inicio de sesión de Google y Apple: se usan los oficiales de cada SDK. Los mocks solo
   marcan su sitio.

@@ -1,0 +1,6 @@
+<resources>
+    <!-- Beige of the app icon: its background layer and the window until the splash is over. -->
+    <color name="launch_background">#dac9a7</color>
+    <!-- `background` of the design tokens: the window once the menus show. -->
+    <color name="app_background">#12161c</color>
+</resources>

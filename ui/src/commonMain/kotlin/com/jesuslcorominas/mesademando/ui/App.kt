@@ -69,13 +69,15 @@ import kotlinx.coroutines.withContext
  * (`docs/rendimiento-tablero.md`), without the menus. [services] are the external services the launcher
  * chose (`docs/firebase.md`); without them the app uses the local ones, which need no network.
  * [privacyPolicyUrl] is the page with the privacy policy of the app the launcher ships: Settings links to it,
- * and without it there is no link.
+ * and without it there is no link. [brand] are the images of the game for the splash, which draws a plain
+ * mark without them.
  */
 @Composable
 fun App(
     measureOnStart: Boolean = false,
     services: AppServices = AppServices.local(),
     privacyPolicyUrl: String? = null,
+    brand: GameBrand? = null,
 ) {
     val store = rememberKeyValueStore()
     val settings = remember(store) { SettingsRepository(store) }
@@ -108,7 +110,7 @@ fun App(
     CompositionLocalProvider(LocalAppServices provides services) {
         AppContent(settings, navigator, library, saves, loadFailed, onRetry = {
             attempt++
-        }, tutorial = tutorial, endings = endings, privacyPolicyUrl = privacyPolicyUrl)
+        }, tutorial = tutorial, endings = endings, privacyPolicyUrl = privacyPolicyUrl, brand = brand)
     }
 }
 
@@ -154,6 +156,7 @@ internal fun AppContent(
     tutorial: Tutorial? = null,
     endings: Map<String, Endings> = emptyMap(),
     privacyPolicyUrl: String? = null,
+    brand: GameBrand? = null,
 ) {
     val back = remember { BackDispatcher() }
     SettingsHost(settings) {
@@ -170,6 +173,7 @@ internal fun AppContent(
                         loadFailed,
                         onRetry,
                         privacyPolicyUrl,
+                        brand,
                     )
                 }
             }
@@ -190,6 +194,7 @@ private fun AppNavHost(
     loadFailed: Boolean,
     onRetry: () -> Unit,
     privacyPolicyUrl: String?,
+    brand: GameBrand?,
 ) {
     fun goBack(): Boolean = back.dispatch() || navigator.back()
     BackHandler(enabled = navigator.canGoBack || back.intercepts) { goBack() }
@@ -218,7 +223,7 @@ private fun AppNavHost(
     ) {
         val now = rememberNow()
         when (val destination = current) {
-            Destination.Splash -> SplashScreen(failed = loadFailed, onRetry = onRetry)
+            Destination.Splash -> SplashScreen(brand, failed = loadFailed, onRetry = onRetry)
             Destination.MainMenu -> {
                 val entries = savedGames.orEmpty()
                 MainMenuScreen(
