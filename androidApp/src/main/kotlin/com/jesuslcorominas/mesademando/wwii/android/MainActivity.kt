@@ -19,11 +19,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val measure = intent.getBooleanExtra(EXTRA_BENCHMARK, false)
         applyStoredAppLocale(this)
-        setContent { App(measureOnStart = measure) }
+        setContent { App(measureOnStart = measure, privacyPolicyUrl = PRIVACY_POLICY_URL) }
     }
 
     private companion object {
         // adb shell am start -n com.jesuslcorominas.mesademando.wwii/.android.MainActivity --ez benchmark true
         const val EXTRA_BENCHMARK = "benchmark"
+
+        // Google Play asks for the policy inside the app too. It only covers the Android version.
+        const val PRIVACY_POLICY_URL = "https://jesuslcorominas.github.io/wwii/privacidad.html"
     }
 }

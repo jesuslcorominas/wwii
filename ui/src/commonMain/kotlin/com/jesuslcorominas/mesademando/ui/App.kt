@@ -68,11 +68,14 @@ import kotlinx.coroutines.withContext
  * With [measureOnStart] it opens the sample board straight away and runs its measuring tour
  * (`docs/rendimiento-tablero.md`), without the menus. [services] are the external services the launcher
  * chose (`docs/firebase.md`); without them the app uses the local ones, which need no network.
+ * [privacyPolicyUrl] is the page with the privacy policy of the app the launcher ships: Settings links to it,
+ * and without it there is no link.
  */
 @Composable
 fun App(
     measureOnStart: Boolean = false,
     services: AppServices = AppServices.local(),
+    privacyPolicyUrl: String? = null,
 ) {
     val store = rememberKeyValueStore()
     val settings = remember(store) { SettingsRepository(store) }
@@ -105,7 +108,7 @@ fun App(
     CompositionLocalProvider(LocalAppServices provides services) {
         AppContent(settings, navigator, library, saves, loadFailed, onRetry = {
             attempt++
-        }, tutorial = tutorial, endings = endings)
+        }, tutorial = tutorial, endings = endings, privacyPolicyUrl = privacyPolicyUrl)
     }
 }
 
@@ -150,13 +153,24 @@ internal fun AppContent(
     onRetry: () -> Unit = {},
     tutorial: Tutorial? = null,
     endings: Map<String, Endings> = emptyMap(),
+    privacyPolicyUrl: String? = null,
 ) {
     val back = remember { BackDispatcher() }
     SettingsHost(settings) {
         AppTheme {
             WindowWidthClassProvider {
                 CompositionLocalProvider(LocalBackDispatcher provides back) {
-                    AppNavHost(navigator, library, tutorial, endings, saves, back, loadFailed, onRetry)
+                    AppNavHost(
+                        navigator,
+                        library,
+                        tutorial,
+                        endings,
+                        saves,
+                        back,
+                        loadFailed,
+                        onRetry,
+                        privacyPolicyUrl,
+                    )
                 }
             }
         }
@@ -175,6 +189,7 @@ private fun AppNavHost(
     back: BackDispatcher,
     loadFailed: Boolean,
     onRetry: () -> Unit,
+    privacyPolicyUrl: String?,
 ) {
     fun goBack(): Boolean = back.dispatch() || navigator.back()
     BackHandler(enabled = navigator.canGoBack || back.intercepts) { goBack() }
@@ -279,7 +294,12 @@ private fun AppNavHost(
                     },
                     onMenu = navigator::backToMainMenu,
                 )
-            Destination.Settings -> SettingsScreen(onBack = { navigator.back() }, onCredits = navigator::openCredits)
+            Destination.Settings ->
+                SettingsScreen(
+                    onBack = { navigator.back() },
+                    onCredits = navigator::openCredits,
+                    privacyPolicyUrl = privacyPolicyUrl,
+                )
             Destination.Credits -> CreditsScreen(onBack = { navigator.back() })
             Destination.Rulebook ->
                 library?.setups?.firstOrNull()?.let {

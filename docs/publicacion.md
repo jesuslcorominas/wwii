@@ -277,8 +277,8 @@ El workflow `Pages` (`.github/workflows/pages.yml`) publica la carpeta `site/` e
 - **Al cambiar la política,** se actualiza su fecha de vigencia. El cambio es público en cuanto llega a `develop`.
 
 Play pide el enlace en la ficha y también dentro de la app
-([política de datos de usuario](https://support.google.com/googleplay/android-developer/answer/10144311?hl=es)). La
-app todavía no lo tiene: hay que añadirlo antes de enviar la prueba abierta a revisión.
+([política de datos de usuario](https://support.google.com/googleplay/android-developer/answer/10144311?hl=es)). En
+la app de Android está en Ajustes, en «Política de privacidad», debajo de «Créditos y licencias».
 
 #### Respuestas propuestas
 

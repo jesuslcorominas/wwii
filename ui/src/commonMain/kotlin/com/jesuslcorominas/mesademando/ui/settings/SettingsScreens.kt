@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,8 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.jesuslcorominas.mesademando.ui.APP_VERSION
 import com.jesuslcorominas.mesademando.ui.components.Chevron
 import com.jesuslcorominas.mesademando.ui.components.ChevronDirection
@@ -62,6 +71,8 @@ import com.jesuslcorominas.mesademando.ui.resources.language_spanish
 import com.jesuslcorominas.mesademando.ui.resources.language_system
 import com.jesuslcorominas.mesademando.ui.resources.music
 import com.jesuslcorominas.mesademando.ui.resources.percent
+import com.jesuslcorominas.mesademando.ui.resources.privacy_policy
+import com.jesuslcorominas.mesademando.ui.resources.privacy_policy_open_failed
 import com.jesuslcorominas.mesademando.ui.resources.section_accessibility
 import com.jesuslcorominas.mesademando.ui.resources.section_animations
 import com.jesuslcorominas.mesademando.ui.resources.section_app
@@ -85,15 +96,21 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Settings (mock `Ajustes`); every change is saved at once. */
+/**
+ * Settings (mock `Ajustes`); every change is saved at once. With [privacyPolicyUrl], a row opens that page in the
+ * browser; if it cannot, the address is shown to copy it.
+ */
 @Composable
 internal fun SettingsScreen(
     onBack: () -> Unit,
     onCredits: () -> Unit,
+    privacyPolicyUrl: String?,
 ) {
     val repository = LocalSettings.current
     val settings by repository.settings.collectAsState()
     val update = repository::update
+    val uriHandler = LocalUriHandler.current
+    var policyFailed by remember { mutableStateOf(false) }
     MenuFrame {
         Column(
             Modifier
@@ -202,11 +219,45 @@ internal fun SettingsScreen(
                     onCredits,
                     value = stringResource(Res.string.app_version, APP_VERSION),
                 )
+                if (privacyPolicyUrl != null) {
+                    RowDivider()
+                    NavigationRow(
+                        stringResource(Res.string.privacy_policy),
+                        onClick = { policyFailed = !uriHandler.opens(privacyPolicyUrl) },
+                    )
+                }
             }
+            if (privacyPolicyUrl != null && policyFailed) PolicyNotOpened(privacyPolicyUrl)
             Spacer(Modifier.height(AppSpacing.xxxl))
         }
     }
 }
+
+/** The address of the policy, to copy it. It appears below the last row, so it scrolls itself into view. */
+@Composable
+private fun PolicyNotOpened(url: String) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        // The effect runs before the first layout: there is nowhere to scroll to until the next frame.
+        withFrameNanos {}
+        requester.bringIntoView()
+    }
+    SelectionContainer(Modifier.bringIntoViewRequester(requester)) {
+        Hint(
+            stringResource(Res.string.privacy_policy_open_failed, url),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** Opens [url] and tells whether it could: without a browser, or when the system refuses, the handler throws. */
+private fun UriHandler.opens(url: String): Boolean =
+    try {
+        openUri(url)
+        true
+    } catch (_: Exception) {
+        false
+    }
 
 /** A font the app embeds, with the license file shipped next to it. */
 private class FontCredit(
