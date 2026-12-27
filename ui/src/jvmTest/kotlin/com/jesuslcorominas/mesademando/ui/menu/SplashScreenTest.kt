@@ -160,7 +160,11 @@ class SplashScreenTest {
             )
         var failed by mutableStateOf(false)
         val navigator = Navigator(Destination.Splash)
-        val settings = SettingsRepository(InMemoryKeyValueStore())
+        // AppContent brings its own settings, which would take the language of the system.
+        val settings =
+            SettingsRepository(InMemoryKeyValueStore()).apply {
+                update { it.copy(language = AppLanguage.SPANISH) }
+            }
         composed(
             AppLanguage.SPANISH,
             content = {
