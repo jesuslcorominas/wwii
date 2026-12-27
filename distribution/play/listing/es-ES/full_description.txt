@@ -1,0 +1,37 @@
+Mesa de Mando: WWII es un juego de estrategia por turnos sobre la Segunda Guerra Mundial en Europa y el norte de África. Dirige al Eje, a los Aliados occidentales o a la URSS sobre un mapa de hexágonos: despliega tus fichas, muévelas por tierra, mar y aire, combate y toma las ciudades que deciden la guerra.
+
+CAMPAÑA Y ESCENARIOS
+• Campaña de Europa 1939-1945: 18 turnos, de septiembre de 1939 a agosto de 1945, con los tres bandos.
+• Francia 1940: 4 turnos.
+• Barbarroja 1941: 5 turnos.
+• Norte de África 1941-1942: 6 turnos.
+Los escenarios se juegan en una parte del mapa y tienen sus propias ciudades objetivo.
+
+A TU MANERA
+• Contra la IA, con tres niveles de dificultad.
+• Con más gente en el mismo dispositivo, pasándolo en cada turno: hasta tres personas en la campaña y dos en los escenarios. El mapa se oculta hasta que la siguiente persona está lista.
+• Una persona puede llevar varios bandos y dejar el resto a la IA.
+
+DOS REGLAMENTOS
+• Clásico, más sencillo, y Avanzado, con retirada y avance tras el combate, iniciativa y ciudades clave.
+• Puedes combinar bloques de reglas de los dos al crear la partida.
+
+EN EL TABLERO
+• Al tocar una ficha ves adónde puede llegar. Si no llega a un hexágono, el juego te dice por qué.
+• Antes de tirar los dados ves la probabilidad de ganar, de perder y de que no pase nada.
+• Barcos y aviones transportan tropas, y las ciudades conquistadas cambian de manos.
+• Un registro recoge lo que ha pasado en toda la partida.
+
+PARA EMPEZAR
+• Tutorial guiado sobre una partida corta de Francia 1940.
+• Reglamento completo dentro de la app, también durante la partida.
+
+COMODIDAD
+• La partida se guarda sola al final de cada fase y puedes tener varias guardadas.
+• Tamaño del texto ajustable, tramas para distinguir los bandos sin depender del color y animaciones que se pueden acelerar o quitar.
+• En español e inglés. Los nombres de naciones, campañas y reglamentos aparecen en español.
+
+TU PRIVACIDAD
+• Sin cuentas, sin anuncios y sin conexión a internet.
+• Tus partidas y tus ajustes se guardan en tu dispositivo.
+Política de privacidad: https://jesuslcorominas.github.io/wwii/privacidad.html

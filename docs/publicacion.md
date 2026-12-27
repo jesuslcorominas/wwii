@@ -213,8 +213,9 @@ Play Console:
 4. Opcional: subirlo antes a la **prueba interna** (Probar y publicar → Pruebas → Prueba interna), con hasta
    100 testers. Quien se apunte a la interna no recibe la prueba abierta hasta que salga de ella
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9845334?hl=es)).
-5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB, y
-   enviarla a revisión. Es la pista `beta` de la API.
+5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB. Es la
+   pista `beta` de la API. Antes de enviarla a revisión hay que completar
+   [Ficha y declaraciones](#ficha-y-declaraciones) y tener el enlace a la política de privacidad en la app.
 
 Hasta que esa primera versión esté publicada, las subidas desde la CI pueden fallar.
 
@@ -243,6 +244,83 @@ test -s clave.json && gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesu
 if ($json = Get-Content -Raw clave.json) { $json | gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON --repo jesuslcorominas/wwii }
 ```
 
+### Ficha y declaraciones
+
+La prueba abierta y producción necesitan la ficha, una política de privacidad en una URL pública y las
+declaraciones de «Contenido de la aplicación». Todo se pega o se responde a mano en Play Console: ningún
+workflow lo sube.
+
+#### Textos de la ficha
+
+Están en `distribution/play/listing/es-ES/`, solo en español. Los límites son en caracteres
+([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9859152?hl=es)):
+
+| Fichero | Campo | Máximo |
+|---|---|---|
+| `title.txt` | Nombre de la aplicación | 30 |
+| `short_description.txt` | Descripción breve | 80 |
+| `full_description.txt` | Descripción completa | 4000 |
+
+La categoría es Juego → Estrategia y el correo de contacto, `admin@jesuslcorominas.com`. La ficha solo describe
+lo que la app hace en la versión publicada: al añadir o quitar una función se revisan los textos.
+
+#### Política de privacidad
+
+El workflow `Pages` (`.github/workflows/pages.yml`) publica la carpeta `site/` en GitHub Pages con cada merge a
+`develop` que la toque, y también se puede lanzar a mano. La política queda en
+`https://jesuslcorominas.github.io/wwii/privacidad.html`.
+
+- **Una sola vez:** en GitHub → Settings → Pages, elegir **GitHub Actions** en Source. Si el entorno
+  `github-pages` limita las ramas que pueden desplegar, tiene que admitir `develop`.
+- **Si no está activado,** el workflow falla y la URL da 404. No afecta a `CI Gate` ni a la app. Al activarlo, se
+  lanza `Pages` a mano (Run workflow) sobre `develop`.
+- **Al cambiar la política,** se actualiza su fecha de vigencia. El cambio es público en cuanto llega a `develop`.
+
+Play pide el enlace en la ficha y también dentro de la app
+([política de datos de usuario](https://support.google.com/googleplay/android-developer/answer/10144311?hl=es)). La
+app todavía no lo tiene: hay que añadirlo antes de enviar la prueba abierta a revisión.
+
+#### Respuestas propuestas
+
+| Declaración | Respuesta | Motivo |
+|---|---|---|
+| [Política de privacidad](https://support.google.com/googleplay/android-developer/answer/9859455?hl=es) | La URL de arriba | Obligatoria aunque la app no recoja datos |
+| [Anuncios](https://support.google.com/googleplay/android-developer/answer/9859455?hl=es) | No | La app no lleva ningún SDK de anuncios |
+| [Acceso a la aplicación](https://support.google.com/googleplay/android-developer/answer/9859455?hl=es) | Todo disponible sin credenciales | No hay cuentas ni partes restringidas |
+| [Público objetivo](https://support.google.com/googleplay/android-developer/answer/9867159?hl=es) | 13-15, 16-17 y 18 o más; no diseñada para menores de 13 | Ni la ficha ni las capturas pueden llevar elementos dirigidos a niños |
+| [Seguridad de los datos](https://support.google.com/googleplay/android-developer/answer/10787469?hl=es) | No recoge ni comparte datos | Recoger es sacar datos del dispositivo, y la app no tiene permiso de internet. El formulario se rellena igual; solo la prueba interna está exenta |
+| ID de publicidad | No se usa | El manifest de release no lleva el permiso `AD_ID` |
+| Gobierno, finanzas, salud y noticias | No | No aplican. Falta comprobar en Play Console qué pregunta cada formulario |
+
+Las de anuncios, datos e ID de publicidad se comprueban en el manifest fusionado de release
+(`./gradlew :androidApp:processReleaseMainManifest`) y en las dependencias
+(`./gradlew :androidApp:dependencies --configuration releaseRuntimeClasspath`).
+
+#### Clasificación de contenido (IARC)
+
+El [cuestionario](https://support.google.com/googleplay/android-developer/answer/9859655?hl=es) solo se ve en Play
+Console, así que estas respuestas van por tema:
+
+| Tema | Respuesta | Motivo |
+|---|---|---|
+| Violencia | Sí, leve y sin representar | Las unidades son fichas con una silueta sobre un mapa, y una baja es una ficha que desaparece. No hay personas, sangre ni heridas |
+| Contexto bélico real | Sí | Es la Segunda Guerra Mundial y se puede jugar con el Eje. Los textos nombran al Reich, las ciudades tomadas y a los refugiados |
+| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación. **Duda:** comprobarlo también en el icono, el gráfico destacado y las capturas |
+| Discriminación | No | **Duda:** el juego no menciona la persecución ni el exterminio. Si se pregunta por contenido histórico sensible, hay que indicar el contexto bélico |
+| Miedo, sexo, lenguaje soez y drogas | No | No aparecen |
+| Apuestas o azar simulado | No | Los dados resuelven combates, sin apuestas ni premios. **Duda:** si se pregunta por dados en general, contestar que sí y explicarlo |
+| Interacción entre usuarios, ubicación y compras | No | No hay red ni compras; varias personas juegan en el mismo dispositivo |
+
+Una respuesta falsa puede llevar a que Play retire la app: ante la duda, se contesta lo que mejor describa el
+juego, aunque suba la edad.
+
+#### Cuándo revisarlo
+
+La política, las declaraciones y la ficha se revisan **antes** de publicar una versión que cambie los datos que se
+tratan: al activar Firebase ([#35](https://github.com/jesuslcorominas/wwii/issues/35)) y al añadir cuentas
+([#39](https://github.com/jesuslcorominas/wwii/issues/39)). El cuestionario IARC se repite si cambia el contenido
+que afecta a sus respuestas ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9898843?hl=es)).
+
 ### Cada release
 
 1. Crear la rama `release/x.y.z` desde `develop`. En ella, poner esa versión en `app.versionName`
@@ -255,9 +333,9 @@ if ($json = Get-Content -Raw clave.json) { $json | gh secret set GOOGLE_PLAY_SER
    fusionar la PR. **Ese merge la publica en producción.**
 
 La primera vez que se pase a producción, antes hay que tener completas en Play Console la ficha, las
-declaraciones de la app y los países de producción. Esa primera vez `PLAY_ROLLOUT_FRACTION` tiene que estar sin
-crear: Play solo admite el despliegue gradual en las actualizaciones
-([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/6346149?hl=es)).
+declaraciones de la app (ver [Ficha y declaraciones](#ficha-y-declaraciones)) y los países de producción. Esa
+primera vez `PLAY_ROLLOUT_FRACTION` tiene que estar sin crear: Play solo admite el despliegue gradual en las
+actualizaciones ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/6346149?hl=es)).
 
 ### Si algo falla
 
