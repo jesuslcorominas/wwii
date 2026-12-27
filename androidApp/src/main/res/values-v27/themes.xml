@@ -1,0 +1,7 @@
+<resources>
+    <!-- Android 8.0 has no dark icons for the navigation bar in a theme: there it stays black. -->
+    <style name="Theme.App" parent="Base.Theme.App">
+        <item name="android:navigationBarColor">@color/launch_background</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

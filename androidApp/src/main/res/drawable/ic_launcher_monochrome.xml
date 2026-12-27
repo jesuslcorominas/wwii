@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The hexagon of the icon with the land symbol of the counters (Silhouette.kt). -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M50.33,22.07 Q54,19.95 57.67,22.07 L79.82,34.86 Q83.49,36.97 83.49,41.21 L83.49,66.79 Q83.49,71.03 79.82,73.14 L57.67,85.93 Q54,88.05 50.33,85.93 L28.18,73.14 Q24.51,71.03 24.51,66.79 L24.51,41.21 Q24.51,36.97 28.18,34.86 Z M51.21,26.39 Q54,24.78 56.79,26.39 L76.52,37.78 Q79.31,39.39 79.31,42.61 L79.31,65.39 Q79.31,68.61 76.52,70.22 L56.79,81.61 Q54,83.22 51.21,81.61 L31.48,70.22 Q28.69,68.61 28.69,65.39 L28.69,42.61 Q28.69,39.39 31.48,37.78 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M45.25,44.81 L59.25,44.81 L61,50.94 L61,51.81 L43.5,51.81 L43.5,50.94 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M59.25,46.56 L75,46.56 L75,49.19 L59.25,49.19 Z" />
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M34.75,50.94 L71.5,50.94 L75,57.06 L71.5,63.19 L36.5,63.19 L33,57.06 Z M36.85,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z M42.97,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z M49.1,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z M55.23,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z M61.35,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z M67.47,59.25 a2.27,2.27 0 1 0 4.55,0 a2.27,2.27 0 1 0 -4.55,0 Z" />
+</vector>

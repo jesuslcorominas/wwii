@@ -1,11 +1,12 @@
 package com.jesuslcorominas.mesademando.ui.menu
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,19 +28,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.ui.APP_VERSION
+import com.jesuslcorominas.mesademando.ui.GameBrand
 import com.jesuslcorominas.mesademando.ui.components.Chevron
 import com.jesuslcorominas.mesademando.ui.components.ChevronDirection
-import com.jesuslcorominas.mesademando.ui.components.Hint
 import com.jesuslcorominas.mesademando.ui.components.MenuEntry
 import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
 import com.jesuslcorominas.mesademando.ui.navigation.MenuFrame
 import com.jesuslcorominas.mesademando.ui.resources.Res
-import com.jesuslcorominas.mesademando.ui.resources.app_mark
 import com.jesuslcorominas.mesademando.ui.resources.app_name
 import com.jesuslcorominas.mesademando.ui.resources.app_subtitle
 import com.jesuslcorominas.mesademando.ui.resources.app_version
@@ -77,53 +80,80 @@ private fun hexagon(
         close()
     }
 
-/** The provisional mark of the game: the name inside a brass hexagon (mock `Splash`). */
+/** The mark of a launcher that gives no brand: an empty brass hexagon. */
 @Composable
-private fun GameMark(modifier: Modifier = Modifier) {
-    Box(modifier.size(120.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2, size.height / 2)
-            val radius = size.minDimension / 2
-            drawPath(hexagon(center, radius * 0.97f), AppColors.primary, style = Stroke(width = radius * 0.06f))
-            drawPath(hexagon(center, radius * 0.78f), AppColors["primary-container"])
-        }
-        Text(
-            stringResource(Res.string.app_mark),
-            style = AppTheme.type.headlineLg,
-            color = AppColors["on-primary-container"],
-        )
+private fun PlainMark(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(120.dp)) {
+        val center = Offset(size.width / 2, size.height / 2)
+        val radius = size.minDimension / 2
+        drawPath(hexagon(center, radius * 0.97f), AppColors.primary, style = Stroke(width = radius * 0.06f))
+        drawPath(hexagon(center, radius * 0.78f), AppColors["primary-container"])
     }
 }
 
 /**
- * Splash while the settings and the game data load (mock `Splash`). Shows the error and a retry if the
- * data could not be read.
+ * Splash while the settings and the game data load, with the images of [brand] (or a plain mark on the
+ * app's background). Shows the error and a retry if the data could not be read.
  */
 @Composable
 internal fun SplashScreen(
+    brand: GameBrand?,
     failed: Boolean,
     onRetry: () -> Unit,
 ) {
     val loading = stringResource(Res.string.loading)
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(AppSpacing.xxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.weight(1f))
-        GameMark(Modifier.semantics { if (!failed) contentDescription = loading })
-        if (failed) {
-            Hint(stringResource(Res.string.load_error), color = AppColors["error"])
-            Spacer(Modifier.height(AppSpacing.lg))
-            PrimaryButton(
-                stringResource(Res.string.retry),
-                onRetry,
-                large = false,
-                modifier = Modifier.padding(horizontal = AppSpacing.xxxl),
-            )
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // Centred in the whole window, as the system start screen does with its icon: the mark does not move.
+        val markSize = Modifier.size(minOf(maxWidth * MARK_WIDTH, MARK_MAX), maxHeight * MARK_HEIGHT)
+        // Apart from the failure: the launcher sees these images leave only when the splash does.
+        brand?.let { Image(it.background(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        val mark: @Composable (Modifier) -> Unit = { modifier ->
+            if (brand == null) PlainMark(modifier) else Image(brand.mark(), null, modifier.then(markSize))
         }
-        Spacer(Modifier.weight(1f))
+        if (failed) {
+            Column(
+                Modifier.fillMaxSize().safeDrawingPadding().padding(AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.lg, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // The mark takes what the card leaves.
+                mark(Modifier.weight(1f, fill = false))
+                LoadErrorCard(onRetry)
+            }
+        } else {
+            mark(Modifier.semantics { contentDescription = loading })
+        }
     }
 }
+
+/** On its own surface: the error colour is made for it and may not be readable on a [GameBrand.background]. */
+@Composable
+private fun LoadErrorCard(onRetry: () -> Unit) {
+    Column(
+        Modifier
+            .widthIn(max = ERROR_CARD_MAX)
+            .clip(RoundedCornerShape(AppRadii.lg))
+            .background(AppColors.surfaceContainer)
+            .padding(AppSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(Res.string.load_error),
+            style = AppTheme.type.bodyMd,
+            color = AppColors["error"],
+            textAlign = TextAlign.Center,
+        )
+        PrimaryButton(stringResource(Res.string.retry), onRetry, large = false)
+    }
+}
+
+/** Largest share of the window the mark takes, and its largest width. */
+private const val MARK_WIDTH = 0.78f
+private const val MARK_HEIGHT = 0.65f
+private val MARK_MAX = 350.dp
+
+private val ERROR_CARD_MAX = 360.dp
 
 /**
  * Main menu (mock `Main`): only the entries that work today. «Continue» shows the last saved game that can

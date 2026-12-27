@@ -11,15 +11,19 @@ import com.jesuslcorominas.mesademando.ui.settings.applyStoredAppLocale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The app has a single dark theme: light system bar icons whatever the system theme.
+        // The app has a single dark theme: light system bar icons whatever the system theme. Called only once:
+        // the first style is the one it repeats on every change of configuration.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
         val measure = intent.getBooleanExtra(EXTRA_BENCHMARK, false)
+        // The measuring tour goes straight to the board, with no splash to turn the window dark afterwards.
+        if (measure) useDarkWindow() else useDarkBarIcons(true)
         applyStoredAppLocale(this)
-        setContent { App(measureOnStart = measure, privacyPolicyUrl = PRIVACY_POLICY_URL) }
+        val brand = splashBrand()
+        setContent { App(measureOnStart = measure, privacyPolicyUrl = PRIVACY_POLICY_URL, brand = brand) }
     }
 
     private companion object {

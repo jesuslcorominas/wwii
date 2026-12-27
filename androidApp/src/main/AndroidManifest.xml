@@ -3,8 +3,9 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.App">
         <!-- The whole interface is Compose and recomposes on these changes: recreating the activity
              would lose the game in play (the navigation is not saved until saving games exists). -->
         <activity
