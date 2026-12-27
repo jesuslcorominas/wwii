@@ -200,6 +200,8 @@
     <string name="side_hatching_hint">Adds a hatch to each side's tint, so sides do not depend on color alone</string>
     <string name="section_app">App</string>
     <string name="credits">Credits and licenses</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_open_failed">The browser could not be opened. The policy is at: %1$s</string>
 
     <!-- Credits -->
     <string name="credits_title">Credits and licenses</string>
