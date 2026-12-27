@@ -250,6 +250,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - «Cómo se gana» en «Nueva partida» y en el panel de objetivos: qué da la victoria inmediata, qué cuenta al
   acabar el último turno, con la meta de cada coalición, y cuándo hay tablas o se sigue jugando. Se escribe
   desde las condiciones de victoria de la partida elegida, en español e inglés.
+- Textos de la ficha de Google Play en español, política de privacidad publicada con GitHub Pages y respuestas
+  propuestas para las declaraciones de contenido ([Publicación](docs/publicacion.md#ficha-y-declaraciones)).
 
 ### Cambiado
 
