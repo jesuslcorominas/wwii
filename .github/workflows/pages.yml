@@ -1,0 +1,52 @@
+name: Pages
+
+# Publishes the static site in site/ (home page and privacy policy) to GitHub Pages after each merge to
+# develop that touches it. It does not wait for main: merging a release into main publishes the app in
+# production, and Google Play needs the policy online before that, during the open beta.
+#
+# Pages has to be enabled once in the repository (Settings → Pages → Source: GitHub Actions). Until then
+# this workflow fails and nothing is published (docs/publicacion.md).
+# URL: https://jesuslcorominas.github.io/wwii/privacidad.html
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# One deployment at a time, and a new one never cancels the one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Job permissions replace the ones of the workflow, so contents is listed again.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
