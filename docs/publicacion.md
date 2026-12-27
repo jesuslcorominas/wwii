@@ -213,8 +213,9 @@ Play Console:
 4. Opcional: subirlo antes a la **prueba interna** (Probar y publicar → Pruebas → Prueba interna), con hasta
    100 testers. Quien se apunte a la interna no recibe la prueba abierta hasta que salga de ella
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9845334?hl=es)).
-5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB, y
-   enviarla a revisión. Es la pista `beta` de la API.
+5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB. Es la
+   pista `beta` de la API. Antes de enviarla a revisión hay que completar
+   [Ficha y declaraciones](#ficha-y-declaraciones) y tener el enlace a la política de privacidad en la app.
 
 Hasta que esa primera versión esté publicada, las subidas desde la CI pueden fallar.
 
