@@ -117,9 +117,8 @@ import kotlin.math.roundToInt
  * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the body of the HUD panel
  * like the movement panel: the pending obligations, the combat being put together with the engine's odds,
  * the dice rolling for [animation], the result and the advance. The declaration is laid out across
- * (attackers and defenders side by side), with the odds and the expected losses above the counters so that
- * they show with no scroll in a phone in portrait, whoever fights. Buttons of 44 dp at least, the main
- * action last and under the thumb.
+ * (attackers and defenders side by side), below the odds, so that the chance of victory shows with no scroll
+ * in a phone in portrait, whoever fights. Buttons of 44 dp at least, the main action last and under the thumb.
  */
 @Composable
 fun CombatPanel(
@@ -226,7 +225,7 @@ private fun Buttons(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (secondary != null) {
             OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = BUTTON_PADDING) {
-                Text(stringResource(secondary), maxLines = 2)
+                Text(stringResource(secondary), textAlign = TextAlign.Center, maxLines = 2)
             }
         }
         // The main action last, under the thumb (ADR 0007).
@@ -236,7 +235,7 @@ private fun Buttons(
             enabled = enabled,
             contentPadding = BUTTON_PADDING,
         ) {
-            Text(stringResource(primary), maxLines = 2)
+            Text(stringResource(primary), textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }
