@@ -44,6 +44,7 @@ import com.jesuslcorominas.mesademando.ui.saves.LoadGameScreen
 import com.jesuslcorominas.mesademando.ui.saves.SaveEntry
 import com.jesuslcorominas.mesademando.ui.saves.SavedGames
 import com.jesuslcorominas.mesademando.ui.saves.SavedGamesScreen
+import com.jesuslcorominas.mesademando.ui.saves.SavesDispatcher
 import com.jesuslcorominas.mesademando.ui.saves.rememberNow
 import com.jesuslcorominas.mesademando.ui.saves.rememberSaveStorage
 import com.jesuslcorominas.mesademando.ui.settings.CreditsScreen
@@ -59,7 +60,6 @@ import com.jesuslcorominas.mesademando.ui.tutorial.TutorialRun
 import com.jesuslcorominas.mesademando.ui.tutorial.withTutorialProgress
 import com.jesuslcorominas.mesademando.ui.tutorial.withTutorialRestarted
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -206,7 +206,7 @@ private fun AppNavHost(
     val current = navigator.current
     val showsSaves = current == Destination.MainMenu || current == Destination.SavedGames
     LaunchedEffect(showsSaves, library, listVersion) {
-        if (showsSaves && library != null) savedGames = withContext(Dispatchers.Default) { saves.list(library) }
+        if (showsSaves && library != null) savedGames = withContext(SavesDispatcher) { saves.list(library) }
     }
     val settings = LocalSettings.current
     val focus = remember { FocusRequester() }
@@ -244,7 +244,7 @@ private fun AppNavHost(
                         onBack = { navigator.back() },
                         onStart = { session ->
                             scope.launch {
-                                val id = withContext(Dispatchers.Default) { saves.newId() }
+                                val id = withContext(SavesDispatcher) { saves.newId() }
                                 // A second tap while the id was being drawn finds the game already started.
                                 if (navigator.current == Destination.NewGame) navigator.startGame(session, id)
                             }
@@ -258,7 +258,7 @@ private fun AppNavHost(
                     onOpen = navigator::loadGame,
                     onDelete = { id ->
                         scope.launch {
-                            withContext(Dispatchers.Default) { saves.delete(id) }
+                            withContext(SavesDispatcher) { saves.delete(id) }
                             listVersion++
                         }
                     },

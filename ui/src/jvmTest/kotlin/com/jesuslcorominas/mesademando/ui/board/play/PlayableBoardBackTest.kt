@@ -31,8 +31,8 @@ import kotlin.test.fail
 class PlayableBoardBackTest {
     private val data = RealData.board
 
-    /** A game in the combat phase whose last combat left an advance open, saved as text. */
-    private fun savedWithAnAdvanceOpen(): String {
+    /** A game in the combat phase whose last combat left an advance open. */
+    private fun withAnAdvanceOpen(): PlayLog {
         val base = RealGames.atCombat(RealGames.ADVANCED)
         for (seed in 1L..MAX_SEED) {
             val log = PlayLog.of(base.context, base.state.copy(rng = RngState.seeded(seed)))
@@ -41,16 +41,31 @@ class PlayableBoardBackTest {
                 val declaring = interaction.tap(log, CombatSelection.None, hex, true).selection
                 if (declaring !is CombatSelection.Declaring || declaring.legal == null) continue
                 val after = (log.apply(declaring.action) as PlayLog.Step.Applied).log
-                if (after.state.combat.pendingAdvance != null) return GameJson.encodeSavedGame(after.saved)
+                if (after.state.combat.pendingAdvance != null) return after
             }
         }
         fail("No combat on the real board leaves an advance open")
     }
 
+    /** [log] saved and loaded again. */
+    private fun reloaded(log: PlayLog): PlayLog {
+        val game = GameJson.decodeSavedGame(GameJson.encodeSavedGame(log.saved))
+        return PlayLog.of(log.context, game.initial, game.actions)
+    }
+
+    @Test
+    fun aCombatFoughtIsLoadedWithItsRollAndItsAdvance() {
+        val fought = withAnAdvanceOpen()
+
+        val loaded = reloaded(fought)
+
+        assertEquals(fought.events, loaded.events, "the same dice")
+        assertEquals(fought.state, loaded.state, "the advance open and the generator past the roll")
+    }
+
     @Test
     fun aGameLoadedWithAnAdvanceOpenProposesIt() {
-        val game = GameJson.decodeSavedGame(savedWithAnAdvanceOpen())
-        val log = PlayLog.of(RealGames.context(RealGames.ADVANCED), game.initial, game.actions)
+        val log = reloaded(withAnAdvanceOpen())
         val dispatcher = BackDispatcher()
         ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
