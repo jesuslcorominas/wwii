@@ -90,6 +90,8 @@ flowchart LR
   n36("Pasa el dispositivo<br/><small>PasaDispositivo</small>")
   n20 --> n37
   n37["Fin de partida<br/><small>FinPartida</small>"]
+  n37 --> n40
+  n40>"→ Nueva partida<br/><small>NuevaPartida</small>"]
   n37 --> n38
   n38>"→ Menú principal"]
   end

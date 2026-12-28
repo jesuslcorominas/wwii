@@ -173,7 +173,7 @@ cl = (f'<div style="width: 844px; height: 390px; box-sizing: border-box; backgro
       f'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden">'
       f'<svg width="56" height="64" viewBox="-60 -69 120 138" aria-hidden="true"><path d="M0 -64 L55.4 -32 L55.4 32 L0 64 L-55.4 32 L-55.4 -32 Z" fill="{PCONT}" stroke="{BRASS}" stroke-width="6"></path></svg>'
       f'<div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="{COND}; font-weight: 600; font-size: 28px">Barbarroja 1941</span>'
-      f'<span style="font-size: 13px; color: {MUTED}">Turno 3 de 6 · contra la IA</span></div>'
+      f'<span style="font-size: 13px; color: {MUTED}">Turno 3 de 5 · contra la IA</span></div>'
       f'<div style="width: 360px; display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; background: {HIGH}; border-radius: 2px; display: block">'
       f'<span style="display: block; height: 4px; width: 64%; background: {BRASS}; border-radius: 2px"></span></span>'
       f'<div style="display: flex; justify-content: space-between; font-size: 12px; color: {MUTED}"><span>Preparando el mapa…</span><span>64 %</span></div></div>'

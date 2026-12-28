@@ -368,7 +368,7 @@ Principios, en orden de prioridad:
 |---|---|---|
 | Barlow Condensed | Google Fonts (Jeremy Tribby) | SIL OFL 1.1: uso comercial y embebido |
 | Inter | Google Fonts (Rasmus Andersson) | SIL OFL 1.1: uso comercial y embebido |
-| Playfair Display (cabecera y titular de la portada). La app lleva un recorte con otro nombre: ver `tools/fonts/README.md` | Google Fonts (The Playfair Display Project Authors) | SIL OFL 1.1: uso comercial y embebido |
+| Playfair Display (cabecera y titular de la portada). La app lleva un recorte con otro nombre: ver `tools/fonts/README.md` en la raíz del repo | Google Fonts (The Playfair Display Project Authors) | SIL OFL 1.1: uso comercial y embebido |
 | Dibujos de la portada del fin de partida | Dibujo propio (código) | Propio |
 | Geografía del mapa (costas, países, ríos, lagos) | Natural Earth 1:50m | Dominio público |
 | Relieve sombreado con tintes de altitud (fondo del tablero) | Natural Earth | Dominio público |
