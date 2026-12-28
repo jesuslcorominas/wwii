@@ -158,6 +158,26 @@ class AiTurnDriverTest {
     }
 
     @Test
+    fun `saving keeps the start of the phase in play and never of one already closed`() {
+        val driver = AiTurnDriver(people, player, Dispatchers.Unconfined) {}
+        var inPlay = 0
+        var closed = 0
+        runBlocking {
+            driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }) { log ->
+                val phaseStart = assertNotNull(driver.phaseStart)
+                if (log.state.position == phaseStart.state.position) {
+                    inPlay++
+                    assertSame(phaseStart, driver.savable(log))
+                } else {
+                    closed++
+                    assertSame(log, driver.savable(log))
+                }
+            }
+        }
+        assertTrue(inPlay > 0 && closed > 0, "in play $inPlay, closed $closed")
+    }
+
+    @Test
     fun `nothing is played when the active side is a person's`() {
         val driver = AiTurnDriver(setOf(aiSide), player, Dispatchers.Unconfined) {}
         val start = PlayLog.of(context, initial)

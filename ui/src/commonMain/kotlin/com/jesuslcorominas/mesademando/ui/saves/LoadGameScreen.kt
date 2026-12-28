@@ -26,7 +26,6 @@ import com.jesuslcorominas.mesademando.ui.resources.load_game_preparing
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,7 +45,7 @@ internal fun LoadGameScreen(
 ) {
     var problem by remember(id) { mutableStateOf<SaveProblem?>(null) }
     LaunchedEffect(id) {
-        when (val outcome = withContext(Dispatchers.Default) { saves.load(id, library) }) {
+        when (val outcome = withContext(SavesDispatcher) { saves.load(id, library) }) {
             is LoadOutcome.Loaded -> onLoaded(outcome.game)
             is LoadOutcome.Failed -> problem = outcome.problem
         }

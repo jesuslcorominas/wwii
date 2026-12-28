@@ -201,8 +201,10 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
     la pantalla de nueva partida y partida arrancada (`GameSession`).
   - `saves`: partidas guardadas. Un almacén por plataforma (`SaveStorage`: ficheros en Android, iOS y
     escritorio, `localStorage` en web), el repositorio (`SavedGames`: lista por cabeceras, guardado,
-    carga con replay y errores tipados), el autoguardado en segundo plano (`GameSaver`), la lista y la
-    pantalla de carga.
+    carga con replay y errores tipados), el autoguardado (`GameSaver`), la lista y la pantalla de carga.
+    La partida se guarda al empezar, al cambiar de fase, desde el menú y al salir de la app. Las escrituras,
+    lecturas y borrados van de uno en uno y en orden (`SavesDispatcher`), y lo pedido se termina de escribir
+    aunque la pantalla de partida ya no exista.
   - `gamedata`: lectura de `data/`, que el build copia a los recursos de Compose junto con un índice de
     ficheros generado (`files/data/index.json`).
   - `tutorial`: tutorial guiado. Definición de la partida leída de `data/tutorial/tutorial.json` y resuelta

@@ -107,6 +107,12 @@ class AiTurnDriver(
     var phaseStart: PlayLog? = null
         private set
 
+    /**
+     * What saving keeps of [log], the game on screen: while the AI plays, the start of its phase. The phase the
+     * AI has just closed is not in play any more, though it is still [phaseStart] until the next one starts.
+     */
+    fun savable(log: PlayLog): PlayLog = phaseStart?.takeIf { it.state.position == log.state.position } ?: log
+
     /** Whether the AI plays the phase of [state]: the game goes on and the active side is not a person's. */
     fun plays(state: GameState): Boolean = !state.isOver && state.activeSide !in yourSides
 

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jesuslcorominas.mesademando.core.ai.AiProfiles
 import com.jesuslcorominas.mesademando.core.ai.HeuristicAi
 import com.jesuslcorominas.mesademando.core.game.GameState
@@ -100,7 +103,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The sides the person plays ([GameSession.yourSides]) move their counters on the board
  * ([PlayableBoard]); the game lives in a [PlayLog], saved as the entry [saveId] of [saves] when the game
- * starts, at the end of each phase and from the game menu ([GameSaver]). The HUD shows where the game
+ * starts, at the end of each phase, from the game menu and when the app leaves the screen, as the system may
+ * then close it without another word ([GameSaver]). The HUD shows where the game
  * stands ([HudBar], with the game menu button in its slot), closes phases ([PhaseButton]) and, with no
  * counter selected, shows the summary, a hex or the objectives ([HudPanel]). The phases of the sides the
  * person does not play are played by the AI ([AiTurnDriver]), off the main thread, with the «AI turn» layer
@@ -134,7 +138,7 @@ internal fun GameScreen(
     // Hotseat: the last player who took the device (none yet when the game opens).
     var holder by remember(session) { mutableStateOf<PlayerId?>(null) }
     val scope = rememberCoroutineScope()
-    val saver = remember(session, saveId) { saveId?.let { GameSaver(saves, it, session, scope) } }
+    val saver = remember(session, saveId) { saveId?.let { GameSaver(saves, it, session) } }
     val status = saver?.status?.collectAsState()?.value ?: SaveStatus.NotYet
     val state = log.state
     val settings = LocalSettings.current
@@ -159,8 +163,8 @@ internal fun GameScreen(
     val animation by rememberUpdatedState(LocalAnimationLevel.current)
     val aiPlays = driver.plays(state)
 
-    /** What saving keeps now: while the AI plays, the start of its phase in progress. */
-    fun savable(): PlayLog = driver.phaseStart ?: log
+    /** What saving keeps now ([AiTurnDriver.savable]). */
+    fun savable(): PlayLog = driver.savable(log)
 
     fun onGuide(next: TutorialRun) {
         val previous = run
@@ -178,6 +182,11 @@ internal fun GameScreen(
     }
 
     LaunchedEffect(saver) { if (loaded == null) saver?.save(log.saved, log.state) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        // The entry of a finished game is already gone: saving it would bring it back.
+        if (!log.state.isOver) savable().let { saver?.save(it.saved, it.state) }
+    }
+    DisposableEffect(saver) { onDispose { saver?.close() } }
     LaunchedEffect(driver, data != null, aiPlays, aiResumes) {
         if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
     }

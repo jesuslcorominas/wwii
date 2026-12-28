@@ -18,8 +18,17 @@ import com.jesuslcorominas.mesademando.ui.newgame.AiDifficulty
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.newgame.PlayableSetup
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlin.random.Random
 import kotlin.time.Clock
+
+/**
+ * Where the saved games are read and written: off the main thread and one at a time, in the order asked, in the
+ * whole app. When the screen of a game is destroyed and the game is opened again, the last write of the old
+ * screen is over before the game is listed, read, deleted or written by the new one.
+ */
+internal val SavesDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
 /** What the list shows of a saved game that can be loaded, with the names taken from the data. */
 data class SaveSummary(
@@ -86,7 +95,7 @@ sealed interface SaveOutcome {
  * The saved games of this device, one entry per game in a [SaveStorage]. Each entry is a header and the game
  * in `GameJson` ([SaveFile]); listing reads only the headers, loading decodes and replays the game. Nothing
  * here throws: a damaged entry is [SaveEntry.Unloadable] with its [SaveProblem]. Saving and loading encode,
- * decode and replay whole games: call them off the main thread.
+ * decode and replay whole games: the app calls them on [SavesDispatcher].
  */
 class SavedGames(
     private val storage: SaveStorage,

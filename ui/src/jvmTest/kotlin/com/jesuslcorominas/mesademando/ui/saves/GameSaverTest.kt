@@ -15,6 +15,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,6 +149,82 @@ class GameSaverTest {
         }
 
     @Test
+    fun closingWritesWhatWasAskedAndTakesNothingMore() =
+        runBlocking<Unit> {
+            val closed = CountDownLatch(1)
+            val held =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> {
+                        closed.await()
+                        return storage.write(name, text)
+                    }
+                }
+            val later = endPhase(deployed)
+            val saver = GameSaver(SavedGames(held), id, session)
+
+            // The first write is held, so the second one is still waiting its turn when the queue closes.
+            saver.save(deployed.saved, deployed.state)
+            val last = saver.save(later.saved, later.state)
+            saver.close()
+            closed.countDown()
+            // Asked too late: it completes, so nobody waits for it for ever, and writes nothing.
+            saver.save(deployed.saved, deployed.state).await()
+            last.await()
+
+            val resumed = assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game
+            assertEquals(later.actions, resumed.log.actions)
+        }
+
+    @Test
+    fun aGameOpenedAgainWaitsForTheLastWriteOfItsOldScreen() =
+        runBlocking<Unit> {
+            val writing = AtomicInteger()
+            val together = AtomicInteger()
+            val slow =
+                object : SaveStorage by storage {
+                    override fun write(
+                        name: String,
+                        text: String,
+                    ): StorageResult<Unit> {
+                        together.accumulateAndGet(writing.incrementAndGet(), ::maxOf)
+                        Thread.sleep(SLOW_WRITE_MILLIS)
+                        return storage.write(name, text).also { writing.decrementAndGet() }
+                    }
+                }
+            val later = endPhase(deployed)
+            val newest = endPhase(later)
+            // Each activity has its own repository over the same files.
+            val old = GameSaver(SavedGames(slow), id, session)
+            old.save(deployed.saved, deployed.state)
+            old.save(later.saved, later.state)
+            old.close()
+
+            val reopened = withContext(SavesDispatcher) { saves.load(id, library) }
+            val new = GameSaver(SavedGames(slow), id, session)
+            new.save(newest.saved, newest.state).await()
+
+            assertEquals(later.actions, assertIs<LoadOutcome.Loaded>(reopened).game.log.actions)
+            assertEquals(newest.actions, assertIs<LoadOutcome.Loaded>(saves.load(id, library)).game.log.actions)
+            assertEquals(1, together.get())
+        }
+
+    @Test
+    fun aGameDeletedAfterLeavingItsScreenDoesNotComeBack() =
+        runBlocking<Unit> {
+            val old = GameSaver(saves, id, session)
+            repeat(3) { old.save(deployed.saved, deployed.state) }
+            old.close()
+
+            withContext(SavesDispatcher) { saves.delete(id) }
+            withContext(SavesDispatcher) {}
+
+            assertTrue(saves.list(library).isEmpty())
+        }
+
+    @Test
     fun aBadIdFailsWithoutStoppingTheQueue() =
         runBlocking<Unit> {
             val saver = GameSaver(saves, "not an id", session, scope)
@@ -214,5 +293,9 @@ class GameSaverTest {
         assertEquals(SavedAgo.Minutes(59), SavedAgo.of(now = 60 * minute - 1, at = 0))
         assertEquals(SavedAgo.Hours(2), SavedAgo.of(now = 125 * minute, at = 0))
         assertEquals(SavedAgo.Days(3), SavedAgo.of(now = 3 * 24 * 60 * minute + 5, at = 0))
+    }
+
+    private companion object {
+        const val SLOW_WRITE_MILLIS = 50L
     }
 }

@@ -387,6 +387,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   los bandos ya no se parten a media palabra con el texto grande.
 - Créditos y licencias: el listado de bibliotecas ya no incluye dos BOM, que no se distribuyen, y muestra la
   versión del runtime de Skiko para escritorio.
+- La partida se guarda también al salir de la app a mitad de una fase. Antes, si el sistema la cerraba en
+  segundo plano, se perdía lo jugado desde el último cambio de fase.
 
 ### Seguridad
 

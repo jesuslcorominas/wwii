@@ -8,7 +8,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,14 +58,18 @@ sealed interface SaveStatus {
 /**
  * Saves the game [session] being played as the entry [id] of [saves], off the main thread: encoding and
  * writing a whole game take time. The writes run one after another in the order asked, on [dispatcher], so
- * a later save never lands before an earlier one; they stop with [scope].
+ * a later save never lands before an earlier one.
+ *
+ * The writes do not belong to the screen: Android may destroy it right after the save asked when the app leaves
+ * the foreground, and that save still has to land. The screen calls [close] when it goes, which lets what was
+ * asked finish and then ends the queue.
  */
 class GameSaver(
     private val saves: SavedGames,
     private val id: String,
     private val session: GameSession,
-    scope: CoroutineScope,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    scope: CoroutineScope = CoroutineScope(Job()),
+    dispatcher: CoroutineDispatcher = SavesDispatcher,
 ) {
     private val state = MutableStateFlow<SaveStatus>(SaveStatus.NotYet)
 
@@ -139,9 +143,14 @@ class GameSaver(
     /** Deletes the entry of the game; completes when done. */
     fun delete(): Deferred<Unit> = enqueue { Task.Delete(it) }
 
+    /** Takes nothing more: what was asked so far is still written, and what is asked later completes undone. */
+    fun close() {
+        queue.close()
+    }
+
     private fun enqueue(task: (CompletableDeferred<Unit>) -> Task): Deferred<Unit> {
         val done = CompletableDeferred<Unit>()
-        queue.trySend(task(done))
+        if (queue.trySend(task(done)).isFailure) done.complete(Unit)
         return done
     }
 }
