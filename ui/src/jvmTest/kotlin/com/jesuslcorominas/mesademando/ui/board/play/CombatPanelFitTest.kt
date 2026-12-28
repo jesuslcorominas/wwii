@@ -13,19 +13,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.RealData
 import com.jesuslcorominas.mesademando.ui.game.hud.HudBar
 import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseButton
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_hint_declaring
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
@@ -69,7 +68,7 @@ class CombatPanelFitTest {
         val hud = HudModel.of(log.context, log.state, sides, setOf(log.state.activeSide))
         val next = PhaseAdvance.nextStop(log.context, log.state)
         val heights = Heights()
-        ImageComposeScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat())) {
+        onScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat()), content = {
             // As in a game, which offers the rulebook: «See rule» takes its place in the panel.
             CompositionLocalProvider(LocalOpenRule provides {}) {
                 AppTheme {
@@ -120,7 +119,7 @@ class CombatPanelFitTest {
                     }
                 }
             }
-        }.use { scene -> repeat(3) { scene.render(it * 100_000_000L) } }
+        }) { scene -> repeat(3) { scene.render(it * 100_000_000L) } }
         return heights
     }
 

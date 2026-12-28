@@ -4,12 +4,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -45,13 +44,13 @@ class MovementHelpRenderTest {
     fun theReasonAndSeeRuleDraw() {
         val selection = refused()
         assertNotNull(selection.refusal)
-        ImageComposeScene(600, 900, Density(2f)) {
+        onScene(600, 900, Density(2f), content = {
             CompositionLocalProvider(LocalOpenRule provides {}) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     MovementPanel(log.context, data.style, selection, false, {}, {}, {}, {}, {}, Modifier.fillMaxSize())
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             val png = scene.render().encodeToData(EncodedImageFormat.PNG)!!
             val out = File("build/reports/movement/refusal.png").apply { parentFile.mkdirs() }
             out.writeBytes(png.bytes)

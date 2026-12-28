@@ -8,7 +8,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.SavedGame
 import com.jesuslcorominas.mesademando.core.victory.Victory
@@ -47,7 +46,7 @@ import com.jesuslcorominas.mesademando.ui.tutorial.Tutorial
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialDefinition
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialFiles
 import com.jesuslcorominas.mesademando.ui.tutorial.TutorialScript
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -137,7 +136,7 @@ class ScreensRenderTest {
         library: GameLibrary = this.library,
         tutorial: Tutorial? = null,
         saved: AppSettings = AppSettings(),
-        drive: (ImageComposeScene, draw: () -> Unit) -> Unit = { _, _ -> },
+        drive: suspend (ImageComposeScene, draw: suspend () -> Unit) -> Unit = { _, _ -> },
     ) {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { saved.copy(language = language, textScalePercent = textScalePercent) }
@@ -145,7 +144,7 @@ class ScreensRenderTest {
         applyAppLocale(language.effectiveCode(""))
         val width = (window.widthDp * window.density).toInt()
         val height = (window.heightDp * window.density).toInt()
-        ImageComposeScene(width, height, Density(window.density)) {
+        onScene(width, height, Density(window.density), content = {
             AppContent(
                 settings,
                 Navigator(destination),
@@ -153,7 +152,7 @@ class ScreensRenderTest {
                 if (withSaves) savedGames() else SavedGames(InMemorySaveStorage()),
                 tutorial = tutorial,
             )
-        }.use { scene ->
+        }) { scene ->
             scene.render(0)
             // The board, the saved games, a saved game and the library licenses of the credits load off the
             // frame: give them time before the last.
@@ -165,13 +164,13 @@ class ScreensRenderTest {
                 }
             repeat(frames) { frame ->
                 scene.render(frame * FRAME_NANOS)
-                if (frames > 1) Thread.sleep(FRAME_MILLIS)
+                if (frames > 1) delay(FRAME_MILLIS)
             }
             var last = frames * FRAME_NANOS
             drive(scene) {
                 last += FRAME_NANOS
                 scene.render(last)
-                Thread.sleep(FRAME_MILLIS)
+                delay(FRAME_MILLIS)
             }
             val image = scene.render(last + 1_000_000_000L)
             val pixels =
@@ -275,7 +274,7 @@ class ScreensRenderTest {
                             scale,
                             tutorial = tutorial,
                         ) { scene, draw ->
-                            val next = runBlocking { getString(Res.string.tut_next) }
+                            val next = getString(Res.string.tut_next)
                             repeat(step - 1) {
                                 scene.node(next)!!.click()
                                 draw()
@@ -308,22 +307,18 @@ class ScreensRenderTest {
                 tutorial = tutorial,
             ) { scene, draw ->
                 val (collapse, expand, zoomIn, menu, next) =
-                    runBlocking {
-                        listOf(
-                            getString(Res.string.tut_collapse),
-                            getString(Res.string.tut_expand),
-                            getString(Res.string.board_zoom_in),
-                            getString(Res.string.game_menu),
-                            getString(Res.string.tut_next),
-                        )
-                    }
+                    listOf(
+                        getString(Res.string.tut_collapse),
+                        getString(Res.string.tut_expand),
+                        getString(Res.string.board_zoom_in),
+                        getString(Res.string.game_menu),
+                        getString(Res.string.tut_next),
+                    )
                 val (label, title) =
-                    runBlocking {
-                        listOf(
-                            getString(Res.string.tut_step_of, 1, TutorialScript.steps.size),
-                            getString(TutorialScript.steps[0].title),
-                        )
-                    }
+                    listOf(
+                        getString(Res.string.tut_step_of, 1, TutorialScript.steps.size),
+                        getString(TutorialScript.steps[0].title),
+                    )
                 val fold = scene.node(collapse)!!
                 assertTrue(fold.boundsInRoot.height >= MIN_TOUCH_DP * small.density - 1, "$name: the fold button")
                 assertTrue(fold.boundsInRoot.width >= MIN_TOUCH_DP * small.density - 1, "$name: the fold button")
@@ -347,23 +342,21 @@ class ScreensRenderTest {
         }
     }
 
-    private fun assertCardClearOfTheHud(
+    private suspend fun assertCardClearOfTheHud(
         name: String,
         scene: ImageComposeScene,
         window: Window,
         step: Int,
     ) {
         val strings =
-            runBlocking {
-                listOf(
-                    getString(Res.string.tut_step_of, step, TutorialScript.steps.size),
-                    getString(Res.string.game_menu),
-                    getString(Res.string.tut_exit),
-                    getString(Res.string.rb_help_see_rule),
-                    getString(Res.string.tut_next),
-                    getString(TutorialScript.steps[step - 1].title),
-                )
-            }
+            listOf(
+                getString(Res.string.tut_step_of, step, TutorialScript.steps.size),
+                getString(Res.string.game_menu),
+                getString(Res.string.tut_exit),
+                getString(Res.string.rb_help_see_rule),
+                getString(Res.string.tut_next),
+                getString(TutorialScript.steps[step - 1].title),
+            )
         val (label, menu, exit, rule, next) = strings
         val title = strings.last()
         val card = scene.tagged(TUTORIAL_CARD_TEST_TAG)!!.layoutBounds
@@ -447,11 +440,11 @@ class ScreensRenderTest {
         for ((name, content) in scenes) {
             val width = (wide.widthDp * wide.density).toInt()
             val height = (wide.heightDp * wide.density).toInt()
-            ImageComposeScene(width, height, Density(wide.density)) {
+            onScene(width, height, Density(wide.density), content = {
                 SettingsHost(
                     settings,
                 ) { AppTheme { Box(Modifier.fillMaxSize().background(AppColors.background)) { content() } } }
-            }.use { scene ->
+            }) { scene ->
                 val image = scene.render(0)
                 val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")
                 outputDir.resolve("$name-es-wide.png").writeBytes(png.bytes)

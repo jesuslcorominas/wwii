@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameEngine
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
@@ -21,7 +20,9 @@ import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
 import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
+import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -43,7 +44,7 @@ class BoardTapTest {
         val placed = (fresh.apply(place) as PlayLog.Step.Applied).log
         var log by mutableStateOf(fresh)
         var camera: BoardCamera? = null
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             AppTheme {
                 val cam = rememberBoardCamera(data)
                 camera = cam
@@ -56,7 +57,7 @@ class BoardTapTest {
                     camera = cam,
                 )
             }
-        }.use { scene ->
+        }) { scene ->
             var time = 0L
 
             fun frames(count: Int) =
@@ -93,7 +94,7 @@ class BoardTapTest {
         val dispatcher = BackDispatcher()
         var log by mutableStateOf(before)
         var camera: BoardCamera? = null
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 AppTheme {
                     val cam = rememberBoardCamera(data)
@@ -108,7 +109,7 @@ class BoardTapTest {
                     )
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             var time = 0L
             repeat(SETTLE_FRAMES) {
                 time += FRAME_NANOS
@@ -128,7 +129,7 @@ class BoardTapTest {
     }
 
     /** A tap at [point], then frames past the wait for a second tap, in real time. The time it ends at. */
-    private fun tapAt(
+    private suspend fun tapAt(
         scene: ImageComposeScene,
         point: Offset,
         start: Long,
@@ -140,7 +141,7 @@ class BoardTapTest {
         scene.render(time)
         scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = time / NANOS_PER_MILLI)
         repeat(SETTLE_FRAMES) {
-            Thread.sleep(TAP_WAIT_MILLIS)
+            delay(TAP_WAIT_MILLIS)
             time += FRAME_NANOS
             scene.render(time)
         }

@@ -7,11 +7,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
@@ -56,9 +56,9 @@ class RulebookScreenTest {
         campaign.presets.indices.forEach { index ->
             val chapters = chapters(index)
             for (chapter in ChapterId.entries) {
-                ImageComposeScene(WIDTH, HEIGHT, Density(2f)) {
+                onScene(WIDTH, HEIGHT, Density(2f), content = {
                     AppTheme { Rulebook(chapters, onBack = {}, opened = chapter) }
-                }.use { scene ->
+                }) { scene ->
                     val image = scene.render()
                     if (chapter == ChapterId.COMBAT) {
                         val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode")
@@ -73,11 +73,11 @@ class RulebookScreenTest {
     fun backClosesTheChapterBeforeLeaving() {
         val dispatcher = BackDispatcher()
         var left = false
-        ImageComposeScene(WIDTH, HEIGHT, Density(2f)) {
+        onScene(WIDTH, HEIGHT, Density(2f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 AppTheme { Rulebook(chapters(0), onBack = { left = true }, opened = ChapterId.MOVEMENT) }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render()
             assertTrue(dispatcher.intercepts, "an open chapter takes «back»")
 
@@ -174,7 +174,7 @@ class RulebookScreenTest {
         settings.update { saved.copy(language = AppLanguage.SPANISH) }
         applyAppLocale(AppLanguage.SPANISH.effectiveCode(""))
         val started = mutableListOf<Tutorial>()
-        ImageComposeScene(WIDTH, HEIGHT, Density(DENSITY)) {
+        onScene(WIDTH, HEIGHT, Density(DENSITY), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 SettingsHost(settings) {
                     AppTheme {
@@ -188,7 +188,7 @@ class RulebookScreenTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render()
             check(scene, started)
         }

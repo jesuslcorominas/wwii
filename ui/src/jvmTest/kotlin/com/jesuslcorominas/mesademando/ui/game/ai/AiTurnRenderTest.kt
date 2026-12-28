@@ -1,8 +1,6 @@
 package com.jesuslcorominas.mesademando.ui.game.ai
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.ai.AiProfiles
 import com.jesuslcorominas.mesademando.core.ai.HeuristicAi
 import com.jesuslcorominas.mesademando.ui.TestData
@@ -14,6 +12,7 @@ import com.jesuslcorominas.mesademando.ui.game.GameHud
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
@@ -80,7 +79,7 @@ class AiTurnRenderTest {
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
         val width = (widthDp * density).toInt()
         val height = (heightDp * density).toInt()
-        ImageComposeScene(width, height, Density(density)) {
+        onScene(width, height, Density(density), content = {
             SettingsHost(settings) {
                 AppTheme {
                     GameHud(
@@ -92,7 +91,7 @@ class AiTurnRenderTest {
                     ) {}
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             repeat(FRAMES) { scene.render(it * FRAME_NANOS) }
             val image = scene.render(FRAMES * FRAME_NANOS)
             val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")

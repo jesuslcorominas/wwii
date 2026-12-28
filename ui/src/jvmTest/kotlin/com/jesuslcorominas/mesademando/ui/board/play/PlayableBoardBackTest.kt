@@ -2,12 +2,10 @@ package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.RngState
 import com.jesuslcorominas.mesademando.core.game.json.GameJson
 import com.jesuslcorominas.mesademando.ui.board.BoardCamera
@@ -16,7 +14,9 @@ import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
 import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
+import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,13 +67,13 @@ class PlayableBoardBackTest {
     fun aGameLoadedWithAnAdvanceOpenProposesIt() {
         val log = reloaded(withAnAdvanceOpen())
         val dispatcher = BackDispatcher()
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 AppTheme {
                     PlayableBoard(data, log, {}, setOf(log.state.activeSide), Modifier.fillMaxSize())
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render()
             assertTrue(dispatcher.intercepts, "the advance is proposed")
             assertTrue(dispatcher.dispatch())
@@ -89,7 +89,7 @@ class PlayableBoardBackTest {
         val dispatcher = BackDispatcher()
         var camera: BoardCamera? = null
         var logs = 0
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 AppTheme {
                     val cam = rememberBoardCamera(data)
@@ -104,7 +104,7 @@ class PlayableBoardBackTest {
                     )
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             var time = 0L
 
             fun frames(count: Int) =
@@ -125,7 +125,7 @@ class PlayableBoardBackTest {
             scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = time / NANOS_PER_MILLI)
             // Past the wait for a second tap, in real time.
             repeat(SETTLE_FRAMES) {
-                Thread.sleep(TAP_WAIT_MILLIS)
+                delay(TAP_WAIT_MILLIS)
                 frames(1)
             }
             assertTrue(dispatcher.intercepts, "a combat being declared takes «back»")
