@@ -46,6 +46,48 @@ class EndingsTest {
         }
     }
 
+    /** The attack goes the way it went in history, with the west on the left. Endings are told by their headline. */
+    @Test
+    fun everyEndingHasTheDrawingOfItsHistory() {
+        val expected =
+            mapOf(
+                "barbarroja-1941" to
+                    listOf(
+                        "Moscú ha caído" to "advance_east",
+                        "El frente del Este ha cedido" to "advance_east",
+                        "Moscú resiste" to "defence_from_west",
+                    ),
+                "europe-1939" to
+                    listOf(
+                        "Europa Occidental ha caído" to "advance_west",
+                        "París ha caído" to "advance_west",
+                        "Los Aliados piden el armisticio" to "armistice",
+                        "Berlín ha capitulado" to "two_fronts",
+                        "Europa ha resistido" to "defence_from_east",
+                    ),
+                "francia-1940" to
+                    listOf(
+                        "París ha caído" to "advance_west",
+                        "El frente occidental ha cedido" to "advance_west",
+                        "París resiste" to "defence_from_east",
+                    ),
+                "norte-africa-1941" to
+                    listOf(
+                        "Suez ha caído" to "advance_east",
+                        "El desierto es del Eje" to "advance_east",
+                        "El canal está a salvo" to "defence_from_west",
+                    ),
+            )
+
+        val drawn =
+            real.associate { endings ->
+                endings.setup to
+                    endings.cases.map { it.won.getValue("es").headline to it.picture?.name?.lowercase() }
+            }
+
+        assertEquals<Map<String, List<Pair<String, String?>>>>(expected, drawn)
+    }
+
     /**
      * The cities of [map] that [story] names: in Spanish as the map writes them and in English by their ids, which
      * are their English names. The canal is that of Suez.
@@ -142,7 +184,7 @@ class EndingsTest {
         holds: String = city.value,
         won: String = story,
         version: Int = 1,
-        picture: String = "defence",
+        picture: String = "defence_from_west",
     ): Endings =
         EndingsDefinition
             .decode(
@@ -158,7 +200,6 @@ class EndingsTest {
         assertEquals(Side.AXIS, valid.cases.single().winner)
         assertEquals(listOf(city), valid.cases.single().holds)
         assertNull(valid.draw)
-        assertEquals(Picture.DEFENCE, valid.cases.single().picture)
 
         assertFailsWith<IllegalArgumentException> { decode(version = 2) }
         assertFailsWith<IllegalArgumentException> { decode(setupId = "nowhere") }
@@ -167,8 +208,17 @@ class EndingsTest {
         assertFailsWith<IllegalArgumentException> { decode(holds = "atlantis") }
         assertFailsWith<IllegalArgumentException> { decode(won = """{ "es": { "headline": "a", "body": "b" } }""") }
         assertFailsWith<IllegalArgumentException> { decode(won = story.replace("\"c\"", "\" \"")) }
-        assertFailsWith<IllegalArgumentException> { decode(picture = "parade") }
+        for (unknown in listOf("parade", "advance", "defence")) {
+            assertFailsWith<IllegalArgumentException> { decode(picture = unknown) }
+        }
         assertFailsWith<IllegalArgumentException> { EndingsDefinition.decode("{") }
+    }
+
+    @Test
+    fun everyDrawingIsReadByItsName() {
+        for (picture in Picture.entries) {
+            assertEquals(picture, decode(picture = picture.name.lowercase()).cases.single().picture)
+        }
     }
 
     @Test
