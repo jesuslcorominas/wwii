@@ -278,7 +278,35 @@ Texto alternativo del gráfico destacado (140 caracteres como máximo): «Carro 
 el mapa de Europa, junto al nombre Mesa de Mando: WWII».
 
 Play puede recortar los bordes del gráfico destacado: el hexágono y el nombre quedan a 50 px o más de cada uno.
-Faltan las capturas de pantalla.
+
+#### Capturas de pantalla
+
+Están en la misma carpeta y se suben en el orden de su número. Son PNG de 24 bits sin transparencia: las de móvil,
+de 1080 × 1920; las de tablet, de 1920 × 1080, y valen para los campos de 7 y de 10 pulgadas. Play admite hasta 8 por
+tipo de dispositivo y, en la misma ayuda, recomienda 3 o más en los juegos y 4 o más en tablet.
+
+| Fichero | Texto alternativo (140 caracteres como máximo) |
+|---|---|
+| `phone_1_campaign.png` | Mapa de Europa en 1943 con fichas del Eje, los Aliados y la URSS entre Londres, París, Berlín y Varsovia |
+| `phone_2_movement.png` | Ficha soviética elegida en Odesa, con los hexes a los que puede llegar y la ruta hasta Dnipropetrovsk |
+| `phone_3_combat.png` | Ataque de Francia y Países Bajos a una ficha alemana, con un 62 % de probabilidad de victoria antes de tirar los dados |
+| `phone_4_north_africa.png` | Frente del norte de África entre Tobruk y Alejandría, con fichas italianas, alemanas y británicas |
+| `phone_5_barbarossa.png` | Frente del Este en el escenario Barbarroja, de Varsovia a Moscú y Járkov, en el turno de la URSS |
+| `phone_6_front_page.png` | Portada de periódico del final de la partida: «Victoria. Berlín ha capitulado» |
+| `phone_7_scenarios.png` | Elección de partida: campaña de Europa, Francia 1940, Norte de África y Barbarroja, con dos reglamentos |
+| `tablet_1_campaign.png` | Campaña de Europa en 1943: el mapa, de Londres a Moscú, junto a las ciudades objetivo y el registro del turno |
+| `tablet_2_combat.png` | Frente de Francia con un ataque preparado: quién ataca, quién defiende y un 62 % de probabilidad de victoria |
+| `tablet_3_north_africa.png` | Norte de África, de Derna a Suez, con las fichas de los dos bandos junto al registro del turno |
+| `tablet_4_barbarossa.png` | Frente del Este en el escenario Barbarroja, de Varsovia a Stalingrado, junto al registro del turno |
+
+Al repetirlas:
+
+- Se hacen con la app en español, el tamaño de letra de serie y una partida avanzada, sin añadir texto ni marcos.
+- La barra de estado va sin notificaciones ni operador, con la batería y la señal al máximo. En un emulador se consigue
+  con el modo de demostración de Android, y el tamaño, con `adb shell wm size` y `adb shell wm density`.
+- En tablet, con 600 dp de ancho mínimo o más, Android puede enseñar su barra de tareas con iconos de otras apps, que
+  no debe salir. Las actuales están hechas a 290 ppp.
+- El menú principal no se usa: lleva el número de versión.
 
 #### Política de privacidad
 
@@ -321,7 +349,7 @@ Console, así que estas respuestas van por tema:
 |---|---|---|
 | Violencia | Sí, leve y sin representar | Las unidades son fichas con una silueta sobre un mapa, y una baja es una ficha que desaparece. No hay personas, sangre ni heridas |
 | Contexto bélico real | Sí | Es la Segunda Guerra Mundial y se puede jugar con el Eje. Los textos nombran al Reich, las ciudades tomadas y a los refugiados |
-| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación, y el icono y el gráfico destacado, un carro sin insignias. **Duda:** comprobarlo también en las capturas |
+| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación, y el icono y el gráfico destacado, un carro sin insignias. Las capturas tampoco llevan ninguno |
 | Discriminación | No | **Duda:** el juego no menciona la persecución ni el exterminio. Si se pregunta por contenido histórico sensible, hay que indicar el contexto bélico |
 | Miedo, sexo, lenguaje soez y drogas | No | No aparecen |
 | Apuestas o azar simulado | No | Los dados resuelven combates, sin apuestas ni premios. **Duda:** si se pregunta por dados en general, contestar que sí y explicarlo |
