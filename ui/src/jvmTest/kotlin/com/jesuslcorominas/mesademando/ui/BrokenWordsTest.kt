@@ -11,9 +11,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.jesuslcorominas.mesademando.ui.components.NavigationRow
 import com.jesuslcorominas.mesademando.ui.components.RowGroup
 import com.jesuslcorominas.mesademando.ui.components.Segmented
+import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
 import com.jesuslcorominas.mesademando.ui.navigation.LocalWindowWidthClass
 import com.jesuslcorominas.mesademando.ui.navigation.WindowWidthClass
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameScreen
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.AppSettings
@@ -68,15 +70,46 @@ class BrokenWordsTest {
 
     /**
      * The narrowest window with two panels: the sides are also in the summary on the left. The headline with the
-     * name of the setup is left out: with large text, one word of it is wider than the whole panel.
+     * name of the setup is left out: it is so big that one of its words can be wider than the whole panel, with
+     * «Barbarroja 1941» even at the normal text size.
      */
     @Test
     fun newGameInTwoPanelsBreaksNoWordBelowTheHeadline() {
-        val headlines = library.setups.map { it.setup.name }
         val broken =
             everyLook { labels, scale ->
-                newGame(labels, scale, TWO_PANELS_DP, WindowWidthClass.EXPANDED)
-                    .filterNot { it.replace("|", "") in headlines }
+                newGame(labels, scale, TWO_PANELS_DP, WindowWidthClass.EXPANDED).filterNot(::isHeadline)
+            }
+
+        assertEquals(emptyList(), broken)
+    }
+
+    @Test
+    fun noSetupNorRulesetBreaksAWord() {
+        val windows = listOf(PHONE_DP to WindowWidthClass.COMPACT, TWO_PANELS_DP to WindowWidthClass.EXPANDED)
+        val broken =
+            windows.flatMap { (width, widthClass) ->
+                everyLook { labels, scale -> everySetup(labels, scale, width, widthClass).filterNot(::isHeadline) }
+                    .map { "$width dp, $it" }
+            }
+
+        assertEquals(emptyList(), broken)
+    }
+
+    /** The same text in the objectives panel of a game, beside the board and below it. */
+    @Test
+    fun howToWinBreaksNoWordInTheObjectivesPanel() {
+        val broken =
+            library.setups.flatMap { setup ->
+                setup.presets.flatMap { preset ->
+                    val model = NewGameModel.initial(library).selectSetup(setup.setup.id).selectPreset(preset.id)
+                    listOf(SIDE_PANEL_TEXT_DP, PHONE_DP - 2 * PANEL_PADDING_DP).flatMap { width ->
+                        everyLook { labels, scale ->
+                            composed(labels.language, width, TALL_DP, scale, content = {
+                                VictoryGoalsText(model.victoryGoals(), setup.map, setup.catalog)
+                            }) { it.brokenWords() }
+                        }
+                    }
+                }
             }
 
         assertEquals(emptyList(), broken)
@@ -177,14 +210,39 @@ class BrokenWordsTest {
             val steps = labels.difficulties + List(SEATS) { labels.side }
             scene.brokenWords() +
                 steps.flatMap { label ->
-                    scene
-                        .nodes()
-                        .first { label in it.labels && it.config.getOrNull(SemanticsActions.OnClick) != null }
-                        .click()
-                    scene.settle()
+                    scene.press(label)
                     scene.brokenWords()
                 }
         }
+
+    /** What breaks in «Nueva partida» with every campaign and scenario, and each of its rulesets. */
+    private fun everySetup(
+        labels: Labels,
+        scale: Int,
+        widthDp: Int,
+        widthClass: WindowWidthClass,
+    ): List<String> =
+        composed(labels.language, widthDp, TALL_DP, scale, content = {
+            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) { NewGameScreen(library, {}, {}) }
+        }) { scene ->
+            library.setups.flatMap { setup ->
+                scene.press(setup.setup.name)
+                setup.presets.flatMap { preset ->
+                    scene.press(preset.name)
+                    scene.brokenWords()
+                }
+            }
+        }
+
+    private fun isHeadline(broken: String): Boolean = library.setups.any { broken.replace("|", "") == it.setup.name }
+
+    /** Presses the button of [label], which can also be a plain text elsewhere on screen. */
+    private fun ImageComposeScene.press(label: String) {
+        nodes()
+            .first { label in it.labels && it.config.getOrNull(SemanticsActions.OnClick) != null }
+            .click()
+        settle()
+    }
 
     private fun everyLook(broken: (Labels, Int) -> List<String>): List<String> =
         languages.flatMap { labels ->
@@ -216,6 +274,10 @@ class BrokenWordsTest {
     private companion object {
         const val PHONE_DP = 360
         const val TWO_PANELS_DP = 840
+
+        /** The panel beside the board is this wide, less its padding. */
+        const val PANEL_PADDING_DP = 16
+        const val SIDE_PANEL_TEXT_DP = 300 - 2 * PANEL_PADDING_DP
         const val TALL_DP = 3000
         const val CELL_DP = 44
         const val SEATS = 4
