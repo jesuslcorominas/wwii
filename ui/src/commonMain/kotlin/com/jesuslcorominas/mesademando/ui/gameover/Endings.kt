@@ -19,6 +19,13 @@ data class EndingStory(
 typealias EndingTexts = Map<String, EndingStory>
 
 /**
+ * The story in [language]. On the web the resources arrive after the first composition, and until then every text is
+ * empty, the code of the language too: the story is empty as well, and it is composed again once they are there.
+ */
+internal fun EndingTexts.inLanguage(language: String): EndingStory =
+    if (language.isEmpty()) EndingStory("", "") else getValue(language)
+
+/**
  * The news of a setup as `data/endings/` writes them: ids of the data, not checked against them until [resolve].
  * See `docs/formato-finales.md`.
  */

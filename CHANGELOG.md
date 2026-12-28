@@ -328,6 +328,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Fin de partida: los dibujos de la portada muestran los ataques en su dirección histórica, «Berlín ha capitulado»
   tiene un avance desde cada frente y la costa solo sale en los finales de Europa Occidental
   ([formato](docs/formato-finales.md)).
+- Web: la partida se quedaba en el tablero al acabar con un final que tiene noticia propia; ahora sale la portada.
 - Tutorial: la tarjeta del paso se pliega para dejar libre el mapa, la guía sigue en el paso
   alcanzado y se puede empezar de nuevo desde el principio.
 - Un toque en el tablero usaba el estado de una composición anterior: tras pasar de fase o cambiar la partida, tocar una ficha propia abría el detalle del hex en vez de seleccionarla.

@@ -163,5 +163,5 @@ internal fun outcomeText(outcome: Outcome): String =
 internal fun storyText(story: Story): EndingStory =
     when (story) {
         is Story.General -> EndingStory(stringResource(story.headline), stringResource(story.body))
-        is Story.Written -> story.texts.getValue(stringResource(Res.string.content_language))
+        is Story.Written -> story.texts.inLanguage(stringResource(Res.string.content_language))
     }
