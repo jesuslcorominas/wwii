@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,10 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
@@ -165,7 +170,7 @@ private fun SetupSummary(
             .padding(AppSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
-        Text(playable.setup.name, style = AppTheme.type.headlineLg, color = AppColors.onSurface)
+        WholeWordsText(playable.setup.name, style = AppTheme.type.headlineLg, color = AppColors.onSurface)
         Text(setupFacts(playable.setup), style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant)
         Text(playable.map.name, style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant)
         SetupDescription(playable.setup)
@@ -198,6 +203,34 @@ private fun SetupSummary(
         HowToWin(model)
     }
 }
+
+/** [text] in [style], smaller only when its widest word would not fit across and would break in two. */
+@Composable
+private fun WholeWordsText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val density = LocalDensity.current
+        val room = constraints.maxWidth
+        val fitted =
+            remember(text, style, density, room, measurer) {
+                val widest = text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+                if (widest <= room) {
+                    style
+                } else {
+                    // In pixels, as the system may not scale every size of text alike.
+                    style.copy(fontSize = with(density) { (style.fontSize.toPx() * room / widest * ROUNDING).toSp() })
+                }
+            }
+        Text(text, style = fitted, color = color)
+    }
+}
+
+/** What a word can grow when its size is rounded. */
+private const val ROUNDING = 0.99f
 
 /** How to win the game as it is chosen now: it follows the setup, the rules and every loose option. */
 @Composable
