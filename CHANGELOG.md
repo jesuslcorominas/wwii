@@ -323,6 +323,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 ### Corregido
 
+- Con el texto grande, los nombres de bando de «Nueva partida» y las opciones de Ajustes ya no se parten a media
+  palabra, y los avisos de una partida que no se puede cargar ya no usan términos internos.
 - Fin de partida: los dibujos de la portada muestran los ataques en su dirección histórica, «Berlín ha capitulado»
   tiene un avance desde cada frente y la costa solo sale en los finales de Europa Occidental
   ([formato](docs/formato-finales.md)).

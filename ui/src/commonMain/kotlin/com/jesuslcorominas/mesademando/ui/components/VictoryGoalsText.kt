@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
 import com.jesuslcorominas.mesademando.core.catalog.NationCatalog
 import com.jesuslcorominas.mesademando.core.map.CityId
 import com.jesuslcorominas.mesademando.core.map.HexMap
@@ -182,18 +184,39 @@ private fun Heading(
 /** A sentence with a bullet, or with the swatches of the sides it is about. */
 @Composable
 private fun Line(phrase: Phrase) {
-    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        if (phrase.sides.isEmpty()) {
-            Text("•", style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
-        } else {
-            phrase.sides.forEach { SideSwatch(it) }
+    MarkAndText(
+        mark = {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                if (phrase.sides.isEmpty()) {
+                    Text("•", style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
+                } else {
+                    phrase.sides.forEach { SideSwatch(it) }
+                }
+            }
+        },
+        text = { Text(phraseText(phrase), style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant) },
+    )
+}
+
+/** A [text] after its [mark], or below it when its longest word does not fit beside, so no word is broken. */
+@Composable
+private fun MarkAndText(
+    mark: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+) {
+    Layout(listOf(mark, text)) { (marks, texts), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val markPlaceable = marks.single().measure(loose)
+        val start = markPlaceable.width + AppSpacing.sm.roundToPx()
+        val left = constraints.maxWidth - start
+        val beside = texts.single().minIntrinsicWidth(Constraints.Infinity) <= left
+        val textPlaceable = texts.single().measure(if (beside) loose.copy(maxWidth = left) else loose)
+        val x = if (beside) start else 0
+        val y = if (beside) 0 else markPlaceable.height + AppSpacing.xs.roundToPx()
+        layout(constraints.maxWidth, maxOf(markPlaceable.height, y + textPlaceable.height)) {
+            markPlaceable.placeRelative(0, 0)
+            textPlaceable.placeRelative(x, y)
         }
-        Text(
-            phraseText(phrase),
-            style = AppTheme.type.bodyMd,
-            color = AppColors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
