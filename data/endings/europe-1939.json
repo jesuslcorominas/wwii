@@ -5,7 +5,7 @@
     {
       "winner": "axis",
       "holds": ["paris", "brussels", "amsterdam"],
-      "picture": "advance",
+      "picture": "advance_west",
       "won": {
         "es": { "headline": "Europa Occidental ha caído", "body": "Las tropas del Eje han conseguido todos sus objetivos." },
         "en": { "headline": "Western Europe has fallen", "body": "Axis troops have achieved all their objectives." }
@@ -18,7 +18,7 @@
     {
       "winner": "axis",
       "holds": ["paris"],
-      "picture": "advance",
+      "picture": "advance_west",
       "won": {
         "es": { "headline": "París ha caído", "body": "Las tropas del Eje han conseguido sus objetivos y los Aliados piden el armisticio." },
         "en": { "headline": "Paris has fallen", "body": "Axis troops have achieved their objectives and the Allies sue for an armistice." }
@@ -43,7 +43,7 @@
     {
       "winner": "western_allies",
       "holds": ["berlin"],
-      "picture": "advance",
+      "picture": "two_fronts",
       "won": {
         "es": { "headline": "Berlín ha capitulado", "body": "Las armas callan en Europa y las campanas anuncian el final de la guerra." },
         "en": { "headline": "Berlin has capitulated", "body": "The guns fall silent across Europe and the bells ring out the end of the war." }
@@ -56,7 +56,7 @@
     {
       "winner": "western_allies",
       "lacks": ["berlin"],
-      "picture": "defence",
+      "picture": "defence_from_east",
       "won": {
         "es": { "headline": "Europa ha resistido", "body": "El Reich pide el armisticio y las campanas anuncian el final de la guerra." },
         "en": { "headline": "Europe has held out", "body": "The Reich sues for an armistice and the bells ring out the end of the war." }

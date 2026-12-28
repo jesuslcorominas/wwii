@@ -21,13 +21,25 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.ui.theme.PaperColors
 
-/** The drawings of the front page, sketches of a map of the war with nobody's colors or symbols. */
+/**
+ * The drawings of the front page, sketches of a map of the war with nobody's colors or symbols. The west is on
+ * the left, as on the board; the sea is only in those that look at it.
+ */
 enum class Picture {
-    /** The front breaks and the arrows go through. */
-    ADVANCE,
+    /** The front breaks and the arrows go through it to the east. */
+    ADVANCE_EAST,
 
-    /** The front holds and the arrows turn back. */
-    DEFENCE,
+    /** The front breaks and the arrows go through it to the west, where the sea is. */
+    ADVANCE_WEST,
+
+    /** The front holds, with the sea behind it, and the arrows that come from the east turn back. */
+    DEFENCE_FROM_EAST,
+
+    /** The front holds and the arrows that come from the west turn back. */
+    DEFENCE_FROM_WEST,
+
+    /** Two fronts break, one on each side, and the arrows close on the city between them. */
+    TWO_FRONTS,
 
     /** Two still fronts and a white flag between them. */
     ARMISTICE,
@@ -43,16 +55,32 @@ internal fun NewspaperPicture(
         // Drawn on a sheet of WIDTH × HEIGHT, whatever the size of the screen.
         clipRect {
             scale(size.width / WIDTH, pivot = Offset.Zero) {
-                sea()
                 when (picture) {
-                    Picture.ADVANCE -> advance()
-                    Picture.DEFENCE -> defence()
-                    Picture.ARMISTICE -> armistice()
+                    Picture.ADVANCE_EAST -> translate(left = -30f) { advance() }
+                    Picture.ADVANCE_WEST -> {
+                        sea()
+                        mirrored { translate(left = -66f) { advance() } }
+                    }
+                    Picture.DEFENCE_FROM_EAST -> {
+                        sea()
+                        defence()
+                    }
+                    Picture.DEFENCE_FROM_WEST -> {
+                        mirrored { defence() }
+                        // Where the other defence has the sea.
+                        town(278f, 54f)
+                    }
+                    Picture.TWO_FRONTS -> twoFronts()
+                    Picture.ARMISTICE -> translate(left = -22f) { armistice() }
                 }
             }
         }
     }
 }
+
+/** What [draw] draws, with the east and the west changed over. */
+private fun DrawScope.mirrored(draw: DrawScope.() -> Unit) =
+    scale(scaleX = -1f, scaleY = 1f, pivot = Offset(WIDTH / 2, HEIGHT / 2), block = draw)
 
 private fun DrawScope.sea() {
     val coast =
@@ -70,6 +98,7 @@ private fun DrawScope.sea() {
     drawPath(coast, PaperColors.ink, style = Stroke(width = 1.8f))
 }
 
+/** Towards the right, from the dashed front to the one it reaches. */
 private fun DrawScope.advance() {
     val before = front(136f, bend = 6f)
     val after = front(214f, bend = 40f)
@@ -94,6 +123,37 @@ private fun DrawScope.advance() {
     arrow(Offset(88f, 40f), Offset(150f, 10f), Offset(214f, 27f))
     arrow(Offset(82f, 62f), Offset(150f, 50f), Offset(238f, 56f), width = 10f)
     arrow(Offset(88f, 88f), Offset(140f, 104f), Offset(212f, 84f))
+}
+
+private fun DrawScope.twoFronts() {
+    closingIn()
+    mirrored { closingIn() }
+    val city = Offset(WIDTH / 2, HEIGHT / 2)
+    drawCircle(PaperColors.paper, radius = 12f, center = city)
+    drawCircle(PaperColors.ink, radius = 10.5f, center = city, style = Stroke(width = 2f))
+    drawCircle(PaperColors.ink, radius = 5f, center = city)
+}
+
+/** The advance on the left of the two that close on the city. */
+private fun DrawScope.closingIn() {
+    val after = front(84f, bend = 20f)
+    hatch(
+        path {
+            addPath(after)
+            lineTo(36f, HEIGHT + 2f)
+            cubicTo(30f, 75f, 42f, 35f, 36f, -2f)
+            close()
+        },
+    )
+    drawPath(
+        front(36f, bend = 6f),
+        PaperColors.ink,
+        style = Stroke(1.4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))),
+    )
+    wire(after, side = 1f)
+    arrow(Offset(10f, 20f), Offset(66f, 12f), Offset(116f, 30f))
+    arrow(Offset(6f, 55f), Offset(60f, 51f), Offset(112f, 55f), width = 10f)
+    arrow(Offset(10f, 90f), Offset(66f, 98f), Offset(116f, 80f))
 }
 
 private fun DrawScope.defence() {
