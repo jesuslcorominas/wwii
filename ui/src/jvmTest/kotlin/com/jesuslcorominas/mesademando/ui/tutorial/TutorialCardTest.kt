@@ -5,16 +5,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.click
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.node
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.tut_collapse
 import com.jesuslcorominas.mesademando.ui.resources.tut_expand
@@ -46,7 +45,7 @@ class TutorialCardTest {
         val (collapse, expand) =
             runBlocking { getString(Res.string.tut_collapse) to getString(Res.string.tut_expand) }
         var run by mutableStateOf(TutorialRun(tutorial.session().yourSides))
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             SettingsHost(settings) {
                 AppTheme {
                     Box(Modifier.fillMaxSize()) {
@@ -54,7 +53,7 @@ class TutorialCardTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render(0)
             assertEquals("Desplegada", scene.node(collapse)!!.config.getOrNull(SemanticsProperties.StateDescription))
             scene.node(collapse)!!.click()

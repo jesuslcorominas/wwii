@@ -8,7 +8,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.GameResult
 import com.jesuslcorominas.mesademando.core.game.VictoryReason
 import com.jesuslcorominas.mesademando.core.nation.Side
@@ -22,6 +21,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.node
 import com.jesuslcorominas.mesademando.ui.nodes
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
@@ -54,9 +54,9 @@ class GameOverDetailsTest {
         // Not the language of the system, which is another one on each machine.
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { it.copy(language = AppLanguage.SPANISH) }
-        ImageComposeScene(780, 1688, Density(2f)) {
+        onScene(780, 1688, Density(2f), content = {
             AppContent(settings, navigator, library)
-        }.use { scene ->
+        }) { scene ->
             scene.settle()
             read(scene, navigator)
         }

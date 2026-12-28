@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.Density
@@ -20,8 +19,10 @@ import com.jesuslcorominas.mesademando.ui.board.BoardCamera
 import com.jesuslcorominas.mesademando.ui.board.RealData
 import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
+import kotlinx.coroutines.delay
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -100,22 +101,20 @@ class CombatRenderTest {
         val (width, height) = if (landscape) 1600 to 780 else 780 to 1600
         val density = 2f
         var camera: BoardCamera? = null
-        val scene =
-            ImageComposeScene(width, height, Density(density)) { Screen(on, selection, landscape) { camera = it } }
-        try {
+        return onScene(width, height, Density(density), content = {
+            Screen(on, selection, landscape) { camera = it }
+        }) { scene ->
             scene.render(0)
             camera!!.zoomToPlay(data, centre, density)
             var image = scene.render(1_000_000_000L)
             repeat(20) { frame ->
-                Thread.sleep(50)
+                delay(50)
                 image = scene.render((frame + 2) * 1_000_000_000L)
             }
             val png = image.encodeToData(EncodedImageFormat.PNG)!!
             val out = File("build/reports/combat/$name.png").apply { parentFile.mkdirs() }
             out.writeBytes(png.bytes)
-            return out
-        } finally {
-            scene.close()
+            out
         }
     }
 

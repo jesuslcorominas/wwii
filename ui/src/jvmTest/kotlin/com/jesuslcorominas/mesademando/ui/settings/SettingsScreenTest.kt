@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.AppContent
 import com.jesuslcorominas.mesademando.ui.click
 import com.jesuslcorominas.mesademando.ui.labels
@@ -18,6 +17,7 @@ import com.jesuslcorominas.mesademando.ui.layoutBounds
 import com.jesuslcorominas.mesademando.ui.navigation.Destination
 import com.jesuslcorominas.mesademando.ui.navigation.Navigator
 import com.jesuslcorominas.mesademando.ui.node
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -148,9 +148,9 @@ class SettingsScreenTest {
         settings.update { it.copy(language = AppLanguage.SPANISH) }
         applyAppLocale(AppLanguage.SPANISH.effectiveCode(""))
         for (url in listOf(URL, null)) {
-            ImageComposeScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat())) {
+            onScene(WIDTH_DP * DENSITY, HEIGHT_DP * DENSITY, Density(DENSITY.toFloat()), content = {
                 AppContent(settings, Navigator(Destination.Settings), library = null, privacyPolicyUrl = url)
-            }.use { scene ->
+            }) { scene ->
                 scene.draw()
                 scene.draw()
 
@@ -194,13 +194,13 @@ class SettingsScreenTest {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         settings.update { it.copy(language = labels.language, textScalePercent = textScalePercent) }
         applyAppLocale(labels.language.effectiveCode(""))
-        ImageComposeScene(WIDTH_DP * DENSITY, heightDp * DENSITY, Density(DENSITY.toFloat())) {
+        onScene(WIDTH_DP * DENSITY, heightDp * DENSITY, Density(DENSITY.toFloat()), content = {
             CompositionLocalProvider(LocalUriHandler provides browser) {
                 SettingsHost(settings) {
                     AppTheme { SettingsScreen(onBack = {}, onCredits = {}, privacyPolicyUrl = url) }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.draw()
             scene.draw()
             check(scene, browser)

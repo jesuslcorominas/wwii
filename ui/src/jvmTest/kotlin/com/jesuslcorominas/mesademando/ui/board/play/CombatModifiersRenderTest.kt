@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import org.jetbrains.skia.EncodedImageFormat
@@ -43,7 +42,7 @@ class CombatModifiersRenderTest {
             val log = RealGames.atCombat(ruleset)
             val selection = withModifiers(log) ?: continue
             val view = CombatView.of(log.context, log.state, selection)
-            ImageComposeScene(700, 1400, Density(2f)) {
+            onScene(700, 1400, Density(2f), content = {
                 CompositionLocalProvider(LocalOpenRule provides {}) {
                     MaterialTheme(colorScheme = darkColorScheme()) {
                         CombatPanel(
@@ -60,7 +59,7 @@ class CombatModifiersRenderTest {
                         )
                     }
                 }
-            }.use { scene ->
+            }) { scene ->
                 val png = scene.render().encodeToData(EncodedImageFormat.PNG)!!
                 File("build/reports/combat/modifiers-$ruleset.png").apply { parentFile.mkdirs() }.writeBytes(png.bytes)
             }

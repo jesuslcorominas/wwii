@@ -5,8 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.ui.AppContent
@@ -21,6 +19,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.node
 import com.jesuslcorominas.mesademando.ui.nodes
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.back
 import com.jesuslcorominas.mesademando.ui.resources.game_exit
@@ -45,14 +44,10 @@ import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.tagged
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-import java.awt.EventQueue
-import java.util.concurrent.Executor
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,12 +62,12 @@ class TutorialGameTest {
     private val library by lazy { GameLibrary.of(TestData.documents()) }
     private val tutorial by lazy { TutorialDefinition.decode(TutorialFiles.real()).resolve(library) }
 
-    private fun text(
+    private suspend fun text(
         resource: StringResource,
         vararg args: Any,
-    ): String = runBlocking { getString(resource, *args) }
+    ): String = getString(resource, *args)
 
-    private fun step(number: Int) = text(Res.string.tut_step_of, number, TutorialScript.steps.size)
+    private suspend fun step(number: Int) = text(Res.string.tut_step_of, number, TutorialScript.steps.size)
 
     /** The app on a new game of the tutorial, in a wide window. */
     private inner class App(
@@ -84,25 +79,24 @@ class TutorialGameTest {
         private var time = 0L
         lateinit var scene: ImageComposeScene
 
-        /** Plays [body] on [UI_THREAD], which it leaves free between frames. */
-        fun play(body: suspend App.() -> Unit) =
-            runBlocking(UI_THREAD) {
-                settings.update {
-                    it.copy(
-                        language = AppLanguage.SPANISH,
-                        animations = AnimationLevel.NONE,
-                        confirmPhaseWithPending = false,
-                        confirmPhaseWithUnplaced = false,
-                    )
-                }
-                applyAppLocale("es")
-                ImageComposeScene(WIDTH, HEIGHT, Density(1f), coroutineContext = UI_THREAD) {
-                    AppContent(settings, navigator, library, saves, tutorial = tutorial)
-                }.use {
-                    scene = it
-                    body()
-                }
+        /** Plays [body] on the app, leaving its thread free between frames. */
+        fun play(body: suspend App.() -> Unit) {
+            settings.update {
+                it.copy(
+                    language = AppLanguage.SPANISH,
+                    animations = AnimationLevel.NONE,
+                    confirmPhaseWithPending = false,
+                    confirmPhaseWithUnplaced = false,
+                )
             }
+            applyAppLocale("es")
+            onScene(WIDTH, HEIGHT, content = {
+                AppContent(settings, navigator, library, saves, tutorial = tutorial)
+            }) {
+                scene = it
+                body()
+            }
+        }
 
         private fun frame() {
             time += FRAME_NANOS
@@ -126,7 +120,7 @@ class TutorialGameTest {
 
         suspend fun waitFor(
             what: String,
-            condition: () -> Boolean,
+            condition: suspend () -> Boolean,
         ) {
             repeat(MAX_FRAMES) {
                 frame()
@@ -248,7 +242,7 @@ class TutorialGameTest {
             closePhase()
             waitForStep(5)
             // Counted in the background: were it to arrive after a tap, it would pass for what the tap changed.
-            val unmoved = runBlocking { getPluralString(Res.plurals.phase_pending_unmoved, 2, 2) }.substringAfter("2")
+            val unmoved = getPluralString(Res.plurals.phase_pending_unmoved, 2, 2).substringAfter("2")
             waitFor("the counters still to move") { scene.labels().any { it.endsWith(unmoved) } }
 
             val card = scene.tagged(TUTORIAL_CARD_TEST_TAG)!!.layoutBounds
@@ -356,13 +350,6 @@ class TutorialGameTest {
     }
 
     private companion object {
-        /**
-         * The thread the desktop app draws on. Compose changes the scene from it whatever the context of the
-         * scene, and by default the scene goes on with the AI and the tiles of the map in the background: drawn
-         * from any other thread, it breaks now and then.
-         */
-        val UI_THREAD = Executor { EventQueue.invokeLater(it) }.asCoroutineDispatcher()
-
         const val WIDTH = 1280
         const val HEIGHT = 800
         const val TAPS = 8

@@ -4,16 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.rb_combat_factors
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
@@ -43,7 +42,7 @@ class RulebookOverlayTest {
         val dispatcher = BackDispatcher()
         var closed = 0
         var gameBack = 0
-        ImageComposeScene(WIDTH, HEIGHT, Density(1.5f)) {
+        onScene(WIDTH, HEIGHT, Density(1.5f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 AppTheme {
                     // The game's own «back», registered first as GameScreen does.
@@ -53,7 +52,7 @@ class RulebookOverlayTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             val image = scene.render()
             val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode")
             outputDir.resolve("game-rulebook-combat.png").writeBytes(png.bytes)

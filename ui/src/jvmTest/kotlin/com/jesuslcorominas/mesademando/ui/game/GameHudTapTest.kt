@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.ui.TestData
@@ -31,11 +30,13 @@ import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -86,7 +87,7 @@ class GameHudTapTest {
         val settings = SettingsRepository(InMemoryKeyValueStore())
         var log by mutableStateOf(before)
         var camera: BoardCamera? = null
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 SettingsHost(settings) {
                     AppTheme {
@@ -96,7 +97,7 @@ class GameHudTapTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             var time = frames(scene, 0L)
             log = moving
             camera!!.zoomToPlay(data, hex, 1f)
@@ -136,7 +137,7 @@ class GameHudTapTest {
     }
 
     /** A tap at [point], then frames past the wait for a second tap, in real time. */
-    private fun tapAt(
+    private suspend fun tapAt(
         scene: ImageComposeScene,
         point: Offset,
         start: Long,
@@ -148,7 +149,7 @@ class GameHudTapTest {
         scene.render(time)
         scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = time / NANOS_PER_MILLI)
         repeat(SETTLE_FRAMES) {
-            Thread.sleep(TAP_WAIT_MILLIS)
+            delay(TAP_WAIT_MILLIS)
             time += FRAME_NANOS
             scene.render(time)
         }

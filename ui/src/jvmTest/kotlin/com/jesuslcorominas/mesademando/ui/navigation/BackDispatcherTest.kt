@@ -5,10 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.use
+import com.jesuslcorominas.mesademando.ui.onScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,7 +25,7 @@ class BackDispatcherTest {
         val calls = mutableListOf<String>()
         var selected by mutableStateOf(true)
         var shown by mutableStateOf(true)
-        ImageComposeScene(100, 100) {
+        onScene(100, 100, content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 if (shown) {
                     // As the game screen: its interceptor first, then its content.
@@ -34,7 +33,7 @@ class BackDispatcherTest {
                     Box { BackInterceptor(enabled = selected) { calls += "selection" } }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render()
             assertTrue(dispatcher.intercepts)
             assertTrue(dispatcher.dispatch())
@@ -56,13 +55,13 @@ class BackDispatcherTest {
         val dispatcher = BackDispatcher()
         var menuOpen by mutableStateOf(true)
         var dropped = 0
-        ImageComposeScene(100, 100) {
+        onScene(100, 100, content = {
             CompositionLocalProvider(LocalBackDispatcher provides dispatcher) {
                 // As the game screen: the board lets «back» through while the menu is open.
                 BackInterceptor { menuOpen = !menuOpen }
                 Box { BackInterceptor(enabled = !menuOpen) { dropped++ } }
             }
-        }.use { scene ->
+        }) { scene ->
             scene.render()
             assertTrue(dispatcher.dispatch())
             assertFalse(menuOpen)
