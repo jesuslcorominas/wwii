@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,8 +117,9 @@ import kotlin.math.roundToInt
  * The controls of the combat phase (mocks «DeclararCombate» and «Combate»), in the body of the HUD panel
  * like the movement panel: the pending obligations, the combat being put together with the engine's odds,
  * the dice rolling for [animation], the result and the advance. The declaration is laid out across
- * (attackers and defenders side by side) so that the odds and the expected losses fit with no scroll in a
- * phone in portrait. Buttons of 44 dp at least, the main action last and under the thumb.
+ * (attackers and defenders side by side), with the odds and the expected losses above the counters so that
+ * they show with no scroll in a phone in portrait, whoever fights. Buttons of 44 dp at least, the main
+ * action last and under the thumb.
  */
 @Composable
 fun CombatPanel(
@@ -223,13 +225,18 @@ private fun Buttons(
     val onPrimary = if (stage is CombatPanelModel.Stage.Played) onContinue else onConfirm
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (secondary != null) {
-            OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 44.dp)) {
-                Text(stringResource(secondary), maxLines = 1)
+            OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = BUTTON_PADDING) {
+                Text(stringResource(secondary), maxLines = 2)
             }
         }
         // The main action last, under the thumb (ADR 0007).
-        Button(onPrimary, Modifier.weight(1f).heightIn(min = 44.dp), enabled = enabled) {
-            Text(stringResource(primary), maxLines = 1)
+        Button(
+            onPrimary,
+            Modifier.weight(1f).heightIn(min = 44.dp),
+            enabled = enabled,
+            contentPadding = BUTTON_PADDING,
+        ) {
+            Text(stringResource(primary), maxLines = 2)
         }
     }
 }
@@ -243,7 +250,6 @@ private fun Declaring(
     if (stage.kind == BattleKind.COMBINED) {
         Text(stringResource(Res.string.combat_combined), color = AppColors["warning"], fontSize = 15.sp)
     }
-    Sides(context, stage.attackers, stage.defenders, content)
     val odds = stage.odds
     if (odds != null) {
         val (win, tie, lose) = wholePercents(odds)
@@ -282,8 +288,9 @@ private fun Declaring(
     } else {
         stage.rejection?.let { RuleHelpLine(RuleHelp(rejectionText(it), ChapterId.COMBAT), AppColors["error"]) }
     }
+    // Below the odds: with long names, modifiers or many counters they fill the panel of a phone on their own.
+    Sides(context, stage.attackers, stage.defenders, content)
     CombatHint(Res.string.combat_hint_declaring, content)
-    // Last, so the odds stay above the fold.
     SeeCombatRule(stage.attackers + stage.defenders)
 }
 
@@ -602,6 +609,9 @@ internal fun rejectionText(reason: Rejection): org.jetbrains.compose.resources.S
 
 /** Space between the blocks of the panel. */
 internal const val COMBAT_GAP = 8
+
+/** Room at the sides of the text of a button, which is centred: little, for it to fit in the panel beside the board. */
+private val BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
 /** No effect: `secondary` (#9aa3ad), as DESIGN asks. */
 private val TIE = AppColors["secondary"]
