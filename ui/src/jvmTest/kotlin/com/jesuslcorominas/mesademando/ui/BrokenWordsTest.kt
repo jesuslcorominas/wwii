@@ -7,7 +7,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import com.jesuslcorominas.mesademando.ui.components.NavigationRow
 import com.jesuslcorominas.mesademando.ui.components.RowGroup
 import com.jesuslcorominas.mesademando.ui.components.Segmented
@@ -251,25 +250,6 @@ class BrokenWordsTest {
 
     private fun ImageComposeScene.text(text: String): SemanticsNode =
         nodes(merged = false).first { text in it.labels && it.layout() != null }
-
-    private fun SemanticsNode.layout(): TextLayoutResult? {
-        val results = mutableListOf<TextLayoutResult>()
-        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        return results.firstOrNull()
-    }
-
-    /** The texts on screen with a line that ends inside a word, with a bar where it does. */
-    private fun ImageComposeScene.brokenWords(): List<String> =
-        nodes(merged = false).mapNotNull { it.layout() }.mapNotNull { layout ->
-            val text = layout.layoutInput.text.text
-            val breaks =
-                (0 until layout.lineCount - 1)
-                    .map { layout.getLineEnd(it) }
-                    .filter {
-                        it in 1 until text.length && text[it - 1].isLetterOrDigit() && text[it].isLetterOrDigit()
-                    }
-            breaks.takeIf { it.isNotEmpty() }?.foldRight(text) { at, shown -> shown.replaceRange(at, at, "|") }
-        }
 
     private companion object {
         const val PHONE_DP = 360
