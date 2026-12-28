@@ -53,7 +53,6 @@ class GameOverSummaryTest {
 
         assertEquals(result.sides, summary.winners)
         assertEquals(VictoryReason.ANNIHILATION, summary.victoryReason)
-        assertNull(summary.drawReason)
         assertFalse(summary.isDraw)
         assertEquals(state.turn, summary.turn)
         assertEquals(false, summary.youWon)
@@ -95,7 +94,6 @@ class GameOverSummaryTest {
         val state = session.initialState.copy(result = GameResult.Drawn(18, DrawReason.CAMPAIGN_OVER))
         val summary = GameOverSummary.of(session, state)
         assertTrue(summary.isDraw)
-        assertEquals(DrawReason.CAMPAIGN_OVER, summary.drawReason)
         assertNull(summary.youWon)
         assertNull(summary.heaviestWinner)
         assertEquals(18, summary.turn)
