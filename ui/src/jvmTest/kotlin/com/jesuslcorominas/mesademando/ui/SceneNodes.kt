@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
@@ -7,7 +8,38 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.use
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import java.awt.EventQueue
+import java.util.concurrent.Executor
+
+/**
+ * The thread the desktop app draws on. Compose changes the scene from it whatever the context of the scene, and by
+ * default the scene goes on with its timers and its background work in other threads: drawn from any other thread,
+ * it breaks now and then.
+ */
+private val UI_THREAD = Executor { EventQueue.invokeLater(it) }.asCoroutineDispatcher()
+
+/**
+ * Composes [content] off screen and plays [body] on it, all on the thread the desktop app draws on. The only place
+ * where the tests create a scene. To wait between frames, [body] suspends: it must never block the thread, as the
+ * timers and the background work of the scene need it.
+ */
+fun <T> onScene(
+    width: Int,
+    height: Int,
+    density: Density = Density(1f),
+    content: @Composable () -> Unit,
+    body: suspend (ImageComposeScene) -> T,
+): T {
+    check(!EventQueue.isDispatchThread()) { "A scene cannot be created from inside another one: it would never end" }
+    return runBlocking(UI_THREAD) {
+        ImageComposeScene(width, height, density, coroutineContext = UI_THREAD, content = content).use { body(it) }
+    }
+}
 
 /** Reading and pressing what an off screen [ImageComposeScene] shows, by its semantics. */
 

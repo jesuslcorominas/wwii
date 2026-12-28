@@ -1,14 +1,13 @@
 package com.jesuslcorominas.mesademando.ui.game.hotseat
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.PlayerId
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.newgame.Seat
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
@@ -42,9 +41,9 @@ class PassDeviceRenderTest {
     ) {
         val density = 2f
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
-        ImageComposeScene((widthDp * density).toInt(), (heightDp * density).toInt(), Density(density)) {
+        onScene((widthDp * density).toInt(), (heightDp * density).toInt(), Density(density), content = {
             SettingsHost(settings) { AppTheme { PassDeviceScreen(session.initialState, player) {} } }
-        }.use { scene ->
+        }) { scene ->
             scene.render(0)
             val image = scene.render(FRAME_NANOS)
             val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $name")

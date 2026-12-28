@@ -3,7 +3,6 @@ package com.jesuslcorominas.mesademando.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
@@ -31,9 +30,9 @@ fun <T> composed(
             update { it.copy(language = language, textScalePercent = textScalePercent) }
         }
     applyAppLocale(language.effectiveCode(""))
-    return ImageComposeScene(widthDp * 2, heightDp * 2, Density(2f)) {
+    return onScene(widthDp * 2, heightDp * 2, Density(2f), content = {
         SettingsHost(settings) { AppTheme { content() } }
-    }.use { scene ->
+    }) { scene ->
         scene.settle()
         read(scene)
     }

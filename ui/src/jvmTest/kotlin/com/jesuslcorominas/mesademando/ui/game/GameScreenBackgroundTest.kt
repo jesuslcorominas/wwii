@@ -1,9 +1,7 @@
 package com.jesuslcorominas.mesademando.ui.game
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -17,6 +15,7 @@ import com.jesuslcorominas.mesademando.ui.navigation.BackDispatcher
 import com.jesuslcorominas.mesademando.ui.navigation.LocalBackDispatcher
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.saves.InMemorySaveStorage
 import com.jesuslcorominas.mesademando.ui.saves.LoadOutcome
 import com.jesuslcorominas.mesademando.ui.saves.SavedGames
@@ -90,7 +89,7 @@ class GameScreenBackgroundTest {
         guide: Tutorial? = null,
     ) {
         val app = FakeLifecycle()
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             CompositionLocalProvider(LocalLifecycleOwner provides app, LocalBackDispatcher provides BackDispatcher()) {
                 SettingsHost(SettingsRepository(InMemoryKeyValueStore())) {
                     AppTheme {
@@ -98,7 +97,7 @@ class GameScreenBackgroundTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             app.lifecycle.currentState = Lifecycle.State.RESUMED
             scene.settle()
             app.lifecycle.currentState = Lifecycle.State.CREATED

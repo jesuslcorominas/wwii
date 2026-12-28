@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -26,6 +25,8 @@ import com.jesuslcorominas.mesademando.ui.board.BoardCamera
 import com.jesuslcorominas.mesademando.ui.board.RealData
 import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
+import com.jesuslcorominas.mesademando.ui.onScene
+import kotlinx.coroutines.delay
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -142,25 +143,21 @@ class MovementRenderTest {
         panelMaxHeight: Dp = Dp.Unspecified,
     ): File {
         var camera: BoardCamera? = null
-        val scene =
-            ImageComposeScene(width, height, Density(density)) {
-                Screen(selection, landscape, { camera = it }, onPanelHeight, panelMaxHeight)
-            }
-        try {
+        return onScene(width, height, Density(density), content = {
+            Screen(selection, landscape, { camera = it }, onPanelHeight, panelMaxHeight)
+        }) { scene ->
             scene.render(0)
             camera!!.zoomToPlay(data, selection.previewOrNull()!!.target.hex, density)
             var image = scene.render(1_000_000_000L)
             // Let the relief tiles of the view arrive.
             repeat(20) { frame ->
-                Thread.sleep(50)
+                delay(50)
                 image = scene.render((frame + 2) * 1_000_000_000L)
             }
             val png = image.encodeToData(EncodedImageFormat.PNG)!!
             val out = File("build/reports/movement/$name.png").apply { parentFile.mkdirs() }
             out.writeBytes(png.bytes)
-            return out
-        } finally {
-            scene.close()
+            out
         }
     }
 

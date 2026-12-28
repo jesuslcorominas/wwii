@@ -1,8 +1,6 @@
 package com.jesuslcorominas.mesademando.ui.gameover
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.victory.Victory
@@ -11,6 +9,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.newgame.Seat
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
@@ -62,7 +61,7 @@ class GameOverRenderTest {
         assertNull(GameOverSummary.of(hotseat, state).youWon)
         for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
             val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = language) } }
-            ImageComposeScene(780, 1688, Density(2f)) {
+            onScene(780, 1688, Density(2f), content = {
                 SettingsHost(settings) {
                     AppTheme {
                         GameOverScreen(
@@ -75,7 +74,7 @@ class GameOverRenderTest {
                         )
                     }
                 }
-            }.use { scene ->
+            }) { scene ->
                 scene.render(0)
                 val image = scene.render(FRAME_NANOS)
                 val png = image.encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode")

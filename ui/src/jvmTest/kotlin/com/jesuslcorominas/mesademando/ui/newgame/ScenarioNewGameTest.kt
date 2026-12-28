@@ -1,12 +1,11 @@
 package com.jesuslcorominas.mesademando.ui.newgame
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.components.setupFacts
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
 import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
@@ -81,7 +80,7 @@ class ScenarioNewGameTest {
     ): String {
         applyAppLocale(language.effectiveCode(""))
         var text = ""
-        ImageComposeScene(100, 100, Density(1f)) { text = setupFacts(setup) }.use { it.render() }
+        onScene(100, 100, Density(1f), content = { text = setupFacts(setup) }) { it.render() }
         return text
     }
 }

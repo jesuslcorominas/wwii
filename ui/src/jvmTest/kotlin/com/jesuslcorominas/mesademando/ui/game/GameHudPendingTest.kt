@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.use
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
@@ -21,6 +20,7 @@ import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
+import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.InMemoryKeyValueStore
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
@@ -67,11 +67,11 @@ class GameHudPendingTest {
         val advanced = (PhaseAdvance.advance(moving) as PhaseAdvance.Outcome.Advanced).log
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = LANGUAGE) } }
         var log by mutableStateOf(moving)
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             SettingsHost(settings) {
                 AppTheme { GameHud(data, session, log, compute = Dispatchers.Unconfined) { log = it } }
             }
-        }.use { scene ->
+        }) { scene ->
             var time = frames(scene, 0L)
             assertEquals(listOf("$expected $PENDING"), pendingTexts(scene))
 
@@ -109,7 +109,7 @@ class GameHudPendingTest {
         val settings = SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = LANGUAGE) } }
         var log by mutableStateOf(from)
         var closed = false
-        ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
             SettingsHost(settings) {
                 AppTheme {
                     GameHud(data, session, log, compute = NeverRuns) {
@@ -118,7 +118,7 @@ class GameHudPendingTest {
                     }
                 }
             }
-        }.use { scene ->
+        }) { scene ->
             var time = frames(scene, 0L)
             log = to
             time = frames(scene, time)
