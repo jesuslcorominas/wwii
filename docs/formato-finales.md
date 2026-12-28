@@ -14,7 +14,7 @@ del formato de los escenarios ni del de las partidas guardadas. El porqué está
     {
       "winner": "axis",
       "holds": ["paris"],
-      "picture": "advance",
+      "picture": "advance_west",
       "won": {
         "es": { "headline": "París ha caído", "body": "Las columnas blindadas desfilan por la capital…" },
         "en": { "headline": "Paris has fallen", "body": "Armoured columns parade through the capital…" }
@@ -36,8 +36,24 @@ del formato de los escenarios ni del de las partidas guardadas. El porqué está
 | `endings[].lacks` | Opcional. Ciudades que no controla |
 | `endings[].won` | Texto para quien gana, en `es` y `en`. En tercera persona: con varias personas en el mismo dispositivo lo leen todas |
 | `endings[].lost` | Texto para quien pierde |
-| `endings[].picture` | Opcional. Dibujo de la portada: `advance` (el frente se rompe), `defence` (resiste) o `armistice`. Sin él, `armistice` |
+| `endings[].picture` | Opcional. [Dibujo de la portada](#los-dibujos). Sin él, `armistice` |
 | `draw` | Opcional. Texto de las tablas |
+
+## Los dibujos
+
+El oeste queda a la izquierda, como en el mapa. Cada final lleva el dibujo cuyo ataque va en la dirección
+histórica; quien gana y quien pierde ven el mismo.
+
+| `picture` | Qué muestra | Costa |
+|---|---|---|
+| `advance_east` | El frente se rompe y se avanza hacia el este | No |
+| `advance_west` | El frente se rompe y se avanza hacia el oeste | Al oeste |
+| `defence_from_east` | El frente resiste un ataque que viene del este y vuelve hacia él | Al oeste |
+| `defence_from_west` | El frente resiste un ataque que viene del oeste y vuelve hacia él | No |
+| `two_fronts` | Dos avances, uno desde cada lado, que convergen en una ciudad | No |
+| `armistice` | Dos frentes quietos y una bandera blanca | No |
+
+En `advance_*` el nombre dice hacia dónde se avanza; en `defence_from_*`, de dónde viene el ataque.
 
 ## Cómo se elige
 

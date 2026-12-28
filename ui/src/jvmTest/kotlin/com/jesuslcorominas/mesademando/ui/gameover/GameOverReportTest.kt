@@ -90,9 +90,9 @@ class GameOverReportTest {
     @Test
     fun theDrawingIsThatOfTheNewsOrTheArmistice() {
         val drawn =
-            Endings.Case(yours.first(), emptyList(), emptyList(), story("won"), story("lost"), Picture.ADVANCE)
+            Endings.Case(yours.first(), emptyList(), emptyList(), story("won"), story("lost"), Picture.ADVANCE_EAST)
 
-        assertEquals(Picture.ADVANCE, report(yours, endings = endings(drawn)).picture)
+        assertEquals(Picture.ADVANCE_EAST, report(yours, endings = endings(drawn)).picture)
         assertEquals(Picture.ARMISTICE, report(yours, endings = endings(case(yours.first()))).picture)
         assertEquals(Picture.ARMISTICE, report(theirs, endings = endings(drawn)).picture)
         assertEquals(Picture.ARMISTICE, report(null, endings = endings(drawn)).picture)
