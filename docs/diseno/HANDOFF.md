@@ -47,7 +47,7 @@ apilamiento, condiciones de victoria) las fija el reglamento, no el diseño.
 | Turno de la IA | `TurnoIA` | Horizontal | #25 |
 | Turno del rival | `TurnoRival` | Horizontal | #41 |
 | Pasa el dispositivo | `PasaDispositivo` | Horizontal | #26 |
-| Fin de partida | `FinPartida` | Móvil vertical | #17, #23 |
+| Fin de partida (portada de periódico) | `FinPartida` | Móvil vertical | #17, #23, #160 |
 
 La vista estratégica no es una pantalla: son los niveles de zoom del tablero (tabla en `DESIGN.md`).
 
@@ -78,6 +78,7 @@ Lo que el diseño da por fijado, en resumen. El detalle está en `DESIGN.md`.
 | Estrechos | 8 estrechos jugables: Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch. |
 | Ciudades | Cada ciudad tiene un id estable y nada se refiere a ella por el nombre visible. Las ciudades objetivo las lista cada reglamento. |
 | Símbolo de tipo de ficha | Silueta detallada y maciza, igual para todas las naciones. |
+| Fin de partida | La portada de un periódico: papel y tinta propios, letra de imprenta en la cabecera y el titular, y los datos en «Más información». |
 | Regla de lados | En dos paneles, el mapa a la izquierda y los controles a la derecha. |
 | Fondo del tablero | Relieve sombreado de Natural Earth en baldosas, con las capas del juego en vectorial encima. |
 | Despliegue inicial | Es una fase de juego: cada bando coloca sus fichas en su territorio. |

@@ -63,6 +63,10 @@ colors:
   map-offplay: "#d8d0b8"
   map-offplay-hatch: "#b9ae90"
   map-out-of-scenario: "#e9e4d6"
+  # Portada del fin de partida: una hoja impresa, igual con cualquier tema
+  newspaper-paper: "#f1e7d0"
+  newspaper-ink: "#1c1812"
+  newspaper-faded-ink: "#5a4e3b"  # fecha y sombreado de los dibujos
 typography:
   display-lg:
     fontFamily: "Barlow Condensed"
@@ -145,6 +149,16 @@ typography:
     fontStyle: italic
     letterSpacing: 0.2em
     textTransform: uppercase
+  newspaper-name:
+    fontFamily: "Playfair Display"
+    fontSize: 42sp
+    fontWeight: 800
+    lineHeight: 1.0
+  newspaper-headline:
+    fontFamily: "Playfair Display"
+    fontSize: 28sp
+    fontWeight: 800
+    lineHeight: 1.1
   counter-code:
     fontFamily: "Barlow Condensed"
     fontSize: 11.5   # unidades de la rejilla de 64 de la ficha
@@ -354,6 +368,8 @@ Principios, en orden de prioridad:
 |---|---|---|
 | Barlow Condensed | Google Fonts (Jeremy Tribby) | SIL OFL 1.1: uso comercial y embebido |
 | Inter | Google Fonts (Rasmus Andersson) | SIL OFL 1.1: uso comercial y embebido |
+| Playfair Display (cabecera y titular de la portada). La app lleva un recorte con otro nombre: ver `tools/fonts/README.md` | Google Fonts (The Playfair Display Project Authors) | SIL OFL 1.1: uso comercial y embebido |
+| Dibujos de la portada del fin de partida | Dibujo propio (código) | Propio |
 | Geografía del mapa (costas, países, ríos, lagos) | Natural Earth 1:50m | Dominio público |
 | Relieve sombreado con tintes de altitud (fondo del tablero) | Natural Earth | Dominio público |
 | Emblemas, símbolos de tipo, iconos de mapa e iconos de interfaz | Dibujo propio (SVG generado) | Propio |
@@ -402,12 +418,15 @@ El verde **no** se usa para ningún bando (problema rojo-verde). En chips de la 
 
 **Mapa.** Papel `#ece3c9`, mar `#a7c1cb`, costa `#5f5238`, ríos `#4a7c92`, tinta `#2b2414` (texto e iconos), montaña `#6e5c3a`, anillo de ciudad objetivo `#b07f1e`. Tintes de control sobre el papel (relleno del hex, recortado a la costa): Eje `#2c3137` al 24 %, Occidentales `#3a6fb0` al 34 %, URSS `#ea7550` al 32 %, neutral `#c9a23f` al 30 %. Fuera de juego: rayado 45° `#d8d0b8` / `#b9ae90`.
 
+**Portada del fin de partida.** Es una hoja impresa sobre el fondo oscuro, con los mismos colores en cualquier tema: papel `newspaper-paper` `#f1e7d0`, tinta `newspaper-ink` `#1c1812` y tinta gastada `newspaper-faded-ink` `#5a4e3b`, para la fecha y el sombreado de los dibujos. Todo lo escrito cumple AA sobre el papel (14,4:1 la tinta y 6,6:1 la gastada). No se usa fuera de la portada y no lleva colores ni símbolos de bando.
+
 ## Typography
 
-Dos familias, ambas OFL:
+Dos familias para toda la interfaz y una tercera solo para la portada, todas OFL:
 
 - **Barlow Condensed** (600/700): titulares, cifras del HUD (turno, factores), etiquetas del mapa y códigos de nación de las fichas. Es estrecha: cabe mucho en poco ancho, lo que importa en horizontal y en el mapa.
 - **Inter** (400/500/600): todo el texto de interfaz, botones, formularios y ayudas.
+- **Playfair Display** (800): solo la cabecera (`newspaper-name`) y el titular (`newspaper-headline`) de la portada del fin de partida. El resto de la hoja usa las otras dos.
 
 Escala (sp): display 64 · headline 42/28 · title 22/17 (Barlow) y 16 (Inter) · body 16/14/13 · label 14/12/11. Mínimo 11 sp, y solo en etiquetas de sección en mayúsculas con tracking 0,12 em. Las cifras de los combates usan `font-variant-numeric: tabular-nums`.
 
@@ -421,7 +440,8 @@ El layout lo decide el **tamaño de ventana**, no la orientación (ADR 0007).
 - **Tablero horizontal (principal)**: barra HUD superior de 44 dp, mapa a todo lo que quede y panel lateral derecho de 220–340 dp (más ancho en combate). Las acciones van al pie del panel, al alcance del pulgar.
 - **Regla de lados**: en horizontal, y en cualquier pantalla de dos paneles, el mapa (o su vista previa) va siempre a la izquierda y los controles a la derecha, con la acción principal abajo, al alcance del pulgar derecho. Menú de tablet y tablero siguen la misma regla.
 - **Tablero vertical (alternativa)**: barra HUD de 2 líneas, mapa arriba (~50 % del alto) y panel inferior tipo hoja, con asa de 40 × 4 dp, que se puede expandir.
-- **Pantallas de transición** (pasa el dispositivo, fin de partida): centradas, con una sola acción primaria.
+- **Pantallas de transición** (pasa el dispositivo): centradas, con una sola acción primaria.
+- **Fin de partida**: la portada de un periódico en la columna de los menús, con las acciones fuera de la hoja y siempre a la vista. Si la hoja no cabe, se desplaza y su final se funde con el fondo, con una flecha hacia abajo.
 
 Rejilla base de 4 dp. Espaciados habituales: 8 entre controles, 12–16 dentro de tarjetas, 20 entre secciones. Objetivo táctil mínimo de 44 dp, también en el mapa: el hex en zoom de juego mide 44–56 dp.
 
@@ -448,6 +468,13 @@ Sin sombras. La jerarquía va por capas tonales (`surface` → `surface-containe
 - **Chip de bando**: swatch de 10–12 dp con la **forma** del bando (cuadrado, redondeado o achaflanado) y su nombre. Nunca el swatch solo.
 - **HUD**: menú · turno y estación · chip de bando activo · fases en lista ordenada (la activa en latón, las hechas con ✓) · contadores. Cumple #22: el registro de eventos y el resumen de ciudades objetivo van en el panel.
 - **Barra de probabilidad** (declarar combate): ganar en latón, empate en `#9aa3ad`, perder en `#4d5866`, con leyenda textual de los tres porcentajes.
+
+### Portada del fin de partida
+La pantalla `FinPartida`, de arriba abajo: cabecera a todo lo ancho (hasta 44 sp); «Edición extraordinaria» y la fecha del último turno, entre un filete y otro doble; el resultado en mayúsculas de `display-lg`, tan grande como quepa (hasta 104 sp); los ganadores, solo si hay varias personas en el dispositivo; el titular; un dibujo a tinta de 320 × 110; la frase; y hasta dos breves en columnas separadas por un filete. Filetes y bordes de 1 dp en tinta.
+
+Debajo, fuera de la hoja: «Más información» y «Menú», que comparten fila si caben, y «Nueva partida» como acción principal. «Más información» abre un diálogo con la regla cumplida, las cifras y el desglose por bando.
+
+Los dibujos son esquemas de un mapa de campaña (avance, defensa, dos frentes y armisticio), sin colores ni símbolos de nadie. Los textos salen de los datos de cada campaña o escenario (`docs/formato-finales.md`).
 
 ### Mapa (capas de abajo arriba)
 1. **Mar**: `map-sea`, con la rejilla de hex en blanco al 28 % y 0,6 dp.
