@@ -486,10 +486,10 @@
     <string name="save_problem_storage">No se ha podido leer el almacenamiento del dispositivo.</string>
     <string name="save_problem_missing">La partida ya no está guardada.</string>
     <string name="save_problem_damaged">Los datos de la partida están dañados.</string>
-    <string name="save_problem_version">La partida es de una versión del juego que esta no lee (formato %1$d).</string>
+    <string name="save_problem_version">La partida se guardó con otra versión del juego y esta no puede abrirla.</string>
     <string name="save_problem_unknown_setup">La campaña de esta partida no está en esta versión del juego.</string>
-    <string name="save_problem_invalid">Los datos de esta partida ya no forman una partida válida.</string>
-    <string name="save_problem_replay">La partida no se puede rehacer: el motor rechaza la acción %1$d.</string>
+    <string name="save_problem_invalid">La partida no es compatible con esta versión del juego. Puedes empezar una nueva.</string>
+    <string name="save_problem_replay">Esta versión del juego no puede recuperar la partida. Puedes empezar una nueva.</string>
     <string name="load_game_preparing">Preparando la partida…</string>
     <string name="load_game_failed">No se ha podido cargar la partida.</string>
 

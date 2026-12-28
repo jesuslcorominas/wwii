@@ -34,12 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -212,7 +214,7 @@ internal fun <T> Segmented(
     modifier: Modifier = Modifier,
 ) {
     val outer = RoundedCornerShape(AppRadii.md)
-    Row(
+    SegmentedCells(
         modifier
             .fillMaxWidth()
             .clip(outer)
@@ -220,13 +222,11 @@ internal fun <T> Segmented(
             .border(1.dp, AppColors.outlineVariant, outer)
             .padding(AppSpacing.xxs)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
             Box(
                 Modifier
-                    .weight(1f)
                     .heightIn(min = AppComponentSizes["button-primary.height"])
                     .clip(RoundedCornerShape(AppRadii.sm))
                     .background(if (isSelected) AppColors.primary else Color.Transparent)
@@ -244,6 +244,62 @@ internal fun <T> Segmented(
                 )
             }
         }
+    }
+}
+
+/**
+ * The cells of a [Segmented], side by side with the same width. A cell whose longest word needs more takes it
+ * from the others, and when the words do not fit side by side the cells are stacked.
+ */
+@Composable
+private fun SegmentedCells(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { cells, constraints ->
+        val gap = AppSpacing.xxs.roundToPx()
+        val width = constraints.maxWidth
+        val widths =
+            sharedWidths(
+                available = width - gap * (cells.size - 1),
+                needed = cells.map { it.minIntrinsicWidth(Constraints.Infinity) },
+            )
+        val placeables =
+            cells.mapIndexed { index, cell -> cell.measure(Constraints.fixedWidth(widths?.get(index) ?: width)) }
+        val gaps = gap * (placeables.size - 1).coerceAtLeast(0)
+        val height =
+            if (widths == null) placeables.sumOf { it.height } + gaps else placeables.maxOfOrNull { it.height } ?: 0
+        layout(width, height) {
+            var offset = 0
+            placeables.forEach { cell ->
+                if (widths == null) cell.placeRelative(0, offset) else cell.placeRelative(offset, 0)
+                offset += (if (widths == null) cell.height else cell.width) + gap
+            }
+        }
+    }
+}
+
+/**
+ * [available] shared equally among as many cells as [needed] has, except those that need more than their
+ * share, which get what they need. Null when they do not all fit.
+ */
+private fun sharedWidths(
+    available: Int,
+    needed: List<Int>,
+): List<Int>? {
+    if (needed.sum() > available) return null
+    var wide = emptySet<Int>()
+    while (true) {
+        val others = needed.indices - wide
+        val left = available - wide.sumOf { needed[it] }
+        val more = others.filter { needed[it] * others.size > left }
+        if (more.isEmpty()) {
+            return needed.mapIndexed { index, width ->
+                val place = others.indexOf(index)
+                if (place < 0) width else left / others.size + if (place < left % others.size) 1 else 0
+            }
+        }
+        wide = wide + more
     }
 }
 
@@ -284,6 +340,43 @@ internal fun GroupRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
         content = content,
     )
+}
+
+/**
+ * A [title] with a [value] at the end of the row. When the longest word of the title does not fit beside the
+ * value, the value goes below it, so no word is broken.
+ */
+@Composable
+internal fun TitleAndValue(
+    title: @Composable () -> Unit,
+    value: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(listOf(title, value), modifier) { (titles, values), constraints ->
+        val gap = AppSpacing.md.roundToPx()
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val valuePlaceable = values.single().measure(loose)
+        val left = width - valuePlaceable.width - gap
+        val beside = titles.single().minIntrinsicWidth(Constraints.Infinity) <= left
+        val titlePlaceable = titles.single().measure(if (beside) loose.copy(maxWidth = left) else loose)
+        if (beside) {
+            val height = maxOf(titlePlaceable.height, valuePlaceable.height)
+            layout(width, height) {
+                titlePlaceable.placeRelative(0, Alignment.CenterVertically.align(titlePlaceable.height, height))
+                valuePlaceable.placeRelative(
+                    width - valuePlaceable.width,
+                    Alignment.CenterVertically.align(valuePlaceable.height, height),
+                )
+            }
+        } else {
+            val below = titlePlaceable.height + AppSpacing.xs.roundToPx()
+            layout(width, below + valuePlaceable.height) {
+                titlePlaceable.placeRelative(0, 0)
+                valuePlaceable.placeRelative(0, below)
+            }
+        }
+    }
 }
 
 @Composable
@@ -371,8 +464,15 @@ internal fun NavigationRow(
     value: String? = null,
 ) {
     GroupRow(Modifier.clickable(role = Role.Button, onClick = onClick)) {
-        Text(title, style = AppTheme.type.bodyLg, color = AppColors.onSurface, modifier = Modifier.weight(1f))
-        if (value != null) Text(value, style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant)
+        if (value == null) {
+            Text(title, style = AppTheme.type.bodyLg, color = AppColors.onSurface, modifier = Modifier.weight(1f))
+        } else {
+            TitleAndValue(
+                title = { Text(title, style = AppTheme.type.bodyLg, color = AppColors.onSurface) },
+                value = { Text(value, style = AppTheme.type.bodyLg, color = AppColors.onSurfaceVariant) },
+                modifier = Modifier.weight(1f),
+            )
+        }
         Chevron(ChevronDirection.RIGHT)
     }
 }

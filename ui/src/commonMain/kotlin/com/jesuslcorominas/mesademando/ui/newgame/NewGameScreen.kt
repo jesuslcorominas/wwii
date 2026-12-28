@@ -47,6 +47,7 @@ import com.jesuslcorominas.mesademando.ui.components.ScreenHeader
 import com.jesuslcorominas.mesademando.ui.components.SectionLabel
 import com.jesuslcorominas.mesademando.ui.components.Segmented
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
+import com.jesuslcorominas.mesademando.ui.components.TitleAndValue
 import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
 import com.jesuslcorominas.mesademando.ui.components.joinedList
 import com.jesuslcorominas.mesademando.ui.components.label
@@ -175,13 +176,13 @@ private fun SetupSummary(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
                 SideSwatch(side)
-                Text(
-                    sideName(side),
-                    style = AppTheme.type.bodyLg,
-                    color = AppColors.onSurface,
+                TitleAndValue(
+                    title = { Text(sideName(side), style = AppTheme.type.bodyLg, color = AppColors.onSurface) },
+                    value = {
+                        Text(seatText(model, side), style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
+                    },
                     modifier = Modifier.weight(1f),
                 )
-                Text(seatText(model, side), style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(AppSpacing.sm))
@@ -353,8 +354,11 @@ private fun SeatRow(
             .semantics { stateDescription = seatLabel },
     ) {
         SideSwatch(side)
-        Text(sideName(side), style = AppTheme.type.bodyLg, color = AppColors.onSurface, modifier = Modifier.weight(1f))
-        SeatChip(seat, seatLabel)
+        TitleAndValue(
+            title = { Text(sideName(side), style = AppTheme.type.bodyLg, color = AppColors.onSurface) },
+            value = { SeatChip(seat, seatLabel) },
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

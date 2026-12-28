@@ -1,0 +1,224 @@
+package com.jesuslcorominas.mesademando.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import com.jesuslcorominas.mesademando.ui.components.NavigationRow
+import com.jesuslcorominas.mesademando.ui.components.RowGroup
+import com.jesuslcorominas.mesademando.ui.components.Segmented
+import com.jesuslcorominas.mesademando.ui.navigation.LocalWindowWidthClass
+import com.jesuslcorominas.mesademando.ui.navigation.WindowWidthClass
+import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.NewGameScreen
+import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
+import com.jesuslcorominas.mesademando.ui.settings.AppSettings
+import com.jesuslcorominas.mesademando.ui.settings.SettingsScreen
+import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
+import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** No line ends in the middle of a word in the smallest phone, at any text size of Settings. */
+class BrokenWordsTest {
+    private class Labels(
+        val language: AppLanguage,
+        val side: String,
+        val difficulties: List<String>,
+    )
+
+    private val languages =
+        listOf(
+            Labels(AppLanguage.SPANISH, "Aliados occidentales", listOf("Fácil", "Normal", "Difícil")),
+            Labels(AppLanguage.ENGLISH, "Western Allies", listOf("Easy", "Normal", "Hard")),
+        )
+    private val scales = AppSettings.TEXT_SCALE_RANGE step AppSettings.TEXT_SCALE_STEP
+    private val library by lazy { GameLibrary.of(TestData.documents()) }
+
+    @AfterTest
+    fun restoreLanguage() {
+        applyAppLocale(AppLanguage.SPANISH.effectiveCode(""))
+    }
+
+    @Test
+    fun settingsBreaksNoWord() {
+        val broken =
+            everyLook { labels, scale ->
+                composed(labels.language, PHONE_DP, TALL_DP, scale, content = {
+                    SettingsScreen({}, {}, "https://example.org")
+                }) { it.brokenWords() }
+            }
+
+        assertEquals(emptyList(), broken)
+    }
+
+    @Test
+    fun newGameBreaksNoWordWhoeverPlaysEachSide() {
+        val broken = everyLook { labels, scale -> newGame(labels, scale, PHONE_DP, WindowWidthClass.COMPACT) }
+
+        assertEquals(emptyList(), broken)
+    }
+
+    /**
+     * The narrowest window with two panels: the sides are also in the summary on the left. The headline with the
+     * name of the setup is left out: with large text, one word of it is wider than the whole panel.
+     */
+    @Test
+    fun newGameInTwoPanelsBreaksNoWordBelowTheHeadline() {
+        val headlines = library.setups.map { it.setup.name }
+        val broken =
+            everyLook { labels, scale ->
+                newGame(labels, scale, TWO_PANELS_DP, WindowWidthClass.EXPANDED)
+                    .filterNot { it.replace("|", "") in headlines }
+            }
+
+        assertEquals(emptyList(), broken)
+    }
+
+    @Test
+    fun aValueThatLeavesNoRoomForTheTitleGoesBelowIt() {
+        rows({ RowGroup { NavigationRow(LONG_WORDS, {}, value = "Un valor bastante largo") } }) { scene ->
+            val row = assertNotNull(scene.node(LONG_WORDS))
+            val title = scene.text(LONG_WORDS)
+            val value = scene.text("Un valor bastante largo")
+
+            assertEquals(emptyList(), scene.brokenWords())
+            assertTrue(value.layoutBounds.top >= title.layoutBounds.bottom)
+            // Still one button, read in the same order and pressed anywhere in its width.
+            assertEquals(listOf(LONG_WORDS, "Un valor bastante largo"), row.labels)
+            assertNotNull(row.config.getOrNull(SemanticsActions.OnClick))
+            assertEquals(PHONE_DP * 2f, row.layoutBounds.width)
+            assertTrue(row.layoutBounds.bottom >= value.layoutBounds.bottom)
+        }
+    }
+
+    @Test
+    fun aValueThatFitsStaysBesideTheTitle() {
+        rows({ RowGroup { NavigationRow("Título", {}, value = "Valor") } }) { scene ->
+            assertEquals(
+                scene
+                    .text("Título")
+                    .layoutBounds.center.y,
+                scene
+                    .text("Valor")
+                    .layoutBounds.center.y,
+                1f,
+            )
+        }
+    }
+
+    @Test
+    fun theOptionsShareTheWidthEquallyWhileTheirWordsFit() {
+        options("Uno", "Dos", "Tres") { cells ->
+            assertTrue(cells.maxOf { it.layoutBounds.width } - cells.minOf { it.layoutBounds.width } <= 1f)
+            assertEquals(1, cells.map { it.layoutBounds.top }.distinct().size)
+        }
+    }
+
+    @Test
+    fun anOptionWithALongWordTakesRoomFromTheOthers() {
+        options("Uno", "Extraordinariamente", "Tres") { cells ->
+            assertEquals(1, cells.map { it.layoutBounds.top }.distinct().size)
+            assertTrue(cells[1].layoutBounds.width > cells[0].layoutBounds.width)
+        }
+    }
+
+    @Test
+    fun optionsThatDoNotFitSideBySideAreStackedInTheSameOrder() {
+        options("Extraordinariamente", "Desproporcionadamente", "Tres") { cells ->
+            cells.zipWithNext { above, below ->
+                assertTrue(below.layoutBounds.top >= above.layoutBounds.bottom)
+                assertEquals(above.layoutBounds.width, below.layoutBounds.width)
+            }
+            assertTrue(cells.all { it.layoutBounds.width > PHONE_DP * 2f * 0.9f })
+        }
+    }
+
+    /** The cells of a selector with [labels], in reading order: each one can be pressed and breaks no word. */
+    private fun options(
+        vararg labels: String,
+        check: (List<SemanticsNode>) -> Unit,
+    ) {
+        val pressed = mutableListOf<String>()
+        rows({ Segmented(labels.map { it to it }, labels.first(), { pressed += it }) }) { scene ->
+            val cells = scene.nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
+
+            assertEquals(labels.toList(), cells.flatMap { it.labels })
+            assertEquals(emptyList(), scene.brokenWords())
+            cells.forEach { it.click() }
+            assertEquals(labels.toList(), pressed)
+            assertTrue(cells.all { it.layoutBounds.height >= CELL_DP * 2 }, "${cells.map { it.layoutBounds }}")
+            check(cells)
+        }
+    }
+
+    private fun rows(
+        content: @Composable () -> Unit,
+        read: (ImageComposeScene) -> Unit,
+    ) = composed(AppLanguage.SPANISH, PHONE_DP, 600, AppSettings.TEXT_SCALE_RANGE.last, { Column { content() } }, read)
+
+    /** What breaks in «Nueva partida» with every difficulty and with every player for a side. */
+    private fun newGame(
+        labels: Labels,
+        scale: Int,
+        widthDp: Int,
+        widthClass: WindowWidthClass,
+    ): List<String> =
+        composed(labels.language, widthDp, TALL_DP, scale, content = {
+            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) { NewGameScreen(library, {}, {}) }
+        }) { scene ->
+            val steps = labels.difficulties + List(SEATS) { labels.side }
+            scene.brokenWords() +
+                steps.flatMap { label ->
+                    scene
+                        .nodes()
+                        .first { label in it.labels && it.config.getOrNull(SemanticsActions.OnClick) != null }
+                        .click()
+                    scene.settle()
+                    scene.brokenWords()
+                }
+        }
+
+    private fun everyLook(broken: (Labels, Int) -> List<String>): List<String> =
+        languages.flatMap { labels ->
+            scales.flatMap { scale -> broken(labels, scale).distinct().map { "${labels.language.code} $scale %: $it" } }
+        }
+
+    private fun ImageComposeScene.text(text: String): SemanticsNode =
+        nodes(merged = false).first { text in it.labels && it.layout() != null }
+
+    private fun SemanticsNode.layout(): TextLayoutResult? {
+        val results = mutableListOf<TextLayoutResult>()
+        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.firstOrNull()
+    }
+
+    /** The texts on screen with a line that ends inside a word, with a bar where it does. */
+    private fun ImageComposeScene.brokenWords(): List<String> =
+        nodes(merged = false).mapNotNull { it.layout() }.mapNotNull { layout ->
+            val text = layout.layoutInput.text.text
+            val breaks =
+                (0 until layout.lineCount - 1)
+                    .map { layout.getLineEnd(it) }
+                    .filter {
+                        it in 1 until text.length && text[it - 1].isLetterOrDigit() && text[it].isLetterOrDigit()
+                    }
+            breaks.takeIf { it.isNotEmpty() }?.foldRight(text) { at, shown -> shown.replaceRange(at, at, "|") }
+        }
+
+    private companion object {
+        const val PHONE_DP = 360
+        const val TWO_PANELS_DP = 840
+        const val TALL_DP = 3000
+        const val CELL_DP = 44
+        const val SEATS = 4
+        const val LONG_WORDS = "Extraordinariamente largo"
+    }
+}

@@ -488,10 +488,10 @@
     <string name="save_problem_storage">The storage of the device could not be read.</string>
     <string name="save_problem_missing">The game is no longer saved.</string>
     <string name="save_problem_damaged">The data of the game are damaged.</string>
-    <string name="save_problem_version">The game is from a version of the game this one cannot read (format %1$d).</string>
+    <string name="save_problem_version">The game was saved with another version of the app, and this one cannot open it.</string>
     <string name="save_problem_unknown_setup">The campaign of this game is not in this version of the game.</string>
-    <string name="save_problem_invalid">The data of this game no longer make a valid game.</string>
-    <string name="save_problem_replay">The game cannot be replayed: the engine rejects action %1$d.</string>
+    <string name="save_problem_invalid">The game is not compatible with this version of the app. You can start a new one.</string>
+    <string name="save_problem_replay">This version of the app cannot recover the game. You can start a new one.</string>
     <string name="load_game_preparing">Preparing the game…</string>
     <string name="load_game_failed">The game could not be loaded.</string>
 

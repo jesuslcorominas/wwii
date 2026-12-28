@@ -118,7 +118,7 @@ internal fun summaryYourSides(summary: SaveSummary): String =
         stringResource(Res.string.save_you_play, sideNames(summary.yourSides))
     }
 
-/** Why a saved game cannot be loaded, for players. */
+/** Why a saved game cannot be loaded, for players: the technical detail stays in [SaveProblem]. */
 @Composable
 internal fun problemText(problem: SaveProblem): String =
     when (problem) {
@@ -126,8 +126,8 @@ internal fun problemText(problem: SaveProblem): String =
         SaveProblem.StorageFull -> stringResource(Res.string.save_problem_full)
         SaveProblem.Missing -> stringResource(Res.string.save_problem_missing)
         SaveProblem.UnreadableHeader, SaveProblem.MalformedGame -> stringResource(Res.string.save_problem_damaged)
-        is SaveProblem.UnsupportedVersion -> stringResource(Res.string.save_problem_version, problem.found)
+        is SaveProblem.UnsupportedVersion -> stringResource(Res.string.save_problem_version)
         is SaveProblem.UnknownSetup -> stringResource(Res.string.save_problem_unknown_setup)
         SaveProblem.InvalidContext -> stringResource(Res.string.save_problem_invalid)
-        is SaveProblem.ReplayRejected -> stringResource(Res.string.save_problem_replay, problem.index + 1)
+        is SaveProblem.ReplayRejected -> stringResource(Res.string.save_problem_replay)
     }
