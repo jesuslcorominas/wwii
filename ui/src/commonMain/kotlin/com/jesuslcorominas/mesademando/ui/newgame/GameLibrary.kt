@@ -59,6 +59,9 @@ class GameLibrary(
      * The same data with their names in [language]: every screen reads the names from the library it is given.
      * Only names and descriptions change, so a game goes on with the data in any language. This same library when
      * there are no names in [language].
+     *
+     * Always called on the library as it was loaded: the one it gives does not carry the other languages, as naming
+     * it again would leave the names of the language before wherever the next one lacks some.
      */
     fun inLanguage(language: String): GameLibrary {
         val names = names[language] ?: return this

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
 import com.jesuslcorominas.mesademando.ui.board.BoardData
 import com.jesuslcorominas.mesademando.ui.board.RealData
@@ -102,6 +103,15 @@ class EnglishNamesScenesTest {
         /** The width of what a panel of the board shows: beside the map in a wide window, below it in a tall one. */
         val panelDp = if (widthDp > heightDp) SIDE_PANEL_TEXT_DP else widthDp - 2 * PANEL_PADDING_DP
 
+        /** Whether [text], cut or broken, is one of the interface and not of the data, known not to fit in this look. */
+        fun excuses(text: String): Boolean =
+            when (text.replace("|", "")) {
+                "Western Allies · your turn" -> widthDp in listOf(360, 390)
+                "Axis · your turn", "USSR · your turn" -> widthDp == 360 && scalePercent == 130
+                "Automatic deployment" -> widthDp in listOf(840, 1280) && scalePercent == 130
+                else -> false
+            }
+
         override fun toString() = "${widthDp}x$heightDp-$scalePercent"
     }
 
@@ -131,16 +141,12 @@ class EnglishNamesScenesTest {
                         shown += labels.size
                         found +=
                             labels.filter { label -> spanish.any { it.containsMatchIn(label) } }.map { "Spanish: $it" }
-                        found += scene.brokenWords().map { "broken: $it" }
-                        found += scene.cutTexts().map { "cut: $it" }
+                        found += scene.brokenWords().filterNot(look::excuses).map { "broken: $it" }
+                        found += scene.cutTexts().filterNot(look::excuses).map { "cut: $it" }
                     }
                     scene.save(outputDir.resolve("$name-$look.png"))
                     assertTrue(shown > 0, "$name draws nothing")
-                    found
-                        .distinct()
-                        .filter { text ->
-                            OF_THE_INTERFACE.none { it in text.replace("|", "") }
-                        }.map { "$name $look, $it" }
+                    found.distinct().map { "$name $look, $it" }
                 }
             }
         assertEquals(emptyList(), wrong)
@@ -214,17 +220,24 @@ class EnglishNamesScenesTest {
         for (nation in listOf("Soviet Union", "United Kingdom")) assertTrue(told.any { nation in it }, "$told")
     }
 
-    /** The summary and the objectives in the whole game screen, once the deployment is over. */
+    /** The summary and the objectives in the whole game screen, in a phase that leaves the panel to them. */
     @Test
     fun boardPanels() {
         val session = campaign()
         val data = runBlocking { BoardData.forGame(session.context) { RealData.read(it) } }
         val start = session.initialState
-        val log = PlayLog.of(session.context, start, AutoDeployment.actions(session.context, start))
-        for (panel in listOf(HudPanel.Summary, HudPanel.Objectives)) {
+        var log = PlayLog.of(session.context, start, AutoDeployment.actions(session.context, start))
+        while (log.state.phase != StandardRuleset.COMBAT) {
+            log = (PhaseAdvance.advance(log) as PhaseAdvance.Outcome.Advanced).log
+        }
+        val titles = listOf("LOG", "Objectives")
+        for ((panel, title) in listOf(HudPanel.Summary, HudPanel.Objectives).zip(titles)) {
             check("board-$panel", {
                 GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {}
-            })
+            }) { check ->
+                check()
+                assertEquals(listOf(title), labels().filter { it in titles }, "$panel")
+            }
         }
     }
 
@@ -365,9 +378,6 @@ class EnglishNamesScenesTest {
     }
 
     private companion object {
-        /** Texts of the interface, not of the data, that do not fit with the largest text. */
-        val OF_THE_INTERFACE = listOf("· your turn", "Automatic deployment")
-
         const val PANEL_PADDING_DP = 16
 
         /** The panel beside the map, of 300 dp, without its padding. */

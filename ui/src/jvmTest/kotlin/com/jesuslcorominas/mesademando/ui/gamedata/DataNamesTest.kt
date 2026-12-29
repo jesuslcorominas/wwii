@@ -2,6 +2,8 @@ package com.jesuslcorominas.mesademando.ui.gamedata
 
 import com.jesuslcorominas.mesademando.services.CrashReporter
 import com.jesuslcorominas.mesademando.ui.TestData
+import com.jesuslcorominas.mesademando.ui.board.SampleCampaign
+import com.jesuslcorominas.mesademando.ui.board.loadBoardData
 import com.jesuslcorominas.mesademando.ui.loadLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.PlayableSetup
@@ -95,19 +97,33 @@ class DataNamesTest {
         }
     }
 
-    /** Reading a JSON object keeps the last of two equal keys without a word: the text is what tells them. */
+    /** The keys written twice in one object of [json]. Reading it keeps the last one without a word. */
+    private fun repeatedKeys(json: String): List<String> {
+        val repeated = mutableListOf<String>()
+        val open = ArrayDeque<MutableSet<String>>()
+        // Strings, whole and with the colon that makes them a key, and the braces outside them.
+        for (token in Regex("\"((?:[^\"\\\\]|\\\\.)*)\"(\\s*:)?|[{}]").findAll(json)) {
+            when {
+                token.value == "{" -> open.addLast(mutableSetOf())
+                token.value == "}" -> open.removeLast()
+                token.groupValues[2].isNotEmpty() ->
+                    if (!open.last().add(token.groupValues[1])) repeated += token.groupValues[1]
+            }
+        }
+        check(open.isEmpty()) { "Unbalanced braces" }
+        return repeated
+    }
+
     @Test
     fun noIdIsWrittenTwice() {
-        for ((language, text) in TestData.nameFiles) {
-            val open = ArrayDeque<MutableSet<String>>()
-            for (line in text.lines()) {
-                val key = Regex("^\\s*\"([^\"]+)\":").find(line)?.groupValues?.get(1)
-                if (key != null) assertTrue(open.last().add(key), "$language: $key is repeated")
-                if (line.endsWith("{")) open.addLast(mutableSetOf())
-                if (line.trim().startsWith("}")) open.removeLast()
-            }
-            assertTrue(open.isEmpty(), language)
-        }
+        for ((language, text) in TestData.nameFiles) assertEquals(emptyList(), repeatedKeys(text), language)
+    }
+
+    @Test
+    fun aRepeatedIdIsFoundHoweverTheFileIsWritten() {
+        assertEquals(listOf("a"), repeatedKeys("""{ "x": { "a": "1", "b": "2", "a": "3" } }"""))
+        assertEquals(listOf("a"), repeatedKeys("{\n  \"a\": \"1\",\n  \"a\"\n: \"2\"\n}"))
+        assertEquals(emptyList(), repeatedKeys("""{ "x": { "a": "a" }, "y": { "a": "{ \\"a\\": 1, \\"a\\": 2 }" } }"""))
     }
 
     @Test
@@ -233,6 +249,25 @@ class DataNamesTest {
         assertEquals(1, reporter.errors.size)
         assertEquals(content(library), content(loaded.inLanguage("xx")))
         assertNotEquals(content(library), content(loaded.inLanguage("en")))
+    }
+
+    @Test
+    fun theSampleBoardAlsoGoesOnWithABrokenFile() {
+        val reporter = RecordingCrashReporter()
+        val ids = SampleCampaign.ids
+
+        val named = runBlocking { loadBoardData(ids, "en", reporter) }
+        assertTrue(reporter.errors.isEmpty())
+        val broken = runBlocking { loadBoardData(ids, "en", reporter) { DataNames.decode("{") } }
+
+        assertEquals(
+            "Germany",
+            named.context.catalog.nations
+                .first()
+                .name,
+        )
+        assertEquals(library.setups.first().catalog, broken.context.catalog)
+        assertEquals(1, reporter.errors.size)
     }
 
     /** The news of the ends name the cities in English on their own: both have to call them the same. */

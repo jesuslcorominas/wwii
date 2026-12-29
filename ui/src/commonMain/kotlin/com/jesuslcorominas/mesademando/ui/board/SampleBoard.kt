@@ -14,20 +14,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.services.CrashReporter
+import com.jesuslcorominas.mesademando.ui.LocalAppServices
+import com.jesuslcorominas.mesademando.ui.gamedata.DataNames
 import com.jesuslcorominas.mesademando.ui.gamedata.ResourceGameData
+import com.jesuslcorominas.mesademando.ui.loadOrReport
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.board_error
 import com.jesuslcorominas.mesademando.ui.resources.board_loading
 import com.jesuslcorominas.mesademando.ui.settings.LocalLanguage
 import org.jetbrains.compose.resources.stringResource
 
-/** Loads [ids] from the resources and the board style, named in [language] if the data have it, ready to draw. */
-suspend fun loadBoardData(
+/**
+ * Loads [ids] from the resources and the board style, named in [language] if the data have it, ready to draw. A
+ * broken file of names goes to [crashReporter] and leaves the names of the data.
+ */
+internal suspend fun loadBoardData(
     ids: GameDataIds,
     language: String,
+    crashReporter: CrashReporter,
+    names: suspend (String) -> DataNames = ResourceGameData::names,
 ): BoardData {
-    val names = if (language in ResourceGameData.languages()) ResourceGameData.names(language) else null
-    return BoardData.load(ids, names) { Res.readBytes(it).decodeToString() }
+    val named = loadOrReport(crashReporter) { ResourceGameData.languages() }.orEmpty().filter { it == language }
+    return BoardData.load(ids, named.firstNotNullOfOrNull { loadOrReport(crashReporter) { names(it) } }) {
+        Res.readBytes(it).decodeToString()
+    }
 }
 
 /**
@@ -42,9 +53,10 @@ fun SampleBoard(
     var loaded by remember { mutableStateOf<Pair<BoardData, GameState>?>(null) }
     var failed by remember { mutableStateOf(false) }
     val language = LocalLanguage.current
+    val crashReporter = LocalAppServices.current.crashReporter
     LaunchedEffect(language) {
         runCatching {
-            val data = loadBoardData(SampleCampaign.ids, language)
+            val data = loadBoardData(SampleCampaign.ids, language, crashReporter)
             data to AutoDeployment.start(data.context, SampleCampaign.SEED)
         }.onSuccess { loaded = it }
             .onFailure {

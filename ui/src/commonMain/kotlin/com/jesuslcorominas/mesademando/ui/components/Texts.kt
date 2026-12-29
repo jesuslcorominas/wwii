@@ -103,7 +103,8 @@ internal fun WholeWordsText(
         val fitted =
             remember(text, style, density, room, measurer) {
                 val widest = text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
-                if (widest <= room) {
+                // With no room at all there is no size that fits, and a text of size zero cannot be laid out.
+                if (widest <= room || room == 0) {
                     style
                 } else {
                     // In pixels, as the system may not scale every size of text alike.
