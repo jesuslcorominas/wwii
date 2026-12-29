@@ -407,6 +407,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Panel de despliegue y refuerzos: las naciones pasan de línea y se ven todas con su número de fichas. Antes, las
   que no cabían quedaban cortadas. En un móvil en horizontal, donde no hay sitio, siguen en una fila que se desplaza. La
   ayuda pasa al final del panel, para que en el móvil queden a la vista los tipos de ficha.
+- Panel de despliegue y refuerzos junto al mapa: con la letra grande ya no se parten ni se cortan los tipos de ficha
+  ni los botones, como «Terrestre», «Deshacer» o «Despliegue automático».
 - «Nueva partida» en pantallas anchas: el título de la campaña o el escenario ya no se parte a media palabra.
 - Tablero de un escenario junto al borde del mapa, como Barbarroja o Norte de África: el mapa llena la ventana en lugar
   de dejar una franja oscura a un lado. Si el mapa entero no la llena, lo que falta se reparte a los dos lados.
