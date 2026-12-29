@@ -413,6 +413,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Tablero de un escenario junto al borde del mapa, como Barbarroja o Norte de África: el mapa llena la ventana en lugar
   de dejar una franja oscura a un lado. Si el mapa entero no la llena, lo que falta se reparte a los dos lados.
 - Escenarios de Francia y Norte de África: con algunos tamaños de pantalla la app podía cerrarse al abrir el tablero.
+- Cabecera de la partida en vertical: en un móvil estrecho el bando activo y quién lo juega ya no se cortan
+  («Aliados occidentales · tu…»): si no caben a su lado, los contadores de fichas bajan a una línea propia.
+- El pie del menú principal y Ajustes muestran solo el número de versión, sin «prototipo».
 
 ### Seguridad
 

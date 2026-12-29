@@ -439,7 +439,7 @@ El layout lo decide el **tamaño de ventana**, no la orientación (ADR 0007).
 - **Menús**: una columna. En móvil, fijada en vertical, con márgenes laterales de 20 dp y separación entre secciones de 20 dp. En tablet, web y escritorio, una columna centrada de 480–600 dp o dos paneles: a la izquierda la vista previa del mapa (unos 640 dp) y a la derecha, en 420 dp, la lista y las opciones con la acción principal al pie. Van separados 24 dp.
 - **Tablero horizontal (principal)**: barra HUD superior de 44 dp, mapa a todo lo que quede y panel lateral derecho de 220–340 dp (más ancho en combate). Las acciones van al pie del panel, al alcance del pulgar.
 - **Regla de lados**: en horizontal, y en cualquier pantalla de dos paneles, el mapa (o su vista previa) va siempre a la izquierda y los controles a la derecha, con la acción principal abajo, al alcance del pulgar derecho. Menú de tablet y tablero siguen la misma regla.
-- **Tablero vertical (alternativa)**: barra HUD de 2 líneas, mapa arriba (~50 % del alto) y panel inferior tipo hoja, con asa de 40 × 4 dp, que se puede expandir.
+- **Tablero vertical (alternativa)**: barra HUD de 3 líneas (4 si los contadores no caben junto al bando), mapa arriba (~50 % del alto) y panel inferior tipo hoja, con asa de 40 × 4 dp, que se puede expandir.
 - **Pantallas de transición** (pasa el dispositivo): centradas, con una sola acción primaria.
 - **Fin de partida**: la portada de un periódico en la columna de los menús, con las acciones fuera de la hoja y siempre a la vista. Si la hoja no cabe, se desplaza y su final se funde con el fondo, con una flecha hacia abajo.
 

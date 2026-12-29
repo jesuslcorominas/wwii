@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -52,8 +53,8 @@ private val BAR_HEIGHT = 44.dp
 
 /**
  * The top bar of the game (DESIGN, «HUD»): the slot of the game menu, turn and months, the active side and
- * who plays it, the phases of its turn and the counters of each side. [compact] is the three-line bar of the
- * portrait board. [menu] fills the 44 dp slot of the game menu button; [onCounters] opens the objectives.
+ * who plays it, the phases of its turn and the counters of each side. [compact] is the bar of the portrait board,
+ * of three lines or four. [menu] fills the 44 dp slot of the game menu button; [onCounters] opens the objectives.
  * [busy] turns on the activity indicator next to the side, while the AI plays it.
  */
 @Composable
@@ -81,19 +82,24 @@ internal fun HudBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (busy) Busy(Modifier.padding(end = AppSpacing.xs))
-                        SideSwatch(model.activeSide, size = 12.dp)
-                        // Who plays goes with the side, so it is never the part cut off.
-                        Text(
-                            stringResource(Res.string.hud_side_turn, sideName(model.activeSide), whoText(model)),
-                            style = AppTheme.type.bodySm,
-                            color = AppColors.onSurfaceVariant,
-                            modifier = Modifier.weight(1f).padding(start = AppSpacing.xs),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        // In portrait the counters go on the second line, so the turn and months have the width.
+                    // The counters go next to the side and who plays it while both fit, and on a line of their own
+                    // when they do not, so the side is never the part cut off.
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            Modifier.align(Alignment.CenterVertically),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (busy) Busy(Modifier.padding(end = AppSpacing.xs))
+                            SideSwatch(model.activeSide, size = 12.dp)
+                            Text(
+                                stringResource(Res.string.hud_side_turn, sideName(model.activeSide), whoText(model)),
+                                style = AppTheme.type.bodySm,
+                                color = AppColors.onSurfaceVariant,
+                                modifier = Modifier.padding(start = AppSpacing.xs),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Counters(model, onCounters, label = false)
                     }
                     // Every phase of the turn, as in landscape, on a line of its own.
