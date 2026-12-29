@@ -4,7 +4,7 @@
     <string name="app_name">Mesa de Mando: WWII</string>
     <string name="content_language">es</string>
     <string name="app_subtitle">Europa y norte de África · 1939–1945</string>
-    <string name="app_version">v%1$s · prototipo</string>
+    <string name="app_version">v%1$s</string>
     <string name="back">Atrás</string>
     <string name="loading">Cargando…</string>
     <string name="load_error">No se han podido cargar los datos del juego.</string>

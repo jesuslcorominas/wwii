@@ -4,7 +4,7 @@
     <string name="app_name">Mesa de Mando: WWII</string>
     <string name="content_language">en</string>
     <string name="app_subtitle">Europe and North Africa · 1939–1945</string>
-    <string name="app_version">v%1$s · prototype</string>
+    <string name="app_version">v%1$s</string>
     <string name="back">Back</string>
     <string name="loading">Loading…</string>
     <string name="load_error">The game data could not be loaded.</string>
