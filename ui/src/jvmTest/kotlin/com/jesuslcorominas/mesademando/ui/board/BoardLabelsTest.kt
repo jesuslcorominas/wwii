@@ -25,7 +25,13 @@ class BoardLabelsTest {
     }
 
     private fun cameraOf(data: BoardData): CameraState =
-        CameraLimits(size, data.cameraBounds, data.geometry.hexWidth, MAX_HEX_DP * SMALL_DENSITY).fit()
+        CameraLimits(
+            size,
+            data.cameraBounds,
+            data.geometry.bounds,
+            data.geometry.hexWidth,
+            MAX_HEX_DP * SMALL_DENSITY,
+        ).fit()
 
     private fun gameOf(data: BoardData): GameLayers {
         val state = AutoDeployment.start(data.context, SampleCampaign.SEED)
@@ -72,8 +78,7 @@ class BoardLabelsTest {
     @Test
     fun someVeiledLabelCrossesTheLimitAndIsStillWhole() {
         val scenario = RealData.scenarioBoard
-        val camera =
-            CameraLimits(size, scenario.cameraBounds, scenario.geometry.hexWidth, MAX_HEX_DP * SMALL_DENSITY).fit()
+        val camera = cameraOf(scenario)
         val insideCentres =
             scenario.context.map.hexes
                 .map { camera.toScreen(scenario.geometry.center(it.coord)) }
