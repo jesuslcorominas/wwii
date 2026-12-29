@@ -36,7 +36,13 @@ class ThemeTokensTest {
     @Test
     fun colorsMatchTokens() {
         val colors = group("colors")
-        AppColors.tokens.forEach { (name, color) ->
+        val paper =
+            mapOf(
+                "newspaper-paper" to PaperColors.paper,
+                "newspaper-ink" to PaperColors.ink,
+                "newspaper-faded-ink" to PaperColors.fadedInk,
+            )
+        (AppColors.tokens + paper).forEach { (name, color) ->
             val hex =
                 colors
                     .obj(name)

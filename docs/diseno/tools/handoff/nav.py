@@ -40,7 +40,7 @@ game = N('Carga de partida', 'CargaPartida', ch=[
         N('Turno de la IA', 'TurnoIA', 'state'),
         N('Turno del rival', 'TurnoRival', 'state', lab='online'),
         N('Pasa el dispositivo', 'PasaDispositivo', 'state', lab='hotseat'),
-        N('Fin de partida', 'FinPartida', ch=[N('Menú principal', '', 'link')]),
+        N('Fin de partida', 'FinPartida', ch=[N('Nueva partida', 'NuevaPartida', 'link'), N('Menú principal', '', 'link')]),
     ])])
 
 def layout(root, x0, y0):

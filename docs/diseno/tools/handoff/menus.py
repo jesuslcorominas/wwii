@@ -101,7 +101,7 @@ write('SalaEspera.dc.html', 'Sala de espera', 390, 844, m_root(m_header('Sala de
 # ---------------- Ficha de escenario (#28/#29) ----------------
 prev = (f'<img src="/_blob/4200a6dc6449bf65628af769d8ff6403" alt="Vista previa del escenario Barbarroja 1941" '
         f'style="width: 350px; height: 162px; object-fit: cover; display: block; border-radius: 12px; border: 1px solid {OUTV}">')
-meta = f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chip("6 turnos")}{chip("Verano 1941 – verano 1942")}{chip("~330 hexes")}</div>'
+meta = f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chip("5 turnos")}{chip("May 1941 – dic 1942")}{chip("~330 hexes")}</div>'
 ctx = (f'<p style="margin: 0; font-size: 14px; line-height: 1.5; color: {SOFT}">Junio de 1941. Alemania y sus aliados atacan la Unión Soviética '
        f'a lo largo de toda la frontera, del Báltico al mar Negro.</p>')
 def side_row(side, nations, role, on):
@@ -109,10 +109,14 @@ def side_row(side, nations, role, on):
     return (f'<button type="button" aria-pressed="{"true" if on else "false"}" style="text-align: left; {st}; color: {TXT}; border-radius: 12px; padding: 10px 14px; font-family: inherit; display: flex; align-items: center; gap: 12px; min-height: 60px">'
             f'{side_dot(side, 16)}<span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1"><span style="font-weight: 600; font-size: 15px">{SIDE_NAME[side]} · {role}</span>'
             f'<span style="font-size: 12px; color: {MUTED}; letter-spacing: 0.04em">{nations}</span></span></button>')
-sides = ('<div style="display: flex; flex-direction: column; gap: 8px">' + side_row('eje', 'DEU · ITA · FIN · HUN · ROU', 'ataca', True)
+sides = ('<div style="display: flex; flex-direction: column; gap: 8px">' + side_row('eje', 'DEU · ROU · FIN', 'ataca', True)
          + side_row('urss', 'SUN', 'defiende', False) + '</div>')
-obj = f'<div style="font-size: 14px; line-height: 1.5">Leningrado, Moscú, Kiev, Járkov, Kursk y Stalingrado.</div>'
-fe = body('\n'.join([prev, meta, ctx, sec('Elige bando', sides), sec('Ciudades objetivo', obj)]), pad='4px 20px 16px', gap=16)
+# Como en la app: la meta a la vista y las ciudades plegadas (15 en data/setup/barbarroja-1941.json).
+obj = (f'<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 600">Al acabar el último turno (10):</span>'
+       f'<span style="display: flex; gap: 8px; font-size: 14px; line-height: 1.45; color: {MUTED}"><span aria-hidden="true">•</span>Vence la coalición que controle al menos 8 de las 15 ciudades objetivo.</span>'
+       f'<button type="button" aria-expanded="false" style="min-height: 44px; padding: 0; background: transparent; border: 0; color: {TXT}; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between">Ver ciudades'
+       f'<span style="display: inline-flex; transform: rotate(90deg)">{icon("chev", MUTED, 20)}</span></button></div>')
+fe = body('\n'.join([prev, meta, ctx, sec('Elige bando', sides), sec('Cómo se gana', obj)]), pad='4px 20px 16px', gap=16)
 foot = (f'  <div style="padding: 12px 20px 28px; flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">'
         + btn('Reglamento', 'secondary', href='Tutorial.dc.html', h=56) + btn('Empezar', 'primary', href='Despliegue.dc.html', h=56) + '</div>')
 write('FichaEscenario.dc.html', 'Ficha de escenario', 390, 844, m_root(m_header('Barbarroja 1941', 'NuevaPartida.dc.html') + '\n' + fe + '\n' + foot))

@@ -34,6 +34,15 @@ class EndingsTest {
     }
 
     @Test
+    fun theNewsAreEmptyUntilTheLanguageArrives() {
+        for (texts in real.flatMap(::texts)) {
+            assertEquals(EndingStory("", ""), texts.inLanguage(""))
+            assertEquals(texts["en"], texts.inLanguage("en"))
+            assertFailsWith<NoSuchElementException> { texts.inLanguage("xx") }
+        }
+    }
+
+    @Test
     fun theNewsReadAsNewsAndNotAsRules() {
         val technical =
             Regex(

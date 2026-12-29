@@ -1,6 +1,5 @@
 package com.jesuslcorominas.mesademando.ui.gameover
 
-import com.jesuslcorominas.mesademando.core.game.DrawReason
 import com.jesuslcorominas.mesademando.core.game.GameResult
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.VictoryReason
@@ -17,7 +16,6 @@ data class GameOverSummary(
     /** Winning sides, empty on a draw. */
     val winners: List<Side>,
     val victoryReason: VictoryReason?,
-    val drawReason: DrawReason?,
     /** Objective cities and counters in play of every side of the game, in the order of the catalog. */
     val shares: List<SideShare>,
     /** How many cities count as objectives. */
@@ -47,7 +45,6 @@ data class GameOverSummary(
                 turn = result.turn,
                 winners = winners,
                 victoryReason = (result as? GameResult.Won)?.reason,
-                drawReason = (result as? GameResult.Drawn)?.reason,
                 shares = shares,
                 objectiveCities = Victory.objectiveCities(session.context, state).size,
                 heaviestWinner =

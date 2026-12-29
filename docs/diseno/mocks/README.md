@@ -16,11 +16,13 @@ lienzo interactivo, se copia aquí el fichero publicado y se vuelve a exportar.
 ## Origen de cada fichero
 
 - Pantallas de la primera entrega (Main, NuevaPartida, MisPartidas, BuscarRival, Tutorial,
-  FinPartida, TableroVertical, MenuTablet, Tablero, DeclararCombate, Combate, Transporte, Refuerzos,
+  TableroVertical, MenuTablet, Tablero, DeclararCombate, Combate, Transporte, Refuerzos,
   PasaDispositivo) y láminas de arte (Paleta, Fichas, Mapa, Escenarios): hechas a mano en el lienzo.
-- Pantallas, componentes, navegación, esqueletos e icono añadidos después: los genera
+- Pantallas, componentes, navegación, esqueletos e icono añadidos después, y FinPartida: los genera
   `../tools/handoff/` (ver su sección en `../tools/README.md`). Para cambiarlos, se edita el
   generador y se regenera; si se retocan a mano en el lienzo, se copia aquí el fichero publicado.
+- FinPartida copia la portada que dibuja la app (`ui/.../ui/gameover`), con los textos de una partida acabada. Manda
+  el código: si cambia la portada, se actualiza `front.py` después.
 
 ## Límites
 

@@ -12,7 +12,7 @@ Google Chrome) tienen dependencias externas; `validate_tokens.py` las necesita s
 | `cvd.py` | Simula deuteranopía, protanopía y tritanopía (Machado 2009) y da L*, ΔE y contraste entre colores. |
 | `tokens.py` | Genera `../tokens/tokens.json` (DTCG 2025.10) desde la cabecera de `../DESIGN.md`. Medidas en px con la unidad de Compose en `$extensions` (ver `../tokens/README.md`). Necesita PyYAML. |
 | `validate_tokens.py` | Valida `../tokens/tokens.json` contra DTCG 2025.10 (solo biblioteca estándar). Con `--design ../DESIGN.md` exige además que sea lo que genera `tokens.py` (necesita PyYAML). Sus pruebas están en `test_validate_tokens.py`; `requirements-ci.txt` fija PyYAML para la CI. |
-| `handoff/` | Genera los artboards del paquete de desarrollo en `../mocks/`: pantallas de menú (`menus.py`), estados del tablero (`board.py`), componentes (`library.py`), navegación y su Mermaid (`nav.py`), y esqueletos e icono (`system.py`). Piezas comunes en `lib.py`. |
+| `handoff/` | Genera los artboards del paquete de desarrollo en `../mocks/`: pantallas de menú (`menus.py`), portada del fin de partida (`front.py`, copiada de la que dibuja la app), estados del tablero (`board.py`), componentes (`library.py`), navegación y su Mermaid (`nav.py`), y esqueletos e icono (`system.py`). Piezas comunes en `lib.py`. |
 | `export.py` | Exporta el lienzo a `../export/`: un PNG por artboard (paleta de 256 colores), `index.html` y `README.md`. Renderiza con Chrome sin interfaz y `export/shim.js` en lugar del runtime del lienzo. Solo regenera los PNG de los artboards que cambian. |
 
 ## Regenerar
@@ -71,7 +71,7 @@ env DC_OUT=../../mocks python3 menus.py
 env DC_OUT=../../mocks python3 nav.py /tmp/navegacion.mmd
 ```
 
-Los mismos comandos sirven para `board.py`, `library.py` y `system.py`. Después hay que publicar
+Los mismos comandos sirven para `front.py`, `board.py`, `library.py` y `system.py`. Después hay que publicar
 los ficheros en el lienzo, con `canvas.json` al final, y regenerar la copia estática. Necesita red
 para cargar las fuentes; si Chrome no está en la ruta por defecto de macOS, se indica con `CHROME`:
 
