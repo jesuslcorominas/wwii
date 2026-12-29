@@ -108,7 +108,6 @@ class EnglishNamesScenesTest {
             when (text.replace("|", "")) {
                 "Western Allies · your turn" -> widthDp in listOf(360, 390)
                 "Axis · your turn", "USSR · your turn" -> widthDp == 360 && scalePercent == 130
-                "Automatic deployment" -> widthDp in listOf(840, 1280) && scalePercent == 130
                 else -> false
             }
 
