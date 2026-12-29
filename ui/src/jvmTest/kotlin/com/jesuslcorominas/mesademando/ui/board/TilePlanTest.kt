@@ -114,7 +114,7 @@ class TilePlanTest {
             listOf(Size(1920f, 1080f), Size(2560f, 1440f), Size(1080f, 2400f), Size(2400f, 1080f), Size(2048f, 1536f))
         for (viewport in viewports) {
             val capacity = plan.cacheCapacity(viewport)
-            val limits = CameraLimits(viewport, world, geometry.hexWidth, maxHexPx = 96f * 3f)
+            val limits = CameraLimits(viewport, world, world, geometry.hexWidth, maxHexPx = 96f * 3f)
             var largest = 0
             val steps = 120
             for (step in 0..steps) {

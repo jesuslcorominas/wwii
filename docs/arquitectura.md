@@ -240,7 +240,8 @@ y [0034. Formato de partida guardada, versionado y almacén por plataforma](deci
   `scenarioBoundary` (latón, 3 dp). Fuera de la zona no hay tinte de control ni selección. La cámara
   (`CameraLimits`) trabaja sobre un rectángulo del mundo, `BoardData.cameraBounds`: el relieve entero en la
   campaña y la zona jugable en un escenario. Arranca encuadrándolo en la proporción de la ventana y no se
-  sale más de medio hex. En la campaña las capas del escenario quedan vacías y el tablero se ve como
+  sale más de medio hex. Si el rectángulo cabe, se centra sin que asome nada fuera del mapa completo; si ni el mapa
+  llena la ventana, se centra el mapa. En la campaña las capas del escenario quedan vacías y el tablero se ve como
   siempre.
 - El destino «partida» de la navegación es el tablero con la partida que arranca Nueva partida o que
   se carga de las guardadas, con su menú de partida. La partida nueva se despliega con acciones del motor
