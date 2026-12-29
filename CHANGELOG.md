@@ -320,6 +320,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Francia 1940: Alemania empieza con una ficha terrestre más y el escenario queda equilibrado en los dos
   reglamentos ([escenarios](docs/escenarios.md)). Las partidas de este escenario guardadas antes, si ya pasaron
   los refuerzos alemanes del turno 4, no se pueden cargar: la app lo avisa.
+- Novedades de Google Play de la 0.2.0. [Publicación](docs/publicacion.md) explica cómo llegan a Play la
+  desofuscación y los símbolos nativos, qué pasa en la primera subida a beta con la ficha sin revisar y cómo dar
+  la build a la prueba interna.
 
 ### Corregido
 
