@@ -7,6 +7,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.ui.components.NavigationRow
 import com.jesuslcorominas.mesademando.ui.components.RowGroup
 import com.jesuslcorominas.mesademando.ui.components.Segmented
@@ -67,16 +68,12 @@ class BrokenWordsTest {
         assertEquals(emptyList(), broken)
     }
 
-    /**
-     * The narrowest window with two panels: the sides are also in the summary on the left. The headline with the
-     * name of the setup is left out: it is so big that one of its words can be wider than the whole panel, with
-     * «Barbarroja 1941» even at the normal text size.
-     */
+    /** The narrowest window with two panels: the sides are also in the summary on the left. */
     @Test
-    fun newGameInTwoPanelsBreaksNoWordBelowTheHeadline() {
+    fun newGameInTwoPanelsBreaksNoWord() {
         val broken =
             everyLook { labels, scale ->
-                newGame(labels, scale, TWO_PANELS_DP, WindowWidthClass.EXPANDED).filterNot(::isHeadline)
+                newGame(labels, scale, TWO_PANELS_DP, WindowWidthClass.EXPANDED)
             }
 
         assertEquals(emptyList(), broken)
@@ -84,15 +81,45 @@ class BrokenWordsTest {
 
     @Test
     fun noSetupNorRulesetBreaksAWord() {
-        val windows = listOf(PHONE_DP to WindowWidthClass.COMPACT, TWO_PANELS_DP to WindowWidthClass.EXPANDED)
         val broken =
-            windows.flatMap { (width, widthClass) ->
-                everyLook { labels, scale -> everySetup(labels, scale, width, widthClass).filterNot(::isHeadline) }
+            WIDTHS_DP.flatMap { width ->
+                everyLook { labels, scale -> everySetup(labels, scale, width, WindowWidthClass.of(width.dp)) }
                     .map { "$width dp, $it" }
             }
 
         assertEquals(emptyList(), broken)
     }
+
+    /** The name of the setup over its summary: as large as the design asks if it fits, and never like the text below. */
+    @Test
+    fun theHeadlineOnlyShrinksWhenAWordDoesNotFit() {
+        everyLook { labels, scale ->
+            listOf(TWO_PANELS_DP, WIDTHS_DP.last()).forEach { width ->
+                composed(labels.language, width, TALL_DP, scale, content = {
+                    CompositionLocalProvider(LocalWindowWidthClass provides WindowWidthClass.EXPANDED) {
+                        NewGameScreen(library, {}, {})
+                    }
+                }) { scene ->
+                    library.setups.forEach { setup ->
+                        scene.press(setup.setup.name)
+                        val size = scene.headlineSp(setup.setup.name)
+                        val look = "${setup.setup.name}, $width dp, $scale %: $size sp"
+                        assertTrue(size > BODY_SP && size <= HEADLINE_SP, look)
+                        if (width == WIDTHS_DP.last()) assertEquals(HEADLINE_SP, size, look)
+                    }
+                }
+            }
+            emptyList()
+        }
+    }
+
+    private fun ImageComposeScene.headlineSp(name: String): Float =
+        nodes(merged = false)
+            .filter { name in it.labels }
+            .mapNotNull { it.layout() }
+            .maxOf {
+                it.layoutInput.style.fontSize.value
+            }
 
     /** The same text in the objectives panel of a game, beside the board and below it. */
     @Test
@@ -233,8 +260,6 @@ class BrokenWordsTest {
             }
         }
 
-    private fun isHeadline(broken: String): Boolean = library.setups.any { broken.replace("|", "") == it.setup.name }
-
     /** Presses the button of [label], which can also be a plain text elsewhere on screen. */
     private fun ImageComposeScene.press(label: String) {
         nodes()
@@ -254,6 +279,13 @@ class BrokenWordsTest {
     private companion object {
         const val PHONE_DP = 360
         const val TWO_PANELS_DP = 840
+
+        /** A phone and the windows around each change of layout, up to a tablet. */
+        val WIDTHS_DP = listOf(PHONE_DP, 599, 600, 839, TWO_PANELS_DP, 880, 1280)
+
+        /** `headline-lg` and `body-lg` of the design. */
+        const val HEADLINE_SP = 42f
+        const val BODY_SP = 16f
 
         /** The panel beside the board is this wide, less its padding. */
         const val PANEL_PADDING_DP = 16

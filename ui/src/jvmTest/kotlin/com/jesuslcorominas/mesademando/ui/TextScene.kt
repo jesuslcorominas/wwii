@@ -38,12 +38,16 @@ fun <T> composed(
     }
 }
 
-/** Draws some frames more, for what a press changed to show. */
-fun ImageComposeScene.settle() = repeat(FRAMES) { render(it * FRAME_NANOS) }
+/**
+ * Draws some frames more, for what a press changed to show. Each image is let go at once: its pixels are outside the
+ * heap, so with nothing else to collect they would pile up, up to gigabytes in the tests of many looks.
+ */
+fun ImageComposeScene.settle() = repeat(FRAMES) { render(it * FRAME_NANOS).close() }
 
 /** Keeps what the scene shows in [file], to look at. */
 fun ImageComposeScene.save(file: File) {
     file.parentFile.mkdirs()
-    val png = render(FRAMES * FRAME_NANOS).encodeToData(EncodedImageFormat.PNG) ?: error("Could not encode $file")
+    val png =
+        render(FRAMES * FRAME_NANOS).use { it.encodeToData(EncodedImageFormat.PNG) } ?: error("Could not encode $file")
     file.writeBytes(png.bytes)
 }

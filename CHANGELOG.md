@@ -395,6 +395,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   versión del runtime de Skiko para escritorio.
 - La partida se guarda también al salir de la app a mitad de una fase. Antes, si el sistema la cerraba en
   segundo plano, se perdía lo jugado desde el último cambio de fase.
+- Panel de combate en móvil: la probabilidad de victoria se ve siempre sin desplazar. Antes, con nombres largos o un
+  ataque combinado, las fichas llenaban el panel y la dejaban fuera.
+- Panel de combate junto al mapa: los textos de sus botones ya no se cortan, como «Roll the dice» en inglés.
+- «Nueva partida» en pantallas anchas: el título de la campaña o el escenario ya no se parte a media palabra.
 
 ### Seguridad
 

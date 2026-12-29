@@ -34,7 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The declaration of a combat shows its odds and expected losses with no scroll in a phone of 390 × 844 dp
+ * The declaration of a combat shows its odds, expected losses and counters with no scroll in a phone of 390 × 844 dp
  * in portrait, with the safe area of a phone with a notch: the layout of [PlayableBoard] (the compact HUD
  * bar, the map, and the panel of [PORTRAIT_PANEL_SHARE] with the phase button at its foot), with the
  * largest declaration of each preset. Only the line of help, the last block, may be left under the fold.
@@ -124,14 +124,14 @@ class CombatPanelFitTest {
     }
 
     @Test
-    fun theOddsAndExpectedLossesFitAPhoneInPortraitWithBothPresets() {
+    fun theWholeDeclarationFitsAPhoneInPortraitWithBothPresets() {
         for (ruleset in listOf(RealGames.CLASSIC, RealGames.ADVANCED)) {
             val heights = heights(RealGames.atCombat(ruleset))
             assertTrue(heights.hint > 0 && heights.panel > heights.hint, "$ruleset: nothing measured")
-            val upToExpected = heights.panel - heights.hint - COMBAT_GAP * DENSITY
+            val upToHint = heights.panel - heights.hint - COMBAT_GAP * DENSITY
             assertTrue(
-                upToExpected <= heights.given,
-                "$ruleset: the odds and expected losses need $upToExpected px and the panel gives ${heights.given}",
+                upToHint <= heights.given,
+                "$ruleset: all but the line of help needs $upToHint px and the panel gives ${heights.given}",
             )
         }
     }
