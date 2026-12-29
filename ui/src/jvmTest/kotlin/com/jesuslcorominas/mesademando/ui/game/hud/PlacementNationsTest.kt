@@ -2,14 +2,17 @@ package com.jesuslcorominas.mesademando.ui.game.hud
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsNode
+import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
 import com.jesuslcorominas.mesademando.ui.board.BoardData
 import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.board.play.PlacementPanel
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementSelection
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementView
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.brokenWords
 import com.jesuslcorominas.mesademando.ui.composed
 import com.jesuslcorominas.mesademando.ui.cutTexts
 import com.jesuslcorominas.mesademando.ui.game.GameHud
@@ -24,6 +27,7 @@ import com.jesuslcorominas.mesademando.ui.node
 import com.jesuslcorominas.mesademando.ui.nodes
 import com.jesuslcorominas.mesademando.ui.save
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
+import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -133,6 +137,74 @@ class PlacementNationsTest {
         assertEquals(emptyList(), cutTexts().filter { it in tray.labels }, case)
     }
 
+    /**
+     * Shows only the tray of placements, [widthDp] wide, of each phase in both languages, with [type] chosen. The
+     * tray is all there is on screen, so that every text of it can be checked.
+     */
+    private fun forEachPanel(
+        widthDp: Int,
+        scalePercent: Int,
+        type: CounterType?,
+        check: ImageComposeScene.(case: String) -> Unit,
+    ) {
+        for (tray in deployments + reinforcements) {
+            // With something to undo, as when a counter is already placed.
+            val view = view(tray.log)!!.copy(type = type, canUndo = true)
+            for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)) {
+                composed(language, widthDp, 1000, scalePercent, {
+                    PlacementPanel(tray.log.context, tray.data.style, view, {}, {}, {}, {}, wrapNations = true)
+                }) { scene ->
+                    scene.check("${tray.name}-${language.name.lowercase()}-panel-$widthDp-$scalePercent-$type")
+                }
+            }
+        }
+    }
+
+    /** The tiles of the types of counter, in order. */
+    private fun ImageComposeScene.types(): List<SemanticsNode> =
+        nodes().filter { node -> node.labels.any { "\n×" in it } }
+
+    @Test
+    fun noTextOfThePanelIsCutOrBrokenWithAnySizeOfTheText() {
+        val wrong = ArrayList<String>()
+        for (width in PANEL_WIDTHS) {
+            for (scale in AppSettings.TEXT_SCALE_RANGE step AppSettings.TEXT_SCALE_STEP) {
+                forEachPanel(width, scale, CounterType.LAND) { case ->
+                    cutTexts().mapTo(wrong) { "$case cuts $it" }
+                    brokenWords().mapTo(wrong) { "$case breaks $it" }
+                }
+            }
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    @Test
+    fun theTypesKeepTheirWidthWhicheverIsChosen() {
+        for (scale in AppSettings.TEXT_SCALE_RANGE step AppSettings.TEXT_SCALE_STEP) {
+            val widths = HashMap<String, MutableSet<List<Int>>>()
+            for (type in CounterType.entries + null) {
+                forEachPanel(PANEL_WIDTHS.first(), scale, type) { case ->
+                    assertEquals(CounterType.entries.size, types().size, case)
+                    widths.getOrPut(case.removeSuffix("-$type")) { HashSet() } += types().map { it.size.width }
+                    assertEquals(emptyList(), cutTexts() + brokenWords(), case)
+                }
+            }
+            for ((case, seen) in widths) assertEquals(1, seen.size, "$case: $seen")
+        }
+    }
+
+    @Test
+    fun theButtonsAreAsHighAsAFinger() {
+        for (scale in listOf(AppSettings.TEXT_SCALE_RANGE.first, AppSettings.TEXT_SCALE_RANGE.last)) {
+            forEachPanel(PANEL_WIDTHS.first(), scale, null) { case ->
+                for (button in listOf("Deshacer", "Undo", "Despliegue automático", "Automatic deployment")) {
+                    val height = (node(button) ?: continue).size.height / DENSITY
+                    assertTrue(height >= BUTTON_DP, "$case: $button is $height dp high")
+                }
+            }
+        }
+    }
+
     @Test
     fun everyNationShowsWholeInAPhoneInPortrait() {
         for (scale in SCALES) {
@@ -195,6 +267,9 @@ class PlacementNationsTest {
         const val MOST_REINFORCED = 4
 
         val SCALES = listOf(100, 130)
+
+        /** Beside the board, and under it in windows from the narrowest phone to a wide one. */
+        val PANEL_WIDTHS = listOf(300, 360, 390, 412, 480, 600, 840, 1280)
 
         /** The density of [composed]. */
         const val DENSITY = 2f
