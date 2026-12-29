@@ -49,6 +49,7 @@ import com.jesuslcorominas.mesademando.ui.components.FoldRow
 import com.jesuslcorominas.mesademando.ui.components.SidePresentation
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
 import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
+import com.jesuslcorominas.mesademando.ui.components.WholeWordsText
 import com.jesuslcorominas.mesademando.ui.components.joinedList
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.resources.Res
@@ -450,11 +451,11 @@ private fun PanelHeader(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(
+            WholeWordsText(
                 title,
                 style = AppTheme.type.headlineMd,
                 color = AppColors.onSurface,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics(mergeDescendants = true) { heading() },
             )
             Text(subtitle, style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
         }

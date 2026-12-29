@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.ui
 
+import com.jesuslcorominas.mesademando.ui.gamedata.DataNames
 import com.jesuslcorominas.mesademando.ui.gameover.Endings
 import com.jesuslcorominas.mesademando.ui.gameover.EndingsDefinition
 import com.jesuslcorominas.mesademando.ui.newgame.GameDocuments
@@ -40,6 +41,19 @@ object TestData {
             setups = texts("setup"),
             rulesets = texts("rulesets"),
         )
+
+    /** The text of each file of names (`data/names/`) by language. */
+    val nameFiles: Map<String, String> by lazy {
+        dataDir
+            .resolve("names")
+            .listFiles()
+            .orEmpty()
+            .associate { it.nameWithoutExtension to it.readText() }
+    }
+
+    /** The real data with their names in every language, as the app loads them. */
+    fun library(): GameLibrary =
+        GameLibrary.of(documents()).withNames(nameFiles.mapValues { DataNames.decode(it.value) })
 
     /** The news of `data/endings/` by setup id, matched with [library]. */
     internal fun endings(library: GameLibrary): Map<String, Endings> =

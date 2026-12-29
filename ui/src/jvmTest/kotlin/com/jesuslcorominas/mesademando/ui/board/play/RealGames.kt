@@ -7,10 +7,12 @@ import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameEngine
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.game.StandardRuleset
+import com.jesuslcorominas.mesademando.ui.TestData
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
 import com.jesuslcorominas.mesademando.ui.board.BoardData
 import com.jesuslcorominas.mesademando.ui.board.RealData
 import com.jesuslcorominas.mesademando.ui.board.SampleCampaign
+import com.jesuslcorominas.mesademando.ui.gamedata.DataNames
 import kotlinx.coroutines.runBlocking
 
 /** Real games of Europe 1939 with both presets, at the movement or combat phase of the first side of turn 1. */
@@ -20,17 +22,24 @@ object RealGames {
 
     private val contexts = HashMap<String, GameContext>()
 
-    fun context(ruleset: String): GameContext =
-        contexts.getOrPut(ruleset) {
-            runBlocking { BoardData.load(SampleCampaign.ids.copy(ruleset = ruleset)) { RealData.read(it) } }.context
+    /** The data named in [language], as they are when there are no names in it. */
+    fun context(
+        ruleset: String,
+        language: String = "",
+    ): GameContext =
+        contexts.getOrPut("$ruleset $language") {
+            val names = TestData.nameFiles[language]?.let(DataNames::decode)
+            val ids = SampleCampaign.ids.copy(ruleset = ruleset)
+            runBlocking { BoardData.load(ids, names) { RealData.read(it) } }.context
         }
 
     /** The game started with [seed] and deployed, played up to the movement phase of the first side. */
     fun atMovement(
         ruleset: String,
         seed: Long = SampleCampaign.SEED,
+        language: String = "",
     ): Pair<GameContext, GameState> {
-        val context = context(ruleset)
+        val context = context(ruleset, language)
         var state = AutoDeployment.start(context, seed)
         val engine = GameEngine(context)
         while (state.phase != StandardRuleset.MOVEMENT) {
@@ -49,8 +58,9 @@ object RealGames {
         ruleset: String,
         seed: Long = SampleCampaign.SEED,
         moves: Int = 6,
+        language: String = "",
     ): PlayLog {
-        val (context, start) = atMovement(ruleset, seed)
+        val (context, start) = atMovement(ruleset, seed, language)
         var log = PlayLog.of(context, start)
         var moved = 0
         val own =

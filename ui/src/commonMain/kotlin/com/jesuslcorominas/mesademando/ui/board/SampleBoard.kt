@@ -14,13 +14,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.jesuslcorominas.mesademando.core.game.GameState
+import com.jesuslcorominas.mesademando.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.board_error
 import com.jesuslcorominas.mesademando.ui.resources.board_loading
+import com.jesuslcorominas.mesademando.ui.settings.LocalLanguage
 import org.jetbrains.compose.resources.stringResource
 
-/** Loads [ids] from the resources and the board style, ready to draw. */
-suspend fun loadBoardData(ids: GameDataIds): BoardData = BoardData.load(ids) { Res.readBytes(it).decodeToString() }
+/** Loads [ids] from the resources and the board style, named in [language] if the data have it, ready to draw. */
+suspend fun loadBoardData(
+    ids: GameDataIds,
+    language: String,
+): BoardData {
+    val names = if (language in ResourceGameData.languages()) ResourceGameData.names(language) else null
+    return BoardData.load(ids, names) { Res.readBytes(it).decodeToString() }
+}
 
 /**
  * The board of the sample campaign with its deployment placed, for the measuring tour
@@ -33,9 +41,10 @@ fun SampleBoard(
 ) {
     var loaded by remember { mutableStateOf<Pair<BoardData, GameState>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    val language = LocalLanguage.current
+    LaunchedEffect(language) {
         runCatching {
-            val data = loadBoardData(SampleCampaign.ids)
+            val data = loadBoardData(SampleCampaign.ids, language)
             data to AutoDeployment.start(data.context, SampleCampaign.SEED)
         }.onSuccess { loaded = it }
             .onFailure {

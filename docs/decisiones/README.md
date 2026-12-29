@@ -55,6 +55,7 @@ se descartaron y sus consecuencias.
 | [0046](0046-ciudades-objetivo-del-avanzado.md) | Ciudades objetivo del Avanzado con criterio propio documentado, y sus metas | Aceptada |
 | [0047](0047-servicios-externos-en-el-modulo-services.md) | Servicios externos detrás de interfaces en el módulo `services`, con implementación local | Aceptada |
 | [0048](0048-como-se-gana-desde-las-condiciones.md) | Cómo se gana y por qué se ha ganado, desde las condiciones de victoria | Aceptada |
+| [0050](0050-nombres-de-los-datos-por-idioma.md) | Nombres de los datos por idioma: un fichero en `data/names/`, aplicado al cargar la biblioteca | Aceptada |
 
 ## Cómo añadir un ADR
 

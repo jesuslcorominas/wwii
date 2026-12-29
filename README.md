@@ -210,6 +210,7 @@ detalle, en [docs/arquitectura.md](docs/arquitectura.md).
   medición.
 - [Tutorial guiado](docs/formato-tutorial.md): qué partida juega, su formato JSON y sus pasos.
 - [Finales de partida](docs/formato-finales.md): las noticias con que acaba cada campaña o escenario y su formato JSON.
+- [Nombres por idioma](docs/formato-nombres.md): los nombres de los datos en otros idiomas y su formato JSON.
 - [Diseño](docs/diseno/HANDOFF.md): guía visual, tokens, pantallas, navegación, fichas y mapa de referencia.
 - [Rendimiento del tablero](docs/rendimiento-tablero.md): cómo se mide y resultados por plataforma.
 - [Créditos y licencias de terceros](docs/creditos-y-licencias.md): lo que se distribuye y no es

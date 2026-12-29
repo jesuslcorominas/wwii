@@ -14,7 +14,6 @@ import com.jesuslcorominas.mesademando.ui.components.Segmented
 import com.jesuslcorominas.mesademando.ui.components.VictoryGoalsText
 import com.jesuslcorominas.mesademando.ui.navigation.LocalWindowWidthClass
 import com.jesuslcorominas.mesademando.ui.navigation.WindowWidthClass
-import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameScreen
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
@@ -34,7 +33,10 @@ class BrokenWordsTest {
         val language: AppLanguage,
         val side: String,
         val difficulties: List<String>,
-    )
+    ) {
+        /** The real data, named as the app shows them in this language. */
+        val library = NAMED.inLanguage(language.effectiveCode(""))
+    }
 
     private val languages =
         listOf(
@@ -42,7 +44,6 @@ class BrokenWordsTest {
             Labels(AppLanguage.ENGLISH, "Western Allies", listOf("Easy", "Normal", "Hard")),
         )
     private val scales = AppSettings.TEXT_SCALE_RANGE step AppSettings.TEXT_SCALE_STEP
-    private val library by lazy { GameLibrary.of(TestData.documents()) }
 
     @AfterTest
     fun restoreLanguage() {
@@ -97,10 +98,10 @@ class BrokenWordsTest {
             listOf(TWO_PANELS_DP, WIDTHS_DP.last()).forEach { width ->
                 composed(labels.language, width, TALL_DP, scale, content = {
                     CompositionLocalProvider(LocalWindowWidthClass provides WindowWidthClass.EXPANDED) {
-                        NewGameScreen(library, {}, {})
+                        NewGameScreen(labels.library, {}, {})
                     }
                 }) { scene ->
-                    library.setups.forEach { setup ->
+                    labels.library.setups.forEach { setup ->
                         scene.press(setup.setup.name)
                         val size = scene.headlineSp(setup.setup.name)
                         val look = "${setup.setup.name}, $width dp, $scale %: $size sp"
@@ -125,13 +126,14 @@ class BrokenWordsTest {
     @Test
     fun howToWinBreaksNoWordInTheObjectivesPanel() {
         val broken =
-            library.setups.flatMap { setup ->
+            NAMED.setups.flatMap { setup ->
                 setup.presets.flatMap { preset ->
-                    val model = NewGameModel.initial(library).selectSetup(setup.setup.id).selectPreset(preset.id)
                     listOf(SIDE_PANEL_TEXT_DP, PHONE_DP - 2 * PANEL_PADDING_DP).flatMap { width ->
                         everyLook { labels, scale ->
+                            val initial = NewGameModel.initial(labels.library)
+                            val model = initial.selectSetup(setup.setup.id).selectPreset(preset.id)
                             composed(labels.language, width, TALL_DP, scale, content = {
-                                VictoryGoalsText(model.victoryGoals(), setup.map, setup.catalog)
+                                VictoryGoalsText(model.victoryGoals(), model.setup.map, model.setup.catalog)
                             }) { it.brokenWords() }
                         }
                     }
@@ -231,7 +233,9 @@ class BrokenWordsTest {
         widthClass: WindowWidthClass,
     ): List<String> =
         composed(labels.language, widthDp, TALL_DP, scale, content = {
-            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) { NewGameScreen(library, {}, {}) }
+            CompositionLocalProvider(
+                LocalWindowWidthClass provides widthClass,
+            ) { NewGameScreen(labels.library, {}, {}) }
         }) { scene ->
             val steps = labels.difficulties + List(SEATS) { labels.side }
             scene.brokenWords() +
@@ -249,9 +253,11 @@ class BrokenWordsTest {
         widthClass: WindowWidthClass,
     ): List<String> =
         composed(labels.language, widthDp, TALL_DP, scale, content = {
-            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) { NewGameScreen(library, {}, {}) }
+            CompositionLocalProvider(
+                LocalWindowWidthClass provides widthClass,
+            ) { NewGameScreen(labels.library, {}, {}) }
         }) { scene ->
-            library.setups.flatMap { setup ->
+            labels.library.setups.flatMap { setup ->
                 scene.press(setup.setup.name)
                 setup.presets.flatMap { preset ->
                     scene.press(preset.name)
@@ -277,6 +283,7 @@ class BrokenWordsTest {
         nodes(merged = false).first { text in it.labels && it.layout() != null }
 
     private companion object {
+        val NAMED = TestData.library()
         const val PHONE_DP = 360
         const val TWO_PANELS_DP = 840
 

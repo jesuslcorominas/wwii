@@ -71,6 +71,13 @@ class Tutorial(
     val difficulty: AiDifficulty,
     val seed: Long,
 ) {
+    /** This tutorial with the data of [library], the same ones named in another language. */
+    fun inLibrary(library: GameLibrary): Tutorial {
+        if (library === this.library) return this
+        val named = library.setups.first { it.setup.id == setup.setup.id }
+        return Tutorial(library, named, side, named.preset(preset.id), difficulty, seed)
+    }
+
     /** A new game of the tutorial: every call gives the same initial state. */
     fun session(): GameSession =
         NewGameModel

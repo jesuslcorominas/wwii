@@ -20,6 +20,7 @@ import com.jesuslcorominas.mesademando.ui.newgame.PlayableSetup
 import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
 import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 import com.jesuslcorominas.mesademando.ui.settings.applyAppLocale
+import com.jesuslcorominas.mesademando.ui.settings.effectiveCode
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,10 +28,16 @@ import kotlin.test.assertTrue
 
 /** «More information» breaks no word, whoever wins and for whatever reason, at any text size of Settings. */
 class GameOverDetailsWordsTest {
-    private val library = GameLibrary.of(TestData.documents())
+    private val library = TestData.library()
     private val languages = listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)
     private val scales = AppSettings.TEXT_SCALE_RANGE step AppSettings.TEXT_SCALE_STEP
-    private val reports = library.setups.flatMap(::reports)
+
+    /** Each language with the names of the data in it. */
+    private val reports =
+        languages.associateWith { language ->
+            val named = library.inLanguage(language.effectiveCode(""))
+            named.setups.flatMap { reports(named, it) }
+        }
 
     @AfterTest
     fun restoreLanguage() = applyAppLocale("es")
@@ -58,9 +65,10 @@ class GameOverDetailsWordsTest {
         language: AppLanguage,
         scale: Int,
     ): List<String> {
-        var report by mutableStateOf(reports.first())
+        var report by mutableStateOf(reports.getValue(language).first())
         return composed(language, widthDp, TALL_DP, scale, content = { GameOverDetails(report) {} }) { scene ->
             reports
+                .getValue(language)
                 .flatMap {
                     report = it
                     // One frame to read the new report and another to lay it out.
@@ -77,7 +85,10 @@ class GameOverDetailsWordsTest {
      * Each coalition of [playable] as the winner, and a draw, each one with its own turn number to tell them
      * apart. The first one has every sentence a reason can have: they are the same whoever wins.
      */
-    private fun reports(playable: PlayableSetup): List<GameOverReport> {
+    private fun reports(
+        library: GameLibrary,
+        playable: PlayableSetup,
+    ): List<GameOverReport> {
         val session = NewGameModel.initial(library, playable.setup.id).start(seed = 11)
         val context = session.context
         val cities = playable.map.hexes.mapNotNull { it.city?.id }

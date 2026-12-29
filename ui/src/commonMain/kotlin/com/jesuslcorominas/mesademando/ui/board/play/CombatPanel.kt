@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
@@ -44,6 +44,7 @@ import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyRejection
 import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.Rejection
 import com.jesuslcorominas.mesademando.ui.board.BoardStyle
+import com.jesuslcorominas.mesademando.ui.components.WholeWordsText
 import com.jesuslcorominas.mesademando.ui.game.hud.nationName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_advance
@@ -344,18 +345,16 @@ private fun Fighters(
                 } else {
                     stringResource(Res.string.combat_fighter, name, fighter.factor)
                 }
-            // The name (on a second line only if the column is narrow, as in the side panel) and the factor,
+            // The name (on more lines only if the column is narrow, as in the side panel) and the factor,
             // with the bonus, at the end. The whole text, for the screen reader.
             Row(
                 Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = text },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
+                WholeWordsText(
                     name,
+                    style = LocalTextStyle.current.copy(fontSize = 14.sp),
                     color = content,
-                    fontSize = 14.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Text(

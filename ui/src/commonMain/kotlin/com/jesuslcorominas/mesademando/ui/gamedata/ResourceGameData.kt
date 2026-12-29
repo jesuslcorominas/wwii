@@ -18,11 +18,13 @@ internal data class DataIndex(
     val setup: List<String> = emptyList(),
     val rulesets: List<String> = emptyList(),
     val endings: List<String> = emptyList(),
+    val names: List<String> = emptyList(),
 )
 
 /** Reads the game data the build copies into the Compose resources (`files/data/`). */
 internal object ResourceGameData {
     private const val ROOT = "files/data"
+    private const val JSON = ".json"
     private val json = Json { ignoreUnknownKeys = true }
 
     private suspend fun text(path: String): String = Res.readBytes("$ROOT/$path").decodeToString()
@@ -45,6 +47,12 @@ internal object ResourceGameData {
     }
 
     suspend fun library(): GameLibrary = GameLibrary.of(documents())
+
+    /** The languages of the files of `data/names/`: each file is called like the code of its language. */
+    suspend fun languages(): List<String> = index().names.map { it.removeSuffix(JSON) }
+
+    /** The names of the data in [language], one of [languages]; throws if the file is broken. */
+    suspend fun names(language: String): DataNames = DataNames.decode(text("names/$language$JSON"))
 
     /** The news of the file [name] of `data/endings/`, matched with [library]; throws if they do not match. */
     suspend fun endings(
