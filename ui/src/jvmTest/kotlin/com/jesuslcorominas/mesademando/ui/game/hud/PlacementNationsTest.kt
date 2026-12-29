@@ -205,6 +205,14 @@ class PlacementNationsTest {
         }
     }
 
+    /** A desktop window can be left with no room for the panel, not even for the gaps between the types. */
+    @Test
+    fun theScreenIsDrawnInAWindowWithNoRoomForThePanel() {
+        for (width in listOf(1, 20, 47)) {
+            forEachTray(width, 800, 100) { _, _, case -> assertTrue(nodes().isNotEmpty(), case) }
+        }
+    }
+
     @Test
     fun everyNationShowsWholeInAPhoneInPortrait() {
         for (scale in SCALES) {

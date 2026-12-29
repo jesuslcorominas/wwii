@@ -180,7 +180,7 @@ private fun TypeRow(
     val chosen = LocalTextStyle.current.merge(fontSize = TILE_TEXT, fontWeight = FontWeight.SemiBold)
     Layout(tiles) { measurables, constraints ->
         val gap = 8.dp.roundToPx()
-        val room = constraints.maxWidth - gap * (measurables.size - 1)
+        val room = (constraints.maxWidth - gap * (measurables.size - 1)).coerceAtLeast(0)
         val needs =
             labels.map {
                 val words =
@@ -191,7 +191,7 @@ private fun TypeRow(
             }
         val widths = shareWidth(room, needs)
         val placeables = measurables.mapIndexed { i, tile -> tile.measure(Constraints.fixedWidth(widths[i])) }
-        layout(constraints.maxWidth, placeables.maxOf { it.height }) {
+        layout(constraints.maxWidth, placeables.maxOfOrNull { it.height } ?: 0) {
             var x = 0
             for (placeable in placeables) {
                 placeable.placeRelative(x, 0)
