@@ -113,6 +113,23 @@ Un run que ya ha subido su build no se relanza entero: su código ya está ocupa
 otra build, y con el run en rojo la release no se promociona. Si falla solo la subida, se relanzan los jobs
 fallidos.
 
+### Desofuscación y símbolos nativos
+
+Play Console avisa si una build no trae fichero de desofuscación ni símbolos de depuración nativos. Con un AAB los dos
+van dentro del propio bundle y Play los coge de ahí ([ayuda de
+Play](https://support.google.com/googleplay/android-developer/answer/9848633?hl=es)), así que el workflow no sube
+nada aparte.
+
+- **Desofuscación.** La release se compila sin R8 (`isMinifyEnabled = false` en `androidApp/build.gradle.kts`): el
+  código no se ofusca, no hay `mapping.txt` y no hay nada que desofuscar. El aviso de Play salta igual y se puede
+  ignorar. Si algún día se activa R8, el mapping entra en el AAB sin tocar la CI.
+- **Símbolos nativos.** La app no tiene código nativo propio. La única librería nativa del AAB es
+  `libandroidx.graphics.path.so`, de `androidx.graphics:graphics-path`, que llega con Compose. Viene ya sin símbolos
+  (no tiene `.symtab` ni información de depuración), así que no hay símbolos que extraer. El AGP ya ejecuta la
+  extracción (`extractReleaseNativeSymbolTables`) sin configurar nada: poner `ndk.debugSymbolLevel` no cambia el
+  build ([símbolos nativos](https://developer.android.com/build/include-native-symbols)). Si en esa librería hubiera
+  un fallo nativo, la traza saldría sin nombres de función.
+
 ### Secrets y variables
 
 Se crean en GitHub → Settings → Secrets and variables → Actions.
@@ -381,6 +398,32 @@ declaraciones de la app (ver [Ficha y declaraciones](#ficha-y-declaraciones)) y 
 primera vez `PLAY_ROLLOUT_FRACTION` tiene que estar sin crear: Play solo admite el despliegue gradual en las
 actualizaciones ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/6346149?hl=es)).
 
+### La primera beta y la prueba interna
+
+`Publish Android` sube a la pista `beta` con la versión completada (`status: completed`) y sin
+`changesNotSentForReview`: al confirmar la subida, Play intenta enviar los cambios a revisión. No los deja en
+borrador. La documentación de la API no dice qué responde Play cuando eso no se puede hacer solo, como en la primera
+revisión de la app o con la ficha, las declaraciones o el cuestionario IARC sin completar
+([`edits.commit`](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)). Los
+consentimientos legales y la publicación de la app solo se hacen en Play Console
+([edits](https://developers.google.com/android-publisher/edits)). Por eso, mientras falten, lo esperable es que la
+subida acabe de una de estas dos maneras, y ninguna llega a los usuarios:
+
+- **Falla el job `Upload to Google Play (beta)`.** No se confirma nada en Play y el `versionCode` sigue libre. El AAB
+  firmado queda como artefacto `android-bundle` del run.
+- **Play la acepta sin enviarla a revisión.** Queda en «Cambios no enviados a revisión» y el `versionCode` queda
+  ocupado.
+
+Para dar la versión antes a la **prueba interna**, que no espera a la revisión de la prueba abierta, no hace falta
+cambiar nada en la CI:
+
+- si la subida falló, se descarga el artefacto `android-bundle` del run (30 días), se descomprime y el AAB se sube en
+  Play Console → Probar y publicar → Pruebas → Prueba interna → Crear versión;
+- si Play la aceptó, en esa misma pantalla se añade el bundle desde la biblioteca, sin subirlo otra vez.
+
+Cuando la ficha y las declaraciones estén completas, la versión de la prueba abierta se envía a revisión desde Play
+Console. Si la subida había fallado, basta con relanzar solo los jobs fallidos del run: suben el mismo bundle.
+
 ### Si algo falla
 
 | Qué pasa | Qué hacer |
@@ -388,6 +431,7 @@ actualizaciones ([ayuda de Play](https://support.google.com/googleplay/android-d
 | «Falta configuración» | El mensaje nombra los secrets o la variable que faltan. No se ha publicado nada. Crearlos y relanzar el run |
 | «Está firmado con otro certificado» | El keystore del secret no es el de la huella de `UPLOAD_CERT_SHA256`. Revisar cuál de los dos está mal |
 | «Package not found» o un rechazo de Play al subir | La primera versión no está publicada todavía o la cuenta de servicio no tiene permisos sobre la app |
+| Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión | La ficha, las declaraciones o el cuestionario IARC están sin completar, o falta la primera revisión. No se ha publicado nada y el `versionCode` sigue libre. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
 | El `versionCode` de la última subida automática ya está en Play | O se ha relanzado un run que ya había subido su build, o algo ocupó ese código. Mirarlo en Play Console antes de volver a empujar |
 | «El último commit de la release no tiene un run…» al fusionar | Se fusionó antes de que esa build llegara a beta. No se ha tocado producción. Si su `Publish Android` acaba bien, relanzar los jobs fallidos de `Post-Release`. Si ese commit no va a tener build, promocionar una desde Play Console; entonces la GitHub Release se crea a mano |
 | La promoción falla por otro motivo | No se crean la GitHub Release ni los instaladores. Corregir la causa y relanzar los jobs fallidos de `Post-Release` |
