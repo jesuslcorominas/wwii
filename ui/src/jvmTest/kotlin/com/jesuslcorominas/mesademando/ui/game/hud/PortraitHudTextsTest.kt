@@ -14,11 +14,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The bar of the portrait board cuts no text on a narrow phone, whoever plays, at the default and the largest text size. */
+/**
+ * The bar of the portrait board cuts no text on a narrow phone, in the deployment and in play, whoever plays, at the
+ * default and the largest text size.
+ */
 class PortraitHudTextsTest {
     private val session by lazy { NewGameModel.initial(GameLibrary.of(TestData.documents())).start(seed = 21) }
-    private val hud by lazy {
+    private val playing by lazy {
         HudModel.of(session.context, AutoDeployment.start(session.context, seed = 21), session.sides, session.yourSides)
+    }
+    private val deploying by lazy {
+        HudModel.of(session.context, session.initialState, session.sides, session.yourSides)
     }
     private val languages = listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH)
     private val scales = listOf(AppSettings.DEFAULT_TEXT_SCALE, AppSettings.TEXT_SCALE_RANGE.last)
@@ -28,7 +34,10 @@ class PortraitHudTextsTest {
 
     @Test
     fun noTextIsCutOnANarrowPhone() {
-        val wrong = languages.flatMap { language -> scales.flatMap { cut(PHONE_DP, language, it) } }
+        val wrong =
+            PHONES_DP.flatMap { width ->
+                languages.flatMap { language -> scales.flatMap { cut(width, language, it) } }
+            }
 
         assertEquals(emptyList(), wrong)
     }
@@ -41,25 +50,30 @@ class PortraitHudTextsTest {
         }
     }
 
-    /** The texts cut with each side of the game active, played at the device and by the AI. */
+    /** The texts cut with each side of the game active, played at the device and by the AI, deploying and in play. */
     private fun cut(
         widthDp: Int,
         language: AppLanguage,
         scale: Int,
     ): List<String> =
-        session.sides.flatMap { side ->
-            listOf(true, false).flatMap { yours ->
-                val model = hud.copy(activeSide = side, yours = yours)
-                composed(language, widthDp, HEIGHT_DP, scale, content = {
-                    HudBar(model, compact = true, onCounters = {}, busy = !yours)
-                }) { scene ->
-                    scene.cutTexts().map { "$widthDp dp, ${language.code} $scale %, $side, yours=$yours: $it" }
+        listOf(deploying, playing).flatMap { hud ->
+            session.sides.flatMap { side ->
+                listOf(true, false).flatMap { yours ->
+                    val model = hud.copy(activeSide = side, yours = yours)
+                    composed(language, widthDp, HEIGHT_DP, scale, content = {
+                        HudBar(model, compact = true, onCounters = {}, busy = !yours)
+                    }) { scene ->
+                        scene.cutTexts().map {
+                            "$widthDp dp, ${language.code} $scale %, turn ${hud.turn}, $side, yours=$yours: $it"
+                        }
+                    }
                 }
             }
         }
 
     private companion object {
-        const val PHONE_DP = 360
+        /** The narrowest phone we support, and the 390 × 844 dp of a common one. */
+        val PHONES_DP = listOf(360, 390)
         const val TOO_NARROW_DP = 240
         const val HEIGHT_DP = 200
     }
