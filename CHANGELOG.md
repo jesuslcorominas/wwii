@@ -403,6 +403,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   ataque combinado, las fichas llenaban el panel y la dejaban fuera.
 - Panel de combate junto al mapa: los textos de sus botones ya no se cortan, como «Roll the dice» en inglés.
 - «Nueva partida» en pantallas anchas: el título de la campaña o el escenario ya no se parte a media palabra.
+- Cabecera de la partida en vertical: en un móvil estrecho el bando activo y quién lo juega ya no se cortan
+  («Aliados occidentales · tu…»): si no caben a su lado, los contadores de fichas bajan a una línea propia.
+- El pie del menú principal y Ajustes muestran solo el número de versión, sin «prototipo».
 
 ### Seguridad
 

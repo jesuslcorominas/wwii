@@ -323,6 +323,7 @@ Al repetirlas:
   con el modo de demostración de Android, y el tamaño, con `adb shell wm size` y `adb shell wm density`.
 - En tablet, con 600 dp de ancho mínimo o más, Android puede enseñar su barra de tareas con iconos de otras apps, que
   no debe salir. Las actuales están hechas a 290 ppp.
+- En móvil, las actuales están hechas a 420 ppp (`wm size 1080x1920` y `wm density 420`).
 - El menú principal no se usa: lleva el número de versión.
 
 #### Política de privacidad
