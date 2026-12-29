@@ -239,7 +239,7 @@ fun PlayableBoard(
     val picking = moving && selection != Selection.None
     val inCombat = combatView != null && combatSelection != CombatSelection.None
     val showPanel = playing || idlePanel != null
-    val panel: @Composable (Modifier) -> Unit = { panelModifier ->
+    val panel: @Composable (Modifier, Boolean) -> Unit = { panelModifier, wrapNations ->
         Column(panelModifier.background(data.style.floatingSurface.copy(alpha = 1f))) {
             val bodyModifier = Modifier.weight(1f, fill = idlePanel != null).fillMaxWidth()
             when {
@@ -252,6 +252,7 @@ fun PlayableBoard(
                         onType = { chosenPlacement = placementInteraction.pickType(placementSelection, it) },
                         onUndo = { onLog(log.undo()) },
                         onAutomatic = ::placeAutomatically,
+                        wrapNations = wrapNations,
                         modifier = bodyModifier,
                     )
                 combatView != null && (inCombat || idlePanel == null) ->
@@ -309,6 +310,7 @@ fun PlayableBoard(
 
     BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight
+        val wrapNations = !wide || maxHeight >= WRAP_FROM_HEIGHT.dp
         val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
         Column(Modifier.fillMaxSize()) {
             topBar(!wide)
@@ -317,11 +319,11 @@ fun PlayableBoard(
                 wide ->
                     Row(Modifier.weight(1f).fillMaxWidth()) {
                         board(Modifier.weight(1f).fillMaxHeight())
-                        panel(Modifier.width(PANEL_WIDTH.dp).fillMaxHeight())
+                        panel(Modifier.width(PANEL_WIDTH.dp).fillMaxHeight(), wrapNations)
                     }
                 else -> {
                     board(Modifier.weight(1f).fillMaxWidth())
-                    panel(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight))
+                    panel(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight), wrapNations)
                 }
             }
         }
@@ -365,6 +367,9 @@ private const val PANEL_GAP = 12
 
 /** Width of the side panel in landscape (DESIGN: 220–340 dp). */
 private const val PANEL_WIDTH = 300
+
+/** Height of the window from which the side panel has room for several lines of nations: not in a landscape phone. */
+private const val WRAP_FROM_HEIGHT = 480
 
 /** Test tag of the board inside the layout: where it sits in the window, under the top bar or beside the panel. */
 internal const val BOARD_TEST_TAG = "playable-board"
