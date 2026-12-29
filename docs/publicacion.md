@@ -421,8 +421,17 @@ cambiar nada en la CI:
   Play Console → Probar y publicar → Pruebas → Prueba interna → Crear versión;
 - si Play la aceptó, en esa misma pantalla se añade el bundle desde la biblioteca, sin subirlo otra vez.
 
-Cuando la ficha y las declaraciones estén completas, la versión de la prueba abierta se envía a revisión desde Play
-Console. Si la subida había fallado, basta con relanzar solo los jobs fallidos del run: suben el mismo bundle.
+Cuando la ficha y las declaraciones estén completas, hay que llevar la build a la prueba abierta. Cómo hacerlo depende
+de lo que se hiciera antes:
+
+- **No se subió nada a mano.** Se relanzan solo los jobs fallidos del run: suben el mismo bundle a beta. Ese run
+  queda en verde y `Post-Release` puede promocionarlo.
+- **El AAB se subió a mano a la prueba interna.** Su `versionCode` ya está ocupado y relanzar el job fallaría. En
+  Play Console se añade ese mismo bundle desde la biblioteca a la prueba abierta y se envía a revisión. Ninguna
+  ejecución de `Publish Android` ha subido ese bundle, así que fusionar la PR de release no lo promociona: falla en
+  `promote` sin tocar producción. Para que la promoción sea automática hace falta un push nuevo a la rama
+  `release/*`: botominas sube el `versionCode` al siguiente y el run de ese commit sube a beta una build nueva.
+- **Play aceptó la subida sin enviarla a revisión.** Se envía a revisión desde Play Console. El run ya está en verde.
 
 ### Si algo falla
 
@@ -431,7 +440,7 @@ Console. Si la subida había fallado, basta con relanzar solo los jobs fallidos 
 | «Falta configuración» | El mensaje nombra los secrets o la variable que faltan. No se ha publicado nada. Crearlos y relanzar el run |
 | «Está firmado con otro certificado» | El keystore del secret no es el de la huella de `UPLOAD_CERT_SHA256`. Revisar cuál de los dos está mal |
 | «Package not found» o un rechazo de Play al subir | La primera versión no está publicada todavía o la cuenta de servicio no tiene permisos sobre la app |
-| Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión | La ficha, las declaraciones o el cuestionario IARC están sin completar, o falta la primera revisión. No se ha publicado nada y el `versionCode` sigue libre. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
+| Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión | La ficha, las declaraciones o el cuestionario IARC están sin completar, o falta la primera revisión. No se ha publicado nada y el `versionCode` sigue libre mientras no se suba a mano. Con todo completo, relanzar solo los jobs fallidos. Si el AAB ya se subió a mano a la prueba interna, añadir ese bundle desde la biblioteca a la prueba abierta. Para que el merge lo promocione, hace falta un push nuevo a `release/*`. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
 | El `versionCode` de la última subida automática ya está en Play | O se ha relanzado un run que ya había subido su build, o algo ocupó ese código. Mirarlo en Play Console antes de volver a empujar |
 | «El último commit de la release no tiene un run…» al fusionar | Se fusionó antes de que esa build llegara a beta. No se ha tocado producción. Si su `Publish Android` acaba bien, relanzar los jobs fallidos de `Post-Release`. Si ese commit no va a tener build, promocionar una desde Play Console; entonces la GitHub Release se crea a mano |
 | La promoción falla por otro motivo | No se crean la GitHub Release ni los instaladores. Corregir la causa y relanzar los jobs fallidos de `Post-Release` |
