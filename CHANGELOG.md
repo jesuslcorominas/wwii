@@ -402,7 +402,13 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Panel de combate en móvil: la probabilidad de victoria se ve siempre sin desplazar. Antes, con nombres largos o un
   ataque combinado, las fichas llenaban el panel y la dejaban fuera.
 - Panel de combate junto al mapa: los textos de sus botones ya no se cortan, como «Roll the dice» en inglés.
+- Panel de despliegue y refuerzos: las naciones pasan de línea y se ven todas con su número de fichas. Antes, las
+  que no cabían quedaban cortadas. En un móvil en horizontal, donde no hay sitio, siguen en una fila que se desplaza. La
+  ayuda pasa al final del panel, para que en el móvil queden a la vista los tipos de ficha.
 - «Nueva partida» en pantallas anchas: el título de la campaña o el escenario ya no se parte a media palabra.
+- Tablero de un escenario junto al borde del mapa, como Barbarroja o Norte de África: el mapa llena la ventana en lugar
+  de dejar una franja oscura a un lado. Si el mapa entero no la llena, lo que falta se reparte a los dos lados.
+- Escenarios de Francia y Norte de África: con algunos tamaños de pantalla la app podía cerrarse al abrir el tablero.
 - Cabecera de la partida en vertical: en un móvil estrecho el bando activo y quién lo juega ya no se cortan
   («Aliados occidentales · tu…»): si no caben a su lado, los contadores de fichas bajan a una línea propia.
 - El pie del menú principal y Ajustes muestran solo el número de versión, sin «prototipo».

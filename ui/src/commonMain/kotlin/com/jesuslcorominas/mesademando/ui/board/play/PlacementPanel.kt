@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -41,10 +43,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The tray of the initial deployment and the reinforcements (DESIGN: `Despliegue`, `Refuerzos`): the title of
- * the phase, how to place and withdraw, the nations with counters to place (when there is more than one), the
- * types of counter of the nation shown with how many are left (rows of 48 dp, the one chosen ringed), and Undo
- * and «automatic deployment» (44 dp at least). The phase closes with the button of the HUD, under the panel,
- * which also says how many counters are left.
+ * the phase, the nations with counters to place (when there is more than one), the types of counter of the nation
+ * shown with how many are left (rows of 48 dp, the one chosen ringed), Undo and «automatic deployment» (44 dp at
+ * least), and how to place and withdraw. The help goes last, as in [CombatPanel]: in a phone it is what may be left
+ * under the fold. With [wrapNations] the nations take the lines they need; without it, a single row that scrolls
+ * sideways, for a panel too short for more. The phase closes with the button of the HUD, under the panel, which
+ * also says how many counters are left.
  */
 @Composable
 fun PlacementPanel(
@@ -55,6 +59,7 @@ fun PlacementPanel(
     onType: (CounterType) -> Unit,
     onUndo: () -> Unit,
     onAutomatic: () -> Unit,
+    wrapNations: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Everything scrolls: in a landscape phone the panel is short, and the phase button stays under it.
@@ -76,12 +81,8 @@ fun PlacementPanel(
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(stringResource(Res.string.place_hint), color = style.floatingContent, fontSize = 13.sp)
         if (view.nations.size > 1) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            val tiles: @Composable () -> Unit = {
                 for (entry in view.nations) {
                     val name = context.catalog.nation(entry.nation)?.name ?: entry.nation.value
                     Tile(
@@ -92,6 +93,12 @@ fun PlacementPanel(
                         onClick = { onNation(entry.nation) },
                     )
                 }
+            }
+            val gap = Arrangement.spacedBy(8.dp)
+            if (wrapNations) {
+                FlowRow(horizontalArrangement = gap, verticalArrangement = gap) { tiles() }
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = gap) { tiles() }
             }
         }
         if (view.remaining > 0) {
@@ -130,6 +137,7 @@ fun PlacementPanel(
                 }
             }
         }
+        Text(stringResource(Res.string.place_hint), color = style.floatingContent, fontSize = 13.sp)
     }
 }
 
@@ -143,23 +151,26 @@ private fun Tile(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    Text(
-        label,
-        color = style.floatingContent,
-        fontSize = 14.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        textAlign = TextAlign.Center,
-        modifier =
-            modifier
-                .heightIn(min = 48.dp)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
-                .border(
-                    if (selected) 2.dp else 1.dp,
-                    if (selected) style.selectionRing else style.floatingBorder,
-                    shape,
-                ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-    )
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) style.selectionRing else style.floatingBorder,
+                shape,
+            ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = style.floatingContent,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 private const val DISABLED_ALPHA = 0.4f
