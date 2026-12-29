@@ -1,8 +1,10 @@
 package com.jesuslcorominas.mesademando.mapeditor.model
 
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -14,6 +16,12 @@ class AtomicFilesTest {
     private val dir: File = createTempDirectory("mapeditor").toFile()
 
     private fun names(): Set<String> = dir.list()!!.toSet()
+
+    /** Skips the test where the file system of [dir] has no POSIX permissions to keep (NTFS, say). */
+    private fun assumePosixPermissions() {
+        val view = Files.getFileAttributeView(dir.toPath(), PosixFileAttributeView::class.java)
+        assumeTrue("the file system has no POSIX permissions", view != null)
+    }
 
     @Test
     fun writingReplacesTheFileAndLeavesNoTemporaryFile() {
@@ -50,8 +58,10 @@ class AtomicFilesTest {
 
     @Test
     fun theNewFileKeepsThePermissionsOfTheOldOne() {
+        assumePosixPermissions()
         val target = File(dir, "map.json").apply { writeText("old") }
-        val perms = PosixFilePermissions.fromString("rw-r--r--")
+        // Executable, which no umask gives to a new file: losing the permissions cannot go unnoticed.
+        val perms = PosixFilePermissions.fromString("rwxr--r--")
         Files.setPosixFilePermissions(target.toPath(), perms)
         AtomicFiles.writeText(target, "new")
         assertEquals(perms, Files.getPosixFilePermissions(target.toPath()))
@@ -70,6 +80,7 @@ class AtomicFilesTest {
 
     @Test
     fun aNewFileGetsTheUsualPermissionsNotOwnerOnly() {
+        assumePosixPermissions()
         val usual = File(dir, "usual.txt").apply { createNewFile() }
         val target = File(dir, "map.json")
         AtomicFiles.writeText(target, "new")

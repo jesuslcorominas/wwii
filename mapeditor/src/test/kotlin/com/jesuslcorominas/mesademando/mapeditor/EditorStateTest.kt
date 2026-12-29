@@ -25,8 +25,9 @@ import kotlin.test.assertTrue
 class EditorStateTest {
     private val testMapText = EditorStateTest::class.java.getResource("/test-map.json")!!.readText()
 
-    private fun openTestMap(): Pair<EditorState, File> {
-        val file = File(createTempDirectory("mapeditor").toFile(), "map.json").apply { writeText(testMapText) }
+    private fun openTestMap(name: String = "map.json"): Pair<EditorState, File> {
+        val dir = createTempDirectory("mapeditor").toFile().absoluteFile
+        val file = File(dir, name).apply { writeText(testMapText) }
         val state = EditorState()
         state.canvasSize = Size(1000f, 800f)
         state.open(file)
@@ -234,20 +235,23 @@ class EditorStateTest {
 
     @Test
     fun aFailedSaveLeavesTheFileOnDiskAsItWas() {
-        val (state, file) = openTestMap()
-        state.selectTool(Tool.SEA)
-        state.click(HexCoord(0, 5))
-        val dir = file.parentFile
-        assertTrue(dir.setWritable(false))
+        // File systems allow names of up to 255 characters. This one fits, but not the one of the temporary
+        // file, which adds 42 (two dots, a UUID and ".tmp"): no temporary file can be created, while a save
+        // that truncated the map in place would still manage to overwrite it. Making the folder read-only
+        // would not do: on Windows it still takes new files.
+        val (state, file) = openTestMap("m".repeat(215) + ".json")
         try {
-            // Without write permission on the directory no temporary file can be created. A save that
-            // truncated the map in place would still manage to overwrite it.
-            if (dir.canWrite()) return // running as root: permissions are not enforced
+            assertEquals(file, state.file, "the map was not opened: ${state.status}")
+            state.selectTool(Tool.SEA)
+            state.click(HexCoord(0, 5))
+            assertTrue(state.dirty, "there is nothing to save")
+
             assertFalse(state.save())
+            assertTrue(state.status.startsWith("No se pudo guardar"), state.status)
             assertEquals(testMapText, file.readText())
             assertTrue(state.dirty)
         } finally {
-            dir.setWritable(true)
+            file.parentFile.deleteRecursively()
         }
     }
 
