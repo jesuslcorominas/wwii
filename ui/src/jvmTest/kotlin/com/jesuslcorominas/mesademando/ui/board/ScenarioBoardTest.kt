@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /** The board of a scenario with a region: the whole map, with the playable area marked; the campaign as always. */
 class ScenarioBoardTest {
@@ -103,6 +104,24 @@ class ScenarioBoardTest {
         }
     }
 
+    /**
+     * Where the area just fills the window, rounding can leave the lowest offset above the highest: it depends on the
+     * exact pixels, so these are sizes where it happens or that phones have.
+     */
+    @Test
+    fun theBoardIsFramedInAnySizeInPixels() {
+        for ((id, data) in games) {
+            for (window in PIXEL_SIZES) {
+                val area = data.cameraBounds
+                val camera = runCatching { cameraIn(data, window) }.getOrElse { fail("$id in $window", it) }
+                val view = camera.state.worldViewport(window)
+                val what = "$id in $window: $view"
+                assertTrue(view.left <= area.left && view.right >= area.right, what)
+                assertTrue(view.top <= area.top && view.bottom >= area.bottom, what)
+            }
+        }
+    }
+
     /** The zoom buttons cover the bottom right corner of the board: zooming in brings any playable hex clear of them. */
     @Test
     fun everyPlayableHexCanBeBroughtClearOfTheZoomButtons() {
@@ -142,6 +161,14 @@ class ScenarioBoardTest {
     private companion object {
         /** The board in a phone in portrait and landscape, a tablet and a wide window, without panel nor bar. */
         val WINDOWS = listOf(Size(390f, 351f), Size(544f, 345f), Size(980f, 755f), Size(1700f, 865f))
+
+        /** Sizes that made the camera fail, and boards of usual phones and tablets, from 720 to 1440 pixels wide. */
+        val PIXEL_SIZES =
+            listOf(390f to 355f, 412f to 456f, 780f to 802f, 412f to 915f, 720f to 700f, 720f to 1600f)
+                .plus(listOf(1080f to 1023f, 1080f to 1200f, 1080f to 2340f, 1080f to 2400f, 1200f to 931f))
+                .plus(listOf(1170f to 1053f, 1290f to 1420f, 1290f to 2796f, 1440f to 1606f))
+                .plus(listOf(1440f to 3120f, 2340f to 1080f))
+                .map { (width, height) -> Size(width, height) }
         const val MAX_HEX = 96f
         const val TOLERANCE = 0.05f
 

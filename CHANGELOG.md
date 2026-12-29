@@ -402,6 +402,7 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - «Nueva partida» en pantallas anchas: el título de la campaña o el escenario ya no se parte a media palabra.
 - Tablero de un escenario junto al borde del mapa, como Barbarroja o Norte de África: el mapa llena la ventana en lugar
   de dejar una franja oscura a un lado. Si el mapa entero no la llena, lo que falta se reparte a los dos lados.
+- Escenarios de Francia y Norte de África: con algunos tamaños de pantalla la app podía cerrarse al abrir el tablero.
 
 ### Seguridad
 
