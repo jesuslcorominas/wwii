@@ -361,17 +361,44 @@ Las de anuncios, datos e ID de publicidad se comprueban en el manifest fusionado
 #### Clasificación de contenido (IARC)
 
 El [cuestionario](https://support.google.com/googleplay/android-developer/answer/9859655?hl=es) solo se ve en Play
-Console, así que estas respuestas van por tema:
+Console. Estas son las respuestas dadas:
 
-| Tema | Respuesta | Motivo |
-|---|---|---|
-| Violencia | Sí, leve y sin representar | Las unidades son fichas con una silueta sobre un mapa, y una baja es una ficha que desaparece. No hay personas, sangre ni heridas |
-| Contexto bélico real | Sí | Es la Segunda Guerra Mundial y se puede jugar con el Eje. Los textos nombran al Reich, las ciudades tomadas y a los refugiados |
-| Símbolos de odio o de regímenes | No | La guía de diseño los prohíbe; las fichas llevan silueta y código de nación, y el icono y el gráfico destacado, un carro sin insignias. Las capturas tampoco llevan ninguno |
-| Discriminación | No | **Duda:** el juego no menciona la persecución ni el exterminio. Si se pregunta por contenido histórico sensible, hay que indicar el contexto bélico |
-| Miedo, sexo, lenguaje soez y drogas | No | No aparecen |
-| Apuestas o azar simulado | No | Los dados resuelven combates, sin apuestas ni premios. **Duda:** si se pregunta por dados en general, contestar que sí y explicarlo |
-| Interacción entre usuarios, ubicación y compras | No | No hay red ni compras; varias personas juegan en el mismo dispositivo |
+| Pregunta | Respuesta |
+|---|---|
+| Inferencias, representaciones o referencias a violencia | Sí |
+| Tipo de violencia | Violencia o violencia implícita contra seres humanos, que incluye los vehículos tripulados. La de «no humanos» no se marca |
+| Contexto | Realista |
+| Estilo pixelado o infantil | No |
+| Reacciones | Poco realista: la ficha desaparece |
+| Cómo aparece | Se hace referencia a ella; de forma implícita, pero no expresa |
+| Sangre | Ninguna |
+| Guerra realista o histórica | Sí |
+| Daño a personajes inocentes o indefensos | No |
+| Sonidos violentos y personajes siniestros | No (la app no lleva audio) |
+| Miedo, sexualidad, apuestas, lenguaje, sustancias, humor escatológico y compras digitales | No |
+| Interacción entre usuarios, ubicación, símbolos nazis, identidad de Corea, terrorismo y delitos | No |
+
+- Los dados no cuentan: el cuestionario solo pregunta por apuestas.
+- «Símbolos nazis» es «No» porque el régimen solo se menciona, sin mostrar sus símbolos ni ensalzarlo.
+
+El resultado:
+
+| Sistema | Clasificación |
+|---|---|
+| PEGI | 7 |
+| USK | 12 |
+| ESRB | Mayores de 10 |
+| Taiwán | 12 |
+| Indonesia | 13+ |
+| Arabia Saudí, Rusia y genérica | 7 |
+| Brasil y Corea del Sur | Todas las edades |
+| Australia | General |
+
+El cuestionario **se repite** cuando cambia el contenido o una función que afecta a sus respuestas
+([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9898843?hl=es)). En concreto:
+
+- al añadir sonido ([#33](https://github.com/jesuslcorominas/wwii/issues/33)), si hay explosiones o gritos;
+- al añadir comunicación entre jugadores en línea ([#40](https://github.com/jesuslcorominas/wwii/issues/40)).
 
 Una respuesta falsa puede llevar a que Play retire la app: ante la duda, se contesta lo que mejor describa el
 juego, aunque suba la edad.
@@ -380,8 +407,8 @@ juego, aunque suba la edad.
 
 La política, las declaraciones y la ficha se revisan **antes** de publicar una versión que cambie los datos que se
 tratan: al activar Firebase ([#35](https://github.com/jesuslcorominas/wwii/issues/35)) y al añadir cuentas
-([#39](https://github.com/jesuslcorominas/wwii/issues/39)). El cuestionario IARC se repite si cambia el contenido
-que afecta a sus respuestas ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9898843?hl=es)).
+([#39](https://github.com/jesuslcorominas/wwii/issues/39)). Cuándo repetir el cuestionario IARC está en
+[Clasificación de contenido](#clasificación-de-contenido-iarc).
 
 ### Cada release
 
