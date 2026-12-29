@@ -16,6 +16,7 @@ import com.jesuslcorominas.mesademando.ui.game.GameMenu
 import com.jesuslcorominas.mesademando.ui.navigation.Destination
 import com.jesuslcorominas.mesademando.ui.navigation.Navigator
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
+import com.jesuslcorominas.mesademando.ui.newgame.GameSession
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.board_zoom_in
@@ -50,6 +51,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -59,9 +61,13 @@ import kotlin.test.assertTrue
  * `build/reports/screenshots/` to look at them.
  */
 class ScreensRenderTest {
-    private val library by lazy { GameLibrary.of(TestData.documents()) }
+    private val library by lazy { TestData.library() }
     private val session by lazy { NewGameModel.initial(library).start(seed = 5) }
+    private val englishSession by lazy { NewGameModel.initial(library.inLanguage("en")).start(seed = 5) }
     private val outputDir = File("build/reports/screenshots").apply { mkdirs() }
+
+    @AfterTest
+    fun restoreLanguage() = applyAppLocale("es")
 
     private class Window(
         val name: String,
@@ -102,7 +108,7 @@ class ScreensRenderTest {
             Victory.endOfTurn(session.context, state.copy(counters = counters)).state
         }
 
-    private fun destinations(): Map<String, Destination> =
+    private fun destinations(session: GameSession = this.session): Map<String, Destination> =
         mapOf(
             "splash" to Destination.Splash,
             "menu" to Destination.MainMenu,
@@ -188,8 +194,10 @@ class ScreensRenderTest {
     fun everyScreenRendersInBothLanguagesAndSizes() {
         destinations().forEach { (name, destination) ->
             render("$name-es-phone", destination, phone, AppLanguage.SPANISH)
-            render("$name-en-phone", destination, phone, AppLanguage.ENGLISH)
             render("$name-es-wide", destination, wide, AppLanguage.SPANISH)
+        }
+        destinations(englishSession).forEach { (name, destination) ->
+            render("$name-en-phone", destination, phone, AppLanguage.ENGLISH)
         }
     }
 

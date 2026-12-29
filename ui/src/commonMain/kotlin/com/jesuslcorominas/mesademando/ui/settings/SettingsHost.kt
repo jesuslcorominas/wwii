@@ -19,6 +19,12 @@ val LocalAnimationLevel = staticCompositionLocalOf { AnimationLevel.FULL }
 /** Whether the map adds a hatch to each side's tint; the board reads it. */
 val LocalSideHatching = staticCompositionLocalOf { false }
 
+/**
+ * Code of the language the texts are in now; the names of the game data follow it. Outside [SettingsHost] there
+ * is none, so the data keep their own names.
+ */
+internal val LocalLanguage = staticCompositionLocalOf { "" }
+
 /** The settings of the app, to read and change them from any screen. */
 internal val LocalSettings = staticCompositionLocalOf<SettingsRepository> { error("SettingsHost is not set") }
 
@@ -53,6 +59,7 @@ internal fun SettingsHost(
     val density = LocalDensity.current
     CompositionLocalProvider(
         provideAppLocale(applied),
+        LocalLanguage provides applied,
         LocalDensity provides Density(density.density, scaledFontScale(density.fontScale, settings)),
         LocalAnimationLevel provides settings.animations,
         LocalSideHatching provides settings.sideHatching,

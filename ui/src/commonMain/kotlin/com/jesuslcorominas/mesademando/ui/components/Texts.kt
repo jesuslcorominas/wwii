@@ -1,6 +1,14 @@
 package com.jesuslcorominas.mesademando.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.RuleBlock
 import com.jesuslcorominas.mesademando.core.setup.GameSetup
@@ -79,3 +87,33 @@ internal fun setupFacts(setup: GameSetup): String {
     val period = TurnPeriod(calendar.periodOf(setup.firstTurn).first, calendar.periodOf(setup.lastTurn).last)
     return "$turns · ${periodText(period, capitalized = false)}"
 }
+
+/** [text] in [style], smaller only when its widest word would not fit across and would break in two. */
+@Composable
+internal fun WholeWordsText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val room = constraints.maxWidth
+        val fitted =
+            remember(text, style, density, room, measurer) {
+                val widest = text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+                // With no room at all there is no size that fits, and a text of size zero cannot be laid out.
+                if (widest <= room || room == 0) {
+                    style
+                } else {
+                    // In pixels, as the system may not scale every size of text alike.
+                    style.copy(fontSize = with(density) { (style.fontSize.toPx() * room / widest * ROUNDING).toSp() })
+                }
+            }
+        Text(text, style = fitted, color = color)
+    }
+}
+
+/** What a word can grow when its size is rounded. */
+private const val ROUNDING = 0.99f

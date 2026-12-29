@@ -25,6 +25,7 @@ import com.jesuslcorominas.mesademando.services.AppServices
 import com.jesuslcorominas.mesademando.services.CrashReporter
 import com.jesuslcorominas.mesademando.ui.board.SampleBoard
 import com.jesuslcorominas.mesademando.ui.game.GameScreen
+import com.jesuslcorominas.mesademando.ui.gamedata.DataNames
 import com.jesuslcorominas.mesademando.ui.gamedata.ResourceGameData
 import com.jesuslcorominas.mesademando.ui.gameover.Endings
 import com.jesuslcorominas.mesademando.ui.gameover.GameOverScreen
@@ -48,6 +49,7 @@ import com.jesuslcorominas.mesademando.ui.saves.SavesDispatcher
 import com.jesuslcorominas.mesademando.ui.saves.rememberNow
 import com.jesuslcorominas.mesademando.ui.saves.rememberSaveStorage
 import com.jesuslcorominas.mesademando.ui.settings.CreditsScreen
+import com.jesuslcorominas.mesademando.ui.settings.LocalLanguage
 import com.jesuslcorominas.mesademando.ui.settings.LocalSettings
 import com.jesuslcorominas.mesademando.ui.settings.SettingsHost
 import com.jesuslcorominas.mesademando.ui.settings.SettingsRepository
@@ -99,7 +101,7 @@ fun App(
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) {
         loadFailed = false
-        library = loadOrReport(services.crashReporter) { ResourceGameData.library() }
+        library = loadLibrary(services.crashReporter)
         loadFailed = library == null
         // Loaded apart: a broken tutorial only takes its card away.
         tutorial = library?.let { loadOrReport(services.crashReporter) { ResourceGameData.tutorial(it) } }
@@ -112,6 +114,24 @@ fun App(
             attempt++
         }, tutorial = tutorial, endings = endings, privacyPolicyUrl = privacyPolicyUrl, brand = brand)
     }
+}
+
+/**
+ * The game data with their names in every language of the data, or null when the data fail. A broken file of names
+ * is reported and only leaves its language with the names of the data.
+ */
+internal suspend fun loadLibrary(
+    crashReporter: CrashReporter,
+    languages: suspend () -> List<String> = ResourceGameData::languages,
+    names: suspend (String) -> DataNames = ResourceGameData::names,
+): GameLibrary? {
+    val library = loadOrReport(crashReporter) { ResourceGameData.library() } ?: return null
+    val byLanguage =
+        loadOrReport(crashReporter) { languages() }
+            .orEmpty()
+            .mapNotNull { language -> loadOrReport(crashReporter) { names(language) }?.let { language to it } }
+            .toMap()
+    return library.withNames(byLanguage)
 }
 
 /** The news of the ends of the games by setup id, without the files that fail. */
@@ -144,7 +164,10 @@ internal suspend fun <T : Any> loadOrReport(
         null
     }
 
-/** The app around [navigator]'s current destination, with the data already loaded (or not yet). */
+/**
+ * The app around [navigator]'s current destination, with the data already loaded (or not yet). The one place where
+ * the data get their names in the language of the texts: every screen below is given the named [library].
+ */
 @Composable
 internal fun AppContent(
     settings: SettingsRepository,
@@ -162,11 +185,14 @@ internal fun AppContent(
     SettingsHost(settings) {
         AppTheme {
             WindowWidthClassProvider {
+                val language = LocalLanguage.current
+                val named = remember(library, language) { library?.inLanguage(language) }
+                val guide = remember(named, tutorial) { named?.let { tutorial?.inLibrary(it) } }
                 CompositionLocalProvider(LocalBackDispatcher provides back) {
                     AppNavHost(
                         navigator,
-                        library,
-                        tutorial,
+                        named,
+                        guide,
                         endings,
                         saves,
                         back,

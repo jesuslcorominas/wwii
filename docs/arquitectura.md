@@ -218,7 +218,8 @@ Ver [0007. Layout por tamaño de ventana](decisiones/0007-layout-por-tamano-de-v
   de los datos. Cada setup da sus turnos y su periodo con mes y año, y solo se asigna jugador a los bandos
   que lo juegan: los del catálogo con alguna nación activa por su bando inicial (`GameSetup.playingSides`).
   El único sitio que conoce los bandos del enum `Side` es su presentación (nombre y colores).
-- Los textos están en recursos de cadenas, en español (por defecto) e inglés.
+- Los textos están en recursos de cadenas, en español (por defecto) e inglés. Los nombres de los datos salen de
+  `data/` y, en otros idiomas, de `data/names/` ([Nombres por idioma](formato-nombres.md)).
 
 Ver [0029. Navegación propia y ajustes persistentes por plataforma](decisiones/0029-navegacion-propia-y-ajustes-persistentes.md)
 y [0034. Formato de partida guardada, versionado y almacén por plataforma](decisiones/0034-formato-de-partida-guardada.md).

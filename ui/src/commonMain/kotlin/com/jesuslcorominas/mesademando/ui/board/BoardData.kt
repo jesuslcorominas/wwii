@@ -14,6 +14,7 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.json.MapJson
 import com.jesuslcorominas.mesademando.core.ruleset.json.RulesJson
 import com.jesuslcorominas.mesademando.core.setup.json.SetupJson
+import com.jesuslcorominas.mesademando.ui.gamedata.DataNames
 
 /**
  * Which data the sample game is played with, by id. The only place that names them: the files are
@@ -90,17 +91,25 @@ class BoardData(
     companion object {
         /**
          * Builds the board data from the text of each file, read by [read] from its resource path.
-         * `core` validates the game data; a file that does not fit throws.
+         * `core` validates the game data; a file that does not fit throws. With [names], the data are named by them.
          */
         suspend fun load(
             ids: GameDataIds,
+            names: DataNames? = null,
             read: suspend (String) -> String,
         ): BoardData {
             val map = MapJson.decode(read(ids.mapPath))
             val catalog = CatalogJson.decode(read(ids.catalogPath))
             val setup = SetupJson.decode(read(ids.setupPath), catalog)
             val rules = RulesJson.decode(read(ids.rulesetPath))
-            val context = GameContext(map, catalog, setup, StandardRuleset(rules.config))
+            val named = names?.applyTo(catalog) ?: catalog
+            val context =
+                GameContext(
+                    names?.applyTo(map) ?: map,
+                    named,
+                    names?.applyTo(setup, named) ?: setup,
+                    StandardRuleset(rules.config),
+                )
             return forGame(context, read)
         }
 

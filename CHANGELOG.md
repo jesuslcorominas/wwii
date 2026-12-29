@@ -253,6 +253,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Textos de la ficha de Google Play en español, política de privacidad publicada con GitHub Pages y respuestas
   propuestas para las declaraciones de contenido ([Publicación](docs/publicacion.md#ficha-y-declaraciones)).
 - Enlace a la política de privacidad en Ajustes, en la app de Android.
+- Nombres de naciones, territorios, ciudades, escenarios y reglamentos, y descripciones de los escenarios, en
+  inglés con la app en inglés ([formato](docs/formato-nombres.md)).
 - Icono de la app en Android e iOS, gráficos y capturas de la ficha de Google Play y pantalla de carga nueva en
   Android.
 

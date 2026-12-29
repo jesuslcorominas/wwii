@@ -24,8 +24,8 @@
     <string name="side_western_allies_of">of the Western Allies</string>
     <string name="side_ussr_of">of the USSR</string>
     <string name="side_neutral_of">of the neutrals</string>
-    <!-- Names of the data that take an article inside a sentence, with it, separated by «|»: none, they are in Spanish. -->
-    <string name="names_with_article"></string>
+    <!-- Names of the data that take an article inside a sentence, with it, separated by «|». -->
+    <string name="names_with_article">the United Kingdom|the United States|the Netherlands|the Soviet Union|the Dodecanese|the Baltic States</string>
     <string name="list_separator">, </string>
     <string name="list_last_separator"> and </string>
     <!-- Before a name that starts with the sound «i», where Spanish changes the word. -->
@@ -191,7 +191,6 @@
     <string name="language_system">System</string>
     <string name="language_spanish">Español</string>
     <string name="language_english">English</string>
-    <string name="language_hint">Names of nations, campaigns and rulesets are shown in Spanish.</string>
     <string name="section_accessibility">Accessibility</string>
     <string name="text_size">Text size</string>
     <string name="side_hatching">Side hatching on the map</string>

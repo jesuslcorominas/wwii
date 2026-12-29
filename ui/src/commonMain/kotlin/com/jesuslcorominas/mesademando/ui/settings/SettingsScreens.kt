@@ -66,7 +66,6 @@ import com.jesuslcorominas.mesademando.ui.resources.credits_platform_web
 import com.jesuslcorominas.mesademando.ui.resources.credits_show_license
 import com.jesuslcorominas.mesademando.ui.resources.credits_title
 import com.jesuslcorominas.mesademando.ui.resources.language_english
-import com.jesuslcorominas.mesademando.ui.resources.language_hint
 import com.jesuslcorominas.mesademando.ui.resources.language_spanish
 import com.jesuslcorominas.mesademando.ui.resources.language_system
 import com.jesuslcorominas.mesademando.ui.resources.music
@@ -173,7 +172,6 @@ internal fun SettingsScreen(
                 settings.language,
                 { language -> update { it.copy(language = language) } },
             )
-            Hint(stringResource(Res.string.language_hint))
 
             SectionLabel(stringResource(Res.string.section_accessibility))
             RowGroup {

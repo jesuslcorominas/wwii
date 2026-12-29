@@ -191,7 +191,6 @@
     <string name="language_system">Sistema</string>
     <string name="language_spanish">Español</string>
     <string name="language_english">English</string>
-    <string name="language_hint">Los nombres de naciones, campañas y reglamentos se muestran en español.</string>
     <string name="section_accessibility">Accesibilidad</string>
     <string name="text_size">Tamaño del texto</string>
     <string name="side_hatching">Tramas de bando en el mapa</string>
