@@ -315,7 +315,6 @@
     <string name="hud_objective_cities">Ciudades objetivo</string>
     <string name="hud_objective_cities_description">Ciudades objetivo: %1$s. Toca para ver los objetivos</string>
     <string name="hud_side_count">%1$s %2$d</string>
-    <string name="hud_log">Registro</string>
     <string name="hud_log_empty">Todavía no ha pasado nada.</string>
     <string name="hud_close">Cerrar</string>
     <string name="hud_hex">Hex %1$d,%2$d</string>
@@ -355,6 +354,7 @@
     <string name="log_game_won">Victoria %1$s.</string>
     <string name="log_game_drawn">Tablas: callan las armas sin vencedor.</string>
     <string name="history_moved">Una ficha %2$s de %1$s va %3$s de %4$s a %5$s.</string>
+    <string name="history_moved_within">Una ficha %2$s de %1$s va %3$s dentro de %4$s.</string>
     <string name="history_by_land">por tierra</string>
     <string name="history_by_sea">por mar</string>
     <string name="history_by_air">por aire</string>
@@ -364,6 +364,7 @@
     <string name="history_carrier_naval">un transporte naval</string>
     <string name="history_carrier_air">un transporte aéreo</string>
     <string name="history_advanced">Una ficha %2$s de %1$s avanza de %3$s a %4$s tras el combate.</string>
+    <string name="history_advanced_within">Una ficha %2$s de %1$s avanza dentro de %3$s tras el combate.</string>
     <string name="history_placed">Una ficha %2$s de %1$s entra en juego en %3$s.</string>
     <plurals name="history_reinforcements_lost">
         <item quantity="one">Se pierde %1$d refuerzo que no se pudo colocar.</item>
@@ -381,6 +382,18 @@
         <item quantity="other">%1$d fichas se repliegan.</item>
     </plurals>
     <string name="history_block">%1$s · %2$s</string>
+    <string name="history_title">Historial</string>
+    <string name="history_see_all">Ver todo</string>
+    <plurals name="history_entries">
+        <item quantity="one">%1$d anotación</item>
+        <item quantity="other">%1$d anotaciones</item>
+    </plurals>
+    <string name="history_all_sides">Todos los bandos</string>
+    <string name="history_topic_all">Todo</string>
+    <string name="history_topic_moves">Movimientos</string>
+    <string name="history_topic_combats">Combates</string>
+    <string name="history_topic_owners">Cambios de dueño</string>
+    <string name="history_none">Nada con estos filtros.</string>
     <string name="hex_terrain_land">Tierra</string>
     <string name="hex_terrain_sea">Mar</string>
     <string name="hex_terrain_lake">Lago</string>

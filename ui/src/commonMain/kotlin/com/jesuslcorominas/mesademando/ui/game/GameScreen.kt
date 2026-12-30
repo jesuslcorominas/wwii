@@ -40,6 +40,8 @@ import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.ui.board.BoardCamera
 import com.jesuslcorominas.mesademando.ui.board.BoardData
 import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.play.GameHistory
+import com.jesuslcorominas.mesademando.ui.board.play.HistoryLine
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.board.play.PlayableBoard
@@ -56,6 +58,7 @@ import com.jesuslcorominas.mesademando.ui.game.hotseat.PassDeviceScreen
 import com.jesuslcorominas.mesademando.ui.game.hud.EventLog
 import com.jesuslcorominas.mesademando.ui.game.hud.HexDetail
 import com.jesuslcorominas.mesademando.ui.game.hud.HexDetailPanel
+import com.jesuslcorominas.mesademando.ui.game.hud.HistoryPanel
 import com.jesuslcorominas.mesademando.ui.game.hud.HudBar
 import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
 import com.jesuslcorominas.mesademando.ui.game.hud.HudPanel
@@ -333,7 +336,9 @@ internal fun GameHud(
 
     val hud = remember(log) { HudModel.of(context, state, session.sides, session.yourSides) }
     val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
-    val events = remember(log) { EventLog.of(log) }
+    val history = remember(log) { GameHistory.of(log) }
+    // The line of the history picked to see on the map; a new log (a play, an undo) lets it go.
+    var picked by remember(log) { mutableStateOf<HistoryLine?>(null) }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
     // Looking for the counters that can still move searches the reach of each one: off the composition, for
     // the text under the button. A count is kept with the log it was worked out for and shown only with that
@@ -370,7 +375,11 @@ internal fun GameHud(
                 return@PlayableBoard
             }
             when (val shown = panel) {
-                HudPanel.Summary -> SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                HudPanel.Summary ->
+                    SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
+                        panel =
+                            HudPanel.Objectives
+                    }
                 HudPanel.Objectives ->
                     Scrolling {
                         ObjectivesPanel(
@@ -380,10 +389,25 @@ internal fun GameHud(
                             onClose = { panel = HudPanel.Summary },
                         )
                     }
+                HudPanel.History ->
+                    HistoryPanel(
+                        context,
+                        history,
+                        session.sides,
+                        selected = picked,
+                        onLine = { picked = it },
+                        onClose = {
+                            picked = null
+                            panel = HudPanel.Summary
+                        },
+                    )
                 is HudPanel.Hex -> {
                     val detail = remember(log, shown.hex) { HexDetail.of(context, state, shown.hex) }
                     if (detail == null) {
-                        SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                        SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
+                            panel =
+                                HudPanel.Objectives
+                        }
                     } else {
                         Scrolling { HexDetailPanel(context, detail) { panel = HudPanel.Summary } }
                     }

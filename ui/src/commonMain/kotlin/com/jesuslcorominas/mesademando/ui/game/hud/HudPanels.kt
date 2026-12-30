@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,13 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jesuslcorominas.mesademando.core.conquest.TerritoryStatus
 import com.jesuslcorominas.mesademando.core.game.GameContext
-import com.jesuslcorominas.mesademando.core.game.PhasedTurnSequence
 import com.jesuslcorominas.mesademando.core.map.CityKind
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.map.Terrain
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.core.ruleset.AfterLastTurn
 import com.jesuslcorominas.mesademando.core.victory.VictoryGoals
+import com.jesuslcorominas.mesademando.ui.board.play.HistoryTurn
 import com.jesuslcorominas.mesademando.ui.components.FoldRow
 import com.jesuslcorominas.mesademando.ui.components.SidePresentation
 import com.jesuslcorominas.mesademando.ui.components.SideSwatch
@@ -86,14 +85,10 @@ import com.jesuslcorominas.mesademando.ui.resources.hex_territory
 import com.jesuslcorominas.mesademando.ui.resources.hex_territory_capital
 import com.jesuslcorominas.mesademando.ui.resources.hex_territory_value
 import com.jesuslcorominas.mesademando.ui.resources.hud_close
-import com.jesuslcorominas.mesademando.ui.resources.hud_deployment
 import com.jesuslcorominas.mesademando.ui.resources.hud_hex
-import com.jesuslcorominas.mesademando.ui.resources.hud_log
-import com.jesuslcorominas.mesademando.ui.resources.hud_log_empty
 import com.jesuslcorominas.mesademando.ui.resources.hud_objective_cities
 import com.jesuslcorominas.mesademando.ui.resources.hud_objective_cities_description
 import com.jesuslcorominas.mesademando.ui.resources.hud_side_count
-import com.jesuslcorominas.mesademando.ui.resources.hud_turn
 import com.jesuslcorominas.mesademando.ui.resources.objectives_counters
 import com.jesuslcorominas.mesademando.ui.resources.objectives_hint
 import com.jesuslcorominas.mesademando.ui.resources.objectives_none
@@ -119,14 +114,21 @@ sealed interface HudPanel {
     ) : HudPanel
 
     data object Objectives : HudPanel
+
+    /** The whole history of the game. */
+    data object History : HudPanel
 }
 
-/** The panel with nothing selected: the objective cities of each side (tap → objectives) and the log. */
+/**
+ * The panel with nothing selected: the objective cities of each side (tap → objectives) and the latest lines of
+ * the history («see all» → [onHistory]).
+ */
 @Composable
 internal fun ColumnScope.SummaryPanel(
     context: GameContext,
     objectives: ObjectivesSummary,
-    log: List<LogTurn>,
+    history: List<HistoryTurn>,
+    onHistory: () -> Unit,
     onObjectives: () -> Unit,
 ) {
     val counts =
@@ -153,8 +155,7 @@ internal fun ColumnScope.SummaryPanel(
             }
         }
     }
-    PanelLabel(stringResource(Res.string.hud_log))
-    EventLogList(context, log, Modifier.weight(1f).fillMaxWidth())
+    HistoryPreview(context, history, onHistory)
 }
 
 /** A bar split by the objective cities each side holds, over the total. */
@@ -206,42 +207,6 @@ private val BAR_TRACK_EDGE: Color get() = AppColors["outline-variant"]
 /** The track of an objectives bar: its surface and its edge. */
 private fun Modifier.barTrack(): Modifier =
     background(BAR_TRACK).border(1.dp, BAR_TRACK_EDGE, RoundedCornerShape(AppRadii.full))
-
-/**
- * The game log, most recent turn and line first, with the turn above its lines (the deployment by name). A
- * lazy list: only the lines on screen are composed, so it does not grow with the game. It takes the height it
- * is given ([modifier]) and scrolls by itself.
- */
-@Composable
-internal fun EventLogList(
-    context: GameContext,
-    turns: List<LogTurn>,
-    modifier: Modifier = Modifier,
-) {
-    if (turns.isEmpty()) {
-        Text(stringResource(Res.string.hud_log_empty), style = AppTheme.type.bodyMd, color = AppColors.onSurfaceVariant)
-        return
-    }
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        for (turn in turns) {
-            item(key = "turn-${turn.turn}", contentType = "turn") {
-                Text(
-                    if (turn.turn == PhasedTurnSequence.DEPLOYMENT_TURN) {
-                        stringResource(Res.string.hud_deployment)
-                    } else {
-                        stringResource(Res.string.hud_turn, turn.turn)
-                    },
-                    style = AppTheme.type.labelMd,
-                    color = AppColors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = AppSpacing.sm).semantics { heading() },
-                )
-            }
-            items(turn.entries.size, key = { "${turn.turn}-$it" }, contentType = { "entry" }) { index ->
-                Text(entryText(context, turn.entries[index]), style = AppTheme.type.bodyMd, color = AppColors.onSurface)
-            }
-        }
-    }
-}
 
 /** The «hex detail» panel (mock `DetalleHex`). */
 @Composable
@@ -444,7 +409,7 @@ private fun HowToWin(
 }
 
 @Composable
-private fun PanelHeader(
+internal fun PanelHeader(
     title: String,
     subtitle: String,
     onClose: () -> Unit,
@@ -466,7 +431,7 @@ private fun PanelHeader(
 }
 
 @Composable
-private fun PanelLabel(text: String) {
+internal fun PanelLabel(text: String) {
     Text(
         text.uppercase(),
         style = AppTheme.type.labelSm,

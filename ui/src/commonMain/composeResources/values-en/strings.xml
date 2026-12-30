@@ -317,7 +317,6 @@
     <string name="hud_objective_cities">Objective cities</string>
     <string name="hud_objective_cities_description">Objective cities: %1$s. Tap to see the objectives</string>
     <string name="hud_side_count">%1$s %2$d</string>
-    <string name="hud_log">Log</string>
     <string name="hud_log_empty">Nothing has happened yet.</string>
     <string name="hud_close">Close</string>
     <string name="hud_hex">Hex %1$d,%2$d</string>
@@ -356,17 +355,19 @@
     <string name="log_nation_liberated">%1$s gets territory back.</string>
     <string name="log_game_won">Victory %1$s.</string>
     <string name="log_game_drawn">Draw: the guns fall silent with no victor.</string>
-    <string name="history_moved">A %2$s counter of %1$s goes %3$s from %4$s to %5$s.</string>
+    <string name="history_moved">One %2$s counter of %1$s goes %3$s from %4$s to %5$s.</string>
+    <string name="history_moved_within">One %2$s counter of %1$s goes %3$s within %4$s.</string>
     <string name="history_by_land">by land</string>
     <string name="history_by_sea">by sea</string>
     <string name="history_by_air">by air</string>
     <string name="history_strait">It crosses the strait at %1$s.</string>
-    <string name="history_embarked">A %2$s counter of %1$s boards %3$s at %4$s.</string>
-    <string name="history_disembarked">A %2$s counter of %1$s lands from %3$s at %4$s.</string>
+    <string name="history_embarked">One %2$s counter of %1$s boards %3$s at %4$s.</string>
+    <string name="history_disembarked">One %2$s counter of %1$s lands from %3$s at %4$s.</string>
     <string name="history_carrier_naval">a naval transport</string>
     <string name="history_carrier_air">an air transport</string>
-    <string name="history_advanced">A %2$s counter of %1$s advances from %3$s to %4$s after the combat.</string>
-    <string name="history_placed">A %2$s counter of %1$s enters play at %3$s.</string>
+    <string name="history_advanced">One %2$s counter of %1$s advances from %3$s to %4$s after the combat.</string>
+    <string name="history_advanced_within">One %2$s counter of %1$s advances within %3$s after the combat.</string>
+    <string name="history_placed">One %2$s counter of %1$s enters play at %3$s.</string>
     <plurals name="history_reinforcements_lost">
         <item quantity="one">%1$d reinforcement that could not be placed is lost.</item>
         <item quantity="other">%1$d reinforcements that could not be placed are lost.</item>
@@ -383,6 +384,18 @@
         <item quantity="other">%1$d counters fall back.</item>
     </plurals>
     <string name="history_block">%1$s · %2$s</string>
+    <string name="history_title">History</string>
+    <string name="history_see_all">See all</string>
+    <plurals name="history_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="history_all_sides">All sides</string>
+    <string name="history_topic_all">Everything</string>
+    <string name="history_topic_moves">Moves</string>
+    <string name="history_topic_combats">Combats</string>
+    <string name="history_topic_owners">Owner changes</string>
+    <string name="history_none">Nothing matches these filters.</string>
     <string name="hex_terrain_land">Land</string>
     <string name="hex_terrain_sea">Sea</string>
     <string name="hex_terrain_lake">Lake</string>

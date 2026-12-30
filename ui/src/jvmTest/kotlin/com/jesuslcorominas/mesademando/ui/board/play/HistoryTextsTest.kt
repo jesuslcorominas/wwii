@@ -47,7 +47,7 @@ class HistoryTextsTest {
         val (a, b) = from.city!!.name to to.city!!.name
 
         assertEquals("Una ficha terrestre de ${nation.name} va por tierra de $a a $b.", told(line))
-        assertEquals("A land counter of ${nation.name} goes by land from $a to $b.", told(line, AppLanguage.ENGLISH))
+        assertEquals("One land counter of ${nation.name} goes by land from $a to $b.", told(line, AppLanguage.ENGLISH))
     }
 
     @Test

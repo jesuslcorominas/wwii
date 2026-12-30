@@ -84,6 +84,7 @@ class HudRenderTest {
                 "summary" to HudPanel.Summary,
                 "hex" to HudPanel.Hex(hex),
                 "objectives" to HudPanel.Objectives,
+                "history" to HudPanel.History,
             )
         for ((name, panel) in panels) {
             render("$name-es-landscape", panel, 844, 390, AppLanguage.SPANISH)

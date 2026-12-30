@@ -15,6 +15,7 @@ import com.jesuslcorominas.mesademando.ui.game.hud.phaseName
 import com.jesuslcorominas.mesademando.ui.game.hud.placeName
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.history_advanced
+import com.jesuslcorominas.mesademando.ui.resources.history_advanced_within
 import com.jesuslcorominas.mesademando.ui.resources.history_block
 import com.jesuslcorominas.mesademando.ui.resources.history_by_air
 import com.jesuslcorominas.mesademando.ui.resources.history_by_land
@@ -26,6 +27,7 @@ import com.jesuslcorominas.mesademando.ui.resources.history_disembarked
 import com.jesuslcorominas.mesademando.ui.resources.history_embarked
 import com.jesuslcorominas.mesademando.ui.resources.history_losses
 import com.jesuslcorominas.mesademando.ui.resources.history_moved
+import com.jesuslcorominas.mesademando.ui.resources.history_moved_within
 import com.jesuslcorominas.mesademando.ui.resources.history_placed
 import com.jesuslcorominas.mesademando.ui.resources.history_reinforcements_lost
 import com.jesuslcorominas.mesademando.ui.resources.history_retreats
@@ -47,15 +49,16 @@ internal fun historyLineText(
 ): String =
     when (line) {
         is HistoryLine.Moved -> {
+            val from = placeName(context, line.from)
+            val to = placeName(context, line.to)
+            val medium = stringResource(medium(line.type))
+            // Two hexes of the same place have the same name: «from X to X» would say nothing.
             val moved =
-                counterSentence(
-                    context,
-                    Res.string.history_moved,
-                    line.counter,
-                    stringResource(medium(line.type)),
-                    placeName(context, line.from),
-                    placeName(context, line.to),
-                )
+                if (from == to) {
+                    counterSentence(context, Res.string.history_moved_within, line.counter, medium, from)
+                } else {
+                    counterSentence(context, Res.string.history_moved, line.counter, medium, from, to)
+                }
             val straits = line.straits.map { stringResource(Res.string.history_strait, placeName(context, it)) }
             (listOf(moved) + straits).joinToString(" ")
         }
@@ -75,14 +78,15 @@ internal fun historyLineText(
                 stringResource(carrier(line.carrierType)),
                 placeName(context, line.hex),
             )
-        is HistoryLine.Advanced ->
-            counterSentence(
-                context,
-                Res.string.history_advanced,
-                line.counter,
-                placeName(context, line.from),
-                placeName(context, line.to),
-            )
+        is HistoryLine.Advanced -> {
+            val from = placeName(context, line.from)
+            val to = placeName(context, line.to)
+            if (from == to) {
+                counterSentence(context, Res.string.history_advanced_within, line.counter, from)
+            } else {
+                counterSentence(context, Res.string.history_advanced, line.counter, from, to)
+            }
+        }
         is HistoryLine.Placed ->
             counterSentence(context, Res.string.history_placed, line.counter, placeName(context, line.hex))
         is HistoryLine.ReinforcementsLost ->
