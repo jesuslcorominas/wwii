@@ -50,8 +50,8 @@ El detalle está en [Partida online: contrato](../online.md).
 - **Guardar el estado de la partida en vez de las acciones:** ocupa más y no se puede comprobar si es legal.
 - **Escribir el ganador en el documento:** las reglas no pueden comprobarlo, así que habría que poder
   impugnarlo.
-- **Acusar y responder, con perdedor automático:** cada pasada de revisión encontró un caso en el que perdía
-  quien había jugado bien.
+- **Acusar y responder, con perdedor automático:** en el prototipo hubo casos en los que perdía quien había
+  jugado bien.
 - **Descartar el envío ilegal y seguir:** las reglas no dejan borrar ni saben cuál sobra, y las dos apps
   tendrían que ponerse de acuerdo en qué se ignora.
 - **Lotes de escritura:** sin red se quedan en cola y pueden llegar fuera de plazo.
@@ -62,12 +62,13 @@ El detalle está en [Partida online: contrato](../online.md).
 
 - Una app modificada no puede hacer pasar por buena una jugada ilegal, pero quien va perdiendo puede estropear
   la partida a propósito: queda sin ganador y con su nombre. Con una clasificación habría que revisarlo.
-- Con los dados sacados de la semilla, una app modificada puede calcular las tiradas siguientes. Cerrarlo
-  depende de lo que se decida en #193.
+- Con los dados sacados de la semilla, una app modificada puede calcular las tiradas siguientes y, si creó la
+  sala, cerrar salas hasta que le convengan. Cerrarlo depende de lo que se decida en #193.
 - La partida no empieza hasta que el creador vuelve a abrir la app, porque tiene que enseñar su mitad.
 - El formato de `GameJson` cambia por la acción nueva: hay que subir su versión y seguir leyendo las
   anteriores ([0034](0034-formato-de-partida-guardada.md)).
-- Subir la compatibilidad mínima es un paso manual de cada publicación que cambie reglas o datos.
+- Subir la compatibilidad mínima es un paso manual de cada publicación que cambie reglas o datos. Si se olvida
+  cambiar el número de la app, dos apps honradas pueden no estar de acuerdo en quién ha ganado.
 - Los módulos nuevos se añaden a los tests de la CI (`pr-checks.yml` y `release.yml`), al patrón que decide el
   build de iOS y a la tabla de módulos de la arquitectura.
 - Las corrutinas pasan a ser dependencia directa y el SDK de Firebase será una nueva: hay que comprobar que
