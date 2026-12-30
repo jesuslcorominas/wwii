@@ -78,8 +78,8 @@ La app se publica en Google Play desde la CI, en dos pasos:
 2. **Producción.** Al fusionar la PR de esa release en `main`, el mismo `versionCode` que está en beta pasa a
    producción. No se compila ni se sube nada nuevo.
 
-Ese flujo necesita que la app haya salido de borrador. Mientras siga en borrador, la CI no puede subir, así que la
-primera publicación se hace a mano: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+Ese flujo necesita que la app haya salido de borrador. Mientras siga en borrador, la subida de la CI no se confirma, así
+que la primera publicación se hace a mano: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
 
 > [!WARNING]
 > **Fusionar la PR de release en `main` publica la app en producción, para todo el mundo.** Mientras solo se
@@ -448,10 +448,9 @@ mientras la app siga en borrador.
 
 La primera publicación se hace a mano, sin cambiar nada en la CI:
 
-1. Descargar el artefacto `android-bundle` del run (se guarda 30 días) y descomprimirlo: dentro está el AAB, de unos
-   24 MB.
-2. Subirlo en Play Console → Probar y publicar → Pruebas → **Prueba interna** → Crear versión. El navegador lo acepta
-   arrastrando el fichero. La prueba interna no pasa revisión.
+1. Descargar el artefacto `android-bundle` del run (se guarda 30 días) y descomprimirlo: dentro está el AAB.
+2. Subirlo en Play Console → Probar y publicar → Pruebas → **Prueba interna** → Crear versión. El AAB se arrastra al
+   recuadro de app bundles. La versión queda «Sin revisar» y disponible para los testers internos.
 3. Enviar la app a revisión desde **Resumen de publicación**, con los países de producción, la ficha y las
    declaraciones completas (ver [Ficha y declaraciones](#ficha-y-declaraciones)).
 4. Con la revisión aprobada, la app sale de borrador. La versión pasa a la **prueba abierta** desde Play Console,
@@ -471,7 +470,7 @@ envía a revisión sola o si Play la rechaza. Hasta verlo en un run, lo de
 |---|---|
 | «Falta configuración» | El mensaje nombra los secrets o la variable que faltan. No se ha publicado nada. Crearlos y relanzar el run |
 | «Está firmado con otro certificado» | El keystore del secret no es el de la huella de `UPLOAD_CERT_SHA256`. Revisar cuál de los dos está mal |
-| «Package not found» o un rechazo de Play al subir | La primera versión no está publicada todavía o la cuenta de servicio no tiene permisos sobre la app |
+| «Package not found» u otro rechazo de Play al subir que no sea el de la app en borrador | La app todavía no tiene ninguna versión subida a mano (ver [Crear la app y subir la primera versión a mano](#3-crear-la-app-y-subir-la-primera-versión-a-mano)) o la cuenta de servicio no tiene permisos sobre ella. Para el error de la app en borrador, ver la fila siguiente |
 | `Only releases with status draft may be created on draft app.` al confirmar la subida a beta | La app sigue en borrador: no tiene ninguna versión publicada. No se ha confirmado nada y el `versionCode` sigue libre. Relanzar da el mismo error. Subir el AAB a mano a la prueba interna y enviar la app a revisión. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
 | Play Console dice que las pruebas abiertas están restringidas | Producción → Países/territorios no tiene países. Añadirlos ahí, lo que no publica nada, y elegirlos después en la prueba abierta |
 | Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión, con la app ya fuera de borrador | No está comprobado que pase. Lo esperable es que falten la ficha, las declaraciones o el cuestionario IARC. No se ha publicado nada y el `versionCode` sigue libre. Con todo completo, relanzar solo los jobs fallidos |
