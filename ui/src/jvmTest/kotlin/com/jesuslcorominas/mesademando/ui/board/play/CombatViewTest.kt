@@ -273,8 +273,8 @@ class CombatViewTest {
 
     @Test
     fun theDiceRollForTheChosenAnimationAndShowTheSystemsFaces() {
-        assertEquals(600, DiceRoll.durationMillis(AnimationLevel.FULL))
-        assertEquals(300, DiceRoll.durationMillis(AnimationLevel.FAST))
+        assertEquals(900, DiceRoll.durationMillis(AnimationLevel.FULL))
+        assertEquals(450, DiceRoll.durationMillis(AnimationLevel.FAST))
         assertEquals(0, DiceRoll.durationMillis(AnimationLevel.NONE))
         val faces =
             RealGames

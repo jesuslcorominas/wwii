@@ -23,7 +23,7 @@ object AiPacing {
     const val MOVE_MAX_MILLIS = 600L
 
     /** The roll of the dice of a combat, as on the combat panel. */
-    const val DICE_MILLIS = 600L
+    const val DICE_MILLIS = 900L
 
     /** Time to read the result of a combat after the dice. */
     const val COMBAT_READ_MILLIS = 600L

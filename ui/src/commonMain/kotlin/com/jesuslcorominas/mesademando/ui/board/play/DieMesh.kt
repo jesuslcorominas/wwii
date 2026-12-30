@@ -145,7 +145,7 @@ internal class DieMesh(
                         u,
                     )
                 }
-            return DieMesh(faces, radius = sqrt(3f) * h, numberSize = 0.56f)
+            return DieMesh(faces, radius = sqrt(3f) * h, numberSize = 0.6f, lean = 0.5f)
         }
 
         /**
@@ -168,7 +168,7 @@ internal class DieMesh(
                 faces += kite(top, upper(k), lower(k), upper(k + 1))
                 faces += kite(bottom, lower(k), upper(k + 1), lower(k + 1))
             }
-            return DieMesh(faces, radius = maxOf(1f, apex), numberSize = 0.46f, lean = 0.2f)
+            return DieMesh(faces, radius = maxOf(1f, apex), numberSize = 0.56f, lean = 0.2f)
         }
 
         /** A kite from its [apex], its two side corners and its [far] corner, with its number upright to the apex. */
@@ -185,7 +185,7 @@ internal class DieMesh(
             // The corners counterclockwise seen from outside.
             val ordered = if (((side1 - apex) cross (far - apex)) dot normal > 0) corners else corners.reversed()
             // The number sits between the middle of the kite and its far corner, where the face is widest.
-            val centre = mid + (far - mid) * 0.18f
+            val centre = mid + (far - mid) * 0.06f
             val towardApex = apex - centre
             val up = (towardApex - normal * (towardApex dot normal)).normalized()
             return DieFace(ordered, normal, centre, (up cross normal).normalized(), up)

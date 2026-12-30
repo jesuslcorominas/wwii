@@ -415,6 +415,8 @@
     <string name="combat_roll">Tirar dados</string>
     <string name="combat_cancel">Cancelar</string>
     <string name="combat_rolling">Tirando los dados…</string>
+    <string name="combat_tie_reroll">Empate: se repite</string>
+    <string name="combat_dice_description">Atacantes: %1$s. Defensores: %2$s</string>
     <string name="combat_round">Tirada %1$d</string>
     <string name="combat_face">dado %1$d → %2$d</string>
     <string name="combat_attacker_wins">Victoria</string>

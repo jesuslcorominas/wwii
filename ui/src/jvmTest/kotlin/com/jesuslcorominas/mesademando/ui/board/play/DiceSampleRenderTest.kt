@@ -36,10 +36,10 @@ class DiceSampleRenderTest {
                 Modifier.fillMaxSize().background(AppColors["surface-container"]).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Line("6 caras · atacante", classic, listOf(2, 3, 4, 5), DieMaterial.BRASS)
-                Line("6 caras · defensor", classic, listOf(2, 3, 4, 5), DieMaterial.BONE)
-                Line("10 caras · atacante", advanced, listOf(0, 3, 6, 7, 9), DieMaterial.BRASS)
-                Line("10 caras · defensor", advanced, listOf(1, 4, 5, 8, 9), DieMaterial.BONE)
+                Line("6 caras · atacante", classic, listOf(2, 3, 4, 5), DieMaterial.DARK_BONE)
+                Line("6 caras · defensor", classic, listOf(2, 3, 4, 5), DieMaterial.LIGHT_BONE)
+                Line("10 caras · atacante", advanced, listOf(0, 3, 6, 7, 9), DieMaterial.DARK_BONE)
+                Line("10 caras · defensor", advanced, listOf(1, 4, 5, 8, 9), DieMaterial.LIGHT_BONE)
                 Text("Rodando", color = AppColors["on-surface-variant"], fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val spins = listOf(0.7f, 1.9f, 2.6f, 4.1f, 5.3f)
@@ -51,7 +51,7 @@ class DiceSampleRenderTest {
                         Die3D(
                             faces,
                             turn,
-                            if (i % 2 == 0) DieMaterial.BRASS else DieMaterial.BONE,
+                            if (i % 2 == 0) DieMaterial.DARK_BONE else DieMaterial.LIGHT_BONE,
                             seat = 10 + i,
                             value = faces[0],
                             shift = Offset(0f, -0.06f * i),
