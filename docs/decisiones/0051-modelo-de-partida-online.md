@@ -30,7 +30,7 @@ El detalle está en [Partida online: contrato](../online.md).
 - **Turno perdido con colocación automática.** Vencido el plazo, el rival puede reclamar el turno con una acción
   del motor que coloca lo pendiente, no mueve ni ataca y cierra el turno. Mientras nadie reclame, quien llega
   tarde puede enviar, sin renovar su plazo. Tras un número de turnos perdidos seguidos, que es un dato de la
-  partida, el rival puede darla por abandonada.
+  partida, el rival puede darla por abandonada; la cuenta vuelve a cero solo cuando el jugador cierra un turno.
 - **Siempre hay salida.** Ningún estado depende de que el otro vuelva.
 - **Compatibilidad por número.** Una partida se juega entera con la misma. Un documento que solo se edita desde
   la consola dice la mínima vigente; las partidas anteriores se pueden anular sin ganador.

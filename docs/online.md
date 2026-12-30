@@ -71,10 +71,11 @@ El id lo genera la app: 20 caracteres `A-Za-z0-9`.
 | `firstSeat` | entero | crear | Asiento que empieza: el del primer bando de la secuencia, que no depende de dados |
 | `deadlineMinutes` | entero | crear | Plazo por turno: 1440 o 2880 |
 | `maxMissed` | entero, 1 a 9 | crear | Turnos perdidos seguidos con los que el rival puede cerrar la partida. La app pone 2 |
+| `roomDays` | entero, 1 a 30 | crear | Días que la sala espera sin empezar. La app pone 7 |
 | `compat` | entero ≥ 1 | crear | Compatibilidad con la que se juega entera |
 | `dice` | `seed` o `rival_values` | crear | Modelo de dados ([§6](#6-dados)) |
 | `seedHash` | hex, 64 | crear | SHA-256, en minúsculas, del texto hexadecimal de la mitad de semilla del creador |
-| `createdAt` | hora | crear | De aquí sale la caducidad de la sala: 7 días |
+| `createdAt` | hora | crear | Con `roomDays`, da la caducidad de la sala |
 | `uids` | lista de uid, máximo `players` | crear, unirse, salir | Jugadores por asiento. El 0 es el creador |
 | `names` | mapa uid → texto (1 a 20) o nulo | crear, unirse, salir, borrar nombre | Nombre corto de cada uno; nulo si borró la cuenta |
 | `seeds` | mapa uid → hex, 32 | unirse, salir, empezar | Mitades de semilla ya enseñadas |
@@ -129,7 +130,8 @@ envíos alcanzado solo queda abandonar: ninguna partida de escenario debería ac
 `finished`, `abandoned`, `voided` e `invalid` son finales. Desde `finished` y `abandoned` solo se puede pasar
 a `invalid`; no cambia nunca un resultado legal ([§7](#7-partida-no-válida-y-veredicto)).
 
-Cada operación es una transacción que escribe `op` y `updatedAt`, y solo puede tocar los campos de su fila.
+Cada operación es una transacción que escribe `op` y `updatedAt` (salvo `forget`, que no toca
+`updatedAt`), y solo puede tocar los campos de su fila.
 
 | Operación (`op`) | Quién y desde dónde | Qué comprueban las reglas | Qué comprueba la app o el replay |
 |---|---|---|---|
@@ -154,7 +156,7 @@ Los cierres no tocan `last`, `turn` ni `turnStartedAt`, salvo el envío final, q
 |---|---|---|
 | `waiting` | Creador | Sí: cerrar la sala |
 | `ready` | Creador | Sí: empezar, o cerrar la sala |
-| `ready` | Invitado | Sí: salir en cualquier momento. A los 7 días de creada, la sala ya no puede empezar y la app sale sola al abrirla |
+| `ready` | Invitado | Sí: salir en cualquier momento. Pasados los `roomDays` días, la sala ya no puede empezar y la app sale sola al abrirla |
 | `playing`, me toca | Cualquiera | Sí: jugar. O abandonar, y gana el rival |
 | `playing`, le toca | Cualquiera | Sí: cuando vence el plazo, reclamar; con 2 turnos perdidos seguidos, dar la partida por abandonada y ganarla. O abandonar |
 | `playing`, versión antigua | Cualquiera | Sí: anular sin ganador si `config/online` ya subió. Si no, abandonar o esperar |
@@ -198,8 +200,10 @@ plazo vence a medias, lo enviado vale.
 Las reglas comprueban, en la partida y en el envío a la vez:
 
 - `n` es `last + 1`, y las dos escrituras van juntas (`getAfter`).
-- `play`: escribe quien tiene el turno; su `missed` vuelve a 0.
-- `lost_turn`: escribe otro, y `request.time` pasa de `turnStartedAt` más el plazo.
+- `play`: escribe quien tiene el turno. Si lo cierra (`next` es `turn` u `over`), su `missed` vuelve a 0; con
+  `same` no cambia.
+- `lost_turn`: escribe otro, y `request.time` pasa de `turnStartedAt` más el plazo. El `missed` del ausente
+  sube 1.
 - La partida hace lo que declara el envío, según la tabla de abajo.
 
 | `next` | `turn` | `turnStartedAt` | `state` |
@@ -214,13 +218,15 @@ Un turno es lo que juega un bando seguido, hasta que cambia el bando activo o el
 persona puede escribir varios envíos seguidos, y también jugar **dos turnos seguidos**: porque lleva los dos
 bandos o porque la iniciativa se lo da. Ejemplo con A y B:
 
-| Envío | Escribe | `kind` | `next` / `nextUid` | Le toca después | Plazo |
-|---|---|---|---|---|---|
-| 7 | A | `play` | `same` | A | Sigue el mismo |
-| 8 | A | `play` | `turn` / A | **A: turno doble** | **Nuevo** |
-| 9 | A | `play` | `turn` / B | B | Nuevo |
-| 10 | A | `lost_turn` | `turn` / B | **B otra vez, turno doble** | Nuevo: A espera otro plazo |
-| 11 | A | `lost_turn` | `turn` / A | A. B lleva 2 perdidos: A puede cerrar o jugar | Nuevo |
+| Envío | Escribe | `kind` | `next` / `nextUid` | Le toca después | Plazo | `missed` de A / B |
+|---|---|---|---|---|---|---|
+| 6 | B | `lost_turn` | `turn` / A | A | Nuevo | 1 / 0 |
+| 7 | A | `play` | `same` | A | Sigue el mismo | 1 / 0: aún no ha cerrado el turno |
+| 8 | A | `play` | `turn` / A | **A: turno doble** | **Nuevo** | 0 / 0 |
+| 9 | A | `play` | `turn` / B | B | Nuevo | 0 / 0 |
+| 10 | A | `lost_turn` | `turn` / B | **B otra vez, turno doble** | Nuevo: A espera otro plazo | 0 / 1 |
+| 11 | B | `play` | `same` | B | Sigue el mismo | 0 / 1 |
+| 12 | A | `lost_turn` | `turn` / A | A, que puede dar la partida por abandonada o jugar | Nuevo | 0 / 2 |
 
 Las reglas no saben si un turno doble es cierto. Quien lo declare sin serlo, para renovarse el plazo, deja un
 envío ilegal que el replay señala.
@@ -247,9 +253,10 @@ No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá
 - **Turno perdido.** Es una acción nueva del motor, `LoseTurn(side)`. Coloca de forma automática y legal el
   despliegue y los refuerzos pendientes, no mueve ni ataca, perdona los ataques obligatorios y cierra el
   turno. Lo jugado antes en ese turno vale. Se acepta que dejar vencer el plazo libre de esos ataques.
-- **Turnos perdidos seguidos.** Cada reclamación suma 1 a `missed` del ausente y cualquier envío suyo lo pone
-  a 0. Al llegar a `maxMissed` (2), el rival **puede** dar la partida por abandonada; no es automático y puede
-  seguir jugando. Es un dato de cada partida: cambiar el 2 no afecta a las reglas ni a las que están en curso.
+- **Turnos perdidos seguidos.** Cada reclamación suma 1 a `missed` del ausente. Solo vuelve a 0 cuando él mismo
+  cierra un turno: enviar algo y dejarlo vencer cuenta como perdido. Al llegar a `maxMissed` (2), el rival
+  **puede** dar la partida por abandonada; no es automático y puede seguir jugando. Es un dato de cada partida:
+  cambiar el 2 no afecta a las reglas ni a las que están en curso.
 
 ## 6. Dados
 
@@ -410,6 +417,7 @@ data class OnlineGameSetup(
     val firstSeat: Int,
     val deadlineMinutes: Int,
     val maxMissed: Int,
+    val roomDays: Int,
     val compat: Int,
     val dice: DiceModel,
 )
@@ -495,7 +503,7 @@ servidor y deduce el error**.
 | `QuotaExceeded` | Se agotó la cuota del plan |
 | `RoomNotFound` | El código no existe: mal escrito, sala cerrada o partida ya empezada |
 | `RoomFull` | El código existe, pero la sala ya no admite a nadie |
-| `RoomExpired` | Han pasado los 7 días |
+| `RoomExpired` | La sala ha caducado (`roomDays`) |
 | `OwnRoom` | El creador intenta unirse a su sala |
 | `UpdateRequired(required: Int)` | `config/online` pide más que la partida |
 | `NotYourTurn` | El turno es de otro |
@@ -545,7 +553,7 @@ sealed interface AccountResult {
 | Esperando rival | `waiting` | Compartir el código, cerrar la sala |
 | Esperando a que empiece | `ready`, soy invitado | Salir |
 | No se puede empezar aquí | `ready`, soy creador y falta mi mitad de semilla | Cerrar la sala |
-| Sala cerrada o caducada | La partida desaparece, o pasan 7 días | Volver |
+| Sala cerrada o caducada | La partida desaparece, o pasan los `roomDays` días | Volver |
 | Te toca | `playing`, `turn` soy yo | Jugar, abandonar |
 | Te toca, fuera de plazo | Lo mismo, con el plazo vencido | Jugar, con aviso de que el rival puede reclamar |
 | Turno del rival | `playing`, `turn` es otro | Mirar, abandonar |
