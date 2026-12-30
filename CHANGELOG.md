@@ -257,6 +257,11 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   inglés con la app en inglés ([formato](docs/formato-nombres.md)).
 - Icono de la app en Android e iOS, gráficos y capturas de la ficha de Google Play y pantalla de carga nueva en
   Android.
+- Historial de la partida desde el resumen: cada turno con las fases de todos los bandos, movimientos por
+  tierra, mar y aire, embarques y desembarques, combates con sus tiradas, bajas y retiradas, despliegues y
+  cambios de dueño, con filtros por bando y por tipo. Tocar una línea lleva el mapa a donde pasó y la marca.
+  Al volver el turno a un bando de este dispositivo, una tarjeta resume lo que han hecho los demás hasta que
+  se cierra.
 
 ### Cambiado
 

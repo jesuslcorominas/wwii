@@ -229,7 +229,7 @@ class EnglishNamesScenesTest {
         while (log.state.phase != StandardRuleset.COMBAT) {
             log = (PhaseAdvance.advance(log) as PhaseAdvance.Outcome.Advanced).log
         }
-        val titles = listOf("LOG", "Objectives")
+        val titles = listOf("HISTORY", "Objectives")
         for ((panel, title) in listOf(HudPanel.Summary, HudPanel.Objectives).zip(titles)) {
             check("board-$panel", {
                 GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {}
