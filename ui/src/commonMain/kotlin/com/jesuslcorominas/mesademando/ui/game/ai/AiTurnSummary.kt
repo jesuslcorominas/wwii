@@ -3,6 +3,8 @@ package com.jesuslcorominas.mesademando.ui.game.ai
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.PhaseId
 import com.jesuslcorominas.mesademando.core.nation.Side
+import com.jesuslcorominas.mesademando.ui.board.play.GameHistory
+import com.jesuslcorominas.mesademando.ui.board.play.OtherTurn
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.game.hud.EventLog
 import com.jesuslcorominas.mesademando.ui.game.hud.LogEntry
@@ -47,17 +49,8 @@ object AiTurnSummary {
             val range = mark.from until end
             val actions = log.actions.subList(mark.from, end)
             val placed = actions.count { it is GameAction.PlaceCounter }
-            val moved =
-                actions
-                    .mapNotNull {
-                        when (it) {
-                            is GameAction.MoveCounter -> it.counter
-                            is GameAction.Embark -> it.counter
-                            is GameAction.Disembark -> it.counter
-                            else -> null
-                        }
-                    }.distinct()
-                    .size
+            // Counted as the history counts them, so the panel and the history never disagree.
+            val moved = OtherTurn.movedCounters(GameHistory.lines(log, range)).size
             buildList {
                 if (placed > 0) add(AiPlay.Placed(mark.phase, placed))
                 if (moved > 0) add(AiPlay.Moved(mark.phase, moved))

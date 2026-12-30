@@ -356,6 +356,33 @@
     <string name="log_nation_liberated">%1$s gets territory back.</string>
     <string name="log_game_won">Victory %1$s.</string>
     <string name="log_game_drawn">Draw: the guns fall silent with no victor.</string>
+    <string name="history_moved">A %2$s counter of %1$s goes %3$s from %4$s to %5$s.</string>
+    <string name="history_by_land">by land</string>
+    <string name="history_by_sea">by sea</string>
+    <string name="history_by_air">by air</string>
+    <string name="history_strait">It crosses the strait at %1$s.</string>
+    <string name="history_embarked">A %2$s counter of %1$s boards %3$s at %4$s.</string>
+    <string name="history_disembarked">A %2$s counter of %1$s lands from %3$s at %4$s.</string>
+    <string name="history_carrier_naval">a naval transport</string>
+    <string name="history_carrier_air">an air transport</string>
+    <string name="history_advanced">A %2$s counter of %1$s advances from %3$s to %4$s after the combat.</string>
+    <string name="history_placed">A %2$s counter of %1$s enters play at %3$s.</string>
+    <plurals name="history_reinforcements_lost">
+        <item quantity="one">%1$d reinforcement that could not be placed is lost.</item>
+        <item quantity="other">%1$d reinforcements that could not be placed are lost.</item>
+    </plurals>
+    <string name="history_dice">Dice: %1$s against %2$s.</string>
+    <string name="history_round">%1$s against %2$s</string>
+    <string name="history_rounds">Rolls: %1$s.</string>
+    <plurals name="history_losses">
+        <item quantity="one">%1$d loss.</item>
+        <item quantity="other">%1$d losses.</item>
+    </plurals>
+    <plurals name="history_retreats">
+        <item quantity="one">%1$d counter falls back.</item>
+        <item quantity="other">%1$d counters fall back.</item>
+    </plurals>
+    <string name="history_block">%1$s · %2$s</string>
     <string name="hex_terrain_land">Land</string>
     <string name="hex_terrain_sea">Sea</string>
     <string name="hex_terrain_lake">Lake</string>

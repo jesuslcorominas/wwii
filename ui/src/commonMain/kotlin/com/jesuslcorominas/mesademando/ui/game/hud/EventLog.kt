@@ -8,6 +8,7 @@ import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.mesademando.core.diplomacy.WarEntryCause
 import com.jesuslcorominas.mesademando.core.game.EngineEvent
 import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.GameContext
 import com.jesuslcorominas.mesademando.core.game.GameEvent
 import com.jesuslcorominas.mesademando.core.game.GameResult
 import com.jesuslcorominas.mesademando.core.game.GameState
@@ -118,7 +119,7 @@ object EventLog {
                     close()
                     turn = event.turn
                 }
-                entryOf(log, action, event)?.let(lines::add)
+                entryOf(log.context, action, event)?.let(lines::add)
             }
         }
         close()
@@ -153,12 +154,13 @@ object EventLog {
         range.flatMap { index ->
             val action = log.actions[index]
             log.events.getOrNull(index).orEmpty().mapNotNull { event ->
-                entryOf(log, action, event)?.takeUnless { it is LogEntry.TurnBegan }
+                entryOf(log.context, action, event)?.takeUnless { it is LogEntry.TurnBegan }
             }
         }
 
-    private fun entryOf(
-        log: PlayLog,
+    /** The line [event], told by [action], gives in the game log; null for the events it has no line for. */
+    internal fun entryOf(
+        context: GameContext,
         action: GameAction,
         event: GameEvent,
     ): LogEntry? =
@@ -169,8 +171,8 @@ object EventLog {
                 LogEntry.EnteredWar(event.nation, event.side, (event.cause as? WarEntryCause.Attacked)?.aggressor)
             is CombatEvent.CombatResolved ->
                 LogEntry.Combat(
-                    attackers = nationsOf(log, event.attackers),
-                    defenders = nationsOf(log, event.defenders),
+                    attackers = nationsOf(context, event.attackers),
+                    defenders = nationsOf(context, event.defenders),
                     targets = (action as? GameAction.DeclareCombat)?.targets.orEmpty(),
                     winner = event.winner,
                 )
@@ -186,7 +188,7 @@ object EventLog {
         }
 
     private fun nationsOf(
-        log: PlayLog,
+        context: GameContext,
         counters: List<CounterId>,
-    ): List<NationId> = counters.mapNotNull { log.context.counter(it)?.nation }.distinct()
+    ): List<NationId> = counters.mapNotNull { context.counter(it)?.nation }.distinct()
 }
