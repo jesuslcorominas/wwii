@@ -276,11 +276,13 @@ El diseño de la interfaz (guía, tokens, pantallas y arte) está en [`diseno/`]
 - El juego local, contra la IA o en hotseat, funciona sin red.
 - En el online asíncrono, la partida avanza por turnos con un plazo configurable. Si vence el plazo,
   ese bando pierde el turno. Las reglas de seguridad de Firestore y la validación por replay en cada
-  cliente sustituyen al servidor.
+  cliente sustituyen al servidor. El modelo está diseñado, sin código todavía, en
+  [Partida online: contrato](online.md).
 
 Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md),
-[0005. Online asíncrono con plazo por turno](decisiones/0005-online-asincrono-con-plazo.md) y
-[0047. Servicios externos detrás de interfaces en el módulo `services`](decisiones/0047-servicios-externos-en-el-modulo-services.md).
+[0005. Online asíncrono con plazo por turno](decisiones/0005-online-asincrono-con-plazo.md),
+[0047. Servicios externos detrás de interfaces en el módulo `services`](decisiones/0047-servicios-externos-en-el-modulo-services.md) y
+[0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
 
 ## Testing
 
