@@ -78,6 +78,9 @@ La app se publica en Google Play desde la CI, en dos pasos:
 2. **Producción.** Al fusionar la PR de esa release en `main`, el mismo `versionCode` que está en beta pasa a
    producción. No se compila ni se sube nada nuevo.
 
+Ese flujo necesita que la app haya salido de borrador. Mientras siga en borrador, la CI no puede subir, así que la
+primera publicación se hace a mano: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+
 > [!WARNING]
 > **Fusionar la PR de release en `main` publica la app en producción, para todo el mundo.** Mientras solo se
 > quiera repartir la beta, esa PR se deja abierta.
@@ -227,14 +230,18 @@ Play Console:
    solo la de subida, que se puede sustituir si se pierde.
 3. En GitHub, Actions → `Android Bundle` → Run workflow sobre `develop`. Descargar el artefacto
    `android-bundle` y descomprimirlo: dentro está el AAB.
-4. Opcional: subirlo antes a la **prueba interna** (Probar y publicar → Pruebas → Prueba interna), con hasta
+4. Subirlo a la **prueba interna** (Probar y publicar → Pruebas → Prueba interna → Crear versión), con hasta
    100 testers. Quien se apunte a la interna no recibe la prueba abierta hasta que salga de ella
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9845334?hl=es)).
-5. Crear la **prueba abierta** (Probar y publicar → Pruebas → Prueba abierta), con sus países y ese mismo AAB. Es la
-   pista `beta` de la API. Antes de enviarla a revisión hay que completar
-   [Ficha y declaraciones](#ficha-y-declaraciones) y tener el enlace a la política de privacidad en la app.
+5. Enviar la app a revisión desde **Resumen de publicación**, con los países de producción,
+   [Ficha y declaraciones](#ficha-y-declaraciones) completas y el enlace a la política de privacidad en la app.
 
-Hasta que esa primera versión esté publicada, las subidas desde la CI pueden fallar.
+La **prueba abierta** (la pista `beta` de la API) solo admite los países dados de alta en Producción →
+Países/territorios. Antes de crear su versión se añaden ahí, lo que no publica nada, y después se eligen en la prueba
+abierta.
+
+Mientras la app esté en borrador, las subidas desde la CI fallan: ver
+[La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
 
 > [!NOTE]
 > En las cuentas personales de Play creadas después del 13 de noviembre de 2023, la prueba abierta no está
@@ -398,7 +405,8 @@ El cuestionario **se repite** cuando cambia el contenido o una función que afec
 ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/9898843?hl=es)). En concreto:
 
 - al añadir sonido ([#33](https://github.com/jesuslcorominas/wwii/issues/33)), si hay explosiones o gritos;
-- al añadir comunicación entre jugadores en línea ([#40](https://github.com/jesuslcorominas/wwii/issues/40)).
+- al añadir la partida en línea ([#40](https://github.com/jesuslcorominas/wwii/issues/40)), porque los jugadores
+  pasan a interactuar entre sí.
 
 Una respuesta falsa puede llevar a que Play retire la app: ante la duda, se contesta lo que mejor describa el
 juego, aunque suba la edad.
@@ -421,6 +429,9 @@ tratan: al activar Firebase ([#35](https://github.com/jesuslcorominas/wwii/issue
 4. Cuando la build esté lista para todo el mundo, y con el `Publish Android` del último commit en verde,
    fusionar la PR. **Ese merge la publica en producción.**
 
+Estos pasos dan por hecho que la app ya ha salido de borrador. Mientras siga en borrador, el paso 2 no llega a la
+beta: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+
 La primera vez que se pase a producción, antes hay que tener completas en Play Console la ficha, las
 declaraciones de la app (ver [Ficha y declaraciones](#ficha-y-declaraciones)) y los países de producción. Esa
 primera vez `PLAY_ROLLOUT_FRACTION` tiene que estar sin crear: Play solo admite el despliegue gradual en las
@@ -428,38 +439,31 @@ actualizaciones ([ayuda de Play](https://support.google.com/googleplay/android-d
 
 ### La primera beta y la prueba interna
 
-`Publish Android` sube a la pista `beta` con la versión completada (`status: completed`) y sin
-`changesNotSentForReview`: al confirmar la subida, Play intenta enviar los cambios a revisión. No los deja en
-borrador. La documentación de la API no dice qué responde Play cuando eso no se puede hacer solo, como en la primera
-revisión de la app o con la ficha, las declaraciones o el cuestionario IARC sin completar
-([`edits.commit`](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)). Los
-consentimientos legales y la publicación de la app solo se hacen en Play Console
-([edits](https://developers.google.com/android-publisher/edits)). Por eso, mientras falten, lo esperable es que la
-subida acabe de una de estas dos maneras, y ninguna llega a los usuarios:
+`Publish Android` sube a la pista `beta` con la versión completada (`status: completed`). Mientras la app no tenga
+ninguna versión publicada, Play la tiene en **borrador** y la API solo admite versiones con `status: draft`. El job
+`Upload to Google Play (beta)` sube el AAB, pero falla al confirmar la edición con
+`Only releases with status draft may be created on draft app.` No se confirma nada en Play, el `versionCode` sigue
+libre y el AAB firmado queda como artefacto `android-bundle` del run. Relanzar los jobs fallidos da el mismo error
+mientras la app siga en borrador.
 
-- **Falla el job `Upload to Google Play (beta)`.** No se confirma nada en Play y el `versionCode` sigue libre. El AAB
-  firmado queda como artefacto `android-bundle` del run.
-- **Play la acepta sin enviarla a revisión.** Queda en «Cambios no enviados a revisión» y el `versionCode` queda
-  ocupado.
+La primera publicación se hace a mano, sin cambiar nada en la CI:
 
-Para dar la versión antes a la **prueba interna**, que no espera a la revisión de la prueba abierta, no hace falta
-cambiar nada en la CI:
+1. Descargar el artefacto `android-bundle` del run (se guarda 30 días) y descomprimirlo: dentro está el AAB, de unos
+   24 MB.
+2. Subirlo en Play Console → Probar y publicar → Pruebas → **Prueba interna** → Crear versión. El navegador lo acepta
+   arrastrando el fichero. La prueba interna no pasa revisión.
+3. Enviar la app a revisión desde **Resumen de publicación**, con los países de producción, la ficha y las
+   declaraciones completas (ver [Ficha y declaraciones](#ficha-y-declaraciones)).
+4. Con la revisión aprobada, la app sale de borrador. La versión pasa a la **prueba abierta** desde Play Console,
+   con los países dados de alta en Producción → Países/territorios.
 
-- si la subida falló, se descarga el artefacto `android-bundle` del run (30 días), se descomprime y el AAB se sube en
-  Play Console → Probar y publicar → Pruebas → Prueba interna → Crear versión;
-- si Play la aceptó, en esa misma pantalla se añade el bundle desde la biblioteca, sin subirlo otra vez.
+El `versionCode` subido a mano queda gastado en Play. El siguiente push a la rama `release/*` lo resuelve como cuenta
+[El versionCode](#el-versioncode). Ninguna ejecución de `Publish Android` ha subido
+ese bundle, así que fusionar la PR de release no lo promociona: falla en `promote` sin tocar producción.
 
-Cuando la ficha y las declaraciones estén completas, hay que llevar la build a la prueba abierta. Cómo hacerlo depende
-de lo que se hiciera antes:
-
-- **No se subió nada a mano.** Se relanzan solo los jobs fallidos del run: suben el mismo bundle a beta. Ese run
-  queda en verde y `Post-Release` puede promocionarlo.
-- **El AAB se subió a mano a la prueba interna.** Su `versionCode` ya está ocupado y relanzar el job fallaría. En
-  Play Console se añade ese mismo bundle desde la biblioteca a la prueba abierta y se envía a revisión. Ninguna
-  ejecución de `Publish Android` ha subido ese bundle, así que fusionar la PR de release no lo promociona: falla en
-  `promote` sin tocar producción. Para que la promoción sea automática hace falta un push nuevo a la rama
-  `release/*`: botominas sube el `versionCode` al siguiente y el run de ese commit sube a beta una build nueva.
-- **Play aceptó la subida sin enviarla a revisión.** Se envía a revisión desde Play Console. El run ya está en verde.
+Qué hace la CI cuando la app ya ha salido de borrador **no está comprobado**: si la subida a beta se acepta, si se
+envía a revisión sola o si Play la rechaza. Hasta verlo en un run, lo de
+[Cada release](#cada-release) es lo esperado, no lo comprobado.
 
 ### Si algo falla
 
@@ -468,7 +472,9 @@ de lo que se hiciera antes:
 | «Falta configuración» | El mensaje nombra los secrets o la variable que faltan. No se ha publicado nada. Crearlos y relanzar el run |
 | «Está firmado con otro certificado» | El keystore del secret no es el de la huella de `UPLOAD_CERT_SHA256`. Revisar cuál de los dos está mal |
 | «Package not found» o un rechazo de Play al subir | La primera versión no está publicada todavía o la cuenta de servicio no tiene permisos sobre la app |
-| Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión | La ficha, las declaraciones o el cuestionario IARC están sin completar, o falta la primera revisión. No se ha publicado nada y el `versionCode` sigue libre mientras no se suba a mano. Con todo completo, relanzar solo los jobs fallidos. Si el AAB ya se subió a mano a la prueba interna, añadir ese bundle desde la biblioteca a la prueba abierta. Para que el merge lo promocione, hace falta un push nuevo a `release/*`. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
+| `Only releases with status draft may be created on draft app.` al confirmar la subida a beta | La app sigue en borrador: no tiene ninguna versión publicada. No se ha confirmado nada y el `versionCode` sigue libre. Relanzar da el mismo error. Subir el AAB a mano a la prueba interna y enviar la app a revisión. Ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna) |
+| Play Console dice que las pruebas abiertas están restringidas | Producción → Países/territorios no tiene países. Añadirlos ahí, lo que no publica nada, y elegirlos después en la prueba abierta |
+| Play rechaza la subida a beta porque los cambios no se pueden enviar a revisión, con la app ya fuera de borrador | No está comprobado que pase. Lo esperable es que falten la ficha, las declaraciones o el cuestionario IARC. No se ha publicado nada y el `versionCode` sigue libre. Con todo completo, relanzar solo los jobs fallidos |
 | El `versionCode` de la última subida automática ya está en Play | O se ha relanzado un run que ya había subido su build, o algo ocupó ese código. Mirarlo en Play Console antes de volver a empujar |
 | «El último commit de la release no tiene un run…» al fusionar | Se fusionó antes de que esa build llegara a beta. No se ha tocado producción. Si su `Publish Android` acaba bien, relanzar los jobs fallidos de `Post-Release`. Si ese commit no va a tener build, promocionar una desde Play Console; entonces la GitHub Release se crea a mano |
 | La promoción falla por otro motivo | No se crean la GitHub Release ni los instaladores. Corregir la causa y relanzar los jobs fallidos de `Post-Release` |
