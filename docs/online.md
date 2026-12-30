@@ -3,9 +3,9 @@
 Qué se guarda de una partida online, quién puede cambiarlo, qué comprueba cada parte y con qué interfaz lo
 usa la app. El motor, las reglas de Firestore y las pantallas se escriben a partir de este documento.
 
-> Estado: diseño. No hay todavía código, SDK ni proyecto de Firebase. El modelo sale de un prototipo
-> desechable probado solo contra el emulador de Firestore; lo que cambió después está sin probar. Ver
-> [Sin comprobar](#14-sin-comprobar).
+> Estado: diseño. No hay todavía código ni SDK. El proyecto de Firebase de desarrollo existe, en el plan
+> gratuito, y aún no se ha probado nada en él. El modelo sale de un prototipo desechable probado solo contra el
+> emulador de Firestore; lo que cambió después está sin probar. Ver [Sin comprobar](#14-sin-comprobar).
 
 Decisión de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
 
@@ -92,7 +92,9 @@ El id lo genera la app: 20 caracteres `A-Za-z0-9`.
 | `updatedAt` | hora | todas menos borrar nombre | Para ordenar la lista |
 
 - **Leer:** los jugadores. Además, cualquiera con sesión puede leer **por id** una partida en `waiting`: el
-  id solo se conoce por el código, y así se enseña antes de unirse.
+  id solo se conoce por el código, y así se enseña antes de unirse. La regla de `get` admite también
+  `resource == null`, para que quien sigue una sala borrada reciba «no existe» y no «permiso denegado». No
+  descubre nada: el id es al azar.
 - **Listar:** solo con `uids array-contains <mi uid>`; la regla lo exige.
 - **Borrar:** solo el creador y solo antes de empezar.
 
@@ -372,8 +374,8 @@ corrutinas. Paquete `com.jesuslcorominas.mesademando.online`.
 | Módulo | Qué lleva | Quién depende de él |
 |---|---|---|
 | `core` | `LoseTurn`, mezcla de semillas, leer y escribir una lista de acciones. No conoce envíos, uid ni Firebase | `online`, `ui` |
-| `online` | Interfaces, tipos, errores, replay y veredicto, y un repositorio falso en memoria que aplica las mismas comprobaciones que las reglas | `ui`, el módulo de Firebase |
-| Módulo de Firebase (nombre por decidir) | `OnlineGameRepository` y `OnlineAccount` con el SDK | Solo los lanzadores |
+| `online` | Interfaces, tipos, errores, replay y veredicto, y un repositorio falso en memoria que aplica las mismas comprobaciones que las reglas | `ui`, `online-firebase` |
+| `online-firebase` | `OnlineGameRepository` y `OnlineAccount` con el SDK | Solo los lanzadores |
 
 El repositorio **no ejecuta el motor ni decide nada**: lee y escribe. La partida (replay, veredicto, preparar
 envíos, pendientes) la lleva una clase de `:online` por encima.
@@ -438,6 +440,8 @@ data class Submission(
     val actions: String,
     val next: Next,
     val key: String,
+    /** Epoch milliseconds written by the rules; null in one still to be sent. */
+    val at: Long? = null,
 )
 
 sealed interface OnlineResult<out T> {
@@ -452,6 +456,7 @@ interface OnlineGameRepository {
     /** Finished ones, newest first, in pages of 20. */
     suspend fun closedGames(after: OnlineGame? = null): OnlineResult<List<OnlineGame>>
 
+    /** If the room is deleted it emits `Failure(RoomNotFound)` and ends. */
     fun observeGame(id: OnlineGameId): Flow<OnlineResult<OnlineGame>>
 
     /** Submissions with a number over [number], in order. */
@@ -494,7 +499,7 @@ cancelación de las corrutinas.
 ### Errores (`OnlineError`)
 
 Firestore solo contesta «permiso denegado», sin motivo. Tras un rechazo, el repositorio **relee la partida del
-servidor y deduce el error**.
+servidor y deduce el error**. Esa relectura también gasta cuota.
 
 | Error | Cuándo |
 |---|---|
@@ -517,16 +522,31 @@ servidor y deduce el error**.
 ### Cuenta (`OnlineAccount`)
 
 ```kotlin
+/** [name] is null while the player has no profile: the app asks for one and calls [OnlineAccount.rename]. */
 data class OnlinePlayer(val id: PlayerId, val name: String?, val anonymous: Boolean)
 
 interface OnlineAccount {
     val player: StateFlow<OnlinePlayer?>
 
-    suspend fun playWithoutAccount(): AccountResult
+    /** Signs in and writes the profile. */
+    suspend fun playWithoutAccount(name: String): AccountResult
 
-    /** [idToken] comes from the launcher, which shows the system dialog. */
-    suspend fun continueWithGoogle(idToken: String): AccountResult
+    /**
+     * Signs in or, with an anonymous player, links the account to it. [name] is only for a player without a
+     * profile. [idToken] comes from the launcher, which shows the system dialog.
+     */
+    suspend fun continueWithGoogle(idToken: String, name: String?): AccountResult
 
+    /**
+     * Leaves the anonymous player for the one that Google account already has. Only without open games.
+     * The order and what happens if it fails halfway are in docs/online.md, section 12.
+     */
+    suspend fun switchToGoogle(idToken: String): AccountResult
+
+    /** Confirms who the player is, before deleting anything. Only for a player with Google. */
+    suspend fun reauthenticate(idToken: String): AccountResult
+
+    /** Also creates the profile if it is missing. The name copied in each game does not change. */
     suspend fun rename(name: String): AccountResult
 
     /** Deletes the profile and then the identifier. The games are left before, by whoever calls. */
@@ -536,9 +556,13 @@ interface OnlineAccount {
 sealed interface AccountResult {
     data object Done : AccountResult
     data object NoConnection : AccountResult
-    /** That Google account already has a player: see the rules of docs/online.md, section 12. */
+    /** Signed in, but there is no profile and no name was given: ask for it and call `rename`. */
+    data object NameNeeded : AccountResult
+    /** That Google account already has a player. */
     data object AlreadyInUse : AccountResult
-    /** Google has to be confirmed again before deleting. */
+    /** The Google account confirmed is not the one of this player. */
+    data object OtherAccount : AccountResult
+    /** Too long since the last confirmation: call `reauthenticate`. */
     data object SignInAgain : AccountResult
     /** The data is gone, but the empty identifier could not be deleted. */
     data object IdentifierKept : AccountResult
@@ -548,28 +572,45 @@ sealed interface AccountResult {
 
 ## 11. Estados de pantalla
 
-| Pantalla | De dónde sale | Qué se puede hacer |
+La pantalla es **un estado base más los avisos que toquen**. Por ejemplo, a alguien le puede tocar jugar y, a
+la vez, poder dar la partida por abandonada.
+
+### Estado base
+
+| Estado | De dónde sale | Qué se puede hacer |
 |---|---|---|
-| Esperando rival | `waiting` | Compartir el código, cerrar la sala |
+| Falta el nombre | Sesión sin perfil | Escribirlo |
+| Vista previa | Código válido y partida en `waiting`, antes de unirse ([§9](#9-antes-de-unirse)) | Unirse, volver |
+| No se puede unir | `RoomNotFound`, `RoomFull`, `RoomExpired`, `OwnRoom` o versión distinta | Ver el motivo y volver. Con `OwnRoom`, abrir la sala; con versión mayor, ir a la tienda |
+| Esperando rival | `waiting`, soy el creador | Compartir el código, cerrar la sala |
+| Empezando | `ready`, soy el creador y tengo mi mitad de semilla | Nada: empieza sola. Si falla, reintentar o cerrar la sala |
+| No se puede empezar aquí | `ready`, soy el creador y falta mi mitad de semilla | Cerrar la sala |
 | Esperando a que empiece | `ready`, soy invitado | Salir |
-| No se puede empezar aquí | `ready`, soy creador y falta mi mitad de semilla | Cerrar la sala |
-| Sala cerrada o caducada | La partida desaparece, o pasan los `roomDays` días | Volver |
+| Sala cerrada o caducada | `RoomNotFound` al seguir la sala, o pasan los `roomDays` días | Volver |
 | Te toca | `playing`, `turn` soy yo | Jugar, abandonar |
-| Te toca, fuera de plazo | Lo mismo, con el plazo vencido | Jugar, con aviso de que el rival puede reclamar |
 | Turno del rival | `playing`, `turn` es otro | Mirar, abandonar |
-| Turno del rival vencido | Lo mismo, con el plazo vencido | Reclamar, esperar |
-| Rival ausente | `missed` ≥ `maxMissed` | Dar por abandonada, seguir |
-| Enviando | Transacción en curso | Esperar: no se puede jugar otra acción |
-| Sin conexión | `NoConnection`, o datos de caché | Reintentar, mirar |
-| Rechazado por plazo | `TurnClaimed` | Ver el turno perdido. Lo no enviado se pierde |
-| Turno perdido | Último envío `lost_turn` | Ver qué se colocó solo |
+| Envío ilegal, sin cerrar | Veredicto 3 y `invalid` aún sin escribir (por ejemplo, sin red) | Ver de quién es. No se juega; la app reintenta marcarla |
+| Actualiza la app | Partida mayor, o `UpdateRequired` | Ir a la tienda |
+| Partida de una versión anterior | Partida menor, en `playing` | Anular si se puede, abandonar |
 | Partida acabada | Veredicto 4 | Ver el final |
 | Rival que abandona, o abandono propio | Veredicto 5 o 6 | Ver quién ganó |
 | Partida anulada | Veredicto 1 | Volver |
-| Partida no válida | Veredicto 3 | Ver de quién fue el envío; volver |
+| Partida no válida | Veredicto 3, ya cerrada | Ver de quién fue el envío; volver |
 | No se puede comprobar | Veredicto 2, partida cerrada | Volver |
-| Actualiza la app | Partida mayor, o `UpdateRequired` | Ir a la tienda |
-| Partida de una versión anterior | Partida menor, en `playing` | Anular si se puede, abandonar |
+
+### Avisos
+
+| Aviso | De dónde sale | Qué añade |
+|---|---|---|
+| Fuera de plazo | Me toca y el plazo ha vencido | El rival puede reclamar en cualquier momento |
+| Rival fuera de plazo | Le toca y el plazo ha vencido | Reclamar, o esperar |
+| Rival ausente | `missed` del rival ≥ `maxMissed`, le toque a quien le toque | Dar la partida por abandonada, o seguir |
+| Enviando | Transacción en curso | No se puede jugar otra acción hasta que acabe |
+| Envío pendiente | Al abrir hay un envío a medias en el dispositivo | Se reintenta solo. No se juega hasta resolverlo |
+| Sin conexión | `NoConnection` | Reintentar |
+| Datos sin confirmar | `fromCache` | Se puede mirar, no jugar ni juzgar |
+| Rechazado por plazo | `TurnClaimed` | Lo no enviado se pierde; ver el turno perdido |
+| Turno perdido | El último turno acabó con `lost_turn` | Ver qué se colocó solo y cuándo |
 | Servicio agotado por hoy | `QuotaExceeded` | Esperar. El plazo sigue corriendo |
 
 «Mis partidas» no hace el replay de todas: enseña el veredicto guardado en el dispositivo y, si no lo hay,
@@ -580,33 +621,56 @@ sealed interface AccountResult {
 - **Entrar:** «Continuar con Google» (recomendado) o «Jugar sin cuenta», con un nombre corto. Sin correo y
   contraseña. Sin cuenta, desinstalar o cambiar de móvil pierde las partidas, y se avisa.
 - **Vincular Google después** conserva el uid y las partidas.
-- **Si ese Google ya tiene jugador**, no se juntan. Sin partidas abiertas, se entra con Google y se borra el
-  anónimo. Con partidas, se elige: acabarlas antes o abandonarlas.
+- **Si ese Google ya tiene jugador** (`AlreadyInUse`), no se juntan. Sin partidas abiertas, se puede cambiar a
+  él y se borra el anónimo. Con partidas, se elige: acabarlas antes o abandonarlas.
+- **Sesión sin perfil** (un alta o un borrado a medias): la app pide el nombre y crea el perfil, o termina el
+  borrado si estaba empezado. Lo sabe por una marca en el dispositivo.
 - **Sin borrado por inactividad.** Los datos se conservan hasta que el jugador pida borrarlos.
+
+### Cambiar a un Google que ya tiene jugador
+
+Solo sin partidas abiertas. El orden asegura que **nunca se queda sin sesión ni sin cuenta**:
+
+| Paso | Quién | Si falla |
+|---|---|---|
+| 1. Quitar el nombre de las partidas acabadas del anónimo | Quien llama, con `forgetName` | Se sigue con el anónimo. Se puede repetir |
+| 2. Borrar el perfil del anónimo | `switchToGoogle` | Igual |
+| 3. Entrar con Google | `switchToGoogle` | La sesión anónima sigue abierta: se vuelve a crear su perfil con el mismo nombre. El jugador de Google no se ha tocado |
+| 4. Borrar el identificador anónimo, con la sesión que se guardó antes del paso 3 | `switchToGoogle` | Ya se juega con Google. Queda un identificador vacío (`IdentifierKept`) |
+
+Borrar primero el identificador dejaría a la persona sin sesión si Google fallara después. Se pierden de la
+lista las partidas acabadas del anónimo, y se avisa antes.
 
 ### Borrar la cuenta
 
 Desde la app, en este orden. Si se corta, se repite sin problema:
 
-1. Con Google, confirmar la identidad de nuevo, antes de borrar nada.
+1. Con Google, confirmar la identidad (`reauthenticate`), **antes de borrar nada**.
 2. Cerrar las salas propias sin empezar (se borran enteras) y salir de las ajenas.
 3. Abandonar las partidas en juego: gana el rival.
 4. Quitar el nombre de todas sus partidas.
 5. Borrar `players/{uid}` y los datos online del dispositivo.
 6. Borrar el usuario de Firebase Auth.
 
-| Se borra | Se queda |
+| Se borra | Se queda, sin fecha de borrado |
 |---|---|
-| Perfil, nombre en todas las partidas, salas sin empezar y usuario de Auth | **El uid**, en las partidas empezadas y en sus envíos, con las jugadas y sus horas |
+| Perfil, nombre en todas las partidas, salas sin empezar y usuario de Auth | Las partidas empezadas, con las jugadas y sus horas, y **el uid** en ellas y en sus envíos |
 
 El uid se queda porque sin autor el rival no podría repetir la partida. Es un identificador al azar, sin nombre
-ni correo, pero **la política de privacidad tiene que decirlo** antes de publicar.
+ni correo, pero **la política de privacidad tiene que decirlo** antes de publicar, y también que las partidas
+no caducan.
 
 Con la cuenta anónima no hay forma de confirmar la identidad de nuevo, y la documentación no dice si se puede
-borrar pasado un tiempo. Si no se deja, quedan borrados los datos y un identificador vacío. También hace falta
-una vía para pedir el borrado desde la web.
+borrar pasado un tiempo. Si no se deja, quedan borrados los datos y un identificador vacío.
+
+**Pedir el borrado desde la web.** El código de cuenta es el propio uid: la app lo enseña en el perfil y deja
+copiarlo. No hay otro código que guardar. El uid no es secreto, porque está en las partidas que lee el rival,
+así que **no basta para demostrar que la cuenta es de quien la pide borrar**. Cómo demostrarlo está por definir
+y hay que cerrarlo antes de publicar.
 
 ## 13. Coste
+
+El objetivo es 0 €: no se añade cuenta de facturación.
 
 Plan gratuito (Spark), según la documentación oficial leída el 2026-12-30:
 
@@ -636,7 +700,8 @@ que la IA.
 | Partidas completas al día | 117 a 239 | 114 a 141 | 78 a 108 |
 
 Cada envío son 2 escrituras. Este contrato añade al prototipo una lectura de `config/online` al crear, unirse,
-empezar o anular, y la lista de partidas: una lectura por partida abierta y hasta 20 por página de acabadas.
+empezar o anular, y la lista de partidas: una lectura por partida abierta y hasta 20 por página de acabadas. Cada
+escritura rechazada gasta las lecturas de las reglas y una relectura.
 El límite que se agota antes con `seed` suele ser el de lecturas.
 
 ### Reglas cortas
@@ -655,6 +720,8 @@ allow update: if signedIn() && (
 - Cada rama empieza por lo más barato: estado, quién escribe y `affectedKeys().hasOnly(…)`.
 - Mentir en `op` no sirve: la rama elegida exige sus propios campos y valores.
 - Leer, listar, crear y borrar van en reglas separadas. Los envíos tienen la suya.
+- `create`, `join`, `start` y `void` leen además `config/online`: cuenta para su margen.
+- El id de un envío se comprueba con `subId == string(n)`.
 - Un envío consulta 3 documentos: la partida, la partida después y el envío después.
 - **Es diseño sin medir.** El margen de cada operación legítima se mide al escribir las reglas.
 
@@ -662,12 +729,13 @@ allow update: if signedIn() && (
 
 | Qué | Dónde se comprueba |
 |---|---|
-| Todo lo que este contrato cambia respecto al prototipo: `op`, `missed`, `config/online`, `nextUid`, salas que se vacían y caducan, y el veredicto sin acusaciones | Tests del repositorio en memoria y de las reglas en el emulador |
+| Todo lo que este contrato cambia respecto al prototipo: `op`, `missed`, `config/online`, `nextUid`, `resource == null` en `get`, salas que se vacían y caducan, y el veredicto sin acusaciones | Tests del repositorio en memoria y de las reglas en el emulador |
 | Margen real de las 1.000 expresiones | Emulador y proyecto de desarrollo |
 | Límite de consultas por transacción (el emulador no aplicó el de 20) y facturación | Proyecto de desarrollo |
 | Qué pasa exactamente al agotar la cuota diaria | Proyecto de desarrollo; la página de cuotas no lo dice |
-| SDK en Android: transacciones, tiempo que tardan en fallar sin red, escuchas y qué recibe el invitado cuando se borra la sala | Proyecto de desarrollo |
+| SDK en Android: transacciones, tiempo que tardan en fallar sin red, escuchas, si distingue los datos de caché y qué recibe el invitado cuando se borra la sala | Proyecto de desarrollo |
 | Índice compuesto de las acabadas (`uids`, `open`, `updatedAt`) y si las abiertas necesitan otro | Proyecto de desarrollo |
-| Borrar un usuario anónimo pasado un tiempo | Proyecto de desarrollo |
+| El turno vencido, con plazos de 24 y 48 horas | **Solo en el emulador**, moviendo `turnStartedAt`. No hay reglas distintas por proyecto con un plazo corto |
+| Borrar un usuario anónimo pasado un tiempo, y borrarlo tras entrar con Google (`switchToGoogle`, paso 4) | Proyecto de desarrollo |
 | Tiempo del replay en un móvil | Dispositivo real |
 | Abuso: con una cuenta anónima se pueden crear partidas hasta agotar la cuota. App Check lo dificulta | Antes de abrir partidas entre desconocidos ([#43](https://github.com/jesuslcorominas/wwii/issues/43)) |

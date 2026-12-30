@@ -4,8 +4,8 @@ Cómo usa la app los servicios de Firebase (errores, analítica y configuración
 ellos y cómo se conectan los proyectos reales. Todo en el plan gratuito (Spark): coste 0.
 
 > Estado: las interfaces y la implementación local están en el código y son lo que usa hoy cada
-> plataforma. Los proyectos de Firebase, el SDK y los secrets de la CI todavía no existen: se añaden
-> siguiendo este documento.
+> plataforma. El proyecto de Firebase de desarrollo ya existe, en el plan Spark. El de publicación, el SDK
+> y los secrets de la CI todavía no: se añaden siguiendo este documento.
 
 Ver [0047. Servicios externos detrás de interfaces en el módulo `services`](decisiones/0047-servicios-externos-en-el-modulo-services.md)
 y [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md). Las partidas online (Firestore y Auth) tienen

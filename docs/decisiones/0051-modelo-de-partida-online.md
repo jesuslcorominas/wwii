@@ -1,6 +1,6 @@
 # 0051. Modelo de partida online: envíos numerados y replay como juez
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-30
 
 ## Contexto
@@ -39,7 +39,7 @@ El detalle está en [Partida online: contrato](../online.md).
   en [#193](https://github.com/jesuslcorominas/wwii/issues/193); el resto vale para las dos opciones.
 - **Cada operación se comprueba por separado.** Un campo dice qué operación es y las reglas evalúan solo esa.
 - **Módulo `:online`**, sobre `core`, con las interfaces, el veredicto y un repositorio en memoria. La
-  implementación con Firebase va en otro módulo que solo ven los lanzadores, como en
+  implementación con Firebase va en `:online-firebase`, que solo ven los lanzadores, como en
   [0047](0047-servicios-externos-en-el-modulo-services.md).
 
 ## Alternativas consideradas
@@ -68,12 +68,14 @@ El detalle está en [Partida online: contrato](../online.md).
 - El formato de `GameJson` cambia por la acción nueva: hay que subir su versión y seguir leyendo las
   anteriores ([0034](0034-formato-de-partida-guardada.md)).
 - Subir la compatibilidad mínima es un paso manual de cada publicación que cambie reglas o datos.
-- El módulo `:online` se añade a los tests de la CI (`pr-checks.yml` y `release.yml`), al patrón que decide el
+- Los módulos nuevos se añaden a los tests de la CI (`pr-checks.yml` y `release.yml`), al patrón que decide el
   build de iOS y a la tabla de módulos de la arquitectura.
 - Las corrutinas pasan a ser dependencia directa y el SDK de Firebase será una nueva: hay que comprobar que
   salen en la pantalla de licencias y en [Créditos y licencias](../creditos-y-licencias.md).
-- Al borrar una cuenta, su identificador se queda en las partidas empezadas. La política de privacidad tiene que
-  decirlo.
-- El reparto de un bando entre dos jugadores, del modo de 4, necesitará ampliar el formato.
+- Al borrar una cuenta, su identificador se queda en las partidas empezadas, que no caducan. La política de
+  privacidad tiene que decirlo.
+- El modo de 4 necesitará ampliar el formato, por dos motivos: un bando se reparte entre dos jugadores, y si
+  sale de la sala un invitado que no es el último, los asientos de detrás se desplazan y dejan de cuadrar con
+  sus bandos. Con 2 jugadores no pasa.
 - Las reglas de Firestore se prueban en el emulador; sus límites reales y el coste, en un proyecto de
   desarrollo antes de publicar.
