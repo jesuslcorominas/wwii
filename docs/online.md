@@ -1,0 +1,665 @@
+# Partida online: contrato
+
+Qué se guarda de una partida online, quién puede cambiarlo, qué comprueba cada parte y con qué interfaz lo
+usa la app. El motor, las reglas de Firestore y las pantallas se escriben a partir de este documento.
+
+> Estado: diseño. No hay todavía código, SDK ni proyecto de Firebase. El modelo sale de un prototipo
+> desechable probado solo contra el emulador de Firestore; lo que cambió después está sin probar. Ver
+> [Sin comprobar](#14-sin-comprobar).
+
+Decisión de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
+
+## 1. Alcance y quién comprueba qué
+
+La primera versión: dos personas, partida por código, los tres escenarios con los dos reglamentos, plazo de
+24 o 48 horas, Android, y cuenta anónima o de Google. El formato no supone dos jugadores ni bandos concretos.
+
+| Quién | Qué garantiza | Qué no puede |
+|---|---|---|
+| Reglas de Firestore | Quién escribe, en qué estado, con qué campos, en qué orden y cuándo. Nadie edita ni borra un envío | Ejecutar el motor: no saben si una jugada es legal ni a quién le toca después |
+| Replay en cada app | Legalidad de cada envío, a quién le toca, y el resultado | Impedir que se escriba algo ilegal: solo lo detecta |
+| Nadie | | Lo que una app modificada enseñe a su propio dueño, ni que calcule cosas con los datos que ya tiene ([dados](#6-dados)) |
+
+**El resultado que enseña la app sale siempre de su replay, nunca del documento.** Por eso el documento no
+guarda ganador.
+
+## 2. Documentos
+
+`uid` es el identificador de Firebase Auth. «Hora» es siempre `request.time`: las reglas exigen esa igualdad.
+Un documento con campos que no estén aquí se rechaza.
+
+### `config/online`
+
+| Campo | Tipo | Qué es |
+|---|---|---|
+| `compat` | entero ≥ 1 | Compatibilidad mínima para crear, unirse y empezar ([§8](#8-compatibilidad)) |
+
+La lee cualquiera con sesión. Solo se escribe desde la consola.
+
+### `players/{uid}`
+
+| Campo | Tipo y límite | Qué es |
+|---|---|---|
+| `name` | texto, 1 a 20 caracteres, sin saltos de línea | Nombre corto |
+| `createdAt` | hora | Alta |
+
+Lo lee, escribe y borra solo su dueño. El rival ve la copia del nombre que hay en la partida. Ni el correo ni
+el nombre de Google se copian a Firestore.
+
+### `codes/{código}`
+
+El id es el código: 8 caracteres de `A-Z` y `2-9`, sin `I` ni `O` (`^[A-HJ-NP-Z2-9]{8}$`).
+
+| Campo | Tipo | Qué es |
+|---|---|---|
+| `game` | texto | Id de la partida |
+| `owner` | uid | Quien la creó |
+
+Se lee por id (`get`), nunca se lista. Lo crea el dueño junto con la partida y lo borra al empezarla o al
+cerrar la sala. No se edita.
+
+### `games/{id}`
+
+El id lo genera la app: 20 caracteres `A-Za-z0-9`.
+
+| Campo | Tipo y límite | Lo fija | Qué es |
+|---|---|---|---|
+| `code` | texto, 8 | crear | Código de la sala |
+| `scenario`, `ruleset` | id, 1 a 40 (`^[a-z0-9_-]+$`) | crear | Escenario (`setup`) y reglamento |
+| `players` | entero | crear | Número de asientos. En la primera versión, 2 |
+| `sides` | mapa bando → asiento, 2 a 4 entradas | crear | Qué asiento juega cada bando. Un asiento puede llevar varios, pero un bando no se reparte entre dos. Los ids de bando son los de `GameJson` |
+| `firstSeat` | entero | crear | Asiento que empieza: el del primer bando de la secuencia, que no depende de dados |
+| `deadlineMinutes` | entero | crear | Plazo por turno: 1440 o 2880 |
+| `maxMissed` | entero, 1 a 9 | crear | Turnos perdidos seguidos con los que el rival puede cerrar la partida. La app pone 2 |
+| `compat` | entero ≥ 1 | crear | Compatibilidad con la que se juega entera |
+| `dice` | `seed` o `rival_values` | crear | Modelo de dados ([§6](#6-dados)) |
+| `seedHash` | hex, 64 | crear | SHA-256, en minúsculas, del texto hexadecimal de la mitad de semilla del creador |
+| `createdAt` | hora | crear | De aquí sale la caducidad de la sala: 7 días |
+| `uids` | lista de uid, máximo `players` | crear, unirse, salir | Jugadores por asiento. El 0 es el creador |
+| `names` | mapa uid → texto (1 a 20) o nulo | crear, unirse, salir, borrar nombre | Nombre corto de cada uno; nulo si borró la cuenta |
+| `seeds` | mapa uid → hex, 32 | unirse, salir, empezar | Mitades de semilla ya enseñadas |
+| `state` | texto | cada operación | Ver [§3](#3-estados-y-operaciones) |
+| `open` | booleano | cada operación | Falso si `state` es final. Es el filtro de «Mis partidas» |
+| `op` | texto | cada operación | Última operación. Dice a las reglas qué rama comprobar |
+| `last` | entero, 0 a 1000 | enviar | Número del último envío |
+| `turn` | uid o nulo | empezar, enviar | A quién le toca. Nulo antes de empezar y al terminar |
+| `turnStartedAt` | hora o nulo | empezar, enviar | De aquí sale el plazo |
+| `missed` | mapa uid → entero | empezar, enviar | Turnos perdidos seguidos de cada uno |
+| `left` | uid o nulo | abandonar, dar por abandonada | Quién dejó la partida. Una vez puesto no cambia |
+| `by` | uid o nulo | las operaciones de cierre | Quién la cerró |
+| `about` | entero o nulo | marcar no válida | Número del envío señalado |
+| `updatedAt` | hora | todas menos borrar nombre | Para ordenar la lista |
+
+- **Leer:** los jugadores. Además, cualquiera con sesión puede leer **por id** una partida en `waiting`: el
+  id solo se conoce por el código, y así se enseña antes de unirse.
+- **Listar:** solo con `uids array-contains <mi uid>`; la regla lo exige.
+- **Borrar:** solo el creador y solo antes de empezar.
+
+### `games/{id}/submissions/{n}`
+
+El id es el número en texto, sin ceros delante: `1`, `2`… Se ordena por el campo `n`.
+
+| Campo | Tipo y límite | Qué es |
+|---|---|---|
+| `n` | entero, 1 a 1000 | Número; igual al id y a `last` de la partida |
+| `uid` | uid | Autor |
+| `kind` | `play` o `lost_turn` | Jugada propia o turno vencido del rival |
+| `actions` | texto, 3 a 50.000 caracteres | Lista JSON de acciones, con el formato de `GameJson` |
+| `next` | `same`, `turn` u `over` | Qué viene después: sigue el mismo turno, empieza otro o acabó la partida |
+| `nextUid` | uid o nulo | Con `turn`, quién lo juega (puede ser el mismo). Si no, nulo |
+| `key` | hex, 32 | Clave al azar para reintentar sin duplicar |
+| `at` | hora | Cuándo se escribió |
+
+Lo leen los jugadores. Solo se crea: nunca se edita ni se borra, tampoco al borrar la cuenta.
+
+Las acciones van en texto porque Firestore no admite listas dentro de listas y así el formato es uno solo, el
+del motor. El tope de 1000 envíos y de 50.000 caracteres acota lo que puede ocupar una partida (50 MB como
+mucho); las partidas medidas se quedan en unos 50 envíos y menos de 25 KB sin valores secretos. Con el tope de
+envíos alcanzado solo queda abandonar: ninguna partida de escenario debería acercarse.
+
+## 3. Estados y operaciones
+
+```
+ crear ─▶ waiting ─ unirse ─▶ ready ─ empezar ─▶ playing ─┬─▶ finished   (enviar con «over»)
+            ▲ │                │ │                        ├─▶ abandoned  (abandonar, dar por abandonada)
+            │ └─ cerrar ─▶ ∅ ◀─┘ │                        ├─▶ voided     (anular por versión)
+            └────── salir ───────┘                        └─▶ invalid    (marcar no válida)
+```
+
+`finished`, `abandoned`, `voided` e `invalid` son finales. Desde `finished` y `abandoned` solo se puede pasar
+a `invalid`; no cambia nunca un resultado legal ([§7](#7-partida-no-válida-y-veredicto)).
+
+Cada operación es una transacción que escribe `op` y `updatedAt`, y solo puede tocar los campos de su fila.
+
+| Operación (`op`) | Quién y desde dónde | Qué comprueban las reglas | Qué comprueba la app o el replay |
+|---|---|---|---|
+| Crear (`create`) | Cualquiera con sesión | Tipos y límites del §2; se crean a la vez partida y código, que se citan; `compat` ≥ `config/online`; valores iniciales vacíos | Que los datos existen y que `sides` y `firstSeat` son los del escenario |
+| Unirse (`join`) | Quien no está, desde `waiting` | Asiento libre; añade solo su uid, su nombre y su mitad de semilla; sala sin caducar; `compat` ≥ `config/online`; pasa a `ready` si se llena | Antes de unirse: misma `compat`, escenario y reglamento conocidos, `sides` y `firstSeat` correctos |
+| Salir (`leave`) | Un invitado, desde `waiting` o `ready` | Quita solo lo suyo; vuelve a `waiting` | |
+| Cerrar la sala (sin `op`: se borra) | El creador, desde `waiting` o `ready` | Que es el creador y no ha empezado | |
+| Empezar (`start`) | El creador, desde `ready` | Su mitad da `seedHash`; `turn` es el uid de `firstSeat`; `turnStartedAt` es la hora; `missed` a cero; sala sin caducar; `compat` ≥ `config/online` | La semilla sale de todas las mitades, en orden de asiento |
+| Enviar (`submit`), `kind = play` | Quien tiene el turno, en `playing` | Ver [§4](#4-envíos) | Ver [§7](#7-partida-no-válida-y-veredicto) |
+| Reclamar (`submit`), `kind = lost_turn` | Otro jugador, en `playing` | Lo de enviar, y que el plazo ha pasado; suma 1 a `missed` del ausente | Que es una sola acción de turno perdido, del bando activo |
+| Abandonar (`abandon`) | Cualquier jugador, en `playing` | `left` y `by` son quien escribe | |
+| Dar por abandonada (`dismiss`) | Otro jugador, en `playing` | `missed` de `left` ≥ `maxMissed`; `left` no es quien escribe | |
+| Anular por versión (`void`) | Cualquier jugador, en `playing` | `compat` de la partida menor que la de `config/online` | |
+| Marcar no válida (`invalidate`) | Cualquier jugador, en `playing`, `finished` o `abandoned` | `by` es quien escribe; `about` entre 1 y `last` | El veredicto sale del replay, no de esta marca |
+| Borrar mi nombre (`forget`) | Cualquier jugador, en cualquier estado | Solo pone a nulo su entrada de `names` | |
+
+Los cierres no tocan `last`, `turn` ni `turnStartedAt`, salvo el envío final, que deja `turn` nulo.
+
+### Si el otro no vuelve nunca, ¿se puede salir?
+
+| Estado | Yo soy | Salida |
+|---|---|---|
+| `waiting` | Creador | Sí: cerrar la sala |
+| `ready` | Creador | Sí: empezar, o cerrar la sala |
+| `ready` | Invitado | Sí: salir en cualquier momento. A los 7 días de creada, la sala ya no puede empezar y la app sale sola al abrirla |
+| `playing`, me toca | Cualquiera | Sí: jugar. O abandonar, y gana el rival |
+| `playing`, le toca | Cualquiera | Sí: cuando vence el plazo, reclamar; con 2 turnos perdidos seguidos, dar la partida por abandonada y ganarla. O abandonar |
+| `playing`, versión antigua | Cualquiera | Sí: anular sin ganador si `config/online` ya subió. Si no, abandonar o esperar |
+| `playing`, envío ilegal | El otro | Sí: marcarla no válida. No hace falta que nadie conteste |
+| Final | Cualquiera | No hay nada pendiente |
+
+Si no vuelve ninguno de los dos, los documentos se quedan: el plan gratuito no tiene borrado por caducidad.
+
+### La sala mientras se espera
+
+- **Mitad de semilla del creador.** Se guarda en su dispositivo hasta empezar. Si se pierde (reinstala, cambia
+  de móvil), esa sala no puede empezar: la app lo dice y ofrece cerrarla.
+- **Empezar.** Si la app del creador está abierta cuando la sala se llena, empieza sola. Si no, al abrirla.
+  El plazo del primer turno cuenta desde que empieza, no desde que alguien se une.
+- **El invitado ve** «Esperando a que ‹nombre› empiece», cuándo caduca la sala y el botón de salir.
+- **Límite aceptado.** El creador ve la mitad del invitado antes de enseñar la suya. Puede no empezar si no le
+  gusta, pero no cambiarla. Nadie gana nada con ello: la partida no existe todavía.
+
+## 4. Envíos
+
+### Qué se sube y cuándo
+
+| Momento | Contenido |
+|---|---|
+| Al cerrar una fase | Las acciones desde el envío anterior y el cierre. Las fases que se cierran solas van en el mismo envío |
+| En cada combate | Las acciones pendientes y el combate, que es la última |
+| Si lo pendiente pasa de 50.000 caracteres | Se parte por donde haga falta, con `next = same` |
+| Al reclamar un turno vencido | Solo la acción de turno perdido |
+
+**Solo la última acción de un envío puede tirar dados**, sea cual sea el modelo. «Deshacer» funciona como en
+local hasta el último envío; lo enviado no se deshace. El rival ve el turno avanzar envío a envío, y si el
+plazo vence a medias, lo enviado vale.
+
+### La transacción
+
+1. La app aplica las acciones con el motor y calcula `next` y `nextUid`.
+2. Guarda el envío pendiente en el dispositivo: partida, `n`, `key` y contenido.
+3. En una **transacción** (nunca un lote): lee `submissions/{n}`; si no existe, lo crea y actualiza la partida.
+4. Al confirmarse, borra el pendiente.
+
+Las reglas comprueban, en la partida y en el envío a la vez:
+
+- `n` es `last + 1`, y las dos escrituras van juntas (`getAfter`).
+- `play`: escribe quien tiene el turno; su `missed` vuelve a 0.
+- `lost_turn`: escribe otro, y `request.time` pasa de `turnStartedAt` más el plazo.
+- La partida hace lo que declara el envío, según la tabla de abajo.
+
+| `next` | `turn` | `turnStartedAt` | `state` |
+|---|---|---|---|
+| `same` (solo con `play`) | Igual | Igual | `playing` |
+| `turn` | `nextUid`, que está en `uids` | La hora | `playing` |
+| `over` | Nulo | Igual | `finished` |
+
+### Quién escribe cada envío
+
+Un turno es lo que juega un bando seguido, hasta que cambia el bando activo o el número de turno. La misma
+persona puede escribir varios envíos seguidos, y también jugar **dos turnos seguidos**: porque lleva los dos
+bandos o porque la iniciativa se lo da. Ejemplo con A y B:
+
+| Envío | Escribe | `kind` | `next` / `nextUid` | Le toca después | Plazo |
+|---|---|---|---|---|---|
+| 7 | A | `play` | `same` | A | Sigue el mismo |
+| 8 | A | `play` | `turn` / A | **A: turno doble** | **Nuevo** |
+| 9 | A | `play` | `turn` / B | B | Nuevo |
+| 10 | A | `lost_turn` | `turn` / B | **B otra vez, turno doble** | Nuevo: A espera otro plazo |
+| 11 | A | `lost_turn` | `turn` / A | A. B lleva 2 perdidos: A puede cerrar o jugar | Nuevo |
+
+Las reglas no saben si un turno doble es cierto. Quien lo declare sin serlo, para renovarse el plazo, deja un
+envío ilegal que el replay señala.
+
+### Reintentos y sin red
+
+| Caso | Qué pasa |
+|---|---|
+| Sin conexión | La transacción falla y no deja nada en cola. El pendiente sigue en el dispositivo y se reintenta con la misma `key` al volver la red o a petición. En el prototipo (SDK web, emulador) tardó de 6 a 10 s en fallar: la pantalla enseña «enviando» mientras tanto |
+| Entró, pero se perdió la respuesta | Al reintentar, `submissions/{n}` existe con la misma `key`: se da por enviado |
+| `n` existe con otra `key` y `kind = lost_turn` | El rival reclamó antes. Se descarta el pendiente y se enseña el turno perdido |
+| `n` existe con otra `key` y mi uid | Se jugó desde otro dispositivo. Se descarta el pendiente y se recarga |
+| La app se cierra a medias | Al abrirla, mira si hay pendiente y sigue por el paso 3 |
+
+No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá fuera de plazo.
+
+## 5. Plazo y turno perdido
+
+- El plazo vence en `turnStartedAt` más `deadlineMinutes`. La app enseña la cuenta con el reloj del móvil,
+  pero deciden las reglas con la hora del servidor.
+- **Quien llega tarde todavía puede enviar si nadie ha reclamado.** No renueva su plazo: con `same` no cambia,
+  y el rival puede reclamar en cualquier momento. Si cierra el turno, vale como a tiempo.
+- Si el que llega tarde y el que reclama escriben a la vez, entra uno solo: los dos quieren el mismo `n`.
+- **Turno perdido.** Es una acción nueva del motor, `LoseTurn(side)`. Coloca de forma automática y legal el
+  despliegue y los refuerzos pendientes, no mueve ni ataca, perdona los ataques obligatorios y cierra el
+  turno. Lo jugado antes en ese turno vale. Se acepta que dejar vencer el plazo libre de esos ataques.
+- **Turnos perdidos seguidos.** Cada reclamación suma 1 a `missed` del ausente y cualquier envío suyo lo pone
+  a 0. Al llegar a `maxMissed` (2), el rival **puede** dar la partida por abandonada; no es automático y puede
+  seguir jugando. Es un dato de cada partida: cambiar el 2 no afecta a las reglas ni a las que están en curso.
+
+## 6. Dados
+
+**Sin decidir**, en [#193](https://github.com/jesuslcorominas/wwii/issues/193). El campo `dice` se fija al
+crear, así que las dos opciones pueden convivir y añadir una después no rompe las partidas empezadas.
+
+| | `seed` | `rival_values` |
+|---|---|---|
+| De dónde sale la tirada | Del generador de la partida, que empieza en la semilla de los dos | Del generador mezclado con un valor secreto que dejó el rival y otro del atacante |
+| Qué puede saber una app modificada | Las tiradas siguientes, porque tiene la semilla. El replay no lo detecta | Nada antes de que su ataque esté escrito |
+| Qué añade a este contrato | Nada | La tabla de abajo |
+| Escrituras por partida (medido, [§13](#13-coste)) | 66 a 108 | 138 a 221 |
+
+**Común a las dos:** semilla en dos mitades, solo la última acción de un envío tira dados y un envío por
+combate. La mezcla de semillas es una función del motor, igual en todas las plataformas.
+
+**Nombres reservados** para `rival_values`. Con `seed` estos campos no existen y las reglas los rechazan:
+
+| Dónde | Nombre | Para qué |
+|---|---|---|
+| Partida | `floor` | Valores que cada uno tiene que tener por delante |
+| Partida | `rolled` | Mapa uid → valores del rival ya usados |
+| Partida | `state = refill`, `op = refill` | Espera a que el dueño reponga |
+| Envío | `rolls`, `value`, `nonce` | Si tira, qué valor usa y el número al azar del atacante |
+| Envío | `next = open` | No se sabe a quién le toca hasta ver la tirada de iniciativa |
+| Partida | `op = settle` | Escribir a quién le toca tras `open` |
+| Subcolección | `values/{uid}-{k}` | Los valores secretos |
+
+Si se elige, hay que definir antes de implementarla: cuántos valores se dejan, qué pasa si se agotan y quién
+resuelve la iniciativa. Condiciones que ya se conocen: agotarse nunca da una tirada sin valor secreto; no
+reponer a tiempo cuesta como mucho el turno, no la partida; y un turno sin resolver no puede quedarse parado
+si uno no vuelve.
+
+Descartado: usar la hora del servidor. Las reglas no distinguen la hora que pone el servidor de la que escribe
+una app, que puede repetir el intento hasta que le convenga.
+
+## 7. Partida no válida y veredicto
+
+Cada app calcula el veredicto con la misma función, que solo mira lo que hay escrito. **Manda la primera fila
+que se cumple:**
+
+| # | Condición | Veredicto |
+|---|---|---|
+| 1 | `state = voided` | Anulada por versión, sin ganador |
+| 2 | La compatibilidad de la partida no es la de la app | **No se puede comprobar.** No se señala a nadie |
+| 3 | Algún envío no pasa el replay | **No válida, sin ganador.** Se dice qué envío y de quién: el primero que falla |
+| 4 | El replay llega al final | El resultado del motor |
+| 5 | `left` tiene valor | Pierde quien dejó la partida |
+| 6 | `state = invalid` y todo es legal | Pierde `by`: cerró una partida legal, así que cuenta como abandono |
+| 7 | Nada de lo anterior | En juego |
+
+Un envío pasa el replay si, en orden:
+
+1. Se puede leer y trae al menos una acción, todas del bando activo.
+2. `play` lo firma quien lleva ese bando y no contiene turnos perdidos; `lost_turn` lo firma otro y es una
+   sola acción `LoseTurn`.
+3. El motor acepta todas las acciones y solo la última tira dados.
+4. `next` y `nextUid` son los que salen del estado resultante.
+
+Una app honrada revisa cada envío al recibirlo. En cuanto uno falla deja de jugar y marca la partida como no
+válida; si no puede (sin red), lo hace al volver. La marca solo sirve para cerrarla: el veredicto es el mismo
+sin ella.
+
+**Por qué es suficiente.** No hay acusación, respuesta ni plazo para contestar, que es donde el prototipo
+falló dos veces:
+
+| Agujero | Por qué no pasa aquí |
+|---|---|
+| Mandar algo ilegal, forzar una espera y ganar porque el otro no contesta | Ninguna espera da la victoria sin replay. La fila 3 va antes que cualquier abandono, y se aplica también con la partida ya cerrada |
+| Señalar algo antiguo o mal entendido y que pierda el honrado | `about` no decide nada. Se repite la partida entera y solo cuentan los envíos; no hay otros datos firmados que discutir |
+
+**Límite aceptado.** Quien va perdiendo puede mandar a propósito un envío ilegal: la partida queda sin ganador
+y con su nombre. No puede ganar así ni hacer que pierda el otro. Mientras no haya clasificación, basta. Si el
+que cierra es quien miente, la fila 6 le da la derrota.
+
+## 8. Compatibilidad
+
+Un número entero en el código de la app. **Sube solo si cambian** las reglas, los datos de juego, el formato de
+las acciones o este contrato, de forma que la misma partida pudiera dar otro resultado o no leerse. Los cambios
+de textos, imagen o interfaz no lo suben. Una app juega solo su número; los cambios se agrupan para que suba
+poco.
+
+| Partida frente a la app | Al ir a unirse | Al abrir una ya empezada |
+|---|---|---|
+| Igual | Se puede | Se juega |
+| Partida mayor | «Actualiza la app» | «Actualiza la app». No se juzga ni se toca |
+| Partida menor | «Quien la creó tiene que actualizar» | No se puede seguir. Si `config/online` ya es mayor que la partida, se ofrece anularla sin ganador |
+
+- **Acabadas de otra versión.** La app guarda en el dispositivo el veredicto que calculó. Sin él, enseña
+  «Acabada con otra versión del juego».
+- **Subir `config/online` es un paso de la publicación:** se hace a mano en la consola cuando la versión nueva
+  ya se puede descargar, nunca antes. Hasta entonces, la versión nueva crea partidas que solo abre ella.
+- **Si se olvida:** las apps antiguas siguen creando partidas entre ellas, y las partidas antiguas no se pueden
+  anular desde la nueva, solo abandonar. Se arregla subiéndolo.
+- **Si se sube de más:** nadie puede crear, unirse ni empezar, y las partidas en curso se pueden anular.
+- Si falta el documento, no se puede crear ni unirse. Se crea al montar cada proyecto de Firebase.
+
+Límite aceptado: tras subir el número, quien va perdiendo una partida antigua también puede anularla.
+
+## 9. Antes de unirse
+
+Al escribir el código, y antes de aceptar, se enseña: escenario, reglamento, bando o bandos de cada uno y quién
+empieza, plazo por turno, turnos perdidos seguidos permitidos, **modelo de dados con una frase que diga qué
+implica**, y nombre del creador. Si la versión no coincide, se enseña eso en lugar del botón.
+
+En la primera versión el creador elige su bando y el invitado juega el otro.
+
+## 10. Interfaz en Kotlin
+
+Módulo nuevo **`:online`**, solo `commonMain`, con los destinos de `core` y dependencia de `core` y de las
+corrutinas. Paquete `com.jesuslcorominas.mesademando.online`.
+
+| Módulo | Qué lleva | Quién depende de él |
+|---|---|---|
+| `core` | `LoseTurn`, mezcla de semillas, leer y escribir una lista de acciones. No conoce envíos, uid ni Firebase | `online`, `ui` |
+| `online` | Interfaces, tipos, errores, replay y veredicto, y un repositorio falso en memoria que aplica las mismas comprobaciones que las reglas | `ui`, el módulo de Firebase |
+| Módulo de Firebase (nombre por decidir) | `OnlineGameRepository` y `OnlineAccount` con el SDK | Solo los lanzadores |
+
+El repositorio **no ejecuta el motor ni decide nada**: lee y escribe. La partida (replay, veredicto, preparar
+envíos, pendientes) la lleva una clase de `:online` por encima.
+
+```kotlin
+@JvmInline value class OnlineGameId(val value: String)
+@JvmInline value class GameCode(val value: String)
+
+enum class OnlineGameState { WAITING, READY, PLAYING, FINISHED, ABANDONED, VOIDED, INVALID }
+enum class DiceModel { SEED, RIVAL_VALUES }
+
+/** Mirrors `games/{id}`. Times are epoch milliseconds. */
+data class OnlineGame(
+    val id: OnlineGameId,
+    val setup: OnlineGameSetup,
+    val code: GameCode,
+    val createdAt: Long,
+    val seats: List<PlayerId>,
+    val names: Map<PlayerId, String?>,
+    val seedHash: String,
+    val seeds: Map<PlayerId, String>,
+    val state: OnlineGameState,
+    val last: Int,
+    val turn: PlayerId?,
+    val turnStartedAt: Long?,
+    val missed: Map<PlayerId, Int>,
+    val left: PlayerId?,
+    val closedBy: PlayerId?,
+    val about: Int?,
+    val updatedAt: Long,
+    /** Read from the local cache: it may be out of date, so nothing is judged nor sent from it. */
+    val fromCache: Boolean,
+)
+
+/** What is agreed on creation and never changes. */
+data class OnlineGameSetup(
+    val scenario: String,
+    val ruleset: String,
+    val players: Int,
+    val sides: Map<Side, Int>,
+    val firstSeat: Int,
+    val deadlineMinutes: Int,
+    val maxMissed: Int,
+    val compat: Int,
+    val dice: DiceModel,
+)
+
+enum class SubmissionKind { PLAY, LOST_TURN }
+
+sealed interface Next {
+    data object Same : Next
+    data class Turn(val player: PlayerId) : Next
+    data object Over : Next
+}
+
+/** Mirrors `submissions/{n}`. [actions] is the raw text: whoever judges it decodes it. */
+data class Submission(
+    val number: Int,
+    val author: PlayerId,
+    val kind: SubmissionKind,
+    val actions: String,
+    val next: Next,
+    val key: String,
+)
+
+sealed interface OnlineResult<out T> {
+    data class Success<T>(val value: T) : OnlineResult<T>
+    data class Failure(val error: OnlineError) : OnlineResult<Nothing>
+}
+
+interface OnlineGameRepository {
+    /** Games of the signed-in player that are not over. */
+    fun observeOpenGames(): Flow<OnlineResult<List<OnlineGame>>>
+
+    /** Finished ones, newest first, in pages of 20. */
+    suspend fun closedGames(after: OnlineGame? = null): OnlineResult<List<OnlineGame>>
+
+    fun observeGame(id: OnlineGameId): Flow<OnlineResult<OnlineGame>>
+
+    /** Submissions with a number over [number], in order. */
+    suspend fun submissionsAfter(id: OnlineGameId, number: Int): OnlineResult<List<Submission>>
+
+    /** The code is generated here; if it is taken, another one is tried. */
+    suspend fun create(setup: OnlineGameSetup, name: String, seedHash: String): OnlineResult<OnlineGame>
+
+    suspend fun find(code: GameCode): OnlineResult<OnlineGame>
+
+    suspend fun join(id: OnlineGameId, name: String, seedHalf: String): OnlineResult<Unit>
+
+    suspend fun leave(id: OnlineGameId): OnlineResult<Unit>
+
+    suspend fun closeRoom(id: OnlineGameId): OnlineResult<Unit>
+
+    suspend fun start(id: OnlineGameId, seedHalf: String): OnlineResult<Unit>
+
+    /** Success also when a submission with the same number and key is already in. */
+    suspend fun submit(id: OnlineGameId, submission: Submission): OnlineResult<Unit>
+
+    suspend fun abandon(id: OnlineGameId): OnlineResult<Unit>
+
+    suspend fun dismiss(id: OnlineGameId, absent: PlayerId): OnlineResult<Unit>
+
+    suspend fun voidOutdated(id: OnlineGameId): OnlineResult<Unit>
+
+    suspend fun invalidate(id: OnlineGameId, submission: Int): OnlineResult<Unit>
+
+    suspend fun forgetName(id: OnlineGameId): OnlineResult<Unit>
+
+    /** `config/online`. */
+    suspend fun requiredCompat(): OnlineResult<Int>
+}
+```
+
+`PlayerId` y `Side` son los de `core`; `PlayerId` lleva el uid. Ninguna función lanza excepciones, salvo la de
+cancelación de las corrutinas.
+
+### Errores (`OnlineError`)
+
+Firestore solo contesta «permiso denegado», sin motivo. Tras un rechazo, el repositorio **relee la partida del
+servidor y deduce el error**.
+
+| Error | Cuándo |
+|---|---|
+| `NoConnection` | Sin red o sin respuesta. **El cambio puede haber entrado:** se reintenta con la misma `key` |
+| `NotSignedIn` | No hay sesión |
+| `QuotaExceeded` | Se agotó la cuota del plan |
+| `RoomNotFound` | El código no existe: mal escrito, sala cerrada o partida ya empezada |
+| `RoomFull` | El código existe, pero la sala ya no admite a nadie |
+| `RoomExpired` | Han pasado los 7 días |
+| `OwnRoom` | El creador intenta unirse a su sala |
+| `UpdateRequired(required: Int)` | `config/online` pide más que la partida |
+| `NotYourTurn` | El turno es de otro |
+| `DeadlineNotOver` | Se reclama antes de tiempo |
+| `TurnClaimed` | El rival reclamó el turno antes de que entrara el envío |
+| `OutOfDate` | El número ya está usado por otro motivo: hay que recargar |
+| `GameClosed(state: OnlineGameState)` | La partida ya no está en juego |
+| `Rejected` | Denegado sin que la relectura lo explique |
+| `Unexpected(detail: String)` | Cualquier otro. Va también a `CrashReporter`, sin uid ni nombres |
+
+### Cuenta (`OnlineAccount`)
+
+```kotlin
+data class OnlinePlayer(val id: PlayerId, val name: String?, val anonymous: Boolean)
+
+interface OnlineAccount {
+    val player: StateFlow<OnlinePlayer?>
+
+    suspend fun playWithoutAccount(): AccountResult
+
+    /** [idToken] comes from the launcher, which shows the system dialog. */
+    suspend fun continueWithGoogle(idToken: String): AccountResult
+
+    suspend fun rename(name: String): AccountResult
+
+    /** Deletes the profile and then the identifier. The games are left before, by whoever calls. */
+    suspend fun delete(): AccountResult
+}
+
+sealed interface AccountResult {
+    data object Done : AccountResult
+    data object NoConnection : AccountResult
+    /** That Google account already has a player: see the rules of docs/online.md, section 12. */
+    data object AlreadyInUse : AccountResult
+    /** Google has to be confirmed again before deleting. */
+    data object SignInAgain : AccountResult
+    /** The data is gone, but the empty identifier could not be deleted. */
+    data object IdentifierKept : AccountResult
+    data class Unexpected(val detail: String) : AccountResult
+}
+```
+
+## 11. Estados de pantalla
+
+| Pantalla | De dónde sale | Qué se puede hacer |
+|---|---|---|
+| Esperando rival | `waiting` | Compartir el código, cerrar la sala |
+| Esperando a que empiece | `ready`, soy invitado | Salir |
+| No se puede empezar aquí | `ready`, soy creador y falta mi mitad de semilla | Cerrar la sala |
+| Sala cerrada o caducada | La partida desaparece, o pasan 7 días | Volver |
+| Te toca | `playing`, `turn` soy yo | Jugar, abandonar |
+| Te toca, fuera de plazo | Lo mismo, con el plazo vencido | Jugar, con aviso de que el rival puede reclamar |
+| Turno del rival | `playing`, `turn` es otro | Mirar, abandonar |
+| Turno del rival vencido | Lo mismo, con el plazo vencido | Reclamar, esperar |
+| Rival ausente | `missed` ≥ `maxMissed` | Dar por abandonada, seguir |
+| Enviando | Transacción en curso | Esperar: no se puede jugar otra acción |
+| Sin conexión | `NoConnection`, o datos de caché | Reintentar, mirar |
+| Rechazado por plazo | `TurnClaimed` | Ver el turno perdido. Lo no enviado se pierde |
+| Turno perdido | Último envío `lost_turn` | Ver qué se colocó solo |
+| Partida acabada | Veredicto 4 | Ver el final |
+| Rival que abandona, o abandono propio | Veredicto 5 o 6 | Ver quién ganó |
+| Partida anulada | Veredicto 1 | Volver |
+| Partida no válida | Veredicto 3 | Ver de quién fue el envío; volver |
+| No se puede comprobar | Veredicto 2, partida cerrada | Volver |
+| Actualiza la app | Partida mayor, o `UpdateRequired` | Ir a la tienda |
+| Partida de una versión anterior | Partida menor, en `playing` | Anular si se puede, abandonar |
+| Servicio agotado por hoy | `QuotaExceeded` | Esperar. El plazo sigue corriendo |
+
+«Mis partidas» no hace el replay de todas: enseña el veredicto guardado en el dispositivo y, si no lo hay,
+«Acabada». Se calcula al abrirla.
+
+## 12. Cuenta
+
+- **Entrar:** «Continuar con Google» (recomendado) o «Jugar sin cuenta», con un nombre corto. Sin correo y
+  contraseña. Sin cuenta, desinstalar o cambiar de móvil pierde las partidas, y se avisa.
+- **Vincular Google después** conserva el uid y las partidas.
+- **Si ese Google ya tiene jugador**, no se juntan. Sin partidas abiertas, se entra con Google y se borra el
+  anónimo. Con partidas, se elige: acabarlas antes o abandonarlas.
+- **Sin borrado por inactividad.** Los datos se conservan hasta que el jugador pida borrarlos.
+
+### Borrar la cuenta
+
+Desde la app, en este orden. Si se corta, se repite sin problema:
+
+1. Con Google, confirmar la identidad de nuevo, antes de borrar nada.
+2. Cerrar las salas propias sin empezar (se borran enteras) y salir de las ajenas.
+3. Abandonar las partidas en juego: gana el rival.
+4. Quitar el nombre de todas sus partidas.
+5. Borrar `players/{uid}` y los datos online del dispositivo.
+6. Borrar el usuario de Firebase Auth.
+
+| Se borra | Se queda |
+|---|---|
+| Perfil, nombre en todas las partidas, salas sin empezar y usuario de Auth | **El uid**, en las partidas empezadas y en sus envíos, con las jugadas y sus horas |
+
+El uid se queda porque sin autor el rival no podría repetir la partida. Es un identificador al azar, sin nombre
+ni correo, pero **la política de privacidad tiene que decirlo** antes de publicar.
+
+Con la cuenta anónima no hay forma de confirmar la identidad de nuevo, y la documentación no dice si se puede
+borrar pasado un tiempo. Si no se deja, quedan borrados los datos y un identificador vacío. También hace falta
+una vía para pedir el borrado desde la web.
+
+## 13. Coste
+
+Plan gratuito (Spark), según la documentación oficial leída el 2026-12-30:
+
+| Límite | Valor |
+|---|---|
+| Firestore al día | 50.000 lecturas, 20.000 escrituras, 20.000 borrados. Se reinicia hacia medianoche, hora del Pacífico |
+| Almacenamiento y salida | 1 GiB; 10 GiB al mes |
+| Documento | 1 MiB |
+| Reglas | 1.000 expresiones por petición; 10 consultas de documentos por operación y 20 por transacción |
+| Lecturas que hacen las reglas | Se cobran, aunque rechacen la petición |
+
+Fuentes: [cuotas de Firestore](https://firebase.google.com/docs/firestore/quotas) y
+[condiciones de las reglas](https://firebase.google.com/docs/firestore/security/rules-conditions).
+
+**Por partida.** Medido con el prototipo contra el emulador, jugando la IA los dos bandos de Norte de África
+1941; medias de grupos de 5 o 10 partidas, los dos jugadores sumados. Las lecturas de las reglas y las partidas
+al día son **calculadas**. Francia 1940 y Barbarroja 1941 no se han medido, y una persona puede hacer más envíos
+que la IA.
+
+| | `seed` | `rival_values`, 26 por jugador | `rival_values`, 52 |
+|---|---|---|---|
+| Envíos | 31 a 52 | 37 a 47 | 43 a 48 |
+| Escrituras | 66 a 108 | 138 a 166 | 207 a 221 |
+| Lecturas de las apps | 102 a 215 | 130 a 166 | 155 a 197 |
+| Lecturas de las reglas | 107 a 211 | 225 a 274 | 314 a 345 |
+| Guardado, sin índices | 14 a 23 KB | 27 a 31 KB | 38 a 41 KB |
+| Partidas completas al día | 117 a 239 | 114 a 141 | 78 a 108 |
+
+Cada envío son 2 escrituras. Este contrato añade al prototipo una lectura de `config/online` al crear, unirse,
+empezar o anular, y la lista de partidas: una lectura por partida abierta y hasta 20 por página de acabadas.
+El límite que se agota antes con `seed` suele ser el de lecturas.
+
+### Reglas cortas
+
+El prototipo encadenaba todas las operaciones con «o»; muchos rechazos llegaron a las 1.000 expresiones en el
+emulador. Aquí `op` elige la rama:
+
+```
+allow update: if signedIn() && (
+  after().op == 'submit' ? submit() :
+  after().op == 'join' ? join() :
+  …
+  false);
+```
+
+- Cada rama empieza por lo más barato: estado, quién escribe y `affectedKeys().hasOnly(…)`.
+- Mentir en `op` no sirve: la rama elegida exige sus propios campos y valores.
+- Leer, listar, crear y borrar van en reglas separadas. Los envíos tienen la suya.
+- Un envío consulta 3 documentos: la partida, la partida después y el envío después.
+- **Es diseño sin medir.** El margen de cada operación legítima se mide al escribir las reglas.
+
+## 14. Sin comprobar
+
+| Qué | Dónde se comprueba |
+|---|---|
+| Todo lo que este contrato cambia respecto al prototipo: `op`, `missed`, `config/online`, `nextUid`, salas que se vacían y caducan, y el veredicto sin acusaciones | Tests del repositorio en memoria y de las reglas en el emulador |
+| Margen real de las 1.000 expresiones | Emulador y proyecto de desarrollo |
+| Límite de consultas por transacción (el emulador no aplicó el de 20) y facturación | Proyecto de desarrollo |
+| Qué pasa exactamente al agotar la cuota diaria | Proyecto de desarrollo; la página de cuotas no lo dice |
+| SDK en Android: transacciones, tiempo que tardan en fallar sin red, escuchas y qué recibe el invitado cuando se borra la sala | Proyecto de desarrollo |
+| Índice compuesto de las acabadas (`uids`, `open`, `updatedAt`) y si las abiertas necesitan otro | Proyecto de desarrollo |
+| Borrar un usuario anónimo pasado un tiempo | Proyecto de desarrollo |
+| Tiempo del replay en un móvil | Dispositivo real |
+| Abuso: con una cuenta anónima se pueden crear partidas hasta agotar la cuota. App Check lo dificulta | Antes de abrir partidas entre desconocidos ([#43](https://github.com/jesuslcorominas/wwii/issues/43)) |

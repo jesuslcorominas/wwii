@@ -8,7 +8,8 @@ ellos y cómo se conectan los proyectos reales. Todo en el plan gratuito (Spark)
 > siguiendo este documento.
 
 Ver [0047. Servicios externos detrás de interfaces en el módulo `services`](decisiones/0047-servicios-externos-en-el-modulo-services.md)
-y [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md).
+y [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md). Las partidas online (Firestore y Auth) tienen
+su propio documento: [Partida online: contrato](online.md).
 
 ## Interfaces
 
