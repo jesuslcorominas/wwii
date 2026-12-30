@@ -394,6 +394,12 @@
     <string name="history_topic_combats">Combates</string>
     <string name="history_topic_owners">Cambios de dueño</string>
     <string name="history_none">Nada con estos filtros.</string>
+    <string name="other_turn_title">Desde tu último turno</string>
+    <string name="other_turn_combats">Combates: %1$d (ganados: %2$d)</string>
+    <string name="other_turn_lost">Fichas perdidas: %1$d</string>
+    <string name="other_turn_eliminated">Fichas enemigas eliminadas: %1$d</string>
+    <string name="other_turn_nothing">Ha pasado sus fases sin jugar.</string>
+    <string name="other_turn_detail">Ver detalle</string>
     <string name="hex_terrain_land">Tierra</string>
     <string name="hex_terrain_sea">Mar</string>
     <string name="hex_terrain_lake">Lago</string>

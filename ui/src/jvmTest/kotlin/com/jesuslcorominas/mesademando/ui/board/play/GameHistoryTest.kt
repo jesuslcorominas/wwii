@@ -316,8 +316,11 @@ class GameHistoryTest {
         val forAxis = assertNotNull(OtherTurn.of(actions, history, setOf(Side.AXIS)))
         assertEquals(listOf(SideTally(Side.WESTERN_ALLIES, moved = 1)), forAxis.sides)
         assertEquals(2..2, forAxis.range)
-        // The side that played last has nobody else's turn to see, and nor has a device that plays both.
-        assertNull(OtherTurn.of(actions, history, setOf(Side.WESTERN_ALLIES)))
+        // The side playing now still has the turn before its own to see, though it has already played since.
+        val forAllies = assertNotNull(OtherTurn.of(actions, history, setOf(Side.WESTERN_ALLIES)))
+        assertEquals(listOf(SideTally(Side.AXIS, moved = 1)), forAllies.sides)
+        assertEquals(0..1, forAllies.range)
+        // A device that plays both has nobody else to see.
         assertNull(OtherTurn.of(actions, history, setOf(Side.AXIS, Side.WESTERN_ALLIES)))
     }
 }

@@ -34,8 +34,8 @@ data class OtherTurn(
 ) {
     companion object {
         /**
-         * The turn of the others in [log] as seen by [local], from its [history] ([GameHistory.of] of the same log);
-         * null when nobody but [local] has played since its last action.
+         * The turn of the others in [log] as seen by [local], from its [history] ([GameHistory.of] of the same log):
+         * the last stretch of actions of other sides; null when only [local] has played.
          */
         fun of(
             log: PlayLog,
@@ -49,7 +49,12 @@ data class OtherTurn(
             history: List<HistoryTurn>,
             local: Set<Side>,
         ): OtherTurn? {
-            val last = actions.indexOfLast { it.side in local }
+            // The turn of the others ends with the last action of a side that does not play here, and starts after
+            // the last action of one that does before it: the local side may have played since (its reinforcements
+            // come before its first look at the board) and the turn of the others is still the one it has not seen.
+            val lastOther = actions.indexOfLast { it.side !in local }
+            if (lastOther < 0) return null
+            val last = actions.subList(0, lastOther).indexOfLast { it.side in local }
             // What the last action of a local side told after it closed its phase belongs to the next one: the
             // blocks of the others are taken from that action on.
             val from = last.coerceAtLeast(0)
@@ -57,7 +62,7 @@ data class OtherTurn(
                 history
                     .flatMap { it.blocks }
                     .filter { it.side !in local }
-                    .map { block -> block to block.lines.filter { it.action >= from } }
+                    .map { block -> block to block.lines.filter { it.action in from..lastOther } }
                     .filter { (_, lines) -> lines.isNotEmpty() }
             if (blocks.isEmpty()) return null
             val tallies = LinkedHashMap<Side, SideTally>()
@@ -66,7 +71,7 @@ data class OtherTurn(
                 tallies[block.side] = previous + tally(block.side, lines)
             }
             val changes = blocks.flatMap { (_, lines) -> lines.filterIsInstance<HistoryLine.Told>() }
-            return OtherTurn((last + 1) until actions.size, tallies.values.toList(), changes)
+            return OtherTurn((last + 1)..lastOther, tallies.values.toList(), changes)
         }
 
         /** What [side] did in [lines]. */

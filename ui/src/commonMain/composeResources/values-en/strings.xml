@@ -396,6 +396,12 @@
     <string name="history_topic_combats">Combats</string>
     <string name="history_topic_owners">Owner changes</string>
     <string name="history_none">Nothing matches these filters.</string>
+    <string name="other_turn_title">Since your last turn</string>
+    <string name="other_turn_combats">Combats: %1$d (won: %2$d)</string>
+    <string name="other_turn_lost">Counters lost: %1$d</string>
+    <string name="other_turn_eliminated">Enemy counters eliminated: %1$d</string>
+    <string name="other_turn_nothing">Passed its phases without playing.</string>
+    <string name="other_turn_detail">See details</string>
     <string name="hex_terrain_land">Land</string>
     <string name="hex_terrain_sea">Sea</string>
     <string name="hex_terrain_lake">Lake</string>
