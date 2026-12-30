@@ -405,13 +405,21 @@ private fun Played(
     outcome: CombatPanelModel.Outcome,
     content: Color,
 ) {
-    // The dice where they stopped: the last round, the one that decided.
-    outcome.rounds.lastOrNull()?.let {
-        DiceGroups(context.ruleset.config.combat.system.faces, it, outcome.rounds.lastIndex, progress = 1f)
-    }
     val several = outcome.rounds.size > 1
     outcome.rounds.forEachIndexed { index, round ->
         if (several) Text(stringResource(Res.string.combat_round, index + 1), color = content, fontSize = 13.sp)
+        if (index == outcome.rounds.lastIndex) {
+            // The dice where they stopped, the round that decided, with what each one makes under them.
+            DiceGroups(
+                context.ruleset.config.combat.system.faces,
+                round,
+                index,
+                progress = 1f,
+                attackerDetail = { Totals(round.attackerFaces, round.attacker, content) },
+                defenderDetail = { Totals(round.defenderFaces, round.defender, content) },
+            )
+            return@forEachIndexed
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -419,13 +427,7 @@ private fun Played(
                     color = AppColors["on-surface-variant"],
                     fontSize = 12.sp,
                 )
-                round.attackerFaces.forEachIndexed { i, face ->
-                    Text(
-                        stringResource(Res.string.combat_face, face, round.attacker[i]),
-                        color = content,
-                        fontSize = 15.sp,
-                    )
-                }
+                Totals(round.attackerFaces, round.attacker, content)
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -433,16 +435,31 @@ private fun Played(
                     color = AppColors["on-surface-variant"],
                     fontSize = 12.sp,
                 )
-                round.defenderFaces.forEachIndexed { i, face ->
-                    Text(
-                        stringResource(Res.string.combat_face, face, round.defender[i]),
-                        color = content,
-                        fontSize = 15.sp,
-                    )
-                }
+                Totals(round.defenderFaces, round.defender, content)
             }
         }
     }
+    Verdict(context, outcome, content)
+}
+
+/** What each die of a side made: its face and, with the factors and bonuses, its result. */
+@Composable
+private fun Totals(
+    faces: List<Int>,
+    results: List<Int>,
+    content: Color,
+) {
+    faces.forEachIndexed { i, face ->
+        Text(stringResource(Res.string.combat_face, face, results[i]), color = content, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun Verdict(
+    context: GameContext,
+    outcome: CombatPanelModel.Outcome,
+    content: Color,
+) {
     val verdict =
         when (outcome.winner) {
             CombatWinner.ATTACKER -> Res.string.combat_attacker_wins

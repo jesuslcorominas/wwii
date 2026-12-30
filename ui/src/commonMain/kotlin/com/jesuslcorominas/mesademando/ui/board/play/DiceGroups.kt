@@ -24,8 +24,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The dice of [round] of a combat with the [faces] of the system, attackers and defenders side by side, each
  * under its label: old dark bone the attackers, lighter bone the defenders. At [progress] 1 they lie at rest on
- * the faces the engine threw; before, they roll towards them. [roundIndex] gives each round its own turns. For
- * the screen reader, one sentence with the faces of both sides.
+ * the faces the engine threw; before, they roll towards them. [roundIndex] gives each round its own turns. Under
+ * the dice of each side, its [attackerDetail] and [defenderDetail], if any. For the screen reader, one sentence with
+ * the faces of both sides, and then the details.
  */
 @Composable
 internal fun DiceGroups(
@@ -34,6 +35,8 @@ internal fun DiceGroups(
     roundIndex: Int,
     progress: Float,
     modifier: Modifier = Modifier,
+    attackerDetail: @Composable () -> Unit = {},
+    defenderDetail: @Composable () -> Unit = {},
 ) {
     val attackers = round.attackerFaces
     val defenders = round.defenderFaces
@@ -41,10 +44,8 @@ internal fun DiceGroups(
     val size = if (maxOf(attackers.size, defenders.size) > DICE_PER_ROW) DIE_MIN_DP else DIE_DP
     val description =
         stringResource(Res.string.combat_dice_description, attackers.joinToString(", "), defenders.joinToString(", "))
-    Row(
-        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // The sentence goes on the first group; the labels and the dice of both say nothing on their own.
         Group(
             Res.string.combat_attackers,
             faces,
@@ -55,6 +56,8 @@ internal fun DiceGroups(
             roundIndex,
             progress,
             Modifier.weight(1f),
+            Modifier.clearAndSetSemantics { contentDescription = description },
+            attackerDetail,
         )
         Group(
             Res.string.combat_defenders,
@@ -66,6 +69,8 @@ internal fun DiceGroups(
             roundIndex,
             progress,
             Modifier.weight(1f),
+            Modifier.clearAndSetSemantics {},
+            defenderDetail,
         )
     }
 }
@@ -81,27 +86,46 @@ private fun Group(
     roundIndex: Int,
     progress: Float,
     modifier: Modifier,
+    said: Modifier,
+    detail: @Composable () -> Unit,
 ) {
     val mesh = DieMesh.of(faces.size)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(label).uppercase(), color = AppColors["on-surface-variant"], fontSize = 12.sp)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DICE_GAP.dp),
-            verticalArrangement = Arrangement.spacedBy(DICE_GAP.dp),
-        ) {
-            values.forEachIndexed { i, value ->
-                val seat = firstSeat + i
-                val pose = DiceRoll.pose(mesh, restingFace(faces, value, seat), seat, roundIndex, progress)
-                Die3D(
-                    faces,
-                    pose.rotation,
-                    material,
-                    seat,
-                    DiceRoll.faceAt(faces, progress, seat, value),
-                    size = size.dp,
-                    shift = pose.shift,
-                )
-            }
+        Column(said, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(label).uppercase(), color = AppColors["on-surface-variant"], fontSize = 12.sp)
+            Dice(faces, values, firstSeat, material, size, roundIndex, progress, mesh)
+        }
+        detail()
+    }
+}
+
+@Composable
+private fun Dice(
+    faces: List<Int>,
+    values: List<Int>,
+    firstSeat: Int,
+    material: DieMaterial,
+    size: Int,
+    roundIndex: Int,
+    progress: Float,
+    mesh: DieMesh,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(DICE_GAP.dp),
+        verticalArrangement = Arrangement.spacedBy(DICE_GAP.dp),
+    ) {
+        values.forEachIndexed { i, value ->
+            val seat = firstSeat + i
+            val pose = DiceRoll.pose(mesh, restingFace(faces, value, seat), seat, roundIndex, progress)
+            Die3D(
+                faces,
+                pose.rotation,
+                material,
+                seat,
+                DiceRoll.faceAt(faces, progress, seat, value),
+                size = size.dp,
+                shift = pose.shift,
+            )
         }
     }
 }

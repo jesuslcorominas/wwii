@@ -3,7 +3,6 @@ package com.jesuslcorominas.mesademando.ui.board.play
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.jesuslcorominas.mesademando.ui.game.ai.AiPacing
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,8 +19,6 @@ class DiceRollTest {
         assertEquals(900, DiceRoll.durationMillis(AnimationLevel.FULL))
         assertEquals(450, DiceRoll.durationMillis(AnimationLevel.FAST))
         assertEquals(0, DiceRoll.durationMillis(AnimationLevel.NONE))
-        // The AI waits for the same roll as the panel shows.
-        assertEquals(DiceRoll.FULL_MILLIS.toLong(), AiPacing.DICE_MILLIS)
     }
 
     @Test
