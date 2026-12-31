@@ -12,10 +12,12 @@ import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
 import com.jesuslcorominas.mesademando.ui.board.play.DiceRoll
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.OtherTurnPace
 
 /**
- * How the actions of the AI are shown on the board: how long each one stays on screen before the next, by
- * the level of animation (DESIGN, «Movimiento»), and what it marks on the map. It is only presentation: the
+ * How the actions of a side not played here are shown on the board: how long each one stays on screen before the
+ * next, by the level of animation (DESIGN, «Movimiento») and the pace of the turn of the others, and what it marks
+ * on the map. It is only presentation: the
  * actions are already chosen and applied by the engine, so the pace never changes which ones are played.
  */
 object AiPacing {
@@ -31,17 +33,45 @@ object AiPacing {
     /** A counter placed on the map. */
     const val PLACE_MILLIS = 120L
 
+    /** The least an action that marks the map stays at the [OtherTurnPace.SLOW] pace, with or without animations. */
+    const val SLOW_READ_MILLIS = 1_000L
+
     /**
-     * How long [action] stays on screen with the animations of [level]; 0 for closing a phase. A combat waits for
-     * its whole roll, as the combat panel shows it: every round in [events] (the events of the action), the
-     * repeats of a tie included, with the dice at [diceLevel] (none when the system asks for less motion); then
-     * time to read the result.
+     * How long [action] stays on screen with the animations of [level] at [pace]; 0 for closing a phase. A combat
+     * waits for its whole roll, as the combat panel shows it: every round in [events] (the events of the action),
+     * the repeats of a tie included, with the dice at [diceLevel] (none when the system asks for less motion); then
+     * time to read the result. [OtherTurnPace.SLOW] doubles it, and keeps an action that marks the map at least
+     * [SLOW_READ_MILLIS], also with no animations; [OtherTurnPace.STEP] does not wait on time ([waitsForNext]).
      */
     fun millis(
         action: GameAction,
         level: AnimationLevel,
         events: List<GameEvent> = emptyList(),
         diceLevel: AnimationLevel = level,
+        pace: OtherTurnPace = OtherTurnPace.NORMAL,
+    ): Long {
+        val normal = normalMillis(action, level, events, diceLevel)
+        return when (pace) {
+            OtherTurnPace.NORMAL -> normal
+            OtherTurnPace.SLOW -> if (marks(action)) maxOf(normal * 2, SLOW_READ_MILLIS) else 0L
+            OtherTurnPace.STEP -> 0L
+        }
+    }
+
+    /** Whether [action], at [pace], stays on screen until «next»: at [OtherTurnPace.STEP], if it marks the map. */
+    fun waitsForNext(
+        action: GameAction,
+        pace: OtherTurnPace,
+    ): Boolean = pace == OtherTurnPace.STEP && marks(action)
+
+    /** Whether [action] marks something on the map: everything but closing a phase or losing the turn. */
+    fun marks(action: GameAction): Boolean = action !is GameAction.EndPhase && action !is GameAction.LoseTurn
+
+    private fun normalMillis(
+        action: GameAction,
+        level: AnimationLevel,
+        events: List<GameEvent>,
+        diceLevel: AnimationLevel,
     ): Long {
         if (level == AnimationLevel.NONE) return 0L
         if (action is GameAction.DeclareCombat) {

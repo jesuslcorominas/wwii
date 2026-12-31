@@ -86,7 +86,7 @@ class AiTurnRenderTest {
                         data,
                         session,
                         log,
-                        ai = AiTurnUi(activity) {},
+                        ai = AiTurnUi(activity, onSkip = {}),
                         compute = Dispatchers.Unconfined,
                     ) {}
                 }

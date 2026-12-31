@@ -3,6 +3,7 @@ package com.jesuslcorominas.mesademando.ui.game.ai
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.ui.components.PrimaryButton
 import com.jesuslcorominas.mesademando.ui.components.SecondaryButton
 import com.jesuslcorominas.mesademando.ui.components.sideName
 import com.jesuslcorominas.mesademando.ui.game.hud.entryText
@@ -34,6 +36,7 @@ import com.jesuslcorominas.mesademando.ui.resources.ai_read_only
 import com.jesuslcorominas.mesademando.ui.resources.ai_skip
 import com.jesuslcorominas.mesademando.ui.resources.ai_thinking
 import com.jesuslcorominas.mesademando.ui.resources.ai_turn_title
+import com.jesuslcorominas.mesademando.ui.resources.turn_next
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
@@ -41,7 +44,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The panel of the «AI turn» layer (mock `TurnoIA`): whose turn it is, what the AI is doing in which phase
- * with how many of its plays are on the board, and the [plays] of its turn so far, phase by phase.
+ * with how many of its plays are on the board, the pace of the turn ([PaceMenu]) and the [plays] of its turn so
+ * far, phase by phase.
  */
 @Composable
 internal fun ColumnScope.AiTurnPanel(
@@ -49,12 +53,17 @@ internal fun ColumnScope.AiTurnPanel(
     activity: AiActivity,
     plays: List<AiPlay>,
 ) {
-    Text(
-        stringResource(Res.string.ai_turn_title, sideName(activity.side)),
-        style = AppTheme.type.headlineMd,
-        color = AppColors.onSurface,
-        modifier = Modifier.semantics { heading() },
-    )
+    // The pace goes by the title, at the top of the panel, which is short on a phone in portrait: it is never
+    // scrolled out of sight. Under the title when both do not fit.
+    FlowRow(verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(Res.string.ai_turn_title, sideName(activity.side)),
+            style = AppTheme.type.headlineMd,
+            color = AppColors.onSurface,
+            modifier = Modifier.padding(end = AppSpacing.sm).semantics { heading() },
+        )
+        PaceMenu()
+    }
     AiStatus(activity)
     Text(
         stringResource(Res.string.ai_plays).uppercase(),
@@ -82,11 +91,15 @@ internal fun ColumnScope.AiTurnPanel(
     }
 }
 
-/** The foot of the panel in the AI's turn: the board only answers looking, and the AI can be hurried. */
+/**
+ * The foot of the panel in the AI's turn: the board only answers looking, and the AI can be hurried. Step by step,
+ * «next» shows the next play while one waits for it.
+ */
 @Composable
-internal fun AiTurnFooter(onSkip: () -> Unit) {
+internal fun AiTurnFooter(ai: AiTurnUi) {
     Text(stringResource(Res.string.ai_read_only), style = AppTheme.type.bodySm, color = AppColors.onSurfaceVariant)
-    SecondaryButton(stringResource(Res.string.ai_skip), onSkip, Modifier.fillMaxWidth())
+    if (ai.awaitingNext) PrimaryButton(stringResource(Res.string.turn_next), ai.onNext)
+    SecondaryButton(stringResource(Res.string.ai_skip), ai.onSkip, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -150,8 +163,13 @@ private const val PHASE_COLUMN = 104
 
 private const val SPINNER = 18
 
-/** The «AI turn» layer as the game HUD takes it: what the AI is doing and how to hurry it. */
+/**
+ * The «AI turn» layer as the game HUD takes it: what the AI is doing, how to hurry it and, step by step, whether a
+ * play waits for «next» ([awaitingNext], [onNext]).
+ */
 internal class AiTurnUi(
     val activity: AiActivity,
     val onSkip: () -> Unit,
+    val awaitingNext: Boolean = false,
+    val onNext: () -> Unit = {},
 )

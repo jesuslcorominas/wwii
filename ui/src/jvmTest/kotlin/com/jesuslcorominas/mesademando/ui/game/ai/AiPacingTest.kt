@@ -10,8 +10,11 @@ import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.play.DiceRoll
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.OtherTurnPace
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** After a combat of the AI, the next action waits for the whole roll on the panel, and then for the reading. */
 class AiPacingTest {
@@ -72,5 +75,27 @@ class AiPacingTest {
             DiceRoll.totalMillis(AnimationLevel.FULL, 1) + AiPacing.COMBAT_READ_MILLIS,
             AiPacing.millis(combat, AnimationLevel.FULL),
         )
+    }
+
+    @Test
+    fun theSlowPaceDoublesTheTimeAndKeepsEveryMarkedActionAWhileAlsoWithNoAnimations() {
+        val move = GameAction.MoveCounter(Side.entries.first(), attacker, listOf(HexCoord(0, 1), HexCoord(0, 2)))
+        val close = GameAction.EndPhase(Side.entries.first())
+        for (level in AnimationLevel.entries) {
+            for (action in listOf(move, combat)) {
+                val events = if (action == combat) resolved(1) else emptyList()
+                val normal = AiPacing.millis(action, level, events)
+                assertEquals(
+                    maxOf(normal * 2, AiPacing.SLOW_READ_MILLIS),
+                    AiPacing.millis(action, level, events, pace = OtherTurnPace.SLOW),
+                    "$action at $level",
+                )
+                assertEquals(0L, AiPacing.millis(action, level, events, pace = OtherTurnPace.STEP))
+                assertTrue(AiPacing.waitsForNext(action, OtherTurnPace.STEP))
+                assertFalse(AiPacing.waitsForNext(action, OtherTurnPace.SLOW))
+            }
+            assertEquals(0L, AiPacing.millis(close, level, pace = OtherTurnPace.SLOW))
+            assertFalse(AiPacing.waitsForNext(close, OtherTurnPace.STEP), "closing a phase does not stop")
+        }
     }
 }

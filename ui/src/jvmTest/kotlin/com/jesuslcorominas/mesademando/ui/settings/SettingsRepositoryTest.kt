@@ -20,6 +20,7 @@ class SettingsRepositoryTest {
                 music = true,
                 vibration = false,
                 animations = AnimationLevel.NONE,
+                otherTurnPace = OtherTurnPace.STEP,
                 language = AppLanguage.ENGLISH,
                 textScalePercent = 120,
                 sideHatching = true,
@@ -44,6 +45,25 @@ class SettingsRepositoryTest {
         store.putString("settings.confirmPhaseWithPending", "never")
         store.putString("settings.confirmPhaseWithUnplaced", "")
         assertEquals(AppSettings(sideHatching = true), SettingsRepository(store).settings.value)
+    }
+
+    @Test
+    fun theOtherTurnPaceIsKeptAndAMissingOrUnknownOneIsNormal() {
+        val store = InMemoryKeyValueStore()
+        // Settings saved before the pace existed: everything else reads the same.
+        store.putString("settings.animations", "FAST")
+        store.putString("settings.sideHatching", "true")
+        assertEquals(
+            AppSettings(animations = AnimationLevel.FAST, sideHatching = true),
+            SettingsRepository(store).settings.value,
+        )
+        store.putString("settings.otherTurnPace", "FASTEST")
+        assertEquals(OtherTurnPace.NORMAL, SettingsRepository(store).settings.value.otherTurnPace)
+        for (pace in OtherTurnPace.entries) {
+            SettingsRepository(store).update { it.copy(otherTurnPace = pace) }
+            assertEquals(pace, SettingsRepository(store).settings.value.otherTurnPace)
+            assertEquals(AnimationLevel.FAST, SettingsRepository(store).settings.value.animations)
+        }
     }
 
     @Test

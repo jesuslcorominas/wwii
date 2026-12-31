@@ -57,6 +57,8 @@ import com.jesuslcorominas.mesademando.ui.game.ai.AiTurnFooter
 import com.jesuslcorominas.mesademando.ui.game.ai.AiTurnPanel
 import com.jesuslcorominas.mesademando.ui.game.ai.AiTurnSummary
 import com.jesuslcorominas.mesademando.ui.game.ai.AiTurnUi
+import com.jesuslcorominas.mesademando.ui.game.ai.ReplayFooter
+import com.jesuslcorominas.mesademando.ui.game.ai.ReplayPanel
 import com.jesuslcorominas.mesademando.ui.game.hotseat.Handoff
 import com.jesuslcorominas.mesademando.ui.game.hotseat.PassDeviceScreen
 import com.jesuslcorominas.mesademando.ui.game.hud.EventLog
@@ -90,6 +92,7 @@ import com.jesuslcorominas.mesademando.ui.saves.SavedGames
 import com.jesuslcorominas.mesademando.ui.saves.rememberNow
 import com.jesuslcorominas.mesademando.ui.settings.LocalAnimationLevel
 import com.jesuslcorominas.mesademando.ui.settings.LocalSettings
+import com.jesuslcorominas.mesademando.ui.settings.OtherTurnPace
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
@@ -165,11 +168,17 @@ internal fun GameScreen(
     val activity by driver.activity.collectAsState()
     val stalled by driver.stalled.collectAsState()
     val aiFailed by driver.failed.collectAsState()
+    val aiAwaitsNext by driver.awaitingNext.collectAsState()
     // Bumped when the person closes by hand a phase the AI stalled on and the next one is the AI's too: the
     // other keys of the AI's effect do not change then, and nothing else would start it again.
     var aiResumes by remember(session) { mutableIntStateOf(0) }
     val animation by rememberUpdatedState(LocalAnimationLevel.current)
     val diceAnimation by rememberUpdatedState(diceLevel(LocalAnimationLevel.current))
+    val pace by rememberUpdatedState(
+        settings.settings
+            .collectAsState()
+            .value.otherTurnPace,
+    )
     val aiPlays = driver.plays(state)
 
     /** What saving keeps now ([AiTurnDriver.savable]). */
@@ -197,9 +206,12 @@ internal fun GameScreen(
     }
     DisposableEffect(saver) { onDispose { saver?.close() } }
     LaunchedEffect(driver, data != null, aiPlays, aiResumes) {
-        if (data != null && aiPlays) driver.run(log, { animation }, { diceAnimation }, ::onLog)
+        if (data != null && aiPlays) driver.run(log, { animation }, { diceAnimation }, { pace }, ::onLog)
     }
     LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
+    // A play that waits for «next» while the pace is no longer the step by step goes on: the new pace applies from
+    // the next one. Between the other paces nothing waits, so nothing is cut short.
+    LaunchedEffect(driver, pace, aiAwaitsNext) { if (aiAwaitsNext && pace != OtherTurnPace.STEP) driver.next() }
     LaunchedEffect(session) {
         runCatching { BoardData.forGame(session.context) { Res.readBytes(it).decodeToString() } }
             .onSuccess { data = it }
@@ -240,6 +252,8 @@ internal fun GameScreen(
                                 AiTurnUi(
                                     activity ?: AiActivity.Thinking(state.activeSide, state.phase, emptyList()),
                                     driver::skipToEnd,
+                                    awaitingNext = aiAwaitsNext,
+                                    onNext = driver::next,
                                 )
                             } else {
                                 null
@@ -361,6 +375,17 @@ internal fun GameHud(
     val otherTurn = remember(log) { OtherTurn.forActive(log, history, session.seats, session.yourSides) }
     var seenUpTo by remember(session) { mutableIntStateOf(-1) }
     val unseen = otherTurn?.takeIf { it.range.last > seenUpTo }
+    val replay =
+        rememberReplay(
+            data = data,
+            log = log,
+            history = history,
+            own = OtherTurn.ownSides(state.activeSide, session.seats),
+            camera = camera,
+            hold = !backEnabled,
+            compute = compute,
+        )
+    val replaying = replay.ui
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
     // Looking for the counters that can still move searches the reach of each one: off the composition, for
     // the text under the button. A count is kept with the log it was worked out for and shown only with that
@@ -381,19 +406,30 @@ internal fun GameHud(
 
     PlayableBoard(
         data = data,
-        log = log,
-        onLog = onLog,
-        humanSides = session.yourSides,
+        // While the turn of the others is played again, the board shows the replay, and only answers looking.
+        log = replay.log ?: log,
+        onLog = if (replaying == null) onLog else { _ -> },
+        humanSides = if (replaying == null) session.yourSides else emptySet(),
         modifier = Modifier.fillMaxSize(),
         backEnabled = backEnabled,
         overlay = overlay,
         camera = camera,
         topBar = { compact ->
-            HudBar(hud, compact, onCounters = { panel = HudPanel.Objectives }, menu = menu, busy = ai != null)
+            HudBar(
+                hud,
+                compact,
+                onCounters = { panel = HudPanel.Objectives },
+                menu = menu,
+                busy = ai != null || replaying != null,
+            )
         },
         idlePanel = {
             if (aiActivity != null) {
                 Scrolling { AiTurnPanel(context, aiActivity, plays) }
+                return@PlayableBoard
+            }
+            if (replaying != null) {
+                Scrolling { ReplayPanel(context, replaying) }
                 return@PlayableBoard
             }
             when (val shown = panel) {
@@ -406,6 +442,7 @@ internal fun GameHud(
                             unseen,
                             onDetail = { panel = HudPanel.History },
                             onClose = { seenUpTo = unseen.range.last },
+                            onReplay = { replay.open(unseen) },
                         )
                     } else {
                         SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
@@ -451,7 +488,11 @@ internal fun GameHud(
         },
         panelFooter = {
             if (ai != null) {
-                AiTurnFooter(ai.onSkip)
+                AiTurnFooter(ai)
+                return@PlayableBoard
+            }
+            if (replaying != null) {
+                ReplayFooter(replaying)
                 return@PlayableBoard
             }
             PhaseButton(
@@ -477,7 +518,11 @@ internal fun GameHud(
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },
-        marks = (aiActivity as? AiActivity.Playing)?.highlights ?: historyMark?.highlights ?: BoardHighlights.NONE,
+        marks =
+            replay.highlights
+                ?: (aiActivity as? AiActivity.Playing)?.highlights
+                ?: historyMark?.highlights
+                ?: BoardHighlights.NONE,
     )
 }
 

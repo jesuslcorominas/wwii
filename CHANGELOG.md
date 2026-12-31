@@ -271,6 +271,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   en el Clásico y dados de diez caras en el Avanzado, oscuros los del atacante y claros los del defensor. Cada
   empate repetido se ve rodar, y los dados quedan a la vista con el resultado. La tirada dura 900 ms, la mitad con
   animaciones rápidas, y no rueda sin animaciones ni con «Reducir movimiento» del sistema.
+- Ritmo del turno de los demás, aparte de las animaciones: normal, lento (cada jugada se queda al menos un
+  segundo, también sin animaciones) y paso a paso con «Siguiente». Se elige en Ajustes y durante el turno, y es
+  el mismo ajuste. Solo cambia cuándo se ve cada jugada, nunca cuáles se juegan.
+- Repetición sobre el mapa del último turno de los demás desde su tarjeta, con pausa, «Siguiente», ritmo y
+  cerrar. Enseña las líneas del historial de cada jugada y no toca la partida. Es igual si el otro bando es la IA
+  u otra persona en el dispositivo.
 
 ### Cambiado
 

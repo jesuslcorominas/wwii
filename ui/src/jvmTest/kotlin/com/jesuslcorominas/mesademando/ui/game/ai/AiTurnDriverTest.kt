@@ -19,6 +19,7 @@ import com.jesuslcorominas.mesademando.ui.board.SampleCampaign
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.board.play.RealGames
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.OtherTurnPace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,50 @@ class AiTurnDriverTest {
             assertEquals(expected, log.actions, "level $level")
             assertTrue(log.state.activeSide != aiSide || log.state.isOver, "stops at a person's phase")
         }
+    }
+
+    @Test
+    fun `every pace of the turn of the others plays the same actions at every level`() {
+        for (level in listOf(AnimationLevel.FULL, AnimationLevel.NONE)) {
+            for (pace in OtherTurnPace.entries) {
+                val driver = AiTurnDriver(people, player, Dispatchers.Default) {}
+                val log =
+                    runBlocking(Dispatchers.Default) {
+                        val running = async { driver.run(PlayLog.of(context, initial), { level }, pace = { pace }) {} }
+                        // Step by step, «next» as soon as an action waits for it.
+                        while (!running.isCompleted) {
+                            if (driver.awaitingNext.value) driver.next()
+                            delay(1)
+                        }
+                        running.await()
+                    }
+                assertEquals(expected, log.actions, "$pace at $level")
+                assertFalse(driver.awaitingNext.value)
+            }
+        }
+    }
+
+    @Test
+    fun `a skip in the middle of the step by step keeps the actions`() {
+        val driver = AiTurnDriver(people, player, Dispatchers.Default) {}
+        var shown = 0
+        val log =
+            runBlocking(Dispatchers.Default) {
+                val running =
+                    async {
+                        driver.run(PlayLog.of(context, initial), { AnimationLevel.FULL }, pace = {
+                            OtherTurnPace.STEP
+                        }) { shown++ }
+                    }
+                while (!running.isCompleted) {
+                    if (driver.awaitingNext.value) {
+                        if (shown >= SKIP_AFTER) driver.skipToEnd() else driver.next()
+                    }
+                    delay(1)
+                }
+                running.await()
+            }
+        assertEquals(expected, log.actions)
     }
 
     @Test

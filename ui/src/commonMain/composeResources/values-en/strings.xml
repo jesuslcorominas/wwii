@@ -551,4 +551,20 @@
     <string name="game_save_failed">The game could not be saved</string>
     <string name="game_save_failed_full">The game could not be saved: the storage is full</string>
     <string name="game_exit">Exit to main menu</string>
+    <string name="section_other_turn">Others' turn</string>
+    <string name="pace_normal">Normal</string>
+    <string name="pace_slow">Slow</string>
+    <string name="pace_step">Step by step</string>
+    <string name="pace_hint">How long each play of the other sides stays on screen, apart from the animations. Slow keeps each play at least a second, also with no animations; step by step waits for “Next”.</string>
+    <string name="pace_button">Pace: %1$s</string>
+    <string name="pace_menu_description">Pace of the others' turn: %1$s. Change</string>
+    <string name="turn_next">Next</string>
+    <string name="replay_open">Replay on the map</string>
+    <string name="replay_title">Replay</string>
+    <string name="replay_preparing">Preparing the replay…</string>
+    <string name="replay_pause">Pause</string>
+    <string name="replay_resume">Resume</string>
+    <string name="replay_again">Replay again</string>
+    <string name="replay_ended">End of the replay</string>
+    <string name="replay_read_only">The replay does not change the game: once closed, the map is back as it is now.</string>
 </resources>
