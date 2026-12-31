@@ -143,7 +143,7 @@ Sirve la app en <http://localhost:8080>.
 Pasa los tests del motor en JVM, simulador de iOS y Wasm. `./gradlew :core:jvmTest` es lo más rápido
 para iterar. Los del editor del mapa: `./gradlew :mapeditor:test`. Los de la interfaz, que prueban la
 lógica del tablero (geometría, baldosas, cámara, capas y estilo) con los datos reales:
-`./gradlew :ui:jvmTest`.
+`./gradlew :ui:jvmTest`. Los de la partida online: `./gradlew :online:allTests`.
 
 ```bash
 ./gradlew ktlintCheck
@@ -155,7 +155,7 @@ Es el mismo lint que la CI; `./gradlew ktlintFormat` corrige lo que puede.
 ./gradlew koverHtmlReport
 ```
 
-Genera la cobertura del motor en `build/reports/kover/html/index.html` (`koverXmlReport` genera el XML
+Genera la cobertura del motor y del módulo online en `build/reports/kover/html/index.html` (`koverXmlReport` genera el XML
 que lee la CI).
 
 ### Rendimiento del tablero
@@ -171,6 +171,7 @@ y la variable `WWII_BENCHMARK=1` en iOS. Procedimiento completo y resultados en
 
 ```
 core/         Motor del juego en Kotlin puro (solo commonMain): sin Compose, Firebase ni APIs de plataforma
+online/       Partida online: interfaces, replay y veredicto, y un repositorio en memoria. Sin Firebase
 services/     Interfaces de los servicios externos (errores, analítica, configuración remota) e implementación local
 ui/           Pantallas en Compose Multiplatform, compartidas por todas las plataformas
 androidApp/   Lanzador de Android
@@ -184,7 +185,7 @@ tools/mapgen/ Generador del mapa a partir de Natural Earth (Python, sin dependen
 docs/         Arquitectura, registro de decisiones y diseño (docs/diseno)
 ```
 
-`ui` depende de `core` y de `services`, y cada lanzador depende de `ui`; `mapeditor` depende solo de
+`ui` depende de `core` y de `services`, y cada lanzador depende de `ui`; `online` y `mapeditor` dependen solo de
 `core`, y ni `core` ni `services` dependen de nada del proyecto. El
 detalle, en [docs/arquitectura.md](docs/arquitectura.md).
 

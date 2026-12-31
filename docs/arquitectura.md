@@ -29,6 +29,7 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 | Módulo | Qué contiene | Targets |
 |---|---|---|
 | `core` | Motor del juego: modelo, mapa hexagonal, reglamentos, combate, refuerzos, victoria, IA y serialización de partidas | JVM, Android, iOS (arm64 y simulador), Wasm |
+| `online` | Partida online: interfaces de la partida y de la cuenta, replay y veredicto, y un repositorio y una cuenta en memoria para pantallas y tests ([Contrato](online.md)). Todavía no lo usa ningún módulo | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `services` | Interfaces de los servicios externos (errores, analítica y configuración remota) y su implementación local, sin dependencias ([Firebase](firebase.md)) | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `ui` | Tablero, pantallas y menús en Compose Multiplatform. En iOS se compila como el framework estático `MesaDeMandoUi` | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `androidApp` | `Activity` que muestra la interfaz de `ui` | Android |
@@ -41,6 +42,7 @@ Reglas de dependencia:
 
 - `core` no depende de ningún otro módulo ni de Compose, Firebase, AndroidX o APIs de plataforma.
 - `ui` depende de `core` y de `services`. Los lanzadores dependen de `ui` y no contienen lógica del juego.
+- `online` depende de `core` y de las corrutinas, y no conoce Firebase; `core` no lo conoce.
 - `services` no depende de ningún otro módulo ni de librerías externas; `core` no lo conoce.
 - `mapeditor` depende solo de `core` (modelo, validación y JSON del mapa), nunca de `ui`.
 - El código va en `commonMain` siempre que sea posible.
@@ -292,7 +294,9 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md),
   - La aleatoriedad se controla con una semilla fija.
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
-- **Cobertura:** se mide solo sobre `core`, con Kover.
+- **Cobertura:** se mide sobre `core` y `online`, con Kover.
+- **`online`:** tests en `commonTest` del replay, el veredicto y el repositorio en memoria, en JVM, simulador de
+  iOS y Wasm. En JVM, además, partidas enteras de los escenarios reales entre dos clientes y envíos hostiles.
 - **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/` y, donde hace falta, el escenario de
   prueba de `data-test/`: geometría, baldosas, cámara, capas
   y estilo del tablero; modelos de pantalla, navegación, ajustes, tema contra los tokens, traducciones,

@@ -41,7 +41,7 @@ en ellas sin PR.
 En las PR a `develop`, estos jobs corren siempre y bloquean:
 
 - **Lint (ktlint)**, que antes valida `gradle-wrapper.jar` contra los checksums que publica Gradle.
-- **Tests & Coverage**: `:core:allTests`, `:mapeditor:test` y `:ui:jvmTest` (la lógica del tablero, con los
+- **Tests & Coverage**: `:core:allTests`, `:online:allTests`, `:mapeditor:test` y `:ui:jvmTest` (la lógica del tablero, con los
   datos reales de `data/`).
 - **Build apps (Linux)**: compila Android (`assembleDebug`), escritorio y web.
 
@@ -68,7 +68,7 @@ porque GitHub cancela el job que pasa su `timeout-minutes` (así lo dice la
 Un build que choque una y otra vez con los 90 minutos aparece como ejecuciones canceladas en
 `develop`, sin issue: conviene mirarlas en Actions.
 
-La CI comenta la cobertura del motor en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
+La CI comenta la cobertura de `core` y `online` en la PR como botominas. Es informativa: no bloquea `CI Gate`. La
 publica un job aparte, **Coverage comment**, que descarga el informe y lo comenta con la acción
 fijada por SHA.
 
@@ -209,7 +209,7 @@ Reglas:
 
 En `ui` y en los lanzadores los tests son opcionales mientras la lógica viva en `core`.
 
-Cobertura del motor:
+Cobertura de `core` y `online`:
 
 ```bash
 ./gradlew koverHtmlReport
