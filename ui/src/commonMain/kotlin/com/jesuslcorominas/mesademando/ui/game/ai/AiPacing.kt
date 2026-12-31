@@ -1,13 +1,16 @@
 package com.jesuslcorominas.mesademando.ui.game.ai
 
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
+import com.jesuslcorominas.mesademando.core.combat.CombatEvent
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameContext
+import com.jesuslcorominas.mesademando.core.game.GameEvent
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.play.DiceRoll
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
 
 /**
@@ -22,36 +25,57 @@ object AiPacing {
     /** The longest a move stays, however long its path. */
     const val MOVE_MAX_MILLIS = 600L
 
-    /** The roll of the dice of a combat, as on the combat panel. */
-    const val DICE_MILLIS = 600L
-
     /** Time to read the result of a combat after the dice. */
     const val COMBAT_READ_MILLIS = 600L
 
     /** A counter placed on the map. */
     const val PLACE_MILLIS = 120L
 
-    /** How long [action] stays on screen with the animations of [level]; 0 for closing a phase. */
+    /**
+     * How long [action] stays on screen with the animations of [level]; 0 for closing a phase. A combat waits for
+     * its whole roll, as the combat panel shows it: every round in [events] (the events of the action), the
+     * repeats of a tie included, with the dice at [diceLevel] (none when the system asks for less motion); then
+     * time to read the result.
+     */
     fun millis(
         action: GameAction,
         level: AnimationLevel,
+        events: List<GameEvent> = emptyList(),
+        diceLevel: AnimationLevel = level,
     ): Long {
+        if (level == AnimationLevel.NONE) return 0L
+        if (action is GameAction.DeclareCombat) {
+            return scaled(COMBAT_READ_MILLIS, level) + DiceRoll.totalMillis(diceLevel, rounds(events)).toLong()
+        }
         val full =
             when (action) {
                 is GameAction.MoveCounter -> moveMillis(action.path.size)
                 is GameAction.Embark -> moveMillis(action.path.size.coerceAtLeast(1))
                 is GameAction.Disembark -> moveMillis(1)
                 is GameAction.AdvanceAfterCombat -> moveMillis(1)
-                is GameAction.DeclareCombat -> DICE_MILLIS + COMBAT_READ_MILLIS
                 is GameAction.PlaceCounter -> PLACE_MILLIS
-                is GameAction.EndPhase -> 0L
+                is GameAction.DeclareCombat, is GameAction.EndPhase -> 0L
             }
-        return when (level) {
+        return scaled(full, level)
+    }
+
+    /** The rounds thrown in a combat with [events]: more than one when a tie was thrown again. */
+    private fun rounds(events: List<GameEvent>): Int =
+        events
+            .filterIsInstance<CombatEvent.CombatResolved>()
+            .firstOrNull()
+            ?.rounds
+            ?.size ?: 1
+
+    private fun scaled(
+        full: Long,
+        level: AnimationLevel,
+    ): Long =
+        when (level) {
             AnimationLevel.FULL -> full
             AnimationLevel.FAST -> full / 2
             AnimationLevel.NONE -> 0L
         }
-    }
 
     /**
      * What [action], played from [before], marks on the map: where a counter left and where it ended, the

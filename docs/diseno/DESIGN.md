@@ -525,7 +525,7 @@ Cada componente, con todos sus estados, está en la página «Componentes» del 
 - **Aviso online** (#46): tarjeta de 360 dp arriba, con icono, título, una línea y una acción. 4 s, salvo plazo a punto de vencer y turno perdido, que se quedan hasta tocarlos. La variante push repite título y texto.
 - **Chip de plazo**: normal; menos de 1 h en `warning` sobre `primary-container`; vencido en `error` sobre `error-container`. Siempre con reloj y texto.
 - **Esqueleto de carga**: bloques `surface-container-high` con la forma del contenido, en Mis partidas y en el selector de escenario. Sin brillo animado si las animaciones están en «Ninguna».
-- **Dado** d10 de 44 dp: el resultado decisivo en latón.
+- **Dado** de 44 dp (36 dp si en un bando hay más de tres): un sólido de hueso envejecido dibujado con volumen, con la forma que dan las caras del sistema (cubo para seis, de diez caras para diez, ficha para cualquier otro número). Bordes redondeados y pulidos, números grabados en la letra de los titulares, y manchas, fibra, grietas finas y tinta saltada que salen de su sitio en la tirada, siempre iguales. El atacante en hueso oscuro y el defensor en hueso claro, distintos también en luminosidad; la tinta del resultado contrasta al menos 4,5:1 con su cara. Los dados de cada bando van bajo su rótulo, y el lector de pantalla oye una frase con las caras de los dos («Atacantes: 4, 3. Defensores: 2»). Tras la tirada quedan quietos con el resultado.
 
 ### Estados de pantalla
 Toda pantalla que depende de datos tiene cuatro estados: cargando (esqueleto o indicador), con datos, vacío y error. Sin conexión es un error con salida: jugar contra la IA o en hotseat. El turno de la IA y el del rival online son el tablero en solo lectura: el mapa se mueve y se consulta, pero no hay órdenes, y el HUD dice quién juega (indicador para la IA, reloj y plazo para el rival).
@@ -543,7 +543,7 @@ El mapa completo está en la página «Navegación y esqueletos» del lienzo y e
 | Paneles, hoja inferior, diálogo al entrar | 250 ms | desaceleración |
 | Salida de paneles y diálogos | 200 ms | aceleración |
 | Ficha que se mueve, por hex recorrido | 120 ms (máx. 600 ms) | estándar |
-| Tirada de dados | 600 ms | desaceleración |
+| Tirada de dados | 900 ms; cada repetición de un empate, 450 ms tras una pausa de 315 ms con «Empate: se repite» | desaceleración |
 | Cambio de pantalla | 300 ms | estándar |
 
 Curvas: estándar `cubic-bezier(0.2, 0, 0, 1)`, desaceleración `(0, 0, 0, 1)`, aceleración `(0.3, 0, 1, 1)`. Con «Rápidas», todo a la mitad; con «Ninguna» o con «Reducir movimiento» del sistema, cambios instantáneos y dados sin rodar.

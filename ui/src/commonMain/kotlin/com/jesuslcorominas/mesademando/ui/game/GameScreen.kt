@@ -48,6 +48,7 @@ import com.jesuslcorominas.mesademando.ui.board.play.OtherTurn
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.board.play.PlayableBoard
+import com.jesuslcorominas.mesademando.ui.board.play.diceLevel
 import com.jesuslcorominas.mesademando.ui.board.rememberBoardCamera
 import com.jesuslcorominas.mesademando.ui.board.zoomToPlay
 import com.jesuslcorominas.mesademando.ui.game.ai.AiActivity
@@ -168,6 +169,7 @@ internal fun GameScreen(
     // other keys of the AI's effect do not change then, and nothing else would start it again.
     var aiResumes by remember(session) { mutableIntStateOf(0) }
     val animation by rememberUpdatedState(LocalAnimationLevel.current)
+    val diceAnimation by rememberUpdatedState(diceLevel(LocalAnimationLevel.current))
     val aiPlays = driver.plays(state)
 
     /** What saving keeps now ([AiTurnDriver.savable]). */
@@ -195,7 +197,7 @@ internal fun GameScreen(
     }
     DisposableEffect(saver) { onDispose { saver?.close() } }
     LaunchedEffect(driver, data != null, aiPlays, aiResumes) {
-        if (data != null && aiPlays) driver.run(log, { animation }, ::onLog)
+        if (data != null && aiPlays) driver.run(log, { animation }, { diceAnimation }, ::onLog)
     }
     LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
     LaunchedEffect(session) {

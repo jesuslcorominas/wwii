@@ -3,6 +3,11 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-08
 
+> **Nota (2026-12-31):** las duraciones de la tirada de dados ya no son las de abajo; las fija
+> [DESIGN.md, «Movimiento»](../diseno/DESIGN.md#movimiento). Un combate de la IA espera ahora la tirada entera,
+> con las repeticiones de un empate, y después el tiempo de lectura; con «Reducir movimiento» del sistema, solo la
+> lectura.
+
 ## Contexto
 
 La IA de `core` juega fases completas sobre el motor ([0030](0030-jugador-ia-como-interfaz.md)), pero la
