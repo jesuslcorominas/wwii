@@ -40,6 +40,11 @@ import com.jesuslcorominas.mesademando.core.victory.Victory
 import com.jesuslcorominas.mesademando.ui.board.BoardCamera
 import com.jesuslcorominas.mesademando.ui.board.BoardData
 import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
+import com.jesuslcorominas.mesademando.ui.board.play.GameHistory
+import com.jesuslcorominas.mesademando.ui.board.play.HistoryLine
+import com.jesuslcorominas.mesademando.ui.board.play.HistoryMark
+import com.jesuslcorominas.mesademando.ui.board.play.HistoryMarks
+import com.jesuslcorominas.mesademando.ui.board.play.OtherTurn
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.board.play.PlayableBoard
@@ -57,11 +62,13 @@ import com.jesuslcorominas.mesademando.ui.game.hotseat.PassDeviceScreen
 import com.jesuslcorominas.mesademando.ui.game.hud.EventLog
 import com.jesuslcorominas.mesademando.ui.game.hud.HexDetail
 import com.jesuslcorominas.mesademando.ui.game.hud.HexDetailPanel
+import com.jesuslcorominas.mesademando.ui.game.hud.HistoryPanel
 import com.jesuslcorominas.mesademando.ui.game.hud.HudBar
 import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
 import com.jesuslcorominas.mesademando.ui.game.hud.HudPanel
 import com.jesuslcorominas.mesademando.ui.game.hud.ObjectivesPanel
 import com.jesuslcorominas.mesademando.ui.game.hud.ObjectivesSummary
+import com.jesuslcorominas.mesademando.ui.game.hud.OtherTurnCard
 import com.jesuslcorominas.mesademando.ui.game.hud.PendingWarning
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseButton
@@ -335,7 +342,25 @@ internal fun GameHud(
 
     val hud = remember(log) { HudModel.of(context, state, session.sides, session.yourSides) }
     val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
-    val events = remember(log) { EventLog.of(log) }
+    val history = remember(log) { GameHistory.of(log) }
+    // The line of the history picked to see on the map; a new log (a play, an undo) lets it go.
+    var picked by remember(log) { mutableStateOf<HistoryLine?>(null) }
+    // Its marks need the state before its action, played again from the start: off the main thread. A mark is
+    // shown only with the line it was worked out for, and only while the history is open.
+    val worked by produceState<Pair<HistoryLine, HistoryMark>?>(null, log, picked, compute) {
+        val line = picked
+        value = if (line == null) null else line to withContext(compute) { HistoryMarks.of(log, line) }
+    }
+    val historyMark = worked?.takeIf { panel == HudPanel.History && it.first == picked }?.second
+    // Each tap on a line, the one already picked too, takes the map back to it.
+    var taps by remember(log) { mutableIntStateOf(0) }
+    LaunchedEffect(historyMark, taps) { historyMark?.focus?.let { camera.zoomToPlay(data, it, density) } }
+    // What the others did since the side in control played last, when that side is played here: shown on its
+    // turn, until closed. It only knows which sides are played here, so it tells the turn of the AI, of another
+    // person on this device or of a player online the same.
+    val otherTurn = remember(log) { OtherTurn.forActive(log, history, session.seats, session.yourSides) }
+    var seenUpTo by remember(session) { mutableIntStateOf(-1) }
+    val unseen = otherTurn?.takeIf { it.range.last > seenUpTo }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
     // Looking for the counters that can still move searches the reach of each one: off the composition, for
     // the text under the button. A count is kept with the log it was worked out for and shown only with that
@@ -372,7 +397,21 @@ internal fun GameHud(
                 return@PlayableBoard
             }
             when (val shown = panel) {
-                HudPanel.Summary -> SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                // The card takes the place of the summary until it is closed: on a phone in portrait the panel has
+                // no room for both, and the card leads to the history by itself.
+                HudPanel.Summary ->
+                    if (unseen != null) {
+                        OtherTurnCard(
+                            context,
+                            unseen,
+                            onDetail = { panel = HudPanel.History },
+                            onClose = { seenUpTo = unseen.range.last },
+                        )
+                    } else {
+                        SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
+                            panel = HudPanel.Objectives
+                        }
+                    }
                 HudPanel.Objectives ->
                     Scrolling {
                         ObjectivesPanel(
@@ -382,10 +421,28 @@ internal fun GameHud(
                             onClose = { panel = HudPanel.Summary },
                         )
                     }
+                HudPanel.History ->
+                    HistoryPanel(
+                        context,
+                        history,
+                        session.sides,
+                        selected = picked,
+                        onLine = {
+                            picked = it
+                            taps++
+                        },
+                        onClose = {
+                            picked = null
+                            panel = HudPanel.Summary
+                        },
+                    )
                 is HudPanel.Hex -> {
                     val detail = remember(log, shown.hex) { HexDetail.of(context, state, shown.hex) }
                     if (detail == null) {
-                        SummaryPanel(context, objectives, events) { panel = HudPanel.Objectives }
+                        SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
+                            panel =
+                                HudPanel.Objectives
+                        }
                     } else {
                         Scrolling { HexDetailPanel(context, detail) { panel = HudPanel.Summary } }
                     }
@@ -420,7 +477,7 @@ internal fun GameHud(
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },
-        marks = (aiActivity as? AiActivity.Playing)?.highlights ?: BoardHighlights.NONE,
+        marks = (aiActivity as? AiActivity.Playing)?.highlights ?: historyMark?.highlights ?: BoardHighlights.NONE,
     )
 }
 
