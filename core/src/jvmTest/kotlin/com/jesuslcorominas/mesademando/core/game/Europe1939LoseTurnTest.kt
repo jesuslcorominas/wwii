@@ -72,7 +72,11 @@ class Europe1939LoseTurnTest {
         return state
     }
 
-    private fun lostAfterEveryAction(scenario: Int) {
+    /** Loses the turn before every action of a game of each ruleset; [also] is what only this scenario has to show. */
+    private fun lostAfterEveryAction(
+        scenario: Int,
+        also: Set<Seen> = emptySet(),
+    ) {
         val seen = mutableSetOf<Any>()
         for (preset in Europe1939Rulesets.all) {
             val context = Europe1939AiWorld.context(Europe1939AiWorld.scenarios[scenario], preset)
@@ -87,7 +91,7 @@ class Europe1939LoseTurnTest {
         }
         val wanted: Set<Any> =
             StandardRuleset.PHASES.toSet() + StandardRuleset.DEPLOYMENT + Seen.ADVANCE_OPEN + Seen.ATTACKS_OWED +
-                Seen.PLACED + Seen.GAME_OVER
+                Seen.PLACED + Seen.GAME_OVER + also
         assertEquals(emptySet(), wanted - seen)
     }
 
@@ -95,7 +99,7 @@ class Europe1939LoseTurnTest {
     fun anyMomentOfTheFirstScenario() = lostAfterEveryAction(0)
 
     @Test
-    fun anyMomentOfTheSecondScenario() = lostAfterEveryAction(1)
+    fun anyMomentOfTheSecondScenario() = lostAfterEveryAction(1, also = setOf(Seen.ABOARD))
 
     @Test
     fun anyMomentOfTheThirdScenario() = lostAfterEveryAction(2)

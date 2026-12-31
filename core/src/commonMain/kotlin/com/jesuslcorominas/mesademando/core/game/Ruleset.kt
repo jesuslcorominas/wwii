@@ -67,8 +67,8 @@ interface Ruleset {
 
     /**
      * The kinds of action, besides [GameAction.EndPhase] and [GameAction.LoseTurn], that [phase] can accept:
-     * what a player may do in it. A query for the players (the interface and the AI) so that they never compare phase ids; whether
-     * a given action is legal is still up to [resolve]. By default, none.
+     * what a player may do in it. A query for the players (the interface and the AI) so that they never compare
+     * phase ids; whether a given action is legal is still up to [resolve]. By default, none.
      */
     fun actionsIn(phase: PhaseId): Set<KClass<out GameAction>> = emptySet()
 
@@ -83,9 +83,9 @@ interface Ruleset {
     ): Map<CounterId, List<HexCoord>> = emptyMap()
 
     /**
-     * Applies every action but [GameAction.EndPhase] and [GameAction.LoseTurn], which the engine handles. [action] has already
-     * passed the structural checks. All randomness must come from [dice]. By default every action is
-     * rejected as [EngineRejection.NotSupported].
+     * Applies every action but [GameAction.EndPhase] and [GameAction.LoseTurn], which the engine handles.
+     * [action] has already passed the structural checks. All randomness must come from [dice]. By default every
+     * action is rejected as [EngineRejection.NotSupported].
      */
     fun resolve(
         context: GameContext,
