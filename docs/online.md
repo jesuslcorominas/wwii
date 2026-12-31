@@ -3,9 +3,11 @@
 Qué se guarda de una partida online, quién puede cambiarlo, qué comprueba cada parte y con qué interfaz lo
 usa la app. El motor, las reglas de Firestore y las pantallas se escriben a partir de este documento.
 
-> Estado: diseño. No hay todavía código ni SDK. El proyecto de Firebase de desarrollo existe, en el plan
-> gratuito, y aún no se ha probado nada en él. El modelo sale de un prototipo desechable probado solo contra el
-> emulador de Firestore; lo que cambió después está sin probar. Ver [Sin comprobar](#14-sin-comprobar).
+> Estado: el módulo `:online` tiene las interfaces, el replay, el veredicto y un repositorio y una cuenta en
+> memoria. Faltan la clase que lleva la partida, las reglas de Firestore, el SDK y las pantallas. El proyecto
+> de Firebase de desarrollo existe, en el plan gratuito, y aún no se ha probado nada en él. El modelo
+> sale de un prototipo desechable probado solo contra el emulador de Firestore; lo que cambió después está sin
+> probar contra Firestore. Ver [Sin comprobar](#14-sin-comprobar).
 
 Decisión de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
 
@@ -80,7 +82,7 @@ también los que aún no tienen valor; qué se escribe en cada momento está en
 | `createdAt` | hora | crear | Con `roomDays`, da la caducidad de la sala |
 | `uids` | lista de uid, máximo `players` | crear, unirse, salir | Jugadores por asiento. El 0 es el creador |
 | `names` | mapa uid → texto (1 a 20) o nulo | crear, unirse, salir, borrar nombre | Nombre corto de cada uno; nulo si borró la cuenta |
-| `seeds` | mapa uid → hex, 32 | unirse, salir, empezar | Mitades de semilla ya enseñadas. La del creador no está hasta empezar |
+| `seeds` | mapa uid → hex, 32, en minúsculas | unirse, salir, empezar | Mitades de semilla ya enseñadas. La del creador no está hasta empezar |
 | `state` | texto | cada operación | Ver [§3](#3-estados-y-operaciones) |
 | `open` | booleano | cada operación | Falso si `state` es final. Es el filtro de «Mis partidas» |
 | `op` | texto | cada operación | Última operación. Dice a las reglas qué rama comprobar |
@@ -112,7 +114,7 @@ El id es el número en texto, sin ceros delante: `1`, `2`… Se ordena por el ca
 | `actions` | texto, 3 a 50.000 caracteres | Lista JSON de acciones, con el formato de `GameJson` |
 | `next` | `same`, `turn` u `over` | Qué viene después: sigue el mismo turno, empieza otro o acabó la partida |
 | `nextUid` | uid o nulo | Con `turn`, quién lo juega (puede ser el mismo). Si no, nulo |
-| `key` | hex, 32 | Clave al azar para reintentar sin duplicar |
+| `key` | hex, 32, en minúsculas | Clave al azar para reintentar sin duplicar |
 | `at` | hora | Cuándo se escribió |
 
 Lo leen los jugadores. Solo se crea: nunca se edita ni se borra, tampoco al borrar la cuenta.
@@ -293,7 +295,8 @@ No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá
 
 ## 5. Plazo y turno perdido
 
-- El plazo vence en `turnStartedAt` más `deadlineMinutes`. La app enseña la cuenta con el reloj del móvil,
+- El plazo vence al pasar de `turnStartedAt` más `deadlineMinutes`, no al llegar a ese instante. Igual con la
+  caducidad de la sala: `createdAt` más `roomDays`. La app enseña la cuenta con el reloj del móvil,
   pero deciden las reglas con la hora del servidor.
 - **Quien llega tarde todavía puede enviar si nadie ha reclamado.** No renueva su plazo: con `same` no cambia,
   y el rival puede reclamar en cualquier momento. Si cierra el turno, vale como a tiempo.
@@ -319,7 +322,9 @@ crear, así que las dos opciones pueden convivir y añadir una después no rompe
 | Escrituras por partida (medido, [§13](#13-coste)) | 66 a 108 | 138 a 221 |
 
 **Común a las dos:** semilla en dos mitades, solo la última acción de un envío tira dados y un envío por
-combate. La mezcla de semillas es una función del motor, igual en todas las plataformas.
+combate. La mezcla de semillas es una función del motor (`SeedMix`), igual en todas las plataformas: se juntan
+los textos de todas las mitades, en orden de asiento, se calcula su SHA-256 y la semilla son los 8 primeros
+bytes, como entero de 64 bits con signo y el más significativo primero.
 
 **Nombres reservados** para `rival_values`. Con `seed` estos campos no existen y las reglas los rechazan:
 
@@ -353,7 +358,7 @@ señala a nadie y no se marca nada.
 | # | Condición | Veredicto |
 |---|---|---|
 | 1 | `state = voided` | Anulada por versión, sin ganador |
-| 2 | La compatibilidad de la partida no es la de la app | **No se puede comprobar.** No se señala a nadie |
+| 2 | La compatibilidad de la partida no es la de la app, o la app no conoce su modelo de dados, su escenario o su reglamento, o `sides` y `firstSeat` no son los del escenario | **No se puede comprobar.** No se señala a nadie |
 | 3 | Algún envío no pasa el replay | **No válida, sin ganador.** Se dice qué envío y de quién: el primero que falla |
 | 4 | El replay llega al final | El resultado del motor |
 | 5 | `left` tiene valor | Pierde quien dejó la partida |
@@ -365,8 +370,11 @@ Un envío pasa el replay si, en orden:
 1. Se puede leer y trae al menos una acción, todas del bando activo.
 2. `play` lo firma quien lleva ese bando y no contiene turnos perdidos; `lost_turn` lo firma otro y es una
    sola acción `LoseTurn`.
-3. El motor acepta todas las acciones y solo la última tira dados.
-4. `next` y `nextUid` son los que salen del estado resultante.
+3. El motor acepta todas las acciones y solo la última tira dados. Si una hace fallar al motor, cuenta como
+   rechazada: el replay nunca se interrumpe por lo que escriba el rival.
+4. `next` y `nextUid` son los que salen de comparar el estado de antes del envío con el de después. Un envío puede
+   cerrar un turno y seguir en el siguiente si es del mismo bando y no hubo tirada: declara `turn` una vez, y el
+   plazo se renueva una sola vez.
 
 Una app honrada revisa cada envío al recibirlo. En cuanto uno falla deja de jugar, vuelve a leer del servidor
 la partida y la lista entera, y repite el veredicto. Solo si sigue fallando la marca como no válida; si no puede
@@ -391,7 +399,8 @@ falló dos veces:
 
 ## 8. Compatibilidad
 
-Un número entero en el código de la app. **Sube solo si cambian** las reglas, los datos de juego, el formato de
+Un número entero en el código de la app (`ONLINE_COMPAT`, en `:online`). **Sube solo si cambian** las reglas, los
+datos de juego, el formato de
 las acciones o este contrato, de forma que la misma partida pudiera dar otro resultado o no leerse. Los cambios
 de textos, imagen o interfaz no lo suben. **Cada publicación que toque el motor o los datos revisa si hay que
 subirlo.** Una app juega solo su número; los cambios se agrupan para que suba poco.
@@ -409,7 +418,8 @@ subirlo.** Una app juega solo su número; los cambios se agrupan para que suba p
 - **Si se olvida:** las apps antiguas siguen creando partidas entre ellas, y las partidas antiguas no se pueden
   anular desde la nueva, solo abandonar. Se arregla subiéndolo.
 - **Si se sube de más:** nadie puede crear, unirse ni empezar, y las partidas en curso se pueden anular.
-- Si falta el documento, no se puede crear ni unirse. Se crea al montar cada proyecto de Firebase.
+- Si falta el documento, no se puede crear, unirse, empezar ni anular (`Rejected`), y `requiredCompat()` da
+  `Unexpected`. Se crea al montar cada proyecto de Firebase.
 
 Límite aceptado: tras subir el número, quien va perdiendo una partida antigua también puede anularla.
 
@@ -511,7 +521,10 @@ interface OnlineGameRepository {
     /** Finished ones, newest first, in pages of 20. */
     suspend fun closedGames(after: OnlineGame? = null): OnlineResult<List<OnlineGame>>
 
-    /** If the room is deleted it emits `Failure(RoomNotFound)` and ends. */
+    /**
+     * If the room is deleted it emits `Failure(RoomNotFound)` and ends. If it can no longer be read, because
+     * somebody else took the last seat, it emits `Failure(RoomFull)` and ends.
+     */
     fun observeGame(id: OnlineGameId): Flow<OnlineResult<OnlineGame>>
 
     /**
@@ -574,14 +587,14 @@ servidor y deduce el error**. Esa relectura también gasta cuota.
 | `NotSignedIn` | No hay sesión |
 | `QuotaExceeded` | Se agotó la cuota del plan |
 | `RoomNotFound` | El código no existe: mal escrito, sala cerrada o partida ya empezada |
-| `RoomFull` | El código existe, pero la sala ya no admite a nadie |
+| `RoomFull` | El código existe, pero la sala ya no admite a nadie. También, al seguirla antes de unirse, si otro ocupa el último asiento |
 | `RoomExpired` | La sala ha caducado (`roomDays`) |
-| `OwnRoom` | El creador intenta unirse a su sala |
+| `OwnRoom` | El creador busca su sala o intenta unirse a ella, aunque haya caducado: desde ella puede cerrarla |
 | `UpdateRequired(required: Int)` | `config/online` pide más que la partida |
 | `NotYourTurn` | El turno es de otro |
 | `DeadlineNotOver` | Se reclama antes de tiempo |
 | `TurnClaimed` | El rival reclamó el turno antes de que entrara el envío |
-| `OutOfDate` | El número ya está usado por otro motivo, o la sala ha cambiado (se fue el invitado, o ya empezó): hay que recargar |
+| `OutOfDate` | El número ya está usado por otro motivo, la sala ha cambiado (se fue el invitado, o ya empezó) o el ausente volvió antes de darlo por retirado: hay que recargar |
 | `GameClosed(state: OnlineGameState)` | La partida ya no está en juego |
 | `Rejected` | Denegado sin que la relectura lo explique |
 | `Unexpected(detail: String)` | Cualquier otro. Va también a `CrashReporter`, sin uid ni nombres |
@@ -624,6 +637,8 @@ interface OnlineAccount {
 sealed interface AccountResult {
     data object Done : AccountResult
     data object NoConnection : AccountResult
+    /** The quota of the plan ran out. */
+    data object QuotaExceeded : AccountResult
     /** Signed in, but there is no profile and no name was given: ask for it and call `rename`. */
     data object NameNeeded : AccountResult
     /** That Google account already has a player. */
@@ -636,6 +651,7 @@ sealed interface AccountResult {
     data object SignInAgain : AccountResult
     /** The data is gone, but the empty identifier could not be deleted. */
     data object IdentifierKept : AccountResult
+    /** Also without a session, or with a name that is not valid: the app checks both before. */
     data class Unexpected(val detail: String) : AccountResult
 }
 ```

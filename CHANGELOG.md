@@ -184,6 +184,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
 - En `core`, la acción `LoseTurn`, con la que el turno de un bando se cierra solo para las partidas online: coloca
   lo pendiente, no mueve ni ataca y perdona los ataques obligatorios. Aún no se usa en ninguna pantalla.
+- Módulo `:online` con la base de la partida online: interfaces de la partida y de la cuenta, el replay que
+  comprueba cada envío, el veredicto y un repositorio y una cuenta en memoria. En `core`, la mezcla de semillas y
+  la lectura y escritura de una lista de acciones. Aún no se usa en ninguna pantalla.
 - Despliegue inicial y refuerzos jugables en el tablero. En las fases de colocación, el panel del HUD
   muestra la bandeja del bando: las naciones con fichas por colocar y, de la elegida, cuántas quedan de
   cada tipo. Al elegir un tipo se resaltan los hexes donde el reglamento deja colocar la siguiente ficha, y

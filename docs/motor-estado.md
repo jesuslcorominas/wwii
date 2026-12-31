@@ -575,6 +575,10 @@ Reglas en [Reglamento configurable](reglamento.md#despliegue-y-refuerzos-15); de
   igual de probables.
 - `Dice` envuelve el generador durante una acción: `roll(caras)` tira un dado y lo anota;
   `nextInt(bound)` da un número sin anotarlo (desempates, barajar). No sale nunca de un `apply`.
+- `SeedMix.seedOf(mitades)` saca la semilla de una partida entre varios jugadores: cada uno pone una mitad de 32
+  cifras hexadecimales y ninguno elige el resultado solo. La fórmula está en
+  [Partida online](online.md#6-dados). Usa `Sha256`, escrito en el motor para que dé lo mismo en todas las
+  plataformas sin una librería.
 - No hay otra fuente de aleatoriedad: nada de `kotlin.random` ni de la hora del sistema.
 
 ## Formato JSON
@@ -585,6 +589,8 @@ rechazan. Un documento de una versión que no se lee o mal formado lanza `Invali
 con la lista de problemas; decodificar no comprueba las reglas, eso lo hace el replay.
 `readSavedGame` lee una partida guardada sin lanzar: devuelve `SavedGameReading.Read` (con
 `migratedFrom` si venía de una versión anterior) o `SavedGameReading.Unreadable` con los problemas.
+`encodeActions` / `decodeActions` son para una lista de acciones suelta, como la de un envío de la partida online:
+el mismo texto que en `actions`, sin número de versión.
 
 `SavedGame` es el estado inicial, las acciones y, si se conocen, los asientos (`seats`, `PlayerSeats`) y el
 perfil de la IA (`aiProfile`). El replay no usa ninguno de los dos: la IA juega con acciones normales.
