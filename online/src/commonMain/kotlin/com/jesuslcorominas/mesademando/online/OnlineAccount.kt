@@ -68,6 +68,7 @@ sealed interface AccountResult {
     /** The data is gone, but the empty identifier could not be deleted. */
     data object IdentifierKept : AccountResult
 
+    /** Also without a session, or with a name that is not valid: the app checks both before. */
     data class Unexpected(
         val detail: String,
     ) : AccountResult
