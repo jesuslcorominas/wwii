@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -117,9 +118,64 @@ internal fun Die3D(
             faces.distinct().associateWith { measurer.measure(it.toString(), style) }
         }
     val wear = remember(seat, faces.size, material) { Wear.of(seat, mesh, material.age) }
+    val tools = remember(mesh, scale, material, wear) { DrawingTools(mesh, scale, material, wear) }
     Canvas(modifier.size(size)) {
-        drawDie(mesh, faces, rotation, material, value, scale, shift, numbers, wear)
+        drawDie(mesh, faces, rotation, material, value, scale, shift, numbers, wear, tools)
     }
+}
+
+/**
+ * What drawing a die needs that does not change while it rolls, made once and not each frame: its paths and the
+ * matrix of a face to fill again, and its gradients, around the centre of the die or of a face.
+ */
+private class DrawingTools(
+    mesh: DieMesh,
+    scale: Float,
+    material: DieMaterial,
+    wear: Wear,
+) {
+    val hull = Path()
+    val inner = Path()
+    val local = Matrix()
+    val reach = mesh.radius * scale
+
+    /** The shadow on the table, around its centre. */
+    val shadow =
+        Brush.radialGradient(
+            listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent),
+            Offset.Zero,
+            reach * 0.95f,
+        )
+
+    /** Light from above and the table's shadow from below, around the centre of the die. */
+    val shading =
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.08f),
+            0.5f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.32f),
+            startY = -reach,
+            endY = reach,
+        )
+
+    /** A gleam of the polish at the top left of the die. */
+    val gleamAt = Offset(-reach * 0.35f, -reach * 0.4f)
+    val gleam = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), gleamAt, reach * 0.7f)
+
+    /** The stains of each face, where they lie on it. */
+    val stains: List<List<Brush?>> =
+        wear.marks.map { marks ->
+            marks.map { mark ->
+                if (mark.kind != Mark.Kind.STAIN) {
+                    null
+                } else {
+                    Brush.radialGradient(
+                        listOf(material.deep.copy(alpha = mark.alpha), Color.Transparent),
+                        center = Offset(mark.x1 * scale, mark.y1 * scale),
+                        radius = mark.width * scale,
+                    )
+                }
+            }
+        }
 }
 
 /** The side of a die in the combat panel; it goes down to [DIE_MIN_DP] when many have to fit. */
@@ -140,6 +196,7 @@ private fun DrawScope.drawDie(
     shift: Offset,
     numbers: Map<Int, TextLayoutResult>,
     wear: Wear,
+    tools: DrawingTools,
 ) {
     val centre =
         Offset(
@@ -147,17 +204,10 @@ private fun DrawScope.drawDie(
             this.size.height / 2 + shift.y * this.size.height,
         )
     // The shadow on the table stays under the die, squashed and soft, whatever it turns.
-    val shadow = mesh.radius * scale
-    val shadowCentre = Offset(centre.x, this.size.height / 2 + shadow * 0.78f)
-    drawOval(
-        Brush.radialGradient(
-            listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent),
-            center = shadowCentre,
-            radius = shadow * 0.95f,
-        ),
-        topLeft = Offset(shadowCentre.x - shadow * 0.95f, shadowCentre.y - shadow * 0.26f),
-        size = Size(shadow * 1.9f, shadow * 0.52f),
-    )
+    val shadow = tools.reach
+    translate(centre.x, this.size.height / 2 + shadow * 0.78f) {
+        drawOval(tools.shadow, Offset(-shadow * 0.95f, -shadow * 0.26f), Size(shadow * 1.9f, shadow * 0.52f))
+    }
     val visible = mesh.faces.indices.filter { rotation.apply(mesh.faces[it].normal).z > 0.02f }
     val ordered = visible.sortedBy { rotation.apply(mesh.faces[it].centre).z }
     val cube = mesh.faces.size == 6
@@ -167,14 +217,15 @@ private fun DrawScope.drawDie(
         return Offset(centre.x + p.x * scale, centre.y - p.y * scale)
     }
     // The die is convex: its outline is the hull of its corners, rounded as the years rounded it.
-    val hull = Path()
+    val hull = tools.hull
+    hull.rewind()
     hull.roundedPolygon(
         convexHull(mesh.faces.flatMap { face -> face.corners.map(::project) }),
         (if (cube) 0.2f else 0.1f) * scale,
     )
     val innerRound = (if (cube) 0.13f else 0.05f) * scale
     val bevel = if (cube) 0.07f else 0.06f
-    val inner = Path()
+    val inner = tools.inner
     // Around the die and not the box: when it hops or turns it goes out of its box.
     val around = Offset(centre.x - shadow, centre.y - shadow)
     val aroundSize = Size(shadow * 2, shadow * 2)
@@ -195,7 +246,8 @@ private fun DrawScope.drawDie(
             val up = rotation.apply(face.up)
             val at = rotation.apply(face.centre)
             val local =
-                Matrix().apply {
+                tools.local.apply {
+                    reset()
                     values[Matrix.ScaleX] = right.x
                     values[Matrix.SkewY] = -right.y
                     values[Matrix.SkewX] = -up.x
@@ -209,32 +261,16 @@ private fun DrawScope.drawDie(
                 ((normal.z - 0.6f) / 0.25f).coerceIn(0.55f, 1f) * ((normal.z - 0.15f) / 0.25f).coerceIn(0f, 1f)
             clipPath(inner) {
                 withTransform({ transform(local) }) {
-                    drawFace(shown, faces, material, scale, numbers, wear.marks[index % wear.marks.size], strength)
+                    val marks = index % wear.marks.size
+                    drawFace(shown, faces, material, scale, numbers, wear.marks[marks], tools.stains[marks], strength)
                 }
             }
         }
         // Light from above and a gleam of the polish at the top left; the table's shadow from below.
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.08f),
-                0.5f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.32f),
-                startY = centre.y - shadow,
-                endY = centre.y + shadow,
-            ),
-            around,
-            aroundSize,
-        )
-        val gleam = centre + Offset(-shadow * 0.35f, -shadow * 0.4f)
-        drawCircle(
-            Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                center = gleam,
-                radius = shadow * 0.7f,
-            ),
-            shadow * 0.7f,
-            gleam,
-        )
+        translate(centre.x, centre.y) {
+            drawRect(tools.shading, Offset(-shadow, -shadow), aroundSize)
+            drawCircle(tools.gleam, shadow * 0.7f, tools.gleamAt)
+        }
     }
 }
 
@@ -292,6 +328,7 @@ private fun DrawScope.drawFace(
     scale: Float,
     numbers: Map<Int, TextLayoutResult>,
     marks: List<Mark>,
+    stains: List<Brush?>,
     strength: Float,
 ) {
     fun at(
@@ -299,18 +336,9 @@ private fun DrawScope.drawFace(
         y: Float,
     ) = Offset(x * scale, y * scale)
     // The bone first: its stains and its grain, under the number.
-    for (mark in marks) {
+    marks.forEachIndexed { i, mark ->
         when (mark.kind) {
-            Mark.Kind.STAIN ->
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(material.deep.copy(alpha = mark.alpha), Color.Transparent),
-                        center = at(mark.x1, mark.y1),
-                        radius = mark.width * scale,
-                    ),
-                    mark.width * scale,
-                    at(mark.x1, mark.y1),
-                )
+            Mark.Kind.STAIN -> stains[i]?.let { drawCircle(it, mark.width * scale, at(mark.x1, mark.y1)) }
             Mark.Kind.GRAIN ->
                 drawLine(
                     (if (mark.light) material.edge else material.deep).copy(alpha = mark.alpha),

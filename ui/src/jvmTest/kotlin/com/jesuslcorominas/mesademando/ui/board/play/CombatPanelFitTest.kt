@@ -18,19 +18,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.mesademando.core.combat.BattleKind
+import com.jesuslcorominas.mesademando.core.combat.CombatRound
+import com.jesuslcorominas.mesademando.core.combat.CombatWinner
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.RealData
+import com.jesuslcorominas.mesademando.ui.composed
 import com.jesuslcorominas.mesademando.ui.game.hud.HudBar
 import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseButton
+import com.jesuslcorominas.mesademando.ui.labels
+import com.jesuslcorominas.mesademando.ui.layoutBounds
+import com.jesuslcorominas.mesademando.ui.nodes
 import com.jesuslcorominas.mesademando.ui.onScene
 import com.jesuslcorominas.mesademando.ui.resources.Res
 import com.jesuslcorominas.mesademando.ui.resources.combat_hint_declaring
 import com.jesuslcorominas.mesademando.ui.rulebook.LocalOpenRule
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.AppLanguage
+import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -136,7 +146,90 @@ class CombatPanelFitTest {
         }
     }
 
+    /**
+     * The verdict of a combat played shows whole on the narrowest phone, short or not, with the default and the
+     * largest text, whatever dice each side threw: the panel of [PORTRAIT_PANEL_SHARE] with the phase button at its
+     * foot, under the bars of the system.
+     */
+    @Test
+    fun theVerdictOfACombatPlayedShowsWholeOnANarrowPhone() {
+        val wrong = mutableListOf<String>()
+        for (ruleset in listOf(RealGames.CLASSIC, RealGames.ADVANCED)) {
+            val log = RealGames.atCombat(ruleset)
+            val faces = log.context.ruleset.config.combat.system.faces
+            val next = PhaseAdvance.nextStop(log.context, log.state)
+            for ((attackers, defenders) in listOf(1 to 1, 2 to 1, 3 to 2)) {
+                val round =
+                    CombatRound(
+                        List(attackers) { 5 },
+                        List(defenders) { 4 },
+                        List(attackers) { faces[it % faces.size] },
+                        List(defenders) { faces[(it + 1) % faces.size] },
+                    )
+                val outcome =
+                    CombatPanelModel.Outcome(
+                        BattleKind.SURFACE,
+                        emptyList(),
+                        emptyList(),
+                        listOf(round),
+                        CombatWinner.ATTACKER,
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                    )
+                val model = CombatPanelModel(0, CombatPanelModel.Stage.Played(outcome))
+                for (heightDp in listOf(640, 740)) {
+                    for (scale in listOf(AppSettings.DEFAULT_TEXT_SCALE, AppSettings.TEXT_SCALE_RANGE.last)) {
+                        composed(AppLanguage.SPANISH, NARROW_DP, heightDp, scale, content = {
+                            BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = SYSTEM_BARS_DP.dp)) {
+                                val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
+                                Column(Modifier.fillMaxSize()) {
+                                    Box(Modifier.weight(1f).fillMaxWidth())
+                                    Column(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)) {
+                                        Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                                            CombatPanel(
+                                                log.context,
+                                                style,
+                                                model,
+                                                AnimationLevel.NONE,
+                                                {},
+                                                {},
+                                                {},
+                                                {},
+                                                {},
+                                                Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                        PhaseButton(next, 0, false, true, false, {}, {})
+                                    }
+                                }
+                            }
+                        }) { scene ->
+                            // Time for the panel to scroll to the verdict.
+                            repeat(10) { scene.render((it + 10) * 100_000_000L).close() }
+                            val verdict = scene.nodes().first { node -> node.labels.any { it == "VICTORIA" } }
+                            val whole = verdict.layoutBounds.height
+                            val shown = verdict.boundsInRoot.height
+                            if (shown < whole - 1f) {
+                                wrong +=
+                                    "$ruleset ${attackers}v$defenders, $NARROW_DP×$heightDp, $scale %: $shown of $whole px"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
     private companion object {
+        const val NARROW_DP = 360
+
+        /** The bars of the system above and below the app, on a phone with no notch. */
+        const val SYSTEM_BARS_DP = 24
+
         const val WIDTH_DP = 390
         const val HEIGHT_DP = 844
         const val DENSITY = 3

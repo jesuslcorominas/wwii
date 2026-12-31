@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -405,21 +409,15 @@ private fun Played(
     outcome: CombatPanelModel.Outcome,
     content: Color,
 ) {
+    // The dice where they stopped, the round that decided, and the verdict right under them, so that a phone shows
+    // both without scrolling; then what each die made, round after round.
+    outcome.rounds.lastOrNull()?.let {
+        DiceGroups(context.ruleset.config.combat.system.faces, it, outcome.rounds.lastIndex, progress = 1f)
+    }
+    Verdict(context, outcome, content)
     val several = outcome.rounds.size > 1
     outcome.rounds.forEachIndexed { index, round ->
         if (several) Text(stringResource(Res.string.combat_round, index + 1), color = content, fontSize = 13.sp)
-        if (index == outcome.rounds.lastIndex) {
-            // The dice where they stopped, the round that decided, with what each one makes under them.
-            DiceGroups(
-                context.ruleset.config.combat.system.faces,
-                round,
-                index,
-                progress = 1f,
-                attackerDetail = { Totals(round.attackerFaces, round.attacker, content) },
-                defenderDetail = { Totals(round.defenderFaces, round.defender, content) },
-            )
-            return@forEachIndexed
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -439,7 +437,6 @@ private fun Played(
             }
         }
     }
-    Verdict(context, outcome, content)
 }
 
 /** What each die of a side made: its face and, with the factors and bonuses, its result. */
@@ -466,6 +463,9 @@ private fun Verdict(
             CombatWinner.DEFENDER -> Res.string.combat_defender_wins
             null -> Res.string.combat_no_effect
         }
+    // On a phone too short for the dice and the verdict, the panel scrolls to the verdict when it appears.
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(inView) { inView.bringIntoView() }
     Column(
         Modifier
             .fillMaxWidth()
@@ -480,7 +480,7 @@ private fun Verdict(
             stringResource(verdict).uppercase(),
             color = AppColors["on-primary-container"],
             style = AppTheme.type.headlineLg,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.bringIntoViewRequester(inView).semantics { heading() },
         )
         if (outcome.casualtyRolls.isNotEmpty()) {
             Text(
