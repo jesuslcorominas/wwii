@@ -172,6 +172,65 @@ class GameHudReplayTest {
     }
 
     @Test
+    fun `paused step by step, a change of pace and resume go on at the new pace`() {
+        // A step waits for «next»; paused, the pace goes to slow; resumed, it goes on with no «next».
+        val settings = settings()
+        applyAppLocale("es")
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
+            SettingsHost(settings) { AppTheme { GameHud(data, session, log, compute = Dispatchers.Unconfined) {} } }
+        }) { scene ->
+            var time = frames(scene, 0L)
+            assertNotNull(scene.node(OPEN)).click()
+            time = frames(scene, time)
+            val waiting = progress(scene).first
+            assertNotNull(scene.node("Pausa")).click()
+            time = live(scene, time, FRAME_MILLIS * 4)
+            settings.update { it.copy(otherTurnPace = OtherTurnPace.SLOW) }
+            time = live(scene, time, SLOW_SHOWN_MILLIS)
+            assertEquals(waiting, progress(scene).first, "paused, the change of pace does not move it on")
+            assertNotNull(scene.node("Seguir")).click()
+            live(scene, time, SLOW_SHOWN_MILLIS)
+            assertTrue(progress(scene).first > waiting + 1, "resumed, it goes on by itself at the slow pace")
+        }
+    }
+
+    @Test
+    fun `going from slow to normal does not cut short the step on screen`() {
+        val settings =
+            SettingsRepository(InMemoryKeyValueStore()).apply {
+                update {
+                    it.copy(
+                        language = AppLanguage.SPANISH,
+                        animations = AnimationLevel.NONE,
+                        otherTurnPace = OtherTurnPace.SLOW,
+                    )
+                }
+            }
+        applyAppLocale("es")
+        onScene(WIDTH, HEIGHT, Density(1f), content = {
+            SettingsHost(settings) { AppTheme { GameHud(data, session, log, compute = Dispatchers.Unconfined) {} } }
+        }) { scene ->
+            var time = frames(scene, 0L)
+            assertNotNull(scene.node(OPEN)).click()
+            time = frames(scene, time)
+            // Just as a step reaches the board, which stays at least a second at the slow pace.
+            val first = progress(scene).first
+            val end = System.currentTimeMillis() + SLOW_SHOWN_MILLIS
+            while (progress(scene).first == first && System.currentTimeMillis() < end) {
+                time = live(scene, time, FRAME_MILLIS)
+            }
+            val shown = progress(scene).first
+            assertTrue(shown > first, "the slow pace moves it on")
+            settings.update { it.copy(otherTurnPace = OtherTurnPace.NORMAL) }
+            time = live(scene, time, SHORT_LOOK_MILLIS)
+            assertEquals(shown, progress(scene).first, "the step on screen is not cut short")
+            settings.update { it.copy(otherTurnPace = OtherTurnPace.SLOW) }
+            live(scene, time, SHORT_LOOK_MILLIS)
+            assertEquals(shown, progress(scene).first, "nor going back to slow")
+        }
+    }
+
+    @Test
     fun `at its end it can be played again`() {
         val settings = settings()
         applyAppLocale("es")
@@ -326,5 +385,8 @@ class GameHudReplayTest {
 
         /** Long enough at the slow pace for a few steps. */
         const val SLOW_SHOWN_MILLIS = 3_500L
+
+        /** Well under the second a step stays at the slow pace. */
+        const val SHORT_LOOK_MILLIS = 300L
     }
 }

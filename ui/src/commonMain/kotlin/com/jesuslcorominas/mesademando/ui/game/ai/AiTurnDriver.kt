@@ -55,8 +55,9 @@ sealed interface AiActivity {
  * Plays the phases of the sides the AI plays (every side not in [yourSides]) in a game of the interface.
  * Each phase is worked out by [player] on [compute], off the main thread, and its actions are then applied
  * to the log with the engine and handed out one by one by a [TurnPlayback], each kept on screen as long as
- * [AiPacing] says for the level of animation and the pace of the turn of the others. The pace only decides when an action is shown, never which: the actions are the
- * ones of [player], in its order, whatever the level, a skip or a pause.
+ * [AiPacing] says for the level of animation and the pace of the turn of the others. The pace only decides when
+ * an action is shown, never which: the actions are the ones of [player], in its order, whatever the level, a skip
+ * or a pause.
  *
  * While a phase is being played, [phaseStart] is the log at its start: the game saved there is consistent and,
  * as the AI is deterministic, playing on from it gives the same actions.

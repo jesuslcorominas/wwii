@@ -209,8 +209,9 @@ internal fun GameScreen(
         if (data != null && aiPlays) driver.run(log, { animation }, { diceAnimation }, { pace }, ::onLog)
     }
     LaunchedEffect(driver, menuOpen, rulesOpen) { driver.pause(menuOpen || rulesOpen) }
-    // Leaving the step by step lets go the play that waits for «next»: the new pace applies from the next one.
-    LaunchedEffect(driver, pace) { if (pace != OtherTurnPace.STEP) driver.next() }
+    // A play that waits for «next» while the pace is no longer the step by step goes on: the new pace applies from
+    // the next one. Between the other paces nothing waits, so nothing is cut short.
+    LaunchedEffect(driver, pace, aiAwaitsNext) { if (aiAwaitsNext && pace != OtherTurnPace.STEP) driver.next() }
     LaunchedEffect(session) {
         runCatching { BoardData.forGame(session.context) { Res.readBytes(it).decodeToString() } }
             .onSuccess { data = it }

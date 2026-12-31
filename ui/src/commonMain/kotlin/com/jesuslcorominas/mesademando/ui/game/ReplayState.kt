@@ -92,8 +92,11 @@ internal fun rememberReplay(
     // A turn the log no longer holds has nothing to play.
     LaunchedEffect(built) { if (built?.let { it.first == turn && it.second == null } == true) close() }
     LaunchedEffect(playback, paused, hold) { playback.pause(paused || hold) }
-    // Leaving the step by step lets go the step that waits for «next», unless the person paused the replay.
-    LaunchedEffect(playback, pace) { if (pace != OtherTurnPace.STEP && !paused) playback.next() }
+    // A step that waits for «next» while the pace is no longer the step by step goes on: once the pace leaves it,
+    // or once the pause is lifted after it left it. Between the other paces nothing waits, so nothing is cut short.
+    LaunchedEffect(playback, pace, paused, awaiting) {
+        if (awaiting && pace != OtherTurnPace.STEP && !paused) playback.next()
+    }
     LaunchedEffect(replay, runs) {
         val current = replay ?: return@LaunchedEffect
         frame = null

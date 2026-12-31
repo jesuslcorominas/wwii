@@ -47,7 +47,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * What the sides that do not play here did since one that does played last ([turn]): what each one did, counted,
  * and the places that changed hands. It stays until it is closed ([onClose]); «see details» opens the history
- * ([onDetail]), where those turns are on top and open, and «replay on the map» plays them again ([onReplay]). It does not take the map or the phase button.
+ * ([onDetail]), where those turns are on top and open, and «replay on the map» plays them again ([onReplay]). It
+ * does not take the map or the phase button.
  *
  * It takes at most the height of the panel, with «close» in its heading: on a phone in portrait the panel is
  * short, and the figures scroll inside the card so that neither button is ever pushed out of sight.
