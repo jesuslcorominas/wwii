@@ -219,7 +219,7 @@ class EnglishNamesScenesTest {
         for (nation in listOf("Soviet Union", "United Kingdom")) assertTrue(told.any { nation in it }, "$told")
     }
 
-    /** The summary and the objectives in the whole game screen, in a phase that leaves the panel to them. */
+    /** The summary (the turn of the others) and the objectives in the whole game screen, in a phase that leaves the panel to them. */
     @Test
     fun boardPanels() {
         val session = campaign()
@@ -229,7 +229,9 @@ class EnglishNamesScenesTest {
         while (log.state.phase != StandardRuleset.COMBAT) {
             log = (PhaseAdvance.advance(log) as PhaseAdvance.Outcome.Advanced).log
         }
-        val titles = listOf("HISTORY", "Objectives")
+        // The other sides deployed after the first one, which plays here: the summary starts as the card of
+        // their turn, until it is closed.
+        val titles = listOf("Since your last turn", "Objectives")
         for ((panel, title) in listOf(HudPanel.Summary, HudPanel.Objectives).zip(titles)) {
             check("board-$panel", {
                 GameHud(data, session, log, panel, compute = Dispatchers.Unconfined) {}

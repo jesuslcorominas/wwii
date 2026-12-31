@@ -2,6 +2,7 @@ package com.jesuslcorominas.mesademando.ui.game
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import com.jesuslcorominas.mesademando.core.ai.AiProfiles
 import com.jesuslcorominas.mesademando.core.ai.AiTurn
@@ -23,6 +24,7 @@ import com.jesuslcorominas.mesademando.ui.composed
 import com.jesuslcorominas.mesademando.ui.game.hud.HudPanel
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.labels
+import com.jesuslcorominas.mesademando.ui.layoutBounds
 import com.jesuslcorominas.mesademando.ui.newgame.GameLibrary
 import com.jesuslcorominas.mesademando.ui.newgame.NewGameModel
 import com.jesuslcorominas.mesademando.ui.node
@@ -36,6 +38,7 @@ import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -77,6 +80,16 @@ class GameHudHistoryTest {
         return current
     }
 
+    /** The turn back to a side of the person after the others played, up to the board. */
+    private val back: PlayLog by lazy {
+        val local = session.yourSides
+        toBoard(
+            played { log ->
+                log.state.activeSide in local && log.actions.lastOrNull()?.let { it.side !in local } == true
+            },
+        )
+    }
+
     /** A whole turn played, and the next one up to the board. */
     private val log: PlayLog by lazy { toBoard(played { it.state.turn > 1 }) }
 
@@ -112,18 +125,19 @@ class GameHudHistoryTest {
             assertNotNull(scene.node(text), "the line is on screen").click()
             scene.settle()
             assertNotEquals(before, camera!!.state, "the map moved")
+            // Moved by hand and tapped again, the line takes the map back.
+            val onLine = camera!!.state
+            camera!!.centreOn(data.geometry.center(line.from) + Offset(FAR_PX, FAR_PX), camera!!.hexPx)
+            scene.settle()
+            assertNotEquals(onLine, camera!!.state, "moved away")
+            assertNotNull(scene.node(text)).click()
+            scene.settle()
+            assertEquals(onLine, camera!!.state, "back on the line")
         }
     }
 
     @Test
     fun `the turn of the others stays until it is closed and opens the history`() {
-        val local = session.yourSides
-        val back =
-            toBoard(
-                played { log ->
-                    log.state.activeSide in local && log.actions.lastOrNull()?.let { it.side !in local } == true
-                },
-            )
         val settings =
             SettingsRepository(InMemoryKeyValueStore()).apply { update { it.copy(language = AppLanguage.SPANISH) } }
         onScene(WIDTH, HEIGHT, Density(1f), content = {
@@ -149,6 +163,37 @@ class GameHudHistoryTest {
         }
     }
 
+    /** Phones in portrait, where the panel under the map is short: the smallest ones and the one of the tests on a device. */
+    @Test
+    fun `on a phone in portrait the card keeps both buttons in sight`() {
+        for ((widthDp, heightDp) in PHONES) {
+            for (scale in listOf(100, 130)) {
+                val look = "$widthDp x $heightDp dp at $scale %"
+                val settings =
+                    SettingsRepository(InMemoryKeyValueStore()).apply {
+                        update { it.copy(language = AppLanguage.SPANISH, textScalePercent = scale) }
+                    }
+                val height = heightDp * PHONE_DENSITY
+                onScene((widthDp * PHONE_DENSITY).toInt(), height.toInt(), Density(PHONE_DENSITY), content = {
+                    SettingsHost(settings) {
+                        AppTheme { GameHud(data, session, back, compute = Dispatchers.Unconfined) {} }
+                    }
+                }) { scene ->
+                    frames(scene, 0L)
+                    for (button in listOf("Cerrar", "Ver detalle")) {
+                        val node = assertNotNull(scene.node(button), "$button, $look")
+                        val bounds = node.boundsInRoot
+                        assertTrue(
+                            bounds.height > 0f && bounds.top >= 0f && bounds.bottom <= height,
+                            "$button in sight, $look: $bounds",
+                        )
+                        assertTrue(node.layoutBounds.height <= bounds.height + 1f, "$button not clipped, $look")
+                    }
+                }
+            }
+        }
+    }
+
     /** Frames of [scene] from [start] for [length] of its clock, always forward; the time it ends at. */
     private fun frames(
         scene: ImageComposeScene,
@@ -168,6 +213,13 @@ class GameHudHistoryTest {
         const val WIDTH = 1280
         const val HEIGHT = 800
         const val TITLE = "Desde tu último turno"
+        const val PHONE_DENSITY = 2f
+
+        /** Far enough on the board to leave any line out of sight. */
+        const val FAR_PX = 2_000f
+
+        /** Width and height in dp. */
+        val PHONES = listOf(360 to 640, 360 to 740, 393 to 807)
 
         /** A minute of the clock of the scene: a long while for a person. */
         const val LONG_WAIT_SECONDS = 60

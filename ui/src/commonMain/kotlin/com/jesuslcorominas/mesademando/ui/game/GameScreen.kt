@@ -350,13 +350,13 @@ internal fun GameHud(
         value = if (line == null) null else line to withContext(compute) { HistoryMarks.of(log, line) }
     }
     val historyMark = worked?.takeIf { panel == HudPanel.History && it.first == picked }?.second
-    LaunchedEffect(historyMark) { historyMark?.focus?.let { camera.zoomToPlay(data, it, density) } }
-    // What the sides that do not play here did since one that does played last: shown on its turn, until closed.
-    // It only knows which sides play here, so it tells the turn of the AI or of another player the same.
-    val otherTurn =
-        remember(log) {
-            if (state.activeSide in session.yourSides) OtherTurn.of(log, history, session.yourSides) else null
-        }
+    // Each tap on a line, the one already picked too, takes the map back to it.
+    var taps by remember(log) { mutableIntStateOf(0) }
+    LaunchedEffect(historyMark, taps) { historyMark?.focus?.let { camera.zoomToPlay(data, it, density) } }
+    // What the others did since the side in control played last, when that side is played here: shown on its
+    // turn, until closed. It only knows which sides are played here, so it tells the turn of the AI, of another
+    // person on this device or of a player online the same.
+    val otherTurn = remember(log) { OtherTurn.forActive(log, history, session.yourSides) }
     var seenUpTo by remember(session) { mutableIntStateOf(-1) }
     val unseen = otherTurn?.takeIf { it.range.last > seenUpTo }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
@@ -395,7 +395,9 @@ internal fun GameHud(
                 return@PlayableBoard
             }
             when (val shown = panel) {
-                HudPanel.Summary -> {
+                // The card takes the place of the summary until it is closed: on a phone in portrait the panel has
+                // no room for both, and the card leads to the history by itself.
+                HudPanel.Summary ->
                     if (unseen != null) {
                         OtherTurnCard(
                             context,
@@ -403,11 +405,11 @@ internal fun GameHud(
                             onDetail = { panel = HudPanel.History },
                             onClose = { seenUpTo = unseen.range.last },
                         )
+                    } else {
+                        SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
+                            panel = HudPanel.Objectives
+                        }
                     }
-                    SummaryPanel(context, objectives, history, { panel = HudPanel.History }) {
-                        panel = HudPanel.Objectives
-                    }
-                }
                 HudPanel.Objectives ->
                     Scrolling {
                         ObjectivesPanel(
@@ -423,7 +425,10 @@ internal fun GameHud(
                         history,
                         session.sides,
                         selected = picked,
-                        onLine = { picked = it },
+                        onLine = {
+                            picked = it
+                            taps++
+                        },
                         onClose = {
                             picked = null
                             panel = HudPanel.Summary

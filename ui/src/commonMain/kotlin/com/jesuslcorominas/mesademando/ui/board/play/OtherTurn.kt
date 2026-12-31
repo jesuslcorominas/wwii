@@ -43,6 +43,26 @@ data class OtherTurn(
             local: Set<Side>,
         ): OtherTurn? = of(log.actions, history, local)
 
+        /**
+         * The turn of the others for whoever has the control in [log] now: null unless the active side is one of
+         * [yours], the sides played on this device. Each person on a device is the side that has the control,
+         * so with several people on one device each one sees what everybody else did since its last turn, the
+         * other people included.
+         */
+        fun forActive(
+            log: PlayLog,
+            history: List<HistoryTurn>,
+            yours: Set<Side>,
+        ): OtherTurn? = forActive(log.state.activeSide, log.actions, history, yours)
+
+        /** [forActive] for the [active] side, the [actions] of a game and its [history]. */
+        internal fun forActive(
+            active: Side,
+            actions: List<GameAction>,
+            history: List<HistoryTurn>,
+            yours: Set<Side>,
+        ): OtherTurn? = if (active in yours) of(actions, history, setOf(active)) else null
+
         /** [of] for the [actions] of a game and its [history]. */
         internal fun of(
             actions: List<GameAction>,

@@ -85,33 +85,40 @@ internal fun ColumnScope.HistoryPanel(
     var toggled by remember { mutableStateOf(emptySet<Int>()) }
     val shown = remember(history, filter) { filter.of(history) }
     val last = history.lastOrNull()?.turn
-    val entries = shown.sumOf { turn -> turn.blocks.sumOf { it.lines.size } }
+    val entries = remember(shown) { shown.sumOf { turn -> turn.blocks.sumOf { it.lines.size } } }
 
     PanelHeader(
         stringResource(Res.string.history_title),
         pluralStringResource(Res.plurals.history_entries, entries, entries),
         onClose,
     )
-    FilterChips(
-        listOf(null to stringResource(Res.string.history_all_sides)) + sides.map { it to sideName(it) },
-        filter.side,
-    ) { filter = filter.copy(side = it) }
-    FilterChips(HistoryTopic.entries.map { it to stringResource(topicName(it)) }, filter.topic) {
-        filter = filter.copy(topic = it)
-    }
-    when {
-        history.isEmpty() -> Empty(stringResource(Res.string.hud_log_empty))
-        shown.isEmpty() -> Empty(stringResource(Res.string.history_none))
-        else ->
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
-                for (turn in shown.asReversed()) {
-                    val opensByItself = last != null && turn.turn >= last - 1
-                    val expanded = opensByItself != (turn.turn in toggled)
-                    turn(context, turn, expanded, selected, onLine) {
-                        toggled = if (turn.turn in toggled) toggled - turn.turn else toggled + turn.turn
-                    }
-                }
+    val sideOptions = listOf(null to stringResource(Res.string.history_all_sides)) + sides.map { it to sideName(it) }
+    val topicOptions = HistoryTopic.entries.map { it to stringResource(topicName(it)) }
+    val empty =
+        when {
+            history.isEmpty() -> stringResource(Res.string.hud_log_empty)
+            shown.isEmpty() -> stringResource(Res.string.history_none)
+            else -> null
+        }
+    // The chips go in the list, not above it: on a phone in portrait the panel is short, and they scroll away
+    // with the lines instead of leaving the list no room.
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+        item(key = "sides", contentType = "chips") {
+            FilterChips(sideOptions, filter.side) { filter = filter.copy(side = it) }
+        }
+        item(key = "topics", contentType = "chips") {
+            FilterChips(topicOptions, filter.topic) { filter = filter.copy(topic = it) }
+        }
+        if (empty != null) {
+            item(key = "empty", contentType = "empty") { Empty(empty) }
+        }
+        for (turn in shown.asReversed()) {
+            val opensByItself = last != null && turn.turn >= last - 1
+            val expanded = opensByItself != (turn.turn in toggled)
+            turn(context, turn, expanded, selected, onLine) {
+                toggled = if (turn.turn in toggled) toggled - turn.turn else toggled + turn.turn
             }
+        }
     }
 }
 

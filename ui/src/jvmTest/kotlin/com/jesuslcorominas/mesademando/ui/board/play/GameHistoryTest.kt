@@ -320,7 +320,13 @@ class GameHistoryTest {
         val forAllies = assertNotNull(OtherTurn.of(actions, history, setOf(Side.WESTERN_ALLIES)))
         assertEquals(listOf(SideTally(Side.AXIS, moved = 1)), forAllies.sides)
         assertEquals(0..1, forAllies.range)
-        // A device that plays both has nobody else to see.
+        // With a person for each side on one device, the one in control sees what the other did.
+        val both = setOf(Side.AXIS, Side.WESTERN_ALLIES)
+        assertEquals(forAllies, OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, both))
+        assertEquals(forAxis, OtherTurn.forActive(Side.AXIS, actions, history, both))
+        // A side not played on the device has no card, whoever plays the rest.
+        assertNull(OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, setOf(Side.AXIS)))
+        // A device that plays both, seen as a whole, has nobody else to see.
         assertNull(OtherTurn.of(actions, history, setOf(Side.AXIS, Side.WESTERN_ALLIES)))
     }
 }
