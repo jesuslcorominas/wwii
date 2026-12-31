@@ -127,6 +127,7 @@ Cada acción lleva el bando que la emite (`side`).
 | Acción | Qué pide |
 |---|---|
 | `EndPhase(side)` | Cerrar la fase actual |
+| `LoseTurn(side)` | Perder lo que queda del turno, en cualquier fase: se coloca lo pendiente, no se mueve ni se ataca y el turno se cierra |
 | `PlaceCounter(side, counter, hex)` | Colocar una ficha del despliegue o un refuerzo |
 | `MoveCounter(side, counter, path)` | Mover una ficha por una ruta de hexes (sin el de salida) |
 | `DeclareCombat(side, targets, attackers)` | Atacar las fichas de unos hexes con unas fichas, declaradas antes de tirar |
@@ -158,8 +159,11 @@ Pasos:
    tira después de los efectos de fin), guarda el orden nuevo en `turnOrder` y emite `TurnStarted`.
    Termina con `PhaseStarted`. Si lo que sigue es el fin de la campaña (`TurnStep.CampaignOver`) y nadie
    ha ganado, la partida acaba en empate (`GameResult.Drawn` con `CAMPAIGN_OVER`) y se emite `GameEnded`.
-3. **El resto de acciones**: `Ruleset.resolve`. Por defecto, `NotSupported`.
-4. El motor guarda en el estado nuevo el generador tal como quedó y, si hubo tiradas, añade el evento
+3. **`LoseTurn`**: hasta que cambia el bando activo o el número de turno, o acaba la partida, el motor coloca lo
+   que ofrece `Ruleset.placements` (`AutoPlacement`), quita lo que impediría cerrar (`withoutObligations`) y
+   cierra la fase como en el paso 2. Ver [Turno perdido](#turno-perdido).
+4. **El resto de acciones**: `Ruleset.resolve`. Por defecto, `NotSupported`.
+5. El motor guarda en el estado nuevo el generador tal como quedó y, si hubo tiradas, añade el evento
    `DiceRolled`.
 
 Los eventos y los motivos de rechazo no se guardan: un replay los vuelve a producir.
@@ -170,6 +174,23 @@ propia de las colecciones del estado (orden de turno, ubicaciones, dueños, naci
 acción (rutas, objetivos y atacantes), `start` construye las suyas y `GameJson` decodifica a colecciones
 nuevas. Cambiar después la lista o el mapa de quien llama no altera el estado ni los eventos que devolvió
 el motor (`EngineCopiesTest`). Ver la [ADR 0027](decisiones/0027-topes-y-copias-en-los-datos.md).
+
+### Turno perdido
+
+Cierra solo el turno de quien ha dejado pasar el plazo en una [partida online](online.md#5-plazo-y-turno-perdido).
+El motor no sabe de plazos: aplica la acción del bando activo, venga de donde venga.
+
+- **Lo jugado se queda.** Puede llegar a mitad de turno. Nada se mueve, las fichas a bordo siguen a bordo y un
+  avance abierto se cierra sin avanzar.
+- **Colocación.** `AutoPlacement.placeActive` coloca cada ficha ofrecida, por id, en el hex ofrecido con menos
+  fichas, el primero si hay empate. Es la misma del despliegue automático de la interfaz. Una ficha sin hex
+  legal se pierde, como al cerrar la fase a mano.
+- **Ataques obligatorios.** Se perdonan. Es la única diferencia con colocar y cerrar cada fase a mano.
+- **Fin de la partida.** Conquista y victoria se comprueban como siempre, así que la partida puede acabar en un
+  turno perdido, y ganarla quien lo pierde. No se tira la iniciativa del turno siguiente.
+- **Iniciativa.** Si empieza un turno, se tira con los dados del estado. Si el mismo bando juega el primero, ese
+  turno nuevo no se pierde.
+- Si el reglamento rechaza cerrar una fase, se rechaza la acción entera.
 
 ## El reglamento (`Ruleset`)
 
@@ -186,8 +207,9 @@ un `if (classic)` del motor. Valores, presets y opciones en [Reglamento configur
 | `atWarAtStart(nation)` | Quién está en guerra al empezar |
 | `deploysAtStart(setup, nation)` | Si la nación despliega al empezar o el reglamento aplaza su despliegue. Por defecto, sí |
 | `onPhaseEnd(context, state, step, dice)` | Lo que pasa al cerrar una fase. `step` es lo que viene después (`TurnStep`), que el motor ya ha calculado para saber si la fase se puede cerrar: el reglamento lo recibe en lugar de volver a pedírselo a `turnSequence` |
-| `actionsIn(fase)` | Qué tipos de acción, además de `EndPhase`, admite la fase. Es una consulta para los jugadores (la interfaz, la IA), que así no comparan ids de fase; la legalidad de cada acción sigue siendo de `resolve`. Por defecto, ninguno |
-| `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` |
+| `actionsIn(fase)` | Qué tipos de acción, además de `EndPhase` y `LoseTurn`, admite la fase. Es una consulta para los jugadores (la interfaz, la IA), que así no comparan ids de fase; la legalidad de cada acción sigue siendo de `resolve`. Por defecto, ninguno |
+| `resolve(context, state, action, dice)` | Aplicar las acciones que no son `EndPhase` ni `LoseTurn` |
+| `withoutObligations(state)` | El estado sin lo que el bando activo debe hacer, aparte de colocar, para cerrar la fase; lo usa `LoseTurn`. Por defecto, el mismo; en `StandardRuleset`, sin los ataques a los que obligan las zonas de control |
 | `closesItself(fase)` | Si en esa fase nadie actúa, de modo que la interfaz la cierra en cuanto empieza (con `EndPhase`, así que queda en la partida guardada). Por defecto ninguna; en `StandardRuleset`, la de fin |
 
 `Rejection` y `GameEvent` son interfaces abiertas: cada reglamento añade sus motivos y eventos.
@@ -573,7 +595,7 @@ Partida guardada:
 
 ```json
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "initial": {
     "map": "europe-1939",
     "catalog": "europe-1939",
@@ -605,7 +627,7 @@ Partida guardada:
 }
 ```
 
-Un estado suelto es `{ "formatVersion": 9, "state": { … } }`, con los mismos campos que `initial`.
+Un estado suelto es `{ "formatVersion": 10, "state": { … } }`, con los mismos campos que `initial`.
 
 | Clave | Valores |
 |---|---|
@@ -621,13 +643,13 @@ Un estado suelto es `{ "formatVersion": 9, "state": { … } }`, con los mismos c
 | `location.type` | `on_map` (`hex`), `pending_deployment` (`territory`), `reserve`, `aboard` (`carrier`), `eliminated` |
 | `seats` | Opcional. Bandos de cada jugador, ordenados por id de jugador; cada bando con un jugador como mucho, sin `neutral` ni listas vacías |
 | `aiProfile` | Opcional. Id del perfil de la IA (`easy`, `normal`, `hard`…), no vacío |
-| `actions[].type` | `end_phase`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
+| `actions[].type` | `end_phase`, `lose_turn`, `place_counter` (`counter`, `hex`), `move_counter` (`counter`, `path`), `declare_combat` (`targets`, `attackers`), `embark` (`counter`, `carrier`, `path`, que se omite si está vacía), `disembark` (`counter`, `hex`), `advance_after_combat` (`counter`, `hex`) |
 
 Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `rules`, la 3, `turnOrder`, la 4,
 `moved` y `mustAttack`, la 5, `fought` y la lista `targets` de `declare_combat`, la 6, `transportSpent`,
 `bridgeCrossings`, `embark.path` y `disembark`, la 7, `result`, la 8, `pendingAdvance` y
-`advance_after_combat`, y la 9, `seats` y `aiProfile` en la partida guardada. La versión 8 se sigue leyendo
-(sin asientos ni perfil); los documentos de las versiones 1 a 7 se rechazan sin migración (ver
+`advance_after_combat`, la 9, `seats` y `aiProfile` en la partida guardada, y la 10, `lose_turn`. Las versiones
+8 (sin asientos ni perfil) y 9 se siguen leyendo; los documentos de las versiones 1 a 7 se rechazan sin migración (ver
 [Reglamento configurable](reglamento.md#versiones-anteriores-del-formato)).
 
 ## Tests
@@ -643,6 +665,11 @@ Si el formato cambia, sube `GameJson.FORMAT_VERSION`. La versión 2 añadió `ru
 - `commonTest/.../game`: RNG (valores de referencia de SplitMix64, rango, reparto), estado, secuencia
   fija, estado inicial, cada rechazo del motor, replay y JSON. Usan `TestRuleset`, un reglamento
   inventado solo para los tests, sobre el mapa, catálogo y setup pequeños de los tests.
+- `commonTest/.../game/LoseTurnTest`: el turno perdido frente a cerrarlo a mano en cada fase, ataques
+  obligatorios, avance abierto, fin de partida, iniciativa y turno doble, fichas sin hex y un resultado literal
+  igual en todas las plataformas. `AutoPlacementTest` prueba la colocación.
+- `jvmTest/.../game/Europe1939LoseTurnTest`: el turno perdido antes de cada acción de partidas enteras de los
+  escenarios, y partidas donde un bando o todos lo pierden siempre.
 - `jvmTest/.../game/Europe1939GameTest`: estado inicial con los datos reales de `data/` (todas las
   fichas ubicadas, despliegue por territorio, 278 ciudades con dueño) e ida y vuelta por JSON.
 - `jvmTest/.../game/Europe1939ReplayTest`: los tres bandos colocan todo su despliegue real y cierran su
