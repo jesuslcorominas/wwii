@@ -76,6 +76,17 @@ class SavedGameJsonTest {
     }
 
     @Test
+    fun aVersion9GameIsReadAndEndsTheSame() {
+        val read = assertIs<SavedGameReading.Read>(GameJson.readSavedGame(SAVED_GAME_V9))
+
+        assertEquals(game, read.game)
+        assertEquals(
+            GameJson.decodeState(SAVED_GAME_V9_END),
+            assertIs<ReplayResult.Completed>(engine.replay(read.game)).state,
+        )
+    }
+
+    @Test
     fun unknownVersionsAreUnreadableWithoutThrowing() {
         val valid = GameJson.encodeSavedGame(game)
         for (version in listOf(0, 7, 10, 99)) {
