@@ -129,12 +129,14 @@ class AiTurnDriver(
     /**
      * Plays from [start] while the AI plays the phase of the log, phase after phase, and returns the last log.
      * Every new log goes to [onStep], on the caller's dispatcher. [level] is read before each action, so a
-     * change in the settings applies at once. Stops early if a phase of the AI does not move the game on or the
-     * AI fails while working it out ([stalled], [failed]); a cancellation is not a failure and goes on up.
+     * change in the settings applies at once; [diceLevel] the same for the dice of a combat, which the system may
+     * keep from rolling. Stops early if a phase of the AI does not move the game on or the AI fails while working
+     * it out ([stalled], [failed]); a cancellation is not a failure and goes on up.
      */
     suspend fun run(
         start: PlayLog,
         level: () -> AnimationLevel,
+        diceLevel: () -> AnimationLevel = level,
         onStep: (PlayLog) -> Unit,
     ): PlayLog {
         var log = start
@@ -166,7 +168,7 @@ class AiTurnDriver(
                     stalledFlow.value = true
                     break
                 }
-                log = show(log, steps, marks.toList(), level, onStep)
+                log = show(log, steps, marks.toList(), level, diceLevel, onStep)
                 // Lets the interface draw between phases, also where the computation shares its thread.
                 yield()
             }
@@ -196,6 +198,7 @@ class AiTurnDriver(
         steps: List<PlayLog>,
         marks: List<AiPhaseMark>,
         level: () -> AnimationLevel,
+        diceLevel: () -> AnimationLevel,
         onStep: (PlayLog) -> Unit,
     ): PlayLog {
         val state = from.state
@@ -218,7 +221,8 @@ class AiTurnDriver(
                     total = steps.size,
                     highlights = AiPacing.highlights(from.context, before.state, action),
                 )
-            val millis = AiPacing.millis(action, pace)
+            // A combat waits for all the rounds it threw, as the panel rolls them.
+            val millis = AiPacing.millis(action, pace, step.events.lastOrNull().orEmpty(), diceLevel())
             if (millis > 0) wait(millis)
             before = step
         }

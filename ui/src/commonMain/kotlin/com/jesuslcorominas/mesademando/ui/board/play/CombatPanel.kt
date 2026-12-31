@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,14 +23,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +102,7 @@ import com.jesuslcorominas.mesademando.ui.resources.combat_stand_failed
 import com.jesuslcorominas.mesademando.ui.resources.combat_stand_held
 import com.jesuslcorominas.mesademando.ui.resources.combat_stand_retreated
 import com.jesuslcorominas.mesademando.ui.resources.combat_tie
+import com.jesuslcorominas.mesademando.ui.resources.combat_tie_reroll
 import com.jesuslcorominas.mesademando.ui.resources.combat_title
 import com.jesuslcorominas.mesademando.ui.resources.combat_title_declare
 import com.jesuslcorominas.mesademando.ui.resources.combat_win
@@ -157,7 +164,9 @@ fun CombatPanel(
                 CombatPanelModel.Stage.Idle -> CombatPrompt(style, model, onObligation)
                 is CombatPanelModel.Stage.Declaring -> Declaring(context, stage, content)
                 is CombatPanelModel.Stage.Rolling ->
-                    RollingDice(animation, onRolled) { progress -> Rolling(context, stage, progress, content) }
+                    RollingDice(diceLevel(animation), onRolled, stage.outcome.rounds.size) { progress ->
+                        Rolling(context, stage, progress, content)
+                    }
                 is CombatPanelModel.Stage.Played -> Played(context, stage.outcome, content)
                 is CombatPanelModel.Stage.Advancing -> {
                     Text(
@@ -385,45 +394,13 @@ private fun Rolling(
     progress: Float,
     content: Color,
 ) {
-    Text(stringResource(Res.string.combat_rolling), color = content, fontSize = 15.sp)
     val outcome = stage.outcome
-    val attackers =
-        outcome.rounds
-            .firstOrNull()
-            ?.attackerFaces
-            ?.size ?: 0
-    val defenders =
-        outcome.rounds
-            .firstOrNull()
-            ?.defenderFaces
-            ?.size ?: 0
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (seat in 0 until attackers + defenders) {
-            val face = DiceRoll.faceAt(stage.faces, progress, seat, stage.finalFaces[seat])
-            Die(face, if (seat < attackers) AppColors.primary else TIE)
-        }
-    }
+    val moment = DiceRoll.Timeline(outcome.rounds.size).at(progress)
+    // Between the rounds of a tie, the dice of the one that tied at rest and why they roll again.
+    val text = if (moment.pausing) Res.string.combat_tie_reroll else Res.string.combat_rolling
+    Text(stringResource(text), color = content, fontSize = 15.sp)
+    outcome.rounds.getOrNull(moment.round)?.let { DiceGroups(stage.faces, it, moment.round, moment.progress) }
     Sides(context, outcome.attackers, outcome.defenders, content)
-}
-
-@Composable
-private fun Die(
-    face: Int,
-    color: Color,
-) {
-    Text(
-        face.toString(),
-        color = AppColors.onPrimary,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.SemiBold,
-        textAlign = TextAlign.Center,
-        style = TextStyle(fontFeatureSettings = "tnum"),
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(color)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-    )
 }
 
 @Composable
@@ -432,6 +409,12 @@ private fun Played(
     outcome: CombatPanelModel.Outcome,
     content: Color,
 ) {
+    // The dice where they stopped, the round that decided, and the verdict right under them, so that a phone shows
+    // both without scrolling; then what each die made, round after round.
+    outcome.rounds.lastOrNull()?.let {
+        DiceGroups(context.ruleset.config.combat.system.faces, it, outcome.rounds.lastIndex, progress = 1f)
+    }
+    Verdict(context, outcome, content)
     val several = outcome.rounds.size > 1
     outcome.rounds.forEachIndexed { index, round ->
         if (several) Text(stringResource(Res.string.combat_round, index + 1), color = content, fontSize = 13.sp)
@@ -442,13 +425,7 @@ private fun Played(
                     color = AppColors["on-surface-variant"],
                     fontSize = 12.sp,
                 )
-                round.attackerFaces.forEachIndexed { i, face ->
-                    Text(
-                        stringResource(Res.string.combat_face, face, round.attacker[i]),
-                        color = content,
-                        fontSize = 15.sp,
-                    )
-                }
+                Totals(round.attackerFaces, round.attacker, content)
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -456,35 +433,54 @@ private fun Played(
                     color = AppColors["on-surface-variant"],
                     fontSize = 12.sp,
                 )
-                round.defenderFaces.forEachIndexed { i, face ->
-                    Text(
-                        stringResource(Res.string.combat_face, face, round.defender[i]),
-                        color = content,
-                        fontSize = 15.sp,
-                    )
-                }
+                Totals(round.defenderFaces, round.defender, content)
             }
         }
     }
+}
+
+/** What each die of a side made: its face and, with the factors and bonuses, its result. */
+@Composable
+private fun Totals(
+    faces: List<Int>,
+    results: List<Int>,
+    content: Color,
+) {
+    faces.forEachIndexed { i, face ->
+        Text(stringResource(Res.string.combat_face, face, results[i]), color = content, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun Verdict(
+    context: GameContext,
+    outcome: CombatPanelModel.Outcome,
+    content: Color,
+) {
     val verdict =
         when (outcome.winner) {
             CombatWinner.ATTACKER -> Res.string.combat_attacker_wins
             CombatWinner.DEFENDER -> Res.string.combat_defender_wins
             null -> Res.string.combat_no_effect
         }
+    // On a phone too short for the dice and the verdict, the panel scrolls to the verdict when it appears.
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(inView) { inView.bringIntoView() }
     Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(AppColors["primary-container"])
-            .padding(12.dp),
+            .padding(12.dp)
+            // Read out when the dice stop, without interrupting.
+            .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             stringResource(verdict).uppercase(),
             color = AppColors["on-primary-container"],
             style = AppTheme.type.headlineLg,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.bringIntoViewRequester(inView).semantics { heading() },
         )
         if (outcome.casualtyRolls.isNotEmpty()) {
             Text(
