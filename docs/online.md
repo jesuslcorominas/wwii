@@ -189,7 +189,7 @@ antes la partida y da éxito, sin escribir, si ya está hecha.
 | `join` | Mi uid está en `uids` y no soy el creador, aunque la partida ya haya empezado |
 | `start` | Soy el creador y mi mitad está en `seeds` |
 | `submit` | Existe el envío `n` con la misma `key` ([§4](#reintentos-y-sin-red)) |
-| `leave`, cerrar la sala | Ya no estoy en ella, o no existe |
+| `leave`, cerrar la sala | Ya no estoy en ella, o no existe. Al repetir `leave` cuando otro ya ocupa el asiento, la sala no se puede leer: ese «permiso denegado» cuenta como éxito, porque quien repite ya no está en ella |
 | `abandon`, `dismiss` | `left` ya es quien se iba a poner |
 | `void` | `state` ya es `voided` |
 | `invalidate` | `state` ya es `invalid` |
