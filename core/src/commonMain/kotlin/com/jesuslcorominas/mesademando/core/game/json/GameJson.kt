@@ -29,6 +29,7 @@ import com.jesuslcorominas.mesademando.core.transport.TransportLog
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -65,6 +66,8 @@ object GameJson {
             prettyPrint = true
             prettyPrintIndent = "  "
         }
+
+    private val ACTIONS = ListSerializer(ActionDto.serializer())
 
     fun encodeState(
         state: GameState,
@@ -109,6 +112,19 @@ object GameJson {
         } catch (e: InvalidGameDocumentException) {
             SavedGameReading.Unreadable(e.issues)
         }
+
+    /**
+     * The JSON list of [actions], the same text they have inside a saved game. It carries no version: whoever
+     * stores it on its own says with which version of the game it was written.
+     */
+    fun encodeActions(actions: List<GameAction>): String = compact.encodeToString(ACTIONS, actions.map { it.toDto() })
+
+    /**
+     * Reads a list written by [encodeActions]. The text may come from another player, so whatever is wrong with
+     * it throws [InvalidGameDocumentException] and nothing else.
+     */
+    fun decodeActions(text: String): List<GameAction> =
+        reading { compact.decodeFromString(ACTIONS, text).map { it.toDomain() } }
 
     private fun SavedGameDocument.toDomain() =
         SavedGame(
@@ -164,6 +180,14 @@ object GameJson {
             throw malformed(e.message ?: "invalid value")
         }
     }
+
+    private fun <T> reading(read: () -> T): T =
+        try {
+            read()
+        } catch (e: IllegalArgumentException) {
+            // SerializationException is one too.
+            throw malformed(e.message ?: "invalid value")
+        }
 
     private fun malformed(detail: String) =
         InvalidGameDocumentException(listOf(GameDocumentIssue.MalformedDocument(detail)))
