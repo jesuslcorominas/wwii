@@ -11,6 +11,8 @@ import com.jesuslcorominas.mesademando.core.game.ActionResult
 import com.jesuslcorominas.mesademando.core.game.EngineEvent
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameEvent
+import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.core.game.PlayerSeats
 import com.jesuslcorominas.mesademando.core.game.StandardRuleset
 import com.jesuslcorominas.mesademando.core.game.TurnPosition
 import com.jesuslcorominas.mesademando.core.map.HexCoord
@@ -322,11 +324,49 @@ class GameHistoryTest {
         assertEquals(0..1, forAllies.range)
         // With a person for each side on one device, the one in control sees what the other did.
         val both = setOf(Side.AXIS, Side.WESTERN_ALLIES)
-        assertEquals(forAllies, OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, both))
-        assertEquals(forAxis, OtherTurn.forActive(Side.AXIS, actions, history, both))
+        val people = PlayerSeats(mapOf(PlayerId("1") to setOf(Side.AXIS), PlayerId("2") to setOf(Side.WESTERN_ALLIES)))
+        assertEquals(forAllies, OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, people, both))
+        assertEquals(forAxis, OtherTurn.forActive(Side.AXIS, actions, history, people, both))
         // A side not played on the device has no card, whoever plays the rest.
-        assertNull(OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, setOf(Side.AXIS)))
+        val againstAi =
+            PlayerSeats(
+                mapOf(
+                    PlayerId("1") to setOf(Side.AXIS),
+                    PlayerId("ai") to setOf(Side.WESTERN_ALLIES),
+                ),
+            )
+        assertNull(OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, againstAi, setOf(Side.AXIS)))
         // A device that plays both, seen as a whole, has nobody else to see.
         assertNull(OtherTurn.of(actions, history, setOf(Side.AXIS, Side.WESTERN_ALLIES)))
+    }
+
+    @Test
+    fun aPersonWithTwoSidesDoesNotSeeOneAsAnothers() {
+        val axis = TurnPosition(1, Side.AXIS, StandardRuleset.MOVEMENT)
+        val allies = TurnPosition(1, Side.WESTERN_ALLIES, StandardRuleset.MOVEMENT)
+        val ussr = TurnPosition(1, Side.USSR, StandardRuleset.MOVEMENT)
+        val played =
+            listOf<Pair<GameAction, List<GameEvent>>>(
+                GameAction.MoveCounter(Side.AXIS, land, listOf(b)) to
+                    listOf(MovementEvent.CounterMoved(land, a, listOf(b), 1)),
+                GameAction.EndPhase(
+                    Side.AXIS,
+                ) to listOf(EngineEvent.PhaseEnded(axis), EngineEvent.PhaseStarted(allies)),
+                GameAction.MoveCounter(Side.WESTERN_ALLIES, naval, listOf(c)) to
+                    listOf(MovementEvent.CounterMoved(naval, b, listOf(c), 1)),
+                GameAction.EndPhase(Side.WESTERN_ALLIES) to
+                    listOf(EngineEvent.PhaseEnded(allies), EngineEvent.PhaseStarted(ussr)),
+            )
+        val actions = played.map { it.first }
+        val history = GameHistory.of(context, axis, actions, played.map { it.second })
+        val mine = setOf(Side.WESTERN_ALLIES, Side.USSR)
+        val seats = PlayerSeats(mapOf(PlayerId("1") to mine, PlayerId("ai") to setOf(Side.AXIS)))
+
+        // In the turn of its second side, the person sees the turn of the AI, not the one of its first side.
+        val forUssr = assertNotNull(OtherTurn.forActive(Side.USSR, actions, history, seats, mine))
+        assertEquals(listOf(SideTally(Side.AXIS, moved = 1)), forUssr.sides)
+        assertEquals(0..1, forUssr.range)
+        // And the same card as in the turn of its first side: once closed there, it does not come back.
+        assertEquals(forUssr, OtherTurn.forActive(Side.WESTERN_ALLIES, actions, history, seats, mine))
     }
 }

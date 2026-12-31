@@ -3,6 +3,7 @@ package com.jesuslcorominas.mesademando.ui.board.play
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.combat.CombatWinner
 import com.jesuslcorominas.mesademando.core.game.GameAction
+import com.jesuslcorominas.mesademando.core.game.PlayerSeats
 import com.jesuslcorominas.mesademando.core.nation.Side
 
 /** What one side did in a stretch of the game, counted. */
@@ -45,23 +46,30 @@ data class OtherTurn(
 
         /**
          * The turn of the others for whoever has the control in [log] now: null unless the active side is one of
-         * [yours], the sides played on this device. Each person on a device is the side that has the control,
-         * so with several people on one device each one sees what everybody else did since its last turn, the
-         * other people included.
+         * [people], the sides played by the people on this device. The own sides are those of the player of the
+         * active side in [seats], all of them: a person who plays two sides does not see one as another's. So with
+         * several people on one device each one sees what everybody else did since its last turn, the other people
+         * included.
          */
         fun forActive(
             log: PlayLog,
             history: List<HistoryTurn>,
-            yours: Set<Side>,
-        ): OtherTurn? = forActive(log.state.activeSide, log.actions, history, yours)
+            seats: PlayerSeats,
+            people: Set<Side>,
+        ): OtherTurn? = forActive(log.state.activeSide, log.actions, history, seats, people)
 
         /** [forActive] for the [active] side, the [actions] of a game and its [history]. */
         internal fun forActive(
             active: Side,
             actions: List<GameAction>,
             history: List<HistoryTurn>,
-            yours: Set<Side>,
-        ): OtherTurn? = if (active in yours) of(actions, history, setOf(active)) else null
+            seats: PlayerSeats,
+            people: Set<Side>,
+        ): OtherTurn? {
+            if (active !in people) return null
+            val own = seats.playerOf(active)?.let(seats::sidesOf) ?: setOf(active)
+            return of(actions, history, own)
+        }
 
         /** [of] for the [actions] of a game and its [history]. */
         internal fun of(

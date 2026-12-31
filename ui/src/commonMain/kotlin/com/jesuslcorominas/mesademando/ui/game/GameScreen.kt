@@ -358,7 +358,7 @@ internal fun GameHud(
     // What the others did since the side in control played last, when that side is played here: shown on its
     // turn, until closed. It only knows which sides are played here, so it tells the turn of the AI, of another
     // person on this device or of a player online the same.
-    val otherTurn = remember(log) { OtherTurn.forActive(log, history, session.yourSides) }
+    val otherTurn = remember(log) { OtherTurn.forActive(log, history, session.seats, session.yourSides) }
     var seenUpTo by remember(session) { mutableIntStateOf(-1) }
     val unseen = otherTurn?.takeIf { it.range.last > seenUpTo }
     val next = remember(log) { PhaseAdvance.nextStop(context, state) }
