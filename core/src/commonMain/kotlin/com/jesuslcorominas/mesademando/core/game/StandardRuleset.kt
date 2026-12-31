@@ -158,6 +158,10 @@ class StandardRuleset(
         state: GameState,
     ): Map<CounterId, List<HexCoord>> = Reinforcements.options(context, state, DEPLOYMENT, REINFORCEMENTS)
 
+    /** The attacks that stopping in a zone of control forced are not made. */
+    override fun withoutObligations(state: GameState): GameState =
+        state.copy(movement = state.movement.copy(mustAttack = emptyMap()))
+
     /** The end phase only hooks the end-of-turn effects: nobody acts in it. */
     override fun closesItself(phase: PhaseId): Boolean = phase == END
 

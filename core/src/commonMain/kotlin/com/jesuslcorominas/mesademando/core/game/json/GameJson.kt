@@ -43,11 +43,12 @@ import kotlinx.serialization.json.intOrNull
  */
 object GameJson {
     /** Version written by the encoders. */
-    const val FORMAT_VERSION = 9
+    const val FORMAT_VERSION = 10
 
     /**
-     * Versions the decoders read. Version 8 is version 9 without the seats and the AI profile of a saved game,
-     * so it reads as it is; older versions are rejected.
+     * Versions the decoders read. Version 9 is version 10 without the lost turn among the actions, and version 8
+     * is version 9 without the seats and the AI profile of a saved game, so both read as they are; older
+     * versions are rejected.
      */
     val READABLE_VERSIONS: IntRange = 8..FORMAT_VERSION
 
@@ -363,6 +364,7 @@ object GameJson {
     private fun GameAction.toDto(): ActionDto =
         when (this) {
             is GameAction.EndPhase -> EndPhaseDto(side.toDto())
+            is GameAction.LoseTurn -> LoseTurnDto(side.toDto())
             is GameAction.PlaceCounter -> PlaceCounterDto(side.toDto(), counter.value, hex.toDto())
             is GameAction.MoveCounter -> MoveCounterDto(side.toDto(), counter.value, path.map { it.toDto() })
             is GameAction.DeclareCombat ->
@@ -375,6 +377,7 @@ object GameJson {
     private fun ActionDto.toDomain(): GameAction =
         when (this) {
             is EndPhaseDto -> GameAction.EndPhase(side.toDomain())
+            is LoseTurnDto -> GameAction.LoseTurn(side.toDomain())
             is PlaceCounterDto -> GameAction.PlaceCounter(side.toDomain(), CounterId(counter), hex.toDomain())
             is MoveCounterDto -> GameAction.MoveCounter(side.toDomain(), CounterId(counter), path.map { it.toDomain() })
             is DeclareCombatDto ->

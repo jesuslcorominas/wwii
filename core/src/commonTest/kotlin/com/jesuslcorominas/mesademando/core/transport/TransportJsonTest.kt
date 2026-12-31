@@ -52,7 +52,7 @@ class TransportJsonTest {
 
         val text = GameJson.encodeState(state)
 
-        assertTrue("\"formatVersion\":9" in text)
+        assertTrue("\"formatVersion\":10" in text)
         assertEquals(state, GameJson.decodeState(text))
     }
 

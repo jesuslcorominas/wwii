@@ -144,7 +144,7 @@ class PlayLog private constructor(
         val all = actions + action
         val allEvents = events + listOf(told)
         // The window stays open while the action is played in the undoable phase and does not close it.
-        val staysOpen = opensWindow(state) && next.phase == state.phase && action !is GameAction.EndPhase
+        val staysOpen = opensWindow(state) && next.phase == state.phase && !action.closesPhase
         return if (staysOpen) {
             PlayLog(context, initial, all, next, windowFrom, windowStart, undoablePhase, allEvents)
         } else {
@@ -182,7 +182,7 @@ class PlayLog private constructor(
             val own = actions.toList()
             val told = ArrayList<List<GameEvent>>(own.size)
             var state = initial
-            // Where the open phase started: after the last EndPhase.
+            // Where the open phase started: after the last action that closed one.
             var phaseFrom = 0
             var phaseStart = initial
             own.forEachIndexed { index, action ->
@@ -190,7 +190,7 @@ class PlayLog private constructor(
                     is ActionResult.Applied -> {
                         state = result.state
                         told += result.events
-                        if (action is GameAction.EndPhase) {
+                        if (action.closesPhase) {
                             phaseFrom = index + 1
                             phaseStart = state
                         }
@@ -215,3 +215,9 @@ class PlayLog private constructor(
         ): Boolean = state.phase == undoablePhase || PlacementPhase.of(context, state) != null
     }
 }
+
+/**
+ * Whether this action closes the phase it is played in. The phase after a lost turn may have the same name: the
+ * side that lost it can play first in the next turn.
+ */
+internal val GameAction.closesPhase: Boolean get() = this is GameAction.EndPhase || this is GameAction.LoseTurn

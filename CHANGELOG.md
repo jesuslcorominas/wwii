@@ -182,6 +182,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
   guardó, y «Salir al menú principal». «Atrás» y `Esc` lo abren y lo cierran, después de quitar la
   selección del tablero si la hay.
 - En `core`, `GameJson.readSavedGame`, que lee una partida guardada sin lanzar excepciones.
+- En `core`, la acción `LoseTurn`, con la que el turno de un bando se cierra solo para las partidas online: coloca
+  lo pendiente, no mueve ni ataca y perdona los ataques obligatorios. Aún no se usa en ninguna pantalla.
 - Despliegue inicial y refuerzos jugables en el tablero. En las fases de colocación, el panel del HUD
   muestra la bandeja del bando: las naciones con fichas por colocar y, de la elegida, cuántas quedan de
   cada tipo. Al elegir un tipo se resaltan los hexes donde el reglamento deja colocar la siguiente ficha, y
@@ -275,6 +277,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - El nombre bajo el icono en Android y iOS es «MdM: WWII», porque «Mesa de Mando» salía cortado.
 - El formato de partida de `GameJson` pasa a la versión 9: la partida guardada lleva, opcionales, los
   asientos de los jugadores y el perfil de la IA. La versión 8 se sigue leyendo.
+- El formato de partida de `GameJson` pasa a la versión 10, con la acción de turno perdido. Las versiones 8 y 9 se
+  siguen leyendo.
 - El despliegue automático de la partida nueva se juega con acciones del motor, así que la partida
   guardada es estado inicial más acciones desde el principio.
 - La partida nueva empieza en su despliegue inicial: la persona coloca sus fichas, y los bandos que no juega

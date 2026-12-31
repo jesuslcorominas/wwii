@@ -8,6 +8,7 @@ import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
+import com.jesuslcorominas.mesademando.ui.board.play.closesPhase
 import com.jesuslcorominas.mesademando.ui.settings.AppSettings
 
 /**
@@ -61,7 +62,7 @@ data class TutorialRun(
                 run = run.copy(turn = state.turn).played(context, action, state, phaseStart)
             }
             state = applied.state
-            if (action is GameAction.EndPhase) phaseStart = state
+            if (action.closesPhase) phaseStart = state
         }
         return run.copy(turn = next.state.turn)
     }
@@ -80,7 +81,7 @@ data class TutorialRun(
                 is GameAction.DeclareCombat -> TutorialAction.COMBAT
                 is GameAction.PlaceCounter ->
                     phaseAction(context, state, phaseStart).takeIf { it == TutorialAction.REINFORCE }
-                is GameAction.EndPhase ->
+                is GameAction.EndPhase, is GameAction.LoseTurn ->
                     phaseAction(context, state, phaseStart)?.also { run = copy(closed = closed + (it to turn)) }
                 else -> null
             }

@@ -66,9 +66,9 @@ interface Ruleset {
     ): ActionResult = ActionResult.Applied(state)
 
     /**
-     * The kinds of action, besides [GameAction.EndPhase], that [phase] can accept: what a player may do in
-     * it. A query for the players (the interface and the AI) so that they never compare phase ids; whether
-     * a given action is legal is still up to [resolve]. By default, none.
+     * The kinds of action, besides [GameAction.EndPhase] and [GameAction.LoseTurn], that [phase] can accept:
+     * what a player may do in it. A query for the players (the interface and the AI) so that they never compare
+     * phase ids; whether a given action is legal is still up to [resolve]. By default, none.
      */
     fun actionsIn(phase: PhaseId): Set<KClass<out GameAction>> = emptySet()
 
@@ -83,9 +83,9 @@ interface Ruleset {
     ): Map<CounterId, List<HexCoord>> = emptyMap()
 
     /**
-     * Applies every action but [GameAction.EndPhase], which the engine handles. [action] has already
-     * passed the structural checks. All randomness must come from [dice]. By default every action is
-     * rejected as [EngineRejection.NotSupported].
+     * Applies every action but [GameAction.EndPhase] and [GameAction.LoseTurn], which the engine handles.
+     * [action] has already passed the structural checks. All randomness must come from [dice]. By default every
+     * action is rejected as [EngineRejection.NotSupported].
      */
     fun resolve(
         context: GameContext,
@@ -93,6 +93,12 @@ interface Ruleset {
         action: GameAction,
         dice: Dice,
     ): ActionResult = ActionResult.Rejected(EngineRejection.NotSupported(action, id))
+
+    /**
+     * [state] without what the active side still owes before it may close its phase, other than placing: a
+     * side that loses its turn ([GameAction.LoseTurn]) is let off. By default, it owes nothing.
+     */
+    fun withoutObligations(state: GameState): GameState = state
 
     /**
      * Whether [phase] has nothing for anyone to do, so the interface closes it as soon as it starts (still

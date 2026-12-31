@@ -67,6 +67,14 @@ sealed interface GameAction {
         val counter: CounterId,
         val hex: HexCoord,
     ) : GameAction
+
+    /**
+     * [side] ran out of time: what it has to place is placed by itself ([AutoPlacement]), it neither moves
+     * nor attacks from here on, and its turn closes. What it had already played this turn stands.
+     */
+    data class LoseTurn(
+        override val side: Side,
+    ) : GameAction
 }
 
 /** This action with lists of its own, not shared with whoever built it (see [GameState.ownCopy]). */
@@ -79,5 +87,6 @@ internal fun GameAction.ownCopy(): GameAction =
         is GameAction.PlaceCounter,
         is GameAction.Disembark,
         is GameAction.AdvanceAfterCombat,
+        is GameAction.LoseTurn,
         -> this
     }

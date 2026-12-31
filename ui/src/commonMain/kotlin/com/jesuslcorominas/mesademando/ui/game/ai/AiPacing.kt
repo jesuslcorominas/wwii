@@ -54,7 +54,7 @@ object AiPacing {
                 is GameAction.Disembark -> moveMillis(1)
                 is GameAction.AdvanceAfterCombat -> moveMillis(1)
                 is GameAction.PlaceCounter -> PLACE_MILLIS
-                is GameAction.DeclareCombat, is GameAction.EndPhase -> 0L
+                is GameAction.DeclareCombat, is GameAction.EndPhase, is GameAction.LoseTurn -> 0L
             }
         return scaled(full, level)
     }
@@ -105,7 +105,7 @@ object AiPacing {
                         },
                 )
             is GameAction.PlaceCounter -> BoardHighlights(deployment = setOf(action.hex))
-            is GameAction.EndPhase -> BoardHighlights.NONE
+            is GameAction.EndPhase, is GameAction.LoseTurn -> BoardHighlights.NONE
         }
 
     private fun moveMillis(hexes: Int): Long = (MOVE_HEX_MILLIS * hexes).coerceAtMost(MOVE_MAX_MILLIS)

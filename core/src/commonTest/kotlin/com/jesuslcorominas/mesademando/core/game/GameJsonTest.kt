@@ -73,10 +73,27 @@ class GameJsonTest {
     }
 
     @Test
+    fun aLostTurnReplaysTheSameFromJson() {
+        val start = engine.start(seed = 2026)
+        val actions = ACTIONS.take(8) + GameAction.LoseTurn(Side.AXIS) + GameAction.LoseTurn(Side.WESTERN_ALLIES)
+        val played = assertIs<ReplayResult.Completed>(engine.replay(start, actions)).state
+
+        val text = GameJson.encodeSavedGame(SavedGame(start, actions))
+
+        assertTrue("{\"type\":\"lose_turn\",\"side\":\"axis\"}" in text, text)
+        assertEquals(TurnPosition(2, Side.AXIS, TestRuleset.MOVEMENT), played.position)
+        assertEquals(
+            played,
+            assertIs<ReplayResult.Completed>(engine.replay(GameJson.decodeSavedGame(text))).state,
+        )
+    }
+
+    @Test
     fun everyActionRoundTrips() {
         val actions =
             listOf(
                 GameAction.EndPhase(Side.USSR),
+                GameAction.LoseTurn(Side.USSR),
                 GameAction.PlaceCounter(Side.AXIS, AA_L1, HexCoord(1, 2)),
                 GameAction.MoveCounter(Side.AXIS, AA_L1, listOf(HexCoord(1, 2), HexCoord(2, 2))),
                 GameAction.DeclareCombat(Side.WESTERN_ALLIES, listOf(HexCoord(0, 0)), listOf(AA_L1, AA_L2)),
@@ -91,13 +108,13 @@ class GameJsonTest {
     fun unsupportedVersionIsRejected() {
         // Version 1 had no rules config, version 2 no turn order, version 3 no movement log, version 4 no
         // combat log, version 5 no transport log, version 6 no game result and version 7 no advance after
-        // combat; there are no such games outside the tests, so they are not migrated. Version 10 is unknown.
-        for (version in listOf(1, 2, 3, 4, 5, 6, 7, 10)) {
-            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":9", "\"formatVersion\":$version")
+        // combat; there are no such games outside the tests, so they are not migrated. Version 11 is unknown.
+        for (version in listOf(1, 2, 3, 4, 5, 6, 7, 11)) {
+            val text = GameJson.encodeState(midGame).replace("\"formatVersion\":10", "\"formatVersion\":$version")
 
             val error = assertFailsWith<InvalidGameDocumentException> { GameJson.decodeState(text) }
 
-            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 9)), error.issues)
+            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 10)), error.issues)
         }
     }
 
@@ -109,10 +126,10 @@ class GameJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":9}""",
+                """{"formatVersion":10}""",
                 valid.replace("\"seed\":\"", "\"seed\":\"x"),
                 valid.replace("\"phase\":\"movement\"", "\"phase\":\" \""),
-                valid.replace("\"formatVersion\":9", "\"formatVersion\":9,\"extra\":true"),
+                valid.replace("\"formatVersion\":10", "\"formatVersion\":10,\"extra\":true"),
                 valid.replace("\"type\":\"reserve\"", "\"type\":\"limbo\""),
                 valid.replace("\"turn\":1", "\"turn\":-3"),
                 valid.replace(ORDER, "\"turnOrder\":[]"),
