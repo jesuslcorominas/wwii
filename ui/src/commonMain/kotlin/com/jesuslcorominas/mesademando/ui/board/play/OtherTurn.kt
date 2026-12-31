@@ -67,9 +67,14 @@ data class OtherTurn(
             people: Set<Side>,
         ): OtherTurn? {
             if (active !in people) return null
-            val own = seats.playerOf(active)?.let(seats::sidesOf) ?: setOf(active)
-            return of(actions, history, own)
+            return of(actions, history, ownSides(active, seats))
         }
+
+        /** The sides of the player of [active] in [seats], all of them: the ones [forActive] looks from. */
+        fun ownSides(
+            active: Side,
+            seats: PlayerSeats,
+        ): Set<Side> = seats.playerOf(active)?.let(seats::sidesOf) ?: setOf(active)
 
         /** [of] for the [actions] of a game and its [history]. */
         internal fun of(

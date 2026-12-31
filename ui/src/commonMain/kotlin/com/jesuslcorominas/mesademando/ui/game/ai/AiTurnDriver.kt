@@ -7,15 +7,14 @@ import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.BoardHighlights
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 import com.jesuslcorominas.mesademando.ui.settings.AnimationLevel
+import com.jesuslcorominas.mesademando.ui.settings.OtherTurnPace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 
 /** A phase the AI has played or is playing: whose, which one and where its actions start in the log. */
@@ -55,8 +54,8 @@ sealed interface AiActivity {
 /**
  * Plays the phases of the sides the AI plays (every side not in [yourSides]) in a game of the interface.
  * Each phase is worked out by [player] on [compute], off the main thread, and its actions are then applied
- * to the log with the engine and handed out one by one, each kept on screen as long as [AiPacing] says for
- * the level of animation. The pace only decides when an action is shown, never which: the actions are the
+ * to the log with the engine and handed out one by one by a [TurnPlayback], each kept on screen as long as
+ * [AiPacing] says for the level of animation and the pace of the turn of the others. The pace only decides when an action is shown, never which: the actions are the
  * ones of [player], in its order, whatever the level, a skip or a pause.
  *
  * While a phase is being played, [phaseStart] is the log at its start: the game saved there is consistent and,
@@ -69,9 +68,7 @@ class AiTurnDriver(
     wait: (suspend (Long) -> Unit)? = null,
 ) {
     private val activityFlow = MutableStateFlow<AiActivity?>(null)
-    private val skipped = MutableStateFlow(false)
-    private val paused = MutableStateFlow(false)
-    private val wait: suspend (Long) -> Unit = wait ?: { millis -> withTimeoutOrNull(millis) { skipped.first { it } } }
+    private val playback = TurnPlayback(wait)
 
     private val stalledFlow = MutableStateFlow(false)
     private val failedFlow = MutableStateFlow(false)
@@ -116,27 +113,30 @@ class AiTurnDriver(
     /** Whether the AI plays the phase of [state]: the game goes on and the active side is not a person's. */
     fun plays(state: GameState): Boolean = !state.isOver && state.activeSide !in yourSides
 
+    /** Whether an action of the AI is on screen waiting for [next] ([OtherTurnPace.STEP]). */
+    val awaitingNext: StateFlow<Boolean> = playback.awaitingNext
+
     /** Shows the rest of the AI's turn at once, with no pauses. */
-    fun skipToEnd() {
-        skipped.value = true
-    }
+    fun skipToEnd() = playback.skipToEnd()
+
+    /** The next action of the AI, at the [OtherTurnPace.STEP] pace. */
+    fun next() = playback.next()
 
     /** While [on], no action of the AI reaches the board (a menu is open over it). */
-    fun pause(on: Boolean) {
-        paused.value = on
-    }
+    fun pause(on: Boolean) = playback.pause(on)
 
     /**
      * Plays from [start] while the AI plays the phase of the log, phase after phase, and returns the last log.
-     * Every new log goes to [onStep], on the caller's dispatcher. [level] is read before each action, so a
-     * change in the settings applies at once; [diceLevel] the same for the dice of a combat, which the system may
-     * keep from rolling. Stops early if a phase of the AI does not move the game on or the AI fails while working
+     * Every new log goes to [onStep], on the caller's dispatcher. [level] and [pace] are read before each action,
+     * so a change in the settings applies at once; [diceLevel] the same for the dice of a combat, which the system
+     * may keep from rolling. Stops early if a phase of the AI does not move the game on or the AI fails while working
      * it out ([stalled], [failed]); a cancellation is not a failure and goes on up.
      */
     suspend fun run(
         start: PlayLog,
         level: () -> AnimationLevel,
         diceLevel: () -> AnimationLevel = level,
+        pace: () -> OtherTurnPace = { OtherTurnPace.NORMAL },
         onStep: (PlayLog) -> Unit,
     ): PlayLog {
         var log = start
@@ -168,14 +168,14 @@ class AiTurnDriver(
                     stalledFlow.value = true
                     break
                 }
-                log = show(log, steps, marks.toList(), level, diceLevel, onStep)
+                log = show(log, steps, marks.toList(), level, diceLevel, pace, onStep)
                 // Lets the interface draw between phases, also where the computation shares its thread.
                 yield()
             }
         } finally {
             activityFlow.value = null
             phaseStart = null
-            skipped.value = false
+            playback.reset()
         }
         return log
     }
@@ -199,33 +199,23 @@ class AiTurnDriver(
         marks: List<AiPhaseMark>,
         level: () -> AnimationLevel,
         diceLevel: () -> AnimationLevel,
+        pace: () -> OtherTurnPace,
         onStep: (PlayLog) -> Unit,
     ): PlayLog {
         val state = from.state
-        var before = from
-        for ((index, step) in steps.withIndex()) {
-            paused.first { !it }
-            val pace = if (skipped.value) AnimationLevel.NONE else level()
-            if (pace == AnimationLevel.NONE) {
-                onStep(steps.last())
-                return steps.last()
+        return playback.show(from, steps, level, diceLevel, pace) { frame ->
+            onStep(frame.log)
+            if (!frame.jumped) {
+                activityFlow.value =
+                    AiActivity.Playing(
+                        side = state.activeSide,
+                        phase = state.phase,
+                        marks = marks,
+                        done = frame.index + 1,
+                        total = frame.total,
+                        highlights = frame.highlights,
+                    )
             }
-            val action = step.actions.last()
-            onStep(step)
-            activityFlow.value =
-                AiActivity.Playing(
-                    side = state.activeSide,
-                    phase = state.phase,
-                    marks = marks,
-                    done = index + 1,
-                    total = steps.size,
-                    highlights = AiPacing.highlights(from.context, before.state, action),
-                )
-            // A combat waits for all the rounds it threw, as the panel rolls them.
-            val millis = AiPacing.millis(action, pace, step.events.lastOrNull().orEmpty(), diceLevel())
-            if (millis > 0) wait(millis)
-            before = step
         }
-        return steps.last()
     }
 }

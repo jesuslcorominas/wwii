@@ -180,7 +180,7 @@ class GameHudHistoryTest {
                     }
                 }) { scene ->
                     frames(scene, 0L)
-                    for (button in listOf("Cerrar", "Ver detalle")) {
+                    for (button in listOf("Cerrar", "Ver detalle", "Repetir en el mapa")) {
                         val node = assertNotNull(scene.node(button), "$button, $look")
                         val bounds = node.boundsInRoot
                         assertTrue(

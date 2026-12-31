@@ -9,6 +9,17 @@ enum class AnimationLevel {
     NONE,
 }
 
+/**
+ * How long each action of a side not played here stays on screen, apart from how it animates ([AnimationLevel]).
+ * [NORMAL] keeps the pace of the animations; [SLOW] keeps each action that marks the map longer, also with no
+ * animations; [STEP] holds each one until «next». It only decides when an action is shown, never which.
+ */
+enum class OtherTurnPace {
+    NORMAL,
+    SLOW,
+    STEP,
+}
+
 /** Language of the interface; [SYSTEM] follows the device when it is one of [SUPPORTED_LANGUAGES]. */
 enum class AppLanguage(
     /** ISO 639-1 code, or null for [SYSTEM]. */
@@ -45,6 +56,8 @@ data class AppSettings(
     val music: Boolean = false,
     val vibration: Boolean = true,
     val animations: AnimationLevel = AnimationLevel.FULL,
+    /** How the turn of the sides not played here goes by on screen. */
+    val otherTurnPace: OtherTurnPace = OtherTurnPace.NORMAL,
     val language: AppLanguage = AppLanguage.SYSTEM,
     /** Size of all the text of the app, in percent of the system size. */
     val textScalePercent: Int = DEFAULT_TEXT_SCALE,

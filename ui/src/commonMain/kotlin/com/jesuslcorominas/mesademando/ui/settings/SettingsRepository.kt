@@ -56,6 +56,7 @@ class SettingsRepository(
             music = bool(MUSIC) ?: defaults.music,
             vibration = bool(VIBRATION) ?: defaults.vibration,
             animations = enum<AnimationLevel>(ANIMATIONS) ?: defaults.animations,
+            otherTurnPace = enum<OtherTurnPace>(OTHER_TURN_PACE) ?: defaults.otherTurnPace,
             language = enum<AppLanguage>(LANGUAGE) ?: defaults.language,
             textScalePercent =
                 int(TEXT_SCALE)?.takeIf { it in AppSettings.TEXT_SCALE_RANGE } ?: defaults.textScalePercent,
@@ -73,6 +74,7 @@ class SettingsRepository(
         store.putString(MUSIC, settings.music.toString())
         store.putString(VIBRATION, settings.vibration.toString())
         store.putString(ANIMATIONS, settings.animations.name)
+        store.putString(OTHER_TURN_PACE, settings.otherTurnPace.name)
         store.putString(LANGUAGE, settings.language.name)
         store.putString(TEXT_SCALE, settings.textScalePercent.toString())
         store.putString(SIDE_HATCHING, settings.sideHatching.toString())
@@ -96,6 +98,7 @@ class SettingsRepository(
         const val MUSIC = PREFIX + "music"
         const val VIBRATION = PREFIX + "vibration"
         const val ANIMATIONS = PREFIX + "animations"
+        const val OTHER_TURN_PACE = PREFIX + "otherTurnPace"
         const val LANGUAGE = PREFIX + "language"
         const val TEXT_SCALE = PREFIX + "textScale"
         const val SIDE_HATCHING = PREFIX + "sideHatching"

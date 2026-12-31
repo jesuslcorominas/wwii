@@ -59,8 +59,8 @@ object HistoryMarks {
     private fun GameContext.firstHexOf(territory: TerritoryId): HexCoord? =
         map.hexes.firstOrNull { it.territory == territory }?.coord
 
-    /** Where the map goes for [line]: where the counter ended, or the first hex attacked. */
-    private fun focus(
+    /** Where the map goes for [line], told by [action]: where the counter ended, or the first hex attacked. */
+    internal fun focus(
         line: HistoryLine,
         action: GameAction,
     ): HexCoord? =

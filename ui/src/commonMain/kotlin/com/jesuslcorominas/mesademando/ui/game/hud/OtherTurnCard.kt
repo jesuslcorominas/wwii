@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,7 @@ import com.jesuslcorominas.mesademando.ui.resources.other_turn_eliminated
 import com.jesuslcorominas.mesademando.ui.resources.other_turn_lost
 import com.jesuslcorominas.mesademando.ui.resources.other_turn_nothing
 import com.jesuslcorominas.mesademando.ui.resources.other_turn_title
+import com.jesuslcorominas.mesademando.ui.resources.replay_open
 import com.jesuslcorominas.mesademando.ui.theme.AppColors
 import com.jesuslcorominas.mesademando.ui.theme.AppRadii
 import com.jesuslcorominas.mesademando.ui.theme.AppSpacing
@@ -45,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * What the sides that do not play here did since one that does played last ([turn]): what each one did, counted,
  * and the places that changed hands. It stays until it is closed ([onClose]); «see details» opens the history
- * ([onDetail]), where those turns are on top and open. It does not take the map or the phase button.
+ * ([onDetail]), where those turns are on top and open, and «replay on the map» plays them again ([onReplay]). It does not take the map or the phase button.
  *
  * It takes at most the height of the panel, with «close» in its heading: on a phone in portrait the panel is
  * short, and the figures scroll inside the card so that neither button is ever pushed out of sight.
@@ -56,6 +58,7 @@ internal fun ColumnScope.OtherTurnCard(
     turn: OtherTurn,
     onDetail: () -> Unit,
     onClose: () -> Unit,
+    onReplay: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(AppRadii.md)
     Column(
@@ -87,8 +90,16 @@ internal fun ColumnScope.OtherTurnCard(
                 Text(historyLineText(context, change), style = AppTheme.type.bodyMd, color = AppColors.onSurface)
             }
         }
-        TextButton(onDetail, Modifier.heightIn(min = AppSpacing.touchTarget)) {
-            Text(stringResource(Res.string.other_turn_detail), color = AppColors.primary)
+        // Side by side when they fit, one under the other otherwise (a narrow phone, large text).
+        FlowRow {
+            if (onReplay != null) {
+                TextButton(onReplay, Modifier.heightIn(min = AppSpacing.touchTarget)) {
+                    Text(stringResource(Res.string.replay_open), color = AppColors.primary)
+                }
+            }
+            TextButton(onDetail, Modifier.heightIn(min = AppSpacing.touchTarget)) {
+                Text(stringResource(Res.string.other_turn_detail), color = AppColors.primary)
+            }
         }
     }
 }

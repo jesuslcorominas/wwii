@@ -69,6 +69,7 @@ import com.jesuslcorominas.mesademando.ui.resources.language_english
 import com.jesuslcorominas.mesademando.ui.resources.language_spanish
 import com.jesuslcorominas.mesademando.ui.resources.language_system
 import com.jesuslcorominas.mesademando.ui.resources.music
+import com.jesuslcorominas.mesademando.ui.resources.pace_hint
 import com.jesuslcorominas.mesademando.ui.resources.percent
 import com.jesuslcorominas.mesademando.ui.resources.privacy_policy
 import com.jesuslcorominas.mesademando.ui.resources.privacy_policy_open_failed
@@ -77,6 +78,7 @@ import com.jesuslcorominas.mesademando.ui.resources.section_animations
 import com.jesuslcorominas.mesademando.ui.resources.section_app
 import com.jesuslcorominas.mesademando.ui.resources.section_game
 import com.jesuslcorominas.mesademando.ui.resources.section_language
+import com.jesuslcorominas.mesademando.ui.resources.section_other_turn
 import com.jesuslcorominas.mesademando.ui.resources.section_sound
 import com.jesuslcorominas.mesademando.ui.resources.settings_title
 import com.jesuslcorominas.mesademando.ui.resources.side_hatching
@@ -161,6 +163,10 @@ internal fun SettingsScreen(
                 settings.animations,
                 { level -> update { it.copy(animations = level) } },
             )
+
+            SectionLabel(stringResource(Res.string.section_other_turn))
+            OtherTurnPaceSegmented(settings.otherTurnPace) { pace -> update { it.copy(otherTurnPace = pace) } }
+            Hint(stringResource(Res.string.pace_hint))
 
             SectionLabel(stringResource(Res.string.section_language))
             Segmented(
