@@ -30,7 +30,8 @@ subprojects {
     }
 }
 
-// Coverage is measured on the game engine only.
+// Coverage is measured on the game engine and on the module that judges the online games.
 dependencies {
     kover(projects.core)
+    kover(projects.online)
 }
