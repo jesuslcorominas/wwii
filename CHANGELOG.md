@@ -329,6 +329,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Novedades de Google Play de la 0.2.0. [Publicación](docs/publicacion.md) explica cómo llegan a Play la
   desofuscación y los símbolos nativos, qué pasa en la primera subida a beta con la ficha sin revisar y cómo dar
   la build a la prueba interna.
+- Tirada de combate con dados de hueso envejecido que ruedan con volumen y se paran en la cara que salió: cubos
+  en el Clásico y dados de diez caras en el Avanzado, oscuros los del atacante y claros los del defensor. Cada
+  empate repetido se ve rodar, y los dados quedan a la vista con el resultado. La tirada dura 900 ms, la mitad con
+  animaciones rápidas, y no rueda sin animaciones ni con «Reducir movimiento» del sistema.
 
 ### Corregido
 
