@@ -146,8 +146,8 @@ class SavedGamesTest {
                 header.replace("\"headerVersion\":1", "\"headerVersion\":2") + "\n" + game to
                     SaveProblem.UnreadableHeader,
                 header to SaveProblem.MalformedGame,
-                header + "\n" + game.replace("\"formatVersion\":9", "\"formatVersion\":10") to
-                    SaveProblem.UnsupportedVersion(10),
+                header + "\n" + game.replace("\"formatVersion\":10", "\"formatVersion\":11") to
+                    SaveProblem.UnsupportedVersion(11),
                 header + "\n" + game.dropLast(20) to SaveProblem.MalformedGame,
                 header + "\n" + GameJson.encodeSavedGame(replayed) to SaveProblem.ReplayRejected(log.actions.size),
                 header + "\n" + game.replace("\"setup\":\"europe-1939\"", "\"setup\":\"gone\"") to

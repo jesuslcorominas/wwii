@@ -132,6 +132,16 @@ class TutorialRunTest {
     }
 
     @Test
+    fun losingTheTurnClosesThePhaseItWasIn() {
+        val game = Game()
+        game.goTo(3)
+
+        game.apply(GameAction.LoseTurn(game.log.state.activeSide))
+
+        assertEquals(4, game.run.current)
+    }
+
+    @Test
     fun enteringTheDeploymentStepAfterDeployingSkipsIt() {
         val game = Game()
         game.deploy()

@@ -185,6 +185,12 @@ internal data class EndPhaseDto(
 ) : ActionDto()
 
 @Serializable
+@SerialName("lose_turn")
+internal data class LoseTurnDto(
+    override val side: GameSideDto,
+) : ActionDto()
+
+@Serializable
 @SerialName("place_counter")
 internal data class PlaceCounterDto(
     override val side: GameSideDto,

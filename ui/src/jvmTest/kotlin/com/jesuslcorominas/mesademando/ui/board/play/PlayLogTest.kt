@@ -99,6 +99,38 @@ class PlayLogTest {
     }
 
     @Test
+    fun aLostTurnClosesTheUndo() {
+        val played = play(PlayLog.of(context, start), 2)
+
+        val lost = assertIs<PlayLog.Step.Applied>(played.apply(GameAction.LoseTurn(start.activeSide))).log
+
+        assertFalse(lost.canUndo)
+        assertSame(lost, lost.undo())
+    }
+
+    @Test
+    fun aLostTurnClosesTheUndoAlsoWhenTheSameSidePlaysNextInAPhaseOfTheSameName() {
+        val (context, start) = RealGames.atMovement(RealGames.ADVANCED)
+        var before = PlayLog.of(context, start)
+        var after = lose(before)
+        while (after.state.activeSide != before.state.activeSide || after.state.phase != before.state.phase) {
+            before = after
+            after = lose(before)
+        }
+
+        assertEquals(before.state.turn + 1, after.state.turn)
+        assertFalse(after.canUndo)
+        assertTrue(after.undoable.isEmpty())
+        val loaded = PlayLog.of(context, start, after.actions)
+        assertEquals(after.state, loaded.state)
+        assertFalse(loaded.canUndo)
+        assertEquals(after.state, loaded.windowStart)
+    }
+
+    private fun lose(log: PlayLog) =
+        assertIs<PlayLog.Step.Applied>(log.apply(GameAction.LoseTurn(log.state.activeSide))).log
+
+    @Test
     fun aRejectedActionChangesNothing() {
         val log = PlayLog.of(context, start)
         val id = ownCounters(start).first()

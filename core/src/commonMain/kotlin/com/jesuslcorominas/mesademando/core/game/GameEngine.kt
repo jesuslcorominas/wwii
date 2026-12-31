@@ -86,6 +86,7 @@ class GameEngine(
         val result =
             when (action) {
                 is GameAction.EndPhase -> endPhase(state, dice)
+                is GameAction.LoseTurn -> loseTurn(state, dice)
                 else -> ruleset.resolve(context, state, action, dice)
             }
         return when (result) {
@@ -193,6 +194,31 @@ class GameEngine(
         }
     }
 
+    /**
+     * Closes phase after phase of the active side, placing first what it can, until its turn or the game is
+     * over. A side that also plays first in the next turn does not lose that one.
+     */
+    private fun loseTurn(
+        state: GameState,
+        dice: Dice,
+    ): ActionResult {
+        var current = state
+        val events = mutableListOf<GameEvent>()
+        while (!current.isOver && current.activeSide == state.activeSide && current.turn == state.turn) {
+            for (place in AutoPlacement.placeActive(context, current)) {
+                val placed = ruleset.resolve(context, current, place, dice)
+                if (placed !is ActionResult.Applied) return placed
+                current = placed.state
+                events += placed.events
+            }
+            val closed = endPhase(ruleset.withoutObligations(current), dice)
+            if (closed !is ActionResult.Applied) return closed
+            current = closed.state
+            events += closed.events
+        }
+        return ActionResult.Applied(current, events)
+    }
+
     /** Ends the game with [result]: the position stays at the phase just closed. */
     private fun finish(
         state: GameState,
@@ -233,7 +259,7 @@ class GameEngine(
         action: GameAction,
     ): Rejection? =
         when (action) {
-            is GameAction.EndPhase -> null
+            is GameAction.EndPhase, is GameAction.LoseTurn -> null
             is GameAction.PlaceCounter -> ownCounter(state, action, action.counter) ?: onMap(action.hex)
             is GameAction.MoveCounter ->
                 ownCounter(state, action, action.counter)

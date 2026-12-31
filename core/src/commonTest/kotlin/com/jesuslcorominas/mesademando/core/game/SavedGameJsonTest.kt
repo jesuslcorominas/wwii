@@ -44,7 +44,7 @@ class SavedGameJsonTest {
             text,
         )
         assertTrue("\"aiProfile\":\"hard\"" in text, text)
-        assertTrue("\"formatVersion\":9" in text, text)
+        assertTrue("\"formatVersion\":10" in text, text)
     }
 
     @Test
@@ -69,16 +69,19 @@ class SavedGameJsonTest {
     }
 
     @Test
-    fun aVersion8GameIsWrittenBackAsVersion9() {
-        val read = assertIs<SavedGameReading.Read>(GameJson.readSavedGame(SAVED_GAME_V8))
+    fun anOldGameIsWrittenBackAsVersion10() {
+        for (text in listOf(SAVED_GAME_V8, SAVED_GAME_V9)) {
+            val read = assertIs<SavedGameReading.Read>(GameJson.readSavedGame(text))
 
-        assertTrue("\"formatVersion\":9" in GameJson.encodeSavedGame(read.game))
+            assertTrue("\"formatVersion\":10" in GameJson.encodeSavedGame(read.game))
+        }
     }
 
     @Test
     fun aVersion9GameIsReadAndEndsTheSame() {
         val read = assertIs<SavedGameReading.Read>(GameJson.readSavedGame(SAVED_GAME_V9))
 
+        assertEquals(9, read.migratedFrom)
         assertEquals(game, read.game)
         assertEquals(
             GameJson.decodeState(SAVED_GAME_V9_END),
@@ -89,12 +92,12 @@ class SavedGameJsonTest {
     @Test
     fun unknownVersionsAreUnreadableWithoutThrowing() {
         val valid = GameJson.encodeSavedGame(game)
-        for (version in listOf(0, 7, 10, 99)) {
-            val text = valid.replace("\"formatVersion\":9", "\"formatVersion\":$version")
+        for (version in listOf(0, 7, 11, 99)) {
+            val text = valid.replace("\"formatVersion\":10", "\"formatVersion\":$version")
 
             val reading = assertIs<SavedGameReading.Unreadable>(GameJson.readSavedGame(text))
 
-            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 9)), reading.issues)
+            assertEquals(listOf(GameDocumentIssue.UnsupportedFormatVersion(version, 10)), reading.issues)
         }
     }
 
@@ -107,7 +110,7 @@ class SavedGameJsonTest {
                 "not json",
                 "[]",
                 "{}",
-                """{"formatVersion":"9"}""",
+                """{"formatVersion":"10"}""",
                 valid.dropLast(10),
                 valid.replace("\"aiProfile\":\"hard\"", "\"aiProfile\":\" \""),
                 valid.replace("\"player\":\"ai\"", "\"player\":\"local\""),
