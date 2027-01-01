@@ -442,6 +442,9 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Cabecera de la partida en vertical: en un móvil estrecho el bando activo y quién lo juega ya no se cortan
   («Aliados occidentales · tu…»): si no caben a su lado, los contadores de fichas bajan a una línea propia.
 - El pie del menú principal y Ajustes muestran solo el número de versión, sin «prototipo».
+- Tirada de combate: el mapa ya no enseña el resultado mientras ruedan los dados. Antes, la ficha eliminada
+  desaparecía del mapa en cuanto empezaba la tirada; ahora las bajas, las retiradas y los cambios de dueño se ven en
+  el mapa cuando los dados se paran.
 
 ### Seguridad
 

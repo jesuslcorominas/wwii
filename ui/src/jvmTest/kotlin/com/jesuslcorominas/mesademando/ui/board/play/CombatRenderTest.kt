@@ -48,7 +48,7 @@ class CombatRenderTest {
     private fun played(): Pair<PlayLog, CombatSelection> {
         val selection = declaring()
         val step = log.apply(selection.action) as PlayLog.Step.Applied
-        return step.log to interaction.stopRolling(interaction.rolled(selection.legal!!.battle, step.events))
+        return step.log to interaction.stopRolling(interaction.rolled(selection.legal!!.battle, step.events, log.state))
     }
 
     @Composable

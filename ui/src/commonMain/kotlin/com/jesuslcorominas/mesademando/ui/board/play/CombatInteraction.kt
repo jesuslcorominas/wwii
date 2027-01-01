@@ -54,9 +54,14 @@ sealed interface CombatSelection {
         val nations: List<NationId>,
     ) : CombatSelection
 
-    /** A combat already played: the dice of [result] are rolling on the screen. */
+    /**
+     * A combat already played: the dice of [result] are rolling on the screen. The engine has already applied it,
+     * so the map shows the game as it was [before] it until the dice stop: no loss, retreat or change of hands is
+     * seen before the roll ends.
+     */
     data class Rolling(
         val result: CombatResult,
+        val before: GameState,
     ) : CombatSelection
 
     /** A combat already played, shown until the player goes on. */
@@ -200,11 +205,21 @@ class CombatInteraction(
             },
         )
 
-    /** [battle] has just been played and gave [events]: the dice roll. */
+    /** [battle] has just been played from [before] and gave [events]: the dice roll. */
     fun rolled(
         battle: Battle,
         events: List<GameEvent>,
-    ): CombatSelection = CombatSelection.Rolling(CombatResult(battle, events))
+        before: GameState,
+    ): CombatSelection = CombatSelection.Rolling(CombatResult(battle, events), before)
+
+    /**
+     * The game the map shows with [selection] on [log]: while the dice roll, the one before the combat; once they
+     * stop (or with anything else selected), the game as it is.
+     */
+    fun boardState(
+        log: PlayLog,
+        selection: CombatSelection,
+    ): GameState = (selection as? CombatSelection.Rolling)?.before ?: log.state
 
     /** The dice stopped: the result shows. */
     fun stopRolling(selection: CombatSelection): CombatSelection =

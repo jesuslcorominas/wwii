@@ -110,6 +110,9 @@ fun PlayableBoard(
             if (fighting) CombatView.of(context, log.state, combatSelection) else null
         }
     val animation = LocalAnimationLevel.current
+    // While the dice of a combat roll the map stays as it was before it (the engine has already played it). Only
+    // while this screen fights: the panel that rolls them, and stops them, is not there otherwise.
+    val boardState = if (fighting) combatInteraction.boardState(log, combatSelection) else log.state
 
     fun handle(outcome: Outcome) {
         selection = outcome.selection
@@ -136,7 +139,7 @@ fun PlayableBoard(
                         val battle = effect.battle
                         val next =
                             if (battle != null) {
-                                combatInteraction.rolled(battle, step.events)
+                                combatInteraction.rolled(battle, step.events, log.state)
                             } else {
                                 combatInteraction.next(step.log)
                             }
@@ -217,7 +220,7 @@ fun PlayableBoard(
         Box(boardModifier.clipToBounds().testTag(BOARD_TEST_TAG)) {
             Board(
                 data = data,
-                state = log.state,
+                state = boardState,
                 modifier = Modifier.fillMaxSize(),
                 highlights =
                     if (!marks.isEmpty) {
