@@ -40,6 +40,23 @@ object RealGames {
             }.toMap()
     }
 
+    /** A game for two of the scenario and the ruleset [ids], which [engine] plays. */
+    fun setupOf(
+        ids: Pair<String, String>,
+        engine: GameEngine,
+    ): OnlineGameSetup {
+        val first = engine.start(0).activeSide
+        val sides = engine.context.playingSides
+        // The creator has the last side, so it is not always who starts.
+        val seats = sides.associateWith { if (it == sides.last()) 0 else 1 }
+        return TestWorld.TWO.copy(
+            scenario = ids.first,
+            ruleset = ids.second,
+            sides = seats,
+            firstSeat = seats.getValue(first),
+        )
+    }
+
     private val ai = HeuristicAi()
 
     /** The actions of the phase, in the submissions they are sent in: whatever throws dice ends one. */
