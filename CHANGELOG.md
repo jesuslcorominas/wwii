@@ -445,6 +445,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Tirada de combate: el mapa ya no enseña el resultado mientras ruedan los dados. Antes, la ficha eliminada
   desaparecía del mapa en cuanto empezaba la tirada; ahora las bajas, las retiradas y los cambios de dueño se ven en
   el mapa cuando los dados se paran.
+- Tirada de combate: la barra superior tampoco enseña ya el resultado mientras ruedan los dados. Los contadores de
+  fichas de cada bando y el resumen de objetivos cambian cuando los dados se paran, a la vez que el mapa.
 
 ### Seguridad
 
