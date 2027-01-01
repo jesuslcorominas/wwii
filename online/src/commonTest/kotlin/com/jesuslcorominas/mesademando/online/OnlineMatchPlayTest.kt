@@ -194,7 +194,7 @@ class OnlineMatchPlayTest {
         }
 
     @Test
-    fun `a whole game between three, each with their own app`() =
+    fun `a whole game between three players with an app each`() =
         desk(TestWorld.THREE) {
             val matches = devices.associate { it.me to it.open() }
 
