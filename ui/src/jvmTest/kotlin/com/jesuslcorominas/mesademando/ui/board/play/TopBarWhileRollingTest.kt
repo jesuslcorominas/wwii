@@ -23,8 +23,11 @@ import com.jesuslcorominas.mesademando.ui.game.hud.HudModel
 import com.jesuslcorominas.mesademando.ui.game.hud.SideCount
 import com.jesuslcorominas.mesademando.ui.node
 import com.jesuslcorominas.mesademando.ui.onScene
+import com.jesuslcorominas.mesademando.ui.resources.Res
+import com.jesuslcorominas.mesademando.ui.resources.combat_roll
 import com.jesuslcorominas.mesademando.ui.theme.AppTheme
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -70,8 +73,11 @@ class TopBarWhileRollingTest {
         var log by mutableStateOf(start)
         var shown: GameState? = null
         var camera: BoardCamera? = null
+        // In the language the scene resolves (that of the system running the tests), not a text written here.
+        var roll: String? = null
         onScene(WIDTH, HEIGHT, Density(1f), content = {
             AppTheme {
+                roll = stringResource(Res.string.combat_roll)
                 val cam = rememberBoardCamera(data)
                 camera = cam
                 PlayableBoard(
@@ -96,7 +102,7 @@ class TopBarWhileRollingTest {
             repeat(SETTLE_FRAMES) { frame() }
             time = tapAt(scene, camera!!.state.toScreen(data.geometry.center(hex)), time)
 
-            assertNotNull(scene.node(ROLL), "the combat is declared").click()
+            assertNotNull(scene.node(roll!!), "the combat is declared").click()
             frame()
             assertTrue(log !== start, "the engine has played the combat")
             val after = counters(log.state)
@@ -143,8 +149,5 @@ class TopBarWhileRollingTest {
         const val TAP_WAIT_MILLIS = 60L
         const val MAX_SEED = 300L
         const val MAX_ROLL_FRAMES = 200
-
-        /** The button that rolls the dice of the combat declared, in the language of the tests. */
-        const val ROLL = "Tirar dados"
     }
 }
