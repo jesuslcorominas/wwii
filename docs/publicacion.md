@@ -80,6 +80,8 @@ La app se publica en Google Play desde la CI, en dos pasos:
 
 Ese flujo necesita que la app haya salido de borrador. Mientras siga en borrador, la subida de la CI no se confirma, así
 que la primera publicación se hace a mano: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+La app salió de borrador el 30 de diciembre de 2026 y la subida a beta desde la CI está comprobada desde la 0.3.0: ver
+[Con la app fuera de borrador](#con-la-app-fuera-de-borrador).
 
 > [!WARNING]
 > **Fusionar la PR de release en `main` publica la app en producción, para todo el mundo.** Mientras solo se
@@ -429,8 +431,11 @@ tratan: al activar Firebase ([#35](https://github.com/jesuslcorominas/wwii/issue
 4. Cuando la build esté lista para todo el mundo, y con el `Publish Android` del último commit en verde,
    fusionar la PR. **Ese merge la publica en producción.**
 
-Estos pasos dan por hecho que la app ya ha salido de borrador. Mientras siga en borrador, el paso 2 no llega a la
-beta: ver [La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+Estos pasos dan por hecho que la app ya ha salido de borrador, como lo está desde el 30 de diciembre de 2026. Con la
+app en borrador, el paso 2 no llega a la beta: ver
+[La primera beta y la prueba interna](#la-primera-beta-y-la-prueba-interna).
+En el paso 2 la versión se envía a revisión sola y se publica en la prueba abierta cuando se aprueba: ver
+[Con la app fuera de borrador](#con-la-app-fuera-de-borrador).
 
 La primera vez que se pase a producción, antes hay que tener completas en Play Console la ficha, las
 declaraciones de la app (ver [Ficha y declaraciones](#ficha-y-declaraciones)) y los países de producción. Esa
@@ -453,16 +458,29 @@ La primera publicación se hace a mano, sin cambiar nada en la CI:
    recuadro de app bundles. La versión queda «Sin revisar» y disponible para los testers internos.
 3. Enviar la app a revisión desde **Resumen de publicación**, con los países de producción, la ficha y las
    declaraciones completas (ver [Ficha y declaraciones](#ficha-y-declaraciones)).
-4. Con la revisión aprobada, la app sale de borrador. La versión pasa a la **prueba abierta** desde Play Console,
-   con los países dados de alta en Producción → Países/territorios.
+4. Con la revisión aprobada, la app sale de borrador y en la lista de apps de Play Console aparece en «Prueba
+   interna». Esa versión no hace falta pasarla a la prueba abierta: la siguiente rama `release/*` sube la suya a beta
+   desde la CI (ver [Con la app fuera de borrador](#con-la-app-fuera-de-borrador)).
 
 El `versionCode` subido a mano queda gastado en Play. El siguiente push a la rama `release/*` lo resuelve como cuenta
 [El versionCode](#el-versioncode). Ninguna ejecución de `Publish Android` ha subido
 ese bundle, así que fusionar la PR de release no lo promociona: falla en `promote` sin tocar producción.
 
-Qué hace la CI cuando la app ya ha salido de borrador **no está comprobado**: si la subida a beta se acepta, si se
-envía a revisión sola o si Play la rechaza. Hasta verlo en un run, lo de
-[Cada release](#cada-release) es lo esperado, no lo comprobado.
+### Con la app fuera de borrador
+
+Comprobado con la 0.3.0 el 1 de enero de 2027, con la app en prueba interna desde el 30 de diciembre de 2026:
+
+- `Upload to Google Play (beta)` sube el AAB y confirma la edición (`Successfully committed …`), con la misma
+  configuración de la CI que falla en borrador (`status: completed`). No hubo que tocar nada.
+- La versión se envía a revisión sola. En **Resumen de publicación** aparece en «Cambios en revisión» como «Prueba
+  abierta → 0.3.0 → Iniciar lanzamiento completo». Primero pasan unas comprobaciones rápidas (Play las estima en
+  hasta 12 minutos) y después la revisión.
+- Con la **publicación gestionada** desactivada, la versión se publica en la prueba abierta en cuanto la revisión se
+  aprueba, sin pasos a mano.
+
+Queda por ver en un run que la versión llegue a los testers de la prueba abierta tras la revisión y que el merge en
+`main` la promocione a producción. Hasta entonces, esa parte de [Cada release](#cada-release) es lo esperado, no lo
+comprobado.
 
 ### Si algo falla
 
