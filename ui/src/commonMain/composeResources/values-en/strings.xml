@@ -292,6 +292,11 @@
         <item quantity="other">%1$d counters not moved</item>
     </plurals>
     <string name="phase_refused">The phase cannot end yet: something required is still to do.</string>
+    <plurals name="phase_refused_obligations">
+        <item quantity="one">The phase cannot end yet: %1$d zone of control obligation is left.</item>
+        <item quantity="other">The phase cannot end yet: %1$d zone of control obligations are left.</item>
+    </plurals>
+    <string name="phase_refused_obligations_rest">The others are in the list on the panel.</string>
     <string name="phase_confirm_title">End the phase?</string>
     <plurals name="phase_confirm_text">
         <item quantity="one">%1$d counter has not moved.</item>
@@ -448,6 +453,8 @@
     <string name="combat_title_declare">Declare combat</string>
     <string name="combat_title">Combat</string>
     <string name="combat_obligations">Pending obligations: %1$d</string>
+    <string name="combat_obligation_line">The %2$s counter of %1$s at %3$s has to attack %4$s.</string>
+    <string name="combat_obligation_go">show on the map</string>
     <string name="combat_hint_idle">Tap a highlighted enemy hex to attack it.</string>
     <string name="combat_hint_declaring">Tap own counters or enemy hexes to add them to the attack or take them out.</string>
     <string name="combat_attackers">Attacking</string>

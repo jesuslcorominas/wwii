@@ -290,6 +290,11 @@
         <item quantity="other">%1$d fichas sin mover</item>
     </plurals>
     <string name="phase_refused">Todavía no se puede pasar de fase: queda algo obligatorio por hacer.</string>
+    <plurals name="phase_refused_obligations">
+        <item quantity="one">Todavía no se puede pasar de fase: queda %1$d obligación por zona de control.</item>
+        <item quantity="other">Todavía no se puede pasar de fase: quedan %1$d obligaciones por zona de control.</item>
+    </plurals>
+    <string name="phase_refused_obligations_rest">Las demás están en la lista del panel.</string>
     <string name="phase_confirm_title">¿Pasar de fase?</string>
     <plurals name="phase_confirm_text">
         <item quantity="one">Queda %1$d ficha sin mover.</item>
@@ -446,6 +451,8 @@
     <string name="combat_title_declare">Declarar combate</string>
     <string name="combat_title">Combate</string>
     <string name="combat_obligations">Obligaciones pendientes: %1$d</string>
+    <string name="combat_obligation_line">La ficha %2$s de %1$s en %3$s tiene que atacar %4$s.</string>
+    <string name="combat_obligation_go">ver en el mapa</string>
     <string name="combat_hint_idle">Toca un hex enemigo resaltado para atacarlo.</string>
     <string name="combat_hint_declaring">Toca fichas propias o hexes enemigos para sumarlos al ataque o quitarlos.</string>
     <string name="combat_attackers">Atacan</string>

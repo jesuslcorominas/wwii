@@ -244,7 +244,7 @@ class CombatInteractionTest {
             )
         val legal = assertIs<CombatPreview.Legal>(pair.preview)
         assertEquals(BattleKind.COMBINED, legal.battle.kind)
-        val model = CombatPanelModel.of(log.context, log.state, pair, 0)
+        val model = CombatPanelModel.of(log.context, log.state, pair, emptyList())
         val stage = assertIs<CombatPanelModel.Stage.Declaring>(model.stage)
         assertEquals(BattleKind.COMBINED, stage.kind)
         assertEquals(legal.battle.attackers, stage.attackers)
