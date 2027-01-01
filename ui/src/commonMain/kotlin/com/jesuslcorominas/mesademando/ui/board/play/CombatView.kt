@@ -36,15 +36,21 @@ data class CombatView(
             state: GameState,
             selection: CombatSelection,
         ): CombatView {
-            val obligations = Combat.openObligations(context, state)
-            val panel = CombatPanelModel.of(context, state, selection, obligations.size)
+            val obligations = Obligation.of(context, state)
+            val panel = CombatPanelModel.of(context, state, selection, obligations)
             val shown = (selection as? CombatSelection.ConfirmWar)?.back ?: selection
             return when (shown) {
                 is CombatSelection.Declaring -> {
                     val targets = CombatOptions.targets(context, state)
+                    // The open targets of the obliged counters that attack, not chosen yet: where they may still meet it.
+                    val owed =
+                        obligations
+                            .filter { it.counter in shown.attackers }
+                            .flatMapTo(HashSet()) { it.targets } - shown.targets.toSet()
                     CombatView(
                         BoardHighlights(
-                            reach = targets - shown.targets.toSet(),
+                            reach = targets - shown.targets.toSet() - owed,
+                            zoneOfControl = owed,
                             attacked = attacked(context, state, shown),
                             selected = shown.attackers.mapNotNullTo(HashSet()) { state.hexOf(it) },
                         ),
@@ -66,16 +72,16 @@ data class CombatView(
                 }
                 is CombatSelection.Rolling -> played(context, state, shown.result.battle, panel)
                 is CombatSelection.Result -> played(context, state, shown.result.battle, panel)
-                else ->
+                else -> {
+                    // The open targets of the obliged counters, with the dashed border of a zone of control, and
+                    // not under the solid one of the other targets, which would hide the dashes.
+                    val owed = obligations.flatMapTo(HashSet()) { it.targets }
                     CombatView(
-                        BoardHighlights(
-                            reach = CombatOptions.targets(context, state),
-                            // The open targets of the obliged counters, with the dashed border of a zone of control.
-                            zoneOfControl = obligations.values.flatMapTo(HashSet()) { it },
-                        ),
+                        BoardHighlights(reach = CombatOptions.targets(context, state) - owed, zoneOfControl = owed),
                         null,
                         panel,
                     )
+                }
             }
         }
 
@@ -134,8 +140,8 @@ data class CombatView(
 
 /** The panel of the combat phase as data, so that what it shows can be checked against the engine. */
 data class CombatPanelModel(
-    /** Counters still obliged to attack. */
-    val obligations: Int,
+    /** The zone of control obligations still open, in the engine's order. */
+    val obligations: List<Obligation>,
     val stage: Stage,
 ) {
     sealed interface Stage {
@@ -300,7 +306,7 @@ data class CombatPanelModel(
             context: GameContext,
             state: GameState,
             selection: CombatSelection,
-            obligations: Int,
+            obligations: List<Obligation>,
         ): CombatPanelModel {
             val shown = (selection as? CombatSelection.ConfirmWar)?.back ?: selection
             val stage =

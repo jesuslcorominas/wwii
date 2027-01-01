@@ -461,7 +461,8 @@ Sin sombras. La jerarquía va por capas tonales (`surface` → `surface-containe
 ### Interfaz
 - **Botón primario**: latón, texto `on-primary` en 600, 44 dp (56 dp al pie de los menús). Uno por pantalla.
 - **Botón secundario**: `surface-container-high` con borde `outline-variant`.
-- **Botón de avance de fase**: contorno latón y texto `warning`, con «→». Lleva debajo el recuento de lo pendiente («4 fichas sin mover»).
+- **Botón de avance de fase**: contorno latón y texto `warning`, con «→». Lleva debajo el recuento de lo pendiente («4 fichas sin mover»). Si el motor no deja cerrar la fase por obligaciones de zona de control, el aviso en `error` dice cuántas quedan y cuál es la primera (nación, tipo de ficha, dónde está y qué lugares puede atacar); tocarla lleva el mapa a la ficha. Se anuncia a los lectores de pantalla al aparecer.
+- **Obligaciones pendientes** (panel de combate, sin combate elegido): título «Obligaciones pendientes: N» en `warning` y una línea por obligación con «→» y la frase entera («La ficha terrestre de Alemania en Varsovia tiene que atacar Lodz»), de 44 dp como mínimo. Tocar una centra la ficha, propone su combate y deja marcados sus otros objetivos. La lista tiene una altura máxima y se desplaza, para que con letra grande en un móvil pequeño quede sitio para el resto; se actualiza con cada combate y desaparece cuando no queda ninguna o han caducado todas.
 - **Control segmentado** (reglamento, plazo): contenedor `surface-container`; el segmento elegido en latón.
 - **Tarjeta de opción** (modo, jugadores): borde 2 dp; elegida con borde latón y fondo `surface-container-high`.
 - **Etiqueta de sección**: `label-sm` en mayúsculas, `on-surface-variant`.
@@ -487,7 +488,7 @@ Los dibujos son esquemas de un mapa de campaña (avance, defensa, dos frentes y 
 8. **Montaña**: glifo de dos picos de 18 × 10 dp en `map-mountain`, centrado en el hex.
 9. **Estrechos jugables**: disco blanco de 14 dp con doble flecha `map-river`. Son 8: Gibraltar, Dover, Øresund, Mesina, Bonifacio, Dardanelos, Bósforo y Kerch.
 10. **Ciudades**: capital de nación (disco de 12 dp con estrella de papel), capital de territorio (rombo de 8 dp) y ciudad (disco de 7 dp). Toda ciudad es aeropuerto, así que no hay icono aparte. Las objetivo llevan anillo `map-objective` de 2 dp y radio 8,5. El control de la ciudad se ve en el tinte de su hex.
-11. **Resaltados de juego**: alcance (latón al 28 %), ZOC enemiga (tinta al 10 % con borde discontinuo), hex atacado (tinte del defensor al 30 %), destino de desembarco (latón).
+11. **Resaltados de juego**: alcance (latón al 28 %), ZOC enemiga (tinta al 10 % con borde discontinuo), hex atacado (tinte del defensor al 30 %), destino de desembarco (latón). En combate, los objetivos que una ficha está obligada a atacar llevan el borde discontinuo de la ZOC y no el de alcance, que taparía la trama; la ficha obligada lleva su insignia con flecha. Así se distinguen por la forma, no solo por el color.
 12. **Fichas** y **flechas de orden** (tinta, 2,5–3 dp, discontinua para rutas planeadas).
 13. **Etiquetas** con halo.
 
@@ -555,6 +556,7 @@ Efectos cortos y secos, sin música durante el turno salvo que se active. Hápti
 - Cada ficha y cada hex tienen descripción para TalkBack y VoiceOver: «Terrestre de Alemania, seleccionada, 3 de 5 de movimiento», «Kiev, ciudad objetivo, controla la URSS, 3 fichas».
 - Tamaño de texto de 85 % a 130 % en Ajustes, además del del sistema. Las pantallas de menú se desplazan; el HUD y las fichas no crecen, pero los paneles sí.
 - «Tramas de bando» añade rayado a los tintes de control, para quien no distingue los colores.
+- Las obligaciones de zona de control se leen enteras: cada línea es un botón («ver en el mapa») con la frase de la obligación, y la flecha decorativa no se lee.
 - Foco visible en todos los controles y orden de foco que sigue la lectura: HUD, mapa, panel.
 
 ### Textos e idiomas

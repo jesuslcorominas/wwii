@@ -106,7 +106,8 @@ class CombatViewTest {
     fun theBoardShowsTargetsAttackersAndObligations() {
         val log = RealGames.atCombat(RealGames.CLASSIC)
         val idle = CombatView.of(log.context, log.state, CombatSelection.None)
-        assertEquals(CombatOptions.targets(log.context, log.state), idle.highlights.reach)
+        val owed = idle.highlights.zoneOfControl
+        assertEquals(CombatOptions.targets(log.context, log.state) - owed, idle.highlights.reach)
         assertEquals(
             Combat
                 .openObligations(log.context, log.state)
@@ -115,7 +116,7 @@ class CombatViewTest {
                 .toSet(),
             idle.highlights.zoneOfControl,
         )
-        assertEquals(Combat.openObligations(log.context, log.state).size, idle.panel.obligations)
+        assertEquals(Combat.openObligations(log.context, log.state).size, idle.panel.obligations.size)
 
         val selection = declarations(log).first { it.legal != null }
         val view = CombatView.of(log.context, log.state, selection)

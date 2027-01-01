@@ -277,6 +277,10 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Repetición sobre el mapa del último turno de los demás desde su tarjeta, con pausa, «Siguiente», ritmo y
   cerrar. Enseña las líneas del historial de cada jugada y no toca la partida. Es igual si el otro bando es la IA
   u otra persona en el dispositivo.
+- Obligaciones de zona de control a la vista: el panel de combate las lista una a una (ficha, nación, dónde está y
+  qué puede atacar) y tocar una lleva el mapa a la ficha y propone su combate. Si no se puede pasar de fase por
+  ellas, el aviso dice cuántas quedan y cuál es la primera. En el tablero, sus objetivos llevan el borde
+  discontinuo, aparte del resto de objetivos.
 
 ### Cambiado
 
