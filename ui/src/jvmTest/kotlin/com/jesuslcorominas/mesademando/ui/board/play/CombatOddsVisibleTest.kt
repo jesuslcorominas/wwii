@@ -139,7 +139,7 @@ class CombatOddsVisibleTest {
                                 0,
                                 false,
                                 true,
-                                false,
+                                null,
                                 {},
                                 {},
                             )

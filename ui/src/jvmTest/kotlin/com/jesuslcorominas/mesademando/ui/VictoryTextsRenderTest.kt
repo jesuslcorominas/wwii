@@ -200,7 +200,7 @@ class VictoryTextsRenderTest {
                     CombatPanel(
                         log.context,
                         RealData.board.style,
-                        CombatPanelModel(0, CombatPanelModel.Stage.Played(outcome)),
+                        CombatPanelModel(emptyList(), CombatPanelModel.Stage.Played(outcome)),
                         AnimationLevel.NONE,
                         {},
                         {},

@@ -153,6 +153,26 @@ class CombatInteraction(
     }
 
     /**
+     * Going to [obligation] from the list of the panel: the camera on its counter and the combat of its first
+     * open target the counter alone can attack, with the counter among the attackers, so that the map marks it
+     * and its other open targets. Nothing when the obligation is no longer open.
+     */
+    fun goToObligation(
+        log: PlayLog,
+        obligation: Obligation,
+    ): CombatOutcome {
+        if (!canPlay(log)) return CombatOutcome(CombatSelection.None)
+        val counter = obligation.counter
+        val open = Combat.openObligations(log.context, log.state)[counter] ?: return CombatOutcome(CombatSelection.None)
+        val hex = log.state.hexOf(counter) ?: return CombatOutcome(CombatSelection.None)
+        val target = open.firstOrNull { Combat.canAttackAlone(log.context, log.state, counter, it) }
+        val proposal = target?.let { CombatOptions.proposal(log.context, log.state, listOf(it)) }.orEmpty()
+        val attackers = if (counter in proposal) proposal else listOf(counter)
+        val selection = target?.let { rebuild(log, listOf(it), attackers) } ?: CombatSelection.None
+        return CombatOutcome(selection, CombatEffect.ZoomTo(hex))
+    }
+
+    /**
      * «Roll the dice» or «Advance»: plays the selection, after the dialog if it brings nations into the war.
      * A combat the engine does not accept is not played.
      */

@@ -261,7 +261,7 @@ fun PlayableBoard(
                         style = data.style,
                         model = combatView.panel,
                         animation = animation,
-                        onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                        onObligation = { handleCombat(combatInteraction.goToObligation(log, it)) },
                         onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
                         onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
                         onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
@@ -293,9 +293,10 @@ fun PlayableBoard(
                     ) {
                         if (combatView != null) {
                             CombatPrompt(
+                                context = context,
                                 style = data.style,
                                 model = combatView.panel,
-                                onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                                onObligation = { handleCombat(combatInteraction.goToObligation(log, it)) },
                             )
                         }
                         idlePanel()

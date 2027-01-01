@@ -113,7 +113,7 @@ class CombatPanelFitTest {
                                             .onGloballyPositioned { heights.panel = it.size.height },
                                     )
                                 }
-                                PhaseButton(next, 0, false, true, false, {}, {})
+                                PhaseButton(next, 0, false, true, null, {}, {})
                             }
                         }
                     }
@@ -179,7 +179,7 @@ class CombatPanelFitTest {
                         emptyList(),
                         emptyList(),
                     )
-                val model = CombatPanelModel(0, CombatPanelModel.Stage.Played(outcome))
+                val model = CombatPanelModel(emptyList(), CombatPanelModel.Stage.Played(outcome))
                 for (heightDp in listOf(640, 740)) {
                     for (scale in listOf(AppSettings.DEFAULT_TEXT_SCALE, AppSettings.TEXT_SCALE_RANGE.last)) {
                         composed(AppLanguage.SPANISH, NARROW_DP, heightDp, scale, content = {
@@ -202,7 +202,7 @@ class CombatPanelFitTest {
                                                 Modifier.fillMaxWidth(),
                                             )
                                         }
-                                        PhaseButton(next, 0, false, true, false, {}, {})
+                                        PhaseButton(next, 0, false, true, null, {}, {})
                                     }
                                 }
                             }

@@ -1,7 +1,6 @@
 package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,12 +70,10 @@ import com.jesuslcorominas.mesademando.ui.resources.combat_face
 import com.jesuslcorominas.mesademando.ui.resources.combat_fighter
 import com.jesuslcorominas.mesademando.ui.resources.combat_fighter_bonus
 import com.jesuslcorominas.mesademando.ui.resources.combat_hint_declaring
-import com.jesuslcorominas.mesademando.ui.resources.combat_hint_idle
 import com.jesuslcorominas.mesademando.ui.resources.combat_lose
 import com.jesuslcorominas.mesademando.ui.resources.combat_no_advance
 import com.jesuslcorominas.mesademando.ui.resources.combat_no_effect
 import com.jesuslcorominas.mesademando.ui.resources.combat_no_losses
-import com.jesuslcorominas.mesademando.ui.resources.combat_obligations
 import com.jesuslcorominas.mesademando.ui.resources.combat_percent
 import com.jesuslcorominas.mesademando.ui.resources.combat_reject_already_fought
 import com.jesuslcorominas.mesademando.ui.resources.combat_reject_cannot_be_attacked
@@ -134,7 +130,7 @@ fun CombatPanel(
     style: BoardStyle,
     model: CombatPanelModel,
     animation: AnimationLevel,
-    onObligation: () -> Unit,
+    onObligation: (Obligation) -> Unit,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
     onRolled: () -> Unit,
@@ -161,7 +157,7 @@ fun CombatPanel(
                 }
             Text(stringResource(title), color = content, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             when (stage) {
-                CombatPanelModel.Stage.Idle -> CombatPrompt(style, model, onObligation)
+                CombatPanelModel.Stage.Idle -> CombatPrompt(context, style, model, onObligation)
                 is CombatPanelModel.Stage.Declaring -> Declaring(context, stage, content)
                 is CombatPanelModel.Stage.Rolling ->
                     RollingDice(diceLevel(animation), onRolled, stage.outcome.rounds.size) { progress ->
@@ -179,34 +175,6 @@ fun CombatPanel(
             }
         }
         Buttons(model.stage, onCancel, onConfirm, onContinue)
-    }
-}
-
-/**
- * The combat phase with no combat selected: the pending obligations by zone of control (a tap proposes
- * their combat) and how to start one. Over the idle content of the HUD panel, or in the combat panel.
- */
-@Composable
-fun CombatPrompt(
-    style: BoardStyle,
-    model: CombatPanelModel,
-    onObligation: () -> Unit,
-) {
-    Column {
-        if (model.obligations > 0) {
-            Text(
-                stringResource(Res.string.combat_obligations, model.obligations),
-                color = AppColors["warning"],
-                fontSize = 15.sp,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clickable(role = Role.Button, onClick = onObligation)
-                        .padding(vertical = 12.dp),
-            )
-        }
-        CombatHint(Res.string.combat_hint_idle, style.floatingContent)
     }
 }
 
