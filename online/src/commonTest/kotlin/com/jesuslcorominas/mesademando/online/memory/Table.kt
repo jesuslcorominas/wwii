@@ -24,10 +24,12 @@ val DONE = OnlineResult.Success(Unit)
 
 fun refused(error: OnlineError) = OnlineResult.Failure(error)
 
-/** A server with its clock and the devices of the people of a test. */
-class Table {
+/** A server with its clock, [now] unless another one is given, and the devices of the people of a test. */
+class Table(
+    clock: (() -> Long)? = null,
+) {
     var now = TestWorld.START
-    val server = InMemoryOnline(clock = { now })
+    val server = InMemoryOnline(clock = clock ?: { now })
     val id = gameId(1)
 
     /** The game as the server has it. */
