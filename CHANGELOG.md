@@ -8,6 +8,8 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 ## [Sin publicar]
 
+## [0.3.0] - 2027-01-01
+
 ### Añadido
 
 - Esqueleto del proyecto Kotlin Multiplatform: motor `core` en Kotlin puro, interfaz `ui` en Compose
