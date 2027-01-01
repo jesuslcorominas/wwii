@@ -8,7 +8,6 @@ import com.jesuslcorominas.mesademando.online.DiceModel
 import com.jesuslcorominas.mesademando.online.GameCode
 import com.jesuslcorominas.mesademando.online.MAX_ACTIONS_LENGTH
 import com.jesuslcorominas.mesademando.online.MAX_SUBMISSIONS
-import com.jesuslcorominas.mesademando.online.MILLIS_PER_MINUTE
 import com.jesuslcorominas.mesademando.online.Next
 import com.jesuslcorominas.mesademando.online.OnlineError
 import com.jesuslcorominas.mesademando.online.OnlineGame
@@ -18,6 +17,7 @@ import com.jesuslcorominas.mesademando.online.OnlineGameState
 import com.jesuslcorominas.mesademando.online.Submission
 import com.jesuslcorominas.mesademando.online.SubmissionKind
 import com.jesuslcorominas.mesademando.online.after
+import com.jesuslcorominas.mesademando.online.isExpired
 import com.jesuslcorominas.mesademando.online.isOver
 import com.jesuslcorominas.mesademando.online.isRoom
 import com.jesuslcorominas.mesademando.online.isTurnOver
@@ -50,9 +50,6 @@ internal sealed interface Step {
 }
 
 internal fun isName(name: String): Boolean = name.length in 1..MAX_NAME && name.none { it == '\n' || it == '\r' }
-
-/** A limit is over once it is passed, not when it is reached. */
-internal fun OnlineGame.isExpired(now: Long): Boolean = now > createdAt + setup.roomDays * MILLIS_PER_DAY
 
 /** Whoever plays it reads it; the rest, only while it waits for somebody. */
 internal fun OnlineGame.isReadableBy(player: PlayerId): Boolean = player in seats || state == OnlineGameState.WAITING
@@ -315,7 +312,6 @@ internal class GameRules(
 }
 
 private const val MAX_NAME = 20
-private const val MILLIS_PER_DAY = 24 * 60 * MILLIS_PER_MINUTE
 private val ACTIONS_LENGTH = 3..MAX_ACTIONS_LENGTH
 private val DEADLINES = setOf(1440, 2880)
 private val GAME_ID = Regex("[A-Za-z0-9]{20}")

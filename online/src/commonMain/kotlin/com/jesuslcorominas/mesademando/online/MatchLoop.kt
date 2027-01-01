@@ -25,6 +25,8 @@ internal class MatchLoop(
     private val me: PlayerId,
     private val repository: OnlineGameRepository,
     private val saved: LocalPlayStore,
+    private val rooms: RoomKeeper,
+    private val ends: JudgedEndStore,
     private val engineFor: suspend (OnlineGameSetup) -> GameEngine?,
     private val clock: () -> Long,
     private val randomHex: () -> String,
@@ -67,10 +69,22 @@ internal class MatchLoop(
     private var discarded: DiscardReason? = null
     private var sending = false
 
+    private val room = RoomTry()
+    private var half = RoomHalf.UNKNOWN
+
+    /** Set once this player is out of the room: nothing else is followed. */
+    private var out: OnlineStatus? = null
+
+    /** What this device has saved of a closed game. */
+    private var end: JudgedEnd? = null
+    private var endRead = false
+    private var halfSettled = false
+
     private val gate = RetryGate()
     private var listening: Job? = null
     private var listeningNumber = 0
     private var listeningError: OnlineError? = null
+    private var roomWork: Job? = null
     private var deadline: Job? = null
     private var deadlineOf: Long? = null
 
@@ -95,13 +109,19 @@ internal class MatchLoop(
             is Order.Claim -> claim(order)
             is Order.Close -> close(order)
             Order.Retry -> retry()
-            Order.DeadlinePassed -> Unit
+            Order.DeadlinePassed -> advanceRoom(backOnline = false)
+            is Order.Started -> started(order.result)
+            is Order.LeftExpired -> leftExpired(order.result)
+            Order.LeftRoom -> if (out == null) goOut(OnlineStatus.RoomClosed)
         }
         publish()
+        keepEnd()
     }
 
     fun end() {
         listening?.cancel()
+        // The room goes on starting: this only stops waiting for it.
+        roomWork?.cancel()
         deadline?.cancel()
     }
 
@@ -132,12 +152,17 @@ internal class MatchLoop(
                 when {
                     new.fromCache -> {
                         unconfirmed = true
-                        if (game == null) game = new
+                        if (game == null) {
+                            game = new
+                            readDevice(new)
+                        }
                     }
                     !isBehind(new) -> {
                         val backOnline = unconfirmed
                         unconfirmed = false
                         game = new
+                        readDevice(new)
+                        if (new.state.isRoom) return advanceRoom(backOnline)
                         if (doubt == Doubt.READING_GAME) doubt = Doubt.READING_LIST
                         if (gate.opens(new, backOnline)) advance()
                     }
@@ -149,13 +174,78 @@ internal class MatchLoop(
     /** Whether [new] was read before something this device already knows to be in the server. */
     private fun isBehind(new: OnlineGame): Boolean {
         val current = game?.takeIf { !it.fromCache } ?: return false
-        return new.last < current.last || (current.state.isOver && !new.state.isOver)
+        return new.last < current.last ||
+            (current.state.isOver && !new.state.isOver) ||
+            (!current.state.isRoom && new.state.isRoom)
     }
 
     private suspend fun retry() {
+        if (out != null) return
         gate.clear()
-        if (listening?.isActive != true || listeningError != null) listen()
+        room.clear()
+        if (listening?.isActive != true || listeningError != null || gone) listen()
+        game?.takeIf { it.state.isRoom }?.let { readDevice(it) }
+        advanceRoom(backOnline = false)
         advance()
+    }
+
+    // The room
+
+    /** Reads what the device has about [game] and the document does not say. */
+    private suspend fun readDevice(game: OnlineGame) {
+        if (game.needsHalfOf(me)) half = rooms.half(game)
+        if (game.state.isOver && !endRead) {
+            endRead = true
+            end = ends.load(id)
+        }
+        if (!game.state.isRoom && !game.fromCache && !halfSettled && game.seats.first() == me) {
+            halfSettled = true
+            rooms.hasStarted(id)
+        }
+    }
+
+    /** Starts the room or leaves it, if it is time to. It does not wait: the order comes when it is done. */
+    private fun advanceRoom(backOnline: Boolean) {
+        val game = game ?: return
+        if (!game.state.isRoom || unconfirmed || gone || out != null || me !in game.seats) return
+        val starts = game.isStartableBy(me, appCompat, clock()) && half != RoomHalf.MISSING
+        val leaves = game.seats.first() != me && game.isExpired(clock())
+        when {
+            !starts && !leaves -> room.clear()
+            !room.begins(game, backOnline) -> Unit
+            starts -> roomWork = children.launch { post(Order.Started(rooms.start(game))) }
+            else -> roomWork = children.launch { post(Order.LeftExpired(rooms.leave(id))) }
+        }
+    }
+
+    private fun started(result: RoomStart) {
+        when (result) {
+            RoomStart.Done -> room.done()
+            RoomStart.NoHalf -> {
+                half = RoomHalf.MISSING
+                room.failed(OnlineError.OutOfDate)
+                advanceRoom(backOnline = false)
+            }
+            is RoomStart.Failed -> {
+                if (result.error == OnlineError.RoomNotFound) gone = true
+                advanceRoom(room.failed(result.error))
+            }
+        }
+    }
+
+    private fun leftExpired(result: OnlineResult<Unit>) {
+        when (result) {
+            is OnlineResult.Success -> goOut(OnlineStatus.RoomExpired)
+            is OnlineResult.Failure -> advanceRoom(room.failed(result.error))
+        }
+    }
+
+    private fun goOut(status: OnlineStatus) {
+        out = status
+        room.clear()
+        listening?.cancel()
+        listeningNumber++
+        listeningError = null
     }
 
     /** Does all that is left, in order, until something fails: read, judge, close what is illegal and send. */
@@ -458,7 +548,7 @@ internal class MatchLoop(
 
     private fun publish() {
         val verdict = verdict()
-        val status = if (gone) OnlineStatus.RoomClosed else statusOf(game, me, verdict, appCompat, canVoid)
+        val status = status(verdict)
         val playing = verdict is Verdict.InPlay && game?.state == OnlineGameState.PLAYING
         val deadlineAt = if (playing) game?.deadlineAt else null
         shown.value =
@@ -469,7 +559,39 @@ internal class MatchLoop(
                 board = judged?.let(::board),
                 deadlineAt = deadlineAt,
             )
-        warnAt(deadlineAt)
+        val inRoom = out == null && !gone && game?.state?.isRoom == true
+        warnAt(if (inRoom) game?.roomExpiresAt else deadlineAt)
+    }
+
+    private fun status(verdict: Verdict?): OnlineStatus {
+        out?.let { return it }
+        val game = game
+        return when {
+            gone -> OnlineStatus.RoomClosed
+            game != null && game.state.isRoom -> roomStatusOf(game, me, half, appCompat, clock(), room)
+            else -> {
+                val status = statusOf(game, me, verdict, appCompat, canVoid)
+                // What this app cannot repeat now may have been judged here before.
+                if (status == OnlineStatus.Unverifiable && game != null) end?.statusIn(game) ?: status else status
+            }
+        }
+    }
+
+    /** Saves what came out of a closed game, for the list and for the versions to come. */
+    private suspend fun keepEnd() {
+        val game = game ?: return
+        val judged = judged ?: return
+        if (!game.state.isOver || game.setup.compat != appCompat) return
+        val illegal = judged.illegal
+        val new =
+            when {
+                doubt == Doubt.CONFIRMED && illegal != null ->
+                    JudgedEnd(game.last, illegal = JudgedEnd.IllegalMark(illegal.author, illegal.number))
+                doubt == Doubt.NONE && illegal == null && judged.known == game.last ->
+                    JudgedEnd(game.last, result = judged.state.result)
+                else -> return
+            }
+        if (new != end && ends.save(id, new)) end = new
     }
 
     private fun verdict(): Verdict? {
@@ -519,14 +641,14 @@ internal class MatchLoop(
                 sending -> add(OnlineNotice.Sending)
                 local.pending.isNotEmpty() -> add(OnlineNotice.PendingSubmission)
             }
-            if (unconfirmed && !gone) add(OnlineNotice.Unconfirmed)
+            if (unconfirmed && !gone && out == null) add(OnlineNotice.Unconfirmed)
             discarded?.let { add(OnlineNotice.PlayDiscarded(it)) }
             judged?.lostTurn()?.let(::add)
             addErrors()
         }
 
     private fun MutableSet<OnlineNotice>.addErrors() {
-        listOfNotNull(listeningError, gate.error).mapTo(this) { error ->
+        listOfNotNull(listeningError, gate.error, room.error).mapTo(this) { error ->
             when (error) {
                 OnlineError.NoConnection -> OnlineNotice.NoConnection
                 OnlineError.QuotaExceeded -> OnlineNotice.QuotaExceeded

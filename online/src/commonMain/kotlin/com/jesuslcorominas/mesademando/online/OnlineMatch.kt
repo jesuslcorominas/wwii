@@ -26,8 +26,21 @@ internal sealed interface Order {
 
     data object Retry : Order
 
-    /** The deadline of the turn has gone by. */
+    /** The deadline of the turn, or the one of the room, has gone by. */
     data object DeadlinePassed : Order
+
+    /** The app has tried to start the room. */
+    class Started(
+        val result: RoomStart,
+    ) : Order
+
+    /** The app has tried to leave a room that has expired. */
+    class LeftExpired(
+        val result: OnlineResult<Unit>,
+    ) : Order
+
+    /** The player has left the room, or closed it. */
+    data object LeftRoom : Order
 
     class Play(
         val actions: List<GameAction>,
@@ -71,6 +84,7 @@ class OnlineMatch internal constructor(
     dispatcher: CoroutineDispatcher,
     /** The one of the same game that was open before: its sending ends first, so there are never two. */
     previous: OnlineMatch?,
+    private val rooms: RoomKeeper,
     loop: (MutableStateFlow<OnlineMatchState>, CoroutineScope, (Order) -> Unit) -> MatchLoop,
 ) {
     private val orders = Channel<Order>(Channel.UNLIMITED)
@@ -130,6 +144,12 @@ class OnlineMatch internal constructor(
     suspend fun voidOutdated(): OnlineResult<Unit> =
         close({ it.copy(state = OnlineGameState.VOIDED, closedBy = player) }) { it.voidOutdated(id) }
 
+    /** Gives up the seat of a guest in a room that has not started. */
+    suspend fun leave(): OnlineResult<Unit> = leaveRoom { rooms.leave(id) }
+
+    /** Deletes a room that has not started. Only for who created it. */
+    suspend fun closeRoom(): OnlineResult<Unit> = leaveRoom { rooms.close(id) }
+
     /**
      * Tries again what failed. Also when the app comes back to the foreground. Asking again while it is being tried
      * does nothing: each attempt may take seconds, and whatever is asked next would wait for all of them.
@@ -143,6 +163,12 @@ class OnlineMatch internal constructor(
     fun close() {
         closed = true
         orders.close()
+    }
+
+    /** It does not go through the queue: it may have to wait for the room to finish starting. */
+    private suspend fun leaveRoom(operation: suspend () -> OnlineResult<Unit>): OnlineResult<Unit> {
+        if (!isOpen) return MATCH_ENDED
+        return operation().also { if (it is OnlineResult.Success) orders.trySend(Order.LeftRoom) }
     }
 
     private suspend fun askToPlay(order: (CompletableDeferred<PlayOutcome>) -> Order): PlayOutcome {
