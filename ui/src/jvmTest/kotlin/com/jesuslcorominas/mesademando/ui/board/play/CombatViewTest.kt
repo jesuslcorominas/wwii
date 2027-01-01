@@ -184,7 +184,7 @@ class CombatViewTest {
                 if (checks.none { !it.held }) continue
                 val result =
                     CombatInteraction(setOf(log.state.activeSide)).stopRolling(
-                        CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events),
+                        CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events, log.state),
                     )
                 val outcome =
                     assertIs<CombatPanelModel.Stage.Played>(
@@ -218,7 +218,10 @@ class CombatViewTest {
             for (selection in declarations(log)) {
                 val legal = selection.legal ?: continue
                 val step = log.apply(selection.action) as PlayLog.Step.Applied
-                val rolling = CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events)
+                val rolling =
+                    CombatInteraction(
+                        setOf(log.state.activeSide),
+                    ).rolled(legal.battle, step.events, log.state)
                 val stage =
                     assertIs<CombatPanelModel.Stage.Rolling>(
                         CombatView.of(step.log.context, step.log.state, rolling).panel.stage,

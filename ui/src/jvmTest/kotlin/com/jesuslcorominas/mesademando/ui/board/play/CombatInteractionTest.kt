@@ -4,6 +4,7 @@ import com.jesuslcorominas.mesademando.core.catalog.CounterId
 import com.jesuslcorominas.mesademando.core.catalog.CounterType
 import com.jesuslcorominas.mesademando.core.combat.BattleKind
 import com.jesuslcorominas.mesademando.core.combat.Combat
+import com.jesuslcorominas.mesademando.core.combat.CombatEvent
 import com.jesuslcorominas.mesademando.core.combat.CombatPreview
 import com.jesuslcorominas.mesademando.core.diplomacy.DiplomacyEvent
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
@@ -322,7 +323,8 @@ class CombatInteractionTest {
                 if (after.state.combat.pendingAdvance == null) continue
 
                 // The dice roll, then the result shows; «Continue» proposes the advance.
-                val rolling = assertIs<CombatSelection.Rolling>(interaction.rolled(legal.battle, step.events))
+                val rolling =
+                    assertIs<CombatSelection.Rolling>(interaction.rolled(legal.battle, step.events, log.state))
                 assertIs<CombatSelection.Result>(interaction.stopRolling(rolling))
                 val advancing = assertIs<CombatSelection.Advancing>(interaction.next(after))
                 val open = after.state.combat.pendingAdvance!!
@@ -367,5 +369,57 @@ class CombatInteractionTest {
         assertFalse(after.canUndo)
         assertEquals(after, after.undo())
         assertEquals(log.actions + selection.action, after.saved.actions)
+    }
+
+    @Test
+    fun aDefenderEliminatedStaysOnTheMapWhileTheDiceRoll() {
+        for (preset in presets) {
+            assertTrue(eliminatesAndWaitsForTheDice(preset), "No combat that eliminates a defender in $preset")
+        }
+    }
+
+    /**
+     * Plays, as the board does, the first combat of [preset] that eliminates a defender: the map shows it where it
+     * was while the dice roll, and gone once they stop. The roll is the engine's one: no die is thrown again and
+     * the actions saved are the same.
+     */
+    private fun eliminatesAndWaitsForTheDice(preset: String): Boolean {
+        val base = RealGames.atCombat(preset)
+        for (seed in 1L..MAX_SEED) {
+            val log = PlayLog.of(base.context, base.state.copy(rng = RngState.seeded(seed)))
+            val interaction = interactionFor(log)
+            for (hex in CombatOptions.targets(log.context, log.state)) {
+                val selection = declaring(log, hex)
+                if (selection.legal == null) continue
+                val apply = interaction.confirm(selection).effect as? CombatEffect.Apply ?: continue
+                val step = assertIs<PlayLog.Step.Applied>(log.apply(apply.action))
+                val battle = assertNotNull(apply.battle)
+                val defenders = battle.defenders.map { it.id }.toSet()
+                val fallen =
+                    step.events
+                        .filterIsInstance<CombatEvent.CounterEliminated>()
+                        .firstOrNull { it.counter in defenders } ?: continue
+
+                val rolling = interaction.rolled(battle, step.events, log.state)
+                val shown = interaction.boardState(step.log, rolling)
+                assertEquals(CounterLocation.OnMap(fallen.hex), shown.locationOf(fallen.counter), "$preset: rolling")
+                assertEquals(log.state, shown, "$preset: the map as before the combat")
+                // Taps and back do not stop the dice, nor bring the result early.
+                assertEquals(rolling, interaction.tap(step.log, rolling, fallen.hex, true).selection)
+                assertEquals(rolling, interaction.cancel(rolling).selection)
+
+                val result = interaction.stopRolling(rolling)
+                val after = interaction.boardState(step.log, result)
+                assertEquals(CounterLocation.Eliminated, after.locationOf(fallen.counter), "$preset: dice stopped")
+                assertEquals(step.log.state, after)
+                assertEquals(log.actions + apply.action, step.log.saved.actions, "$preset: the actions saved")
+                return true
+            }
+        }
+        return false
+    }
+
+    private companion object {
+        const val MAX_SEED = 300L
     }
 }
