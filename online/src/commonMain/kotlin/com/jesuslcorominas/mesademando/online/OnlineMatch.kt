@@ -93,6 +93,7 @@ class OnlineMatch internal constructor(
     private val retryAsked = MutableStateFlow(false)
     private val job: Job
     private var closed = false
+    private var left = false
 
     val state: StateFlow<OnlineMatchState> = shown.asStateFlow()
 
@@ -119,6 +120,10 @@ class OnlineMatch internal constructor(
     }
 
     internal val isOpen: Boolean get() = job.isActive && !closed
+
+    /** Whether this player has no seat in the room, as far as it is known here. */
+    internal val isOut: Boolean
+        get() = left || state.value.status.let { it == OnlineStatus.RoomClosed || it == OnlineStatus.RoomExpired }
 
     /**
      * Plays [actions], the whole game since its first action: what follows `board.fixed` is what is new, and
@@ -168,7 +173,12 @@ class OnlineMatch internal constructor(
     /** It does not go through the queue: it may have to wait for the room to finish starting. */
     private suspend fun leaveRoom(operation: suspend () -> OnlineResult<Unit>): OnlineResult<Unit> {
         if (!isOpen) return MATCH_ENDED
-        return operation().also { if (it is OnlineResult.Success) orders.trySend(Order.LeftRoom) }
+        return operation().also {
+            if (it is OnlineResult.Success) {
+                left = true
+                orders.trySend(Order.LeftRoom)
+            }
+        }
     }
 
     private suspend fun askToPlay(order: (CompletableDeferred<PlayOutcome>) -> Order): PlayOutcome {

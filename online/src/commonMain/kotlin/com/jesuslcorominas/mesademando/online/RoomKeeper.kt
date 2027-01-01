@@ -107,18 +107,16 @@ internal class RoomKeeper(
         half: String,
     ): OnlineResult<Unit> = inApp { repository.join(id, name, half) }
 
-    suspend fun half(game: OnlineGame): RoomHalf =
-        when {
+    suspend fun half(game: OnlineGame): RoomHalf {
+        // In this order: starting notes the room before removing its half, and it may be happening now.
+        val halves = seeds.read()
+        return when {
             table.withLock { game.id in started } -> RoomHalf.GOOD
-            else -> {
-                val halves = seeds.read()
-                when {
-                    halves == null -> RoomHalf.UNKNOWN
-                    halves[game.id]?.let(Sha256::hex) == game.seedHash -> RoomHalf.GOOD
-                    else -> RoomHalf.MISSING
-                }
-            }
+            halves == null -> RoomHalf.UNKNOWN
+            halves[game.id]?.let(Sha256::hex) == game.seedHash -> RoomHalf.GOOD
+            else -> RoomHalf.MISSING
         }
+    }
 
     /** The server has the game [id] started: its half is there already. */
     suspend fun hasStarted(id: OnlineGameId) = seeds.remove(id)

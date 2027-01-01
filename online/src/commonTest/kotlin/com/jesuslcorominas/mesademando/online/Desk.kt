@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -57,6 +58,9 @@ class Probe(
     /** While there is one, creating or starting a room waits for it. */
     var createHeld: CompletableDeferred<Unit>? = null
     var startHeld: CompletableDeferred<Unit>? = null
+
+    /** Once it is done, the list of open games fails with this error and ends. */
+    var listEnds: Pair<CompletableDeferred<Unit>, OnlineError>? = null
 
     /** If true, creating answers `NoConnection` and gets in only when [late] is called. */
     var createsLate = false
@@ -106,6 +110,15 @@ class Probe(
         return when (val read = real.submissionsAfter(id, number, last)) {
             is OnlineResult.Failure -> read
             is OnlineResult.Success -> OnlineResult.Success(tamper(read.value))
+        }
+    }
+
+    override fun observeOpenGames(): Flow<OnlineResult<List<OnlineGame>>> {
+        val (ends, error) = listEnds ?: return real.observeOpenGames()
+        return flow {
+            emit(real.observeOpenGames().first())
+            ends.await()
+            emit(OnlineResult.Failure(error))
         }
     }
 
@@ -182,13 +195,19 @@ class TestStore(
     var broken = false
     var unreadable = false
 
+    /** The next reading, only that one, waits for it. */
+    var readHeld: CompletableDeferred<Unit>? = null
+
     /** While true, writing never ends, as if the app died halfway. */
     var stuck = false
 
     override suspend fun read(
         player: PlayerId,
         key: String,
-    ): StoredText = if (unreadable) StoredText.Failed else real.read(player, key)
+    ): StoredText {
+        readHeld?.also { readHeld = null }?.await()
+        return if (unreadable) StoredText.Failed else real.read(player, key)
+    }
 
     override suspend fun write(
         player: PlayerId,
@@ -213,6 +232,8 @@ class Device(
         scope: CoroutineScope = desk.scope.backgroundScope,
         appCompat: Int = ONLINE_COMPAT,
         maxSubmissions: Int = MAX_SUBMISSIONS,
+        /** How far the clock of this device is ahead. */
+        ahead: Long = 0,
     ): OnlineGames =
         OnlineGames(
             repository = probe,
@@ -221,7 +242,7 @@ class Device(
             engineFor = { desk.engineFor(it) },
             scope = scope,
             dispatcher = StandardTestDispatcher(desk.scope.testScheduler),
-            clock = desk::now,
+            clock = { desk.now() + ahead },
         ).also {
             it.appCompat = appCompat
             it.maxSubmissions = maxSubmissions

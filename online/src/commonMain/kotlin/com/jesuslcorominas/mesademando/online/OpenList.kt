@@ -54,8 +54,8 @@ internal class OpenList(
         if (!game.state.isRoom) return rooms.hasStarted(game.id)
         val room = tryOf(game.id)
         if (!game.isStartableBy(me, appCompat, clock()) || rooms.half(game) == RoomHalf.MISSING) return room.clear()
-        // Leaving the list does not stop it: only whoever waits for it is gone.
-        if (room.begins(game, backOnline)) launch { events.send(Event.Started(game.id, rooms.start(game))) }
+        // Leaving the list does not stop it: only whoever waits for it is gone. The list may have ended by then.
+        if (room.begins(game, backOnline)) launch { events.trySend(Event.Started(game.id, rooms.start(game))) }
     }
 
     private suspend fun CoroutineScope.started(event: Event.Started): OnlineResult<List<GameEntry>> {

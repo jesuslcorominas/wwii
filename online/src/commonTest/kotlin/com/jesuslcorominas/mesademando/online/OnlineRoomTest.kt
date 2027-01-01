@@ -1,9 +1,12 @@
 package com.jesuslcorominas.mesademando.online
 
 import com.jesuslcorominas.mesademando.core.game.Sha256
+import com.jesuslcorominas.mesademando.online.memory.DAY
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -181,6 +184,48 @@ class OnlineRoomTest {
             match.close()
             settle()
             assertTrue(!match.isOpen)
+        }
+
+    @Test
+    fun `the list can end while a room starts`() =
+        roomDesk {
+            createRoom(ana.app())
+            joinElsewhere()
+            val ends = CompletableDeferred<Unit>()
+            val held = CompletableDeferred<Unit>()
+            ana.probe.listEnds = ends to OnlineError.QuotaExceeded
+            ana.probe.startHeld = held
+            val watching = scope.async { runCatching { ana.app().open.toList() } }
+            settle()
+            ends.complete(Unit)
+            settle()
+
+            held.complete(Unit)
+            settle()
+
+            assertEquals(OnlineResult.Failure(OnlineError.QuotaExceeded), watching.await().getOrThrow().last())
+            assertEquals(OnlineGameState.PLAYING, table.game.state)
+        }
+
+    @Test
+    fun `a half is not missed because the room has just started`() =
+        roomDesk {
+            createRoom(ana.app())
+            joinElsewhere()
+            val seeds = RoomSeeds(ana.store, ana.me) { error("there is one already") }
+            val dispatcher = StandardTestDispatcher(scope.testScheduler)
+            val rooms =
+                RoomKeeper(ana.probe, ana.me, seeds, scope.backgroundScope, dispatcher, ::now) { ONLINE_COMPAT }
+            val game = table.game
+            val held = CompletableDeferred<Unit>()
+            ana.store.readHeld = held
+            val half = scope.async { rooms.half(game) }
+            settle()
+            assertEquals(RoomStart.Done, rooms.start(game))
+
+            held.complete(Unit)
+
+            assertEquals(RoomHalf.GOOD, half.await())
         }
 
     @Test
@@ -463,6 +508,60 @@ class OnlineRoomTest {
             assertEquals(emptySet(), match.notices)
             assertEquals(listOf(ana.me), table.game.seats)
             assertEquals(0, bea.probe.listening)
+        }
+
+    @Test
+    fun `a guest who comes back sees the room again without closing it before`() =
+        roomDesk(TestWorld.THREE) {
+            createRoom(ana.app(), TestWorld.THREE)
+            val app = bea.app()
+            assertEquals(done, app.join(table.id, "Bea"))
+            val first = app.match(table.id)
+            settle()
+            // Joining again while it is inside changes nothing.
+            assertEquals(done, app.join(table.id, "Bea"))
+            assertTrue(app.match(table.id) === first)
+            first.leave()
+            settle()
+            assertTrue(app.match(table.id) === first)
+
+            assertEquals(done, app.join(table.id, "Bea"))
+            val again = app.match(table.id)
+            settle()
+
+            assertEquals(OnlineStatus.WaitingForStart, again.status)
+            assertEquals(OnlineStatus.RoomClosed, first.status)
+            assertEquals(1, bea.probe.listening)
+        }
+
+    @Test
+    fun `a room opened before it got in is seen after creating it again`() =
+        roomDesk {
+            val app = ana.app()
+            ana.probe.createsLate = true
+            app.create(table.id, TestWorld.TWO, "Ana")
+            ana.probe.createsLate = false
+            assertEquals(OnlineStatus.RoomClosed, app.match(table.id).also { settle() }.status)
+
+            createRoom(app)
+
+            assertEquals(OnlineStatus.WaitingForRival, app.match(table.id).also { settle() }.status)
+        }
+
+    @Test
+    fun `with the clock days ahead a guest is out each time`() =
+        roomDesk(TestWorld.THREE) {
+            createRoom(ana.app(), TestWorld.THREE)
+            val app = bea.app(ahead = 8 * DAY)
+            repeat(2) {
+                assertEquals(done, app.join(table.id, "Bea"))
+                assertEquals(OnlineStatus.RoomExpired, app.match(table.id).also { settle() }.status)
+                assertEquals(listOf(ana.me), table.game.seats)
+            }
+            // Only putting the clock right helps.
+            val right = bea.app()
+            assertEquals(done, right.join(table.id, "Bea"))
+            assertEquals(OnlineStatus.WaitingForStart, right.match(table.id).also { settle() }.status)
         }
 
     @Test

@@ -81,6 +81,7 @@ class OnlineGames(
         name: String,
     ): OnlineResult<OnlineGame> {
         if (refusalOf(setup) != null) return OnlineResult.Failure(OnlineError.Rejected)
+        closeIfOut(id)
         return rooms.create(id, setup, name)
     }
 
@@ -103,7 +104,15 @@ class OnlineGames(
     suspend fun join(
         id: OnlineGameId,
         name: String,
-    ): OnlineResult<Unit> = rooms.join(id, name, randomHex())
+    ): OnlineResult<Unit> {
+        closeIfOut(id)
+        return rooms.join(id, name, randomHex())
+    }
+
+    /** A match that was out of its room does not follow it any more: coming back needs another one. */
+    private fun closeIfOut(id: OnlineGameId) {
+        matches[id]?.takeIf { it.isOut }?.close()
+    }
 
     /**
      * To be called when the app opens with a session. If this device has the half of the seed of some room, it looks
@@ -124,7 +133,10 @@ class OnlineGames(
             else -> null
         }
 
-    /** The game [id], followed from now on. It is the same one until [OnlineMatch.close]. */
+    /**
+     * The game [id], followed from now on. It is the same one until [OnlineMatch.close], or until
+     * the player joins again a room they were out of.
+     */
     fun match(id: OnlineGameId): OnlineMatch {
         val previous = matches[id]
         if (previous != null && previous.isOpen) return previous

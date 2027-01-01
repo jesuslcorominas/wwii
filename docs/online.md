@@ -326,7 +326,8 @@ No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá
 - El plazo vence al pasar de `turnStartedAt` más `deadlineMinutes`, no al llegar a ese instante. Igual con la
   caducidad de la sala: `createdAt` más `roomDays`. La app enseña la cuenta con el reloj del móvil,
   pero deciden las reglas con la hora del servidor. Límite aceptado: con el reloj adelantado varios días, la app de
-  un invitado sale de una sala que aún vale. Puede volver a entrar con el código.
+  un invitado sale de una sala que aún vale. Hasta que corrija el reloj no puede quedarse: si vuelve con el código, la
+  app sale otra vez al abrir la sala.
 - **Quien llega tarde todavía puede enviar si nadie ha reclamado.** No renueva su plazo: con `same` no cambia,
   y el rival puede reclamar en cualquier momento. Si cierra el turno, vale como a tiempo.
 - Si el que llega tarde y el que reclama escriben a la vez, entra uno solo: los dos quieren el mismo `n`.
@@ -629,7 +630,7 @@ Hay una por sesión. Es lo que usa `ui` antes de abrir una partida.
 | `create(id, setup, name)` | Guarda la mitad de semilla y crea la sala. Si no la puede guardar, no crea nada y da `Unexpected` |
 | `preview(code)`, `join(id, name)` | Ver una sala por su código y unirse ([§9](#9-antes-de-unirse)) |
 | `startPendingRooms()` | Al abrir la app con sesión: la comprobación única del [§3](#la-sala-mientras-se-espera). Sin mitades guardadas no usa la red |
-| `match(id)` | Abre una partida o una sala |
+| `match(id)` | Abre una partida o una sala. Da la misma hasta que se cierra, o hasta volver a unirse a una sala de la que se había salido |
 
 ### La partida abierta (`OnlineMatch`)
 
