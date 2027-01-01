@@ -4,6 +4,7 @@ import com.jesuslcorominas.mesademando.core.game.PlayerId
 import com.jesuslcorominas.mesademando.online.AccountResult
 import com.jesuslcorominas.mesademando.online.OnlineAccount
 import com.jesuslcorominas.mesademando.online.OnlinePlayer
+import com.jesuslcorominas.mesademando.online.isOver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -6,6 +6,9 @@ import com.jesuslcorominas.mesademando.core.game.Sha256
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.online.DiceModel
 import com.jesuslcorominas.mesademando.online.GameCode
+import com.jesuslcorominas.mesademando.online.MAX_ACTIONS_LENGTH
+import com.jesuslcorominas.mesademando.online.MAX_SUBMISSIONS
+import com.jesuslcorominas.mesademando.online.MILLIS_PER_MINUTE
 import com.jesuslcorominas.mesademando.online.Next
 import com.jesuslcorominas.mesademando.online.OnlineError
 import com.jesuslcorominas.mesademando.online.OnlineGame
@@ -14,6 +17,10 @@ import com.jesuslcorominas.mesademando.online.OnlineGameSetup
 import com.jesuslcorominas.mesademando.online.OnlineGameState
 import com.jesuslcorominas.mesademando.online.Submission
 import com.jesuslcorominas.mesademando.online.SubmissionKind
+import com.jesuslcorominas.mesademando.online.after
+import com.jesuslcorominas.mesademando.online.isOver
+import com.jesuslcorominas.mesademando.online.isRoom
+import com.jesuslcorominas.mesademando.online.isTurnOver
 
 /** Everything the server keeps. */
 internal data class ServerData(
@@ -42,23 +49,10 @@ internal sealed interface Step {
     ) : Step
 }
 
-internal val OnlineGameState.isOver: Boolean
-    get() =
-        when (this) {
-            OnlineGameState.WAITING, OnlineGameState.READY, OnlineGameState.PLAYING -> false
-            OnlineGameState.FINISHED, OnlineGameState.ABANDONED, OnlineGameState.VOIDED, OnlineGameState.INVALID -> true
-        }
-
-internal val OnlineGameState.isRoom: Boolean
-    get() = this == OnlineGameState.WAITING || this == OnlineGameState.READY
-
 internal fun isName(name: String): Boolean = name.length in 1..MAX_NAME && name.none { it == '\n' || it == '\r' }
 
 /** A limit is over once it is passed, not when it is reached. */
 internal fun OnlineGame.isExpired(now: Long): Boolean = now > createdAt + setup.roomDays * MILLIS_PER_DAY
-
-internal fun OnlineGame.isTurnOver(now: Long): Boolean =
-    turnStartedAt != null && now > turnStartedAt + setup.deadlineMinutes * MILLIS_PER_MINUTE
 
 /** Whoever plays it reads it; the rest, only while it waits for somebody. */
 internal fun OnlineGame.isReadableBy(player: PlayerId): Boolean = player in seats || state == OnlineGameState.WAITING
@@ -206,7 +200,7 @@ internal class GameRules(
         }
         if (!submission.isValid(game)) return rejected()
         val written = data.copy(submissions = data.submissions + (id to sent + submission.copy(at = now)))
-        return write(game.after(submission), written)
+        return write(game.after(submission, at = now), written)
     }
 
     fun abandon(id: OnlineGameId): Step {
@@ -290,20 +284,6 @@ internal class GameRules(
             else -> OnlineError.Rejected
         }
 
-    private fun OnlineGame.after(submission: Submission): OnlineGame {
-        val counted = copy(last = submission.number)
-        if (submission.next == Next.Same) return counted
-        val missed =
-            when (submission.kind) {
-                SubmissionKind.PLAY -> missed + (me to 0)
-                SubmissionKind.LOST_TURN -> turn?.let { missed + (it to missed.getValue(it) + 1) } ?: missed
-            }
-        return when (val next = submission.next) {
-            is Next.Turn -> counted.copy(missed = missed, turn = next.player, turnStartedAt = now)
-            else -> counted.copy(missed = missed, turn = null, state = OnlineGameState.FINISHED)
-        }
-    }
-
     private fun Submission.isValid(game: OnlineGame): Boolean {
         val next = next
         return number <= MAX_SUBMISSIONS &&
@@ -335,10 +315,8 @@ internal class GameRules(
 }
 
 private const val MAX_NAME = 20
-private const val MAX_SUBMISSIONS = 1000
-private const val MILLIS_PER_MINUTE = 60_000L
 private const val MILLIS_PER_DAY = 24 * 60 * MILLIS_PER_MINUTE
-private val ACTIONS_LENGTH = 3..50_000
+private val ACTIONS_LENGTH = 3..MAX_ACTIONS_LENGTH
 private val DEADLINES = setOf(1440, 2880)
 private val GAME_ID = Regex("[A-Za-z0-9]{20}")
 private val CODE = Regex("[A-HJ-NP-Z2-9]{8}")
