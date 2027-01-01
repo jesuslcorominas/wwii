@@ -79,7 +79,8 @@ fun verdict(
     )
 }
 
-private fun verdictOfLegal(
+/** The rows that are left when every submission of [game] is legal and they take it to [state]. */
+internal fun verdictOfLegal(
     game: OnlineGame,
     state: GameState,
 ): Verdict {
