@@ -3,11 +3,11 @@
 Qué se guarda de una partida online, quién puede cambiarlo, qué comprueba cada parte y con qué interfaz lo
 usa la app. El motor, las reglas de Firestore y las pantallas se escriben a partir de este documento.
 
-> Estado: el módulo `:online` tiene las interfaces, el replay, el veredicto y un repositorio y una cuenta en
-> memoria. Faltan la clase que lleva la partida, las reglas de Firestore, el SDK y las pantallas. El proyecto
-> de Firebase de desarrollo existe, en el plan gratuito, y aún no se ha probado nada en él. El modelo
-> sale de un prototipo desechable probado solo contra el emulador de Firestore; lo que cambió después está sin
-> probar contra Firestore. Ver [Sin comprobar](#14-sin-comprobar).
+> Estado: el módulo `:online` tiene las interfaces, el replay, el veredicto, la clase que lleva una partida
+> empezada, y un repositorio y una cuenta en memoria. Faltan la sala y la lista de partidas, las reglas de
+> Firestore definitivas, el SDK y las pantallas. El modelo se ha probado en el proyecto de Firebase de
+> desarrollo, en el plan gratuito, con reglas y una app de prueba en el emulador de Android. Lo que queda por
+> probar está en [Sin comprobar](#14-sin-comprobar).
 
 Decisión de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
 
@@ -99,7 +99,8 @@ también los que aún no tienen valor; qué se escribe en cada momento está en
   id solo se conoce por el código, y así se enseña antes de unirse. La regla de `get` admite también
   `resource == null`, para que quien sigue una sala borrada reciba «no existe» y no «permiso denegado». No
   descubre nada: el id es al azar.
-- **Listar:** solo con `uids array-contains <mi uid>`; la regla lo exige.
+- **Listar:** solo con `uids array-contains <mi uid>`; la regla lo exige. Las abiertas no piden índice
+  compuesto. Las acabadas sí: `uids` (contiene), `open`, `updatedAt` descendente y `__name__` descendente.
 - **Borrar:** solo el creador y solo antes de empezar.
 
 ### `games/{id}/submissions/{n}`
@@ -237,6 +238,15 @@ Si no vuelve ninguno de los dos, los documentos se quedan: el plan gratuito no t
 local hasta el último envío; lo enviado no se deshace. El rival ve el turno avanzar envío a envío, y si el
 plazo vence a medias, lo enviado vale.
 
+**El borrador**, lo jugado que aún no toca enviar, se guarda también en el dispositivo en cada jugada. Al volver a
+abrir la partida se recupera si nadie ha escrito después y el motor lo acepta. Si no, se descarta.
+
+**Los dados se enseñan cuando la jugada ya está guardada**, no antes: si no, cerrar la app borraría una mala
+tirada. No hace falta esperar a que llegue al servidor.
+
+**Tope de envíos.** Una jugada que no cabe entera en los 1.000 envíos se rechaza sin guardar nada, igual que una
+reclamación. Solo queda abandonar.
+
 ### La transacción
 
 1. La app aplica las acciones con el motor y calcula `next` y `nextUid`.
@@ -283,13 +293,24 @@ envío ilegal que el replay señala.
 
 | Caso | Qué pasa |
 |---|---|
-| Sin conexión | La transacción falla y no deja nada en cola. El pendiente sigue en el dispositivo y se reintenta con la misma `key` al volver la red o a petición. En el prototipo (SDK web, emulador) tardó de 6 a 10 s en fallar: la pantalla enseña «enviando» mientras tanto |
+| Sin conexión | La transacción falla y no deja nada en cola. El pendiente sigue en el dispositivo y se reintenta con la misma `key` al volver la red o a petición. En Android tardó de 8 a 10 s en fallar: la pantalla enseña «enviando» mientras tanto y no admite otra jugada |
+| Cuota agotada, sin sesión o error desconocido (`Unexpected`) | El pendiente se guarda: puede entrar más tarde, o haber entrado ya |
+| Denegado sin explicación (`Rejected`) | Se descarta y se recarga: repetir lo mismo daría lo mismo |
+| Lo guardado está roto, o el motor no lo acepta | No se envía. Se descarta, se avisa y se sigue con lo del servidor |
+| El dispositivo no ha podido leer lo guardado (`Failed`) | Se avisa y se sigue con lo del servidor, sin borrarlo: si no se juega otra cosa, se vuelve a mirar al abrir |
+| Se abandona con un envío pendiente | Se puede siempre. Si entra, se borran el pendiente y el borrador |
 | Entró, pero se perdió la respuesta | Al reintentar, `submissions/{n}` existe con la misma `key`: se da por enviado |
 | Mi jugada está pendiente y `n` es un `lost_turn` del rival | Reclamó antes (`TurnClaimed`). Se descarta el pendiente y se enseña el turno perdido |
 | Mi reclamación está pendiente y `n` es una jugada del rival | Envió tarde, pero antes de que entrara la reclamación (`OutOfDate`). Se descarta y se recarga. Si no cerró el turno, su plazo sigue vencido y se puede volver a reclamar, con otro `n` |
 | `n` existe con otra `key` y mi uid | Se jugó desde otro dispositivo (`OutOfDate`). Se descarta el pendiente y se recarga |
 | `n` no existe y la partida está cerrada | `GameClosed`. Se descarta el pendiente |
 | La app se cierra a medias | Al abrirla, mira si hay pendiente y sigue por el paso 3 |
+
+Si una jugada se parte en varios envíos, salen en orden, y si uno se descarta se descartan los siguientes.
+
+**Cada intento gasta cuota, así que un fallo nunca provoca el siguiente.** Algo que ha fallado se repite solo al
+abrir la partida, a petición, si la partida ha cambiado en el servidor desde el intento o, tras `NoConnection`, al
+volver la red. Esto último, tres veces seguidas como máximo.
 
 No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá fuera de plazo.
 
@@ -353,6 +374,10 @@ Cada app calcula el veredicto con la misma función, que solo mira lo que hay es
 del servidor se puede guardar, porque no cambia. Si falta alguno no hay veredicto: es `NoConnection`, no se
 señala a nadie y no se marca nada.
 
+Un envío propio que el servidor ha confirmado cuenta como leído, sin gastar otra lectura: la confirmación exige
+la misma `key`. No sabe a qué hora entró (`at`), y no vale para señalar a nadie: antes de marcar una partida se
+relee la lista entera, también lo propio.
+
 **Manda la primera fila que se cumple:**
 
 | # | Condición | Veredicto |
@@ -377,8 +402,9 @@ Un envío pasa el replay si, en orden:
    plazo se renueva una sola vez.
 
 Una app honrada revisa cada envío al recibirlo. En cuanto uno falla deja de jugar, vuelve a leer del servidor
-la partida y la lista entera, y repite el veredicto. Solo si sigue fallando la marca como no válida; si no puede
-(sin red), lo hace al volver. La marca solo sirve para cerrarla: el veredicto es el mismo sin ella.
+la partida y la lista entera, y repite el veredicto. Hasta entonces no dice de quién es. Solo si sigue fallando la
+marca como no válida; si no puede (sin red), lo hace al volver. La marca solo sirve para cerrarla: el veredicto es
+el mismo sin ella.
 
 **Por qué es suficiente.** No hay acusación, respuesta ni plazo para contestar, que es donde el prototipo
 falló dos veces:
@@ -434,16 +460,17 @@ En la primera versión el creador elige su bando y el invitado juega el otro.
 ## 10. Interfaz en Kotlin
 
 Módulo nuevo **`:online`**, solo `commonMain`, con los destinos de `core` y dependencia de `core` y de las
-corrutinas. Paquete `com.jesuslcorominas.mesademando.online`.
+corrutinas, y de kotlinx.serialization para lo que guarda en el dispositivo. Paquete
+`com.jesuslcorominas.mesademando.online`.
 
 | Módulo | Qué lleva | Quién depende de él |
 |---|---|---|
 | `core` | `LoseTurn`, mezcla de semillas, leer y escribir una lista de acciones. No conoce envíos, uid ni Firebase | `online`, `ui` |
-| `online` | Interfaces, tipos, errores, replay y veredicto, y un repositorio falso en memoria que aplica las mismas comprobaciones que las reglas | `ui`, `online-firebase` |
+| `online` | Interfaces, tipos, errores, replay y veredicto, la clase que lleva la partida, y un repositorio falso en memoria que aplica las mismas comprobaciones que las reglas | `ui`, `online-firebase` |
 | `online-firebase` | `OnlineGameRepository` y `OnlineAccount` con el SDK | Solo los lanzadores |
 
 El repositorio **no ejecuta el motor ni decide nada**: lee y escribe. La partida (replay, veredicto, preparar
-envíos, pendientes) la lleva una clase de `:online` por encima.
+envíos, pendientes) la lleva [`OnlineMatch`](#la-partida-abierta-onlinematch), por encima.
 
 ```kotlin
 @JvmInline value class OnlineGameId(val value: String)
@@ -576,6 +603,50 @@ interface OnlineGameRepository {
 cancelación de las corrutinas. Las que escriben dan éxito si la operación ya estaba hecha
 ([§3](#repetir-una-operación)).
 
+### La partida abierta (`OnlineMatch`)
+
+Es lo que usa `ui`. `OnlineGames` da una por partida, la misma hasta que se cierra, y vive en un ámbito que dura
+más que la pantalla.
+
+| Función | Qué hace |
+|---|---|
+| `state` | Estado, avisos, partida, tablero y fin del plazo ([§11](#11-estados-de-pantalla)) |
+| `play(actions)` | Recibe la partida **entera**, desde la primera acción. Comprueba que empieza por lo ya enviado, toma el resto como borrador y envía lo que toca. Deshacer es pasar una lista más corta |
+| `claim()` | Reclama el turno vencido |
+| `abandon()`, `dismiss(absent)`, `voidOutdated()` | Cierran la partida |
+| `retry()` | Repite lo que falló y vuelve a escuchar si la escucha terminó. También al volver la app a primer plano |
+| `close()` | Al salir de la pantalla. Lo que se está enviando termina |
+
+- **`play` y `claim` contestan cuando la jugada está guardada**, no cuando ha llegado: `Kept` (borrador),
+  `Committed` (guardada y de camino: ya se pueden enseñar los dados) o `Refused` con el motivo. Cómo acaba el envío
+  se ve en `state`.
+- **Por qué la lista entera:** dos toques seguidos, o una lista calculada antes de que el rival reclamara, no juegan
+  nada por error.
+- Todo se hace de una cosa en una, en el orden pedido. Cancelar a quien llama no para una jugada.
+- Una partida del servidor leída antes de un envío ya confirmado no hace volver atrás.
+
+### Lo que se guarda en el dispositivo (`OnlineStore`)
+
+La implementa cada plataforma. Los datos de cada jugador van aparte, y `clear` los borra con su cuenta. El texto es
+cosa de `:online`.
+
+```kotlin
+interface OnlineStore {
+    /** Found(text), Nothing or Failed. */
+    suspend fun read(player: PlayerId, key: String): StoredText
+
+    /** Whether the text is already safe: it has to be there even if the app dies right after. */
+    suspend fun write(player: PlayerId, key: String, text: String): Boolean
+
+    suspend fun remove(player: PlayerId, key: String)
+
+    suspend fun clear(player: PlayerId)
+}
+```
+
+El borrador y los envíos pendientes de una partida van en un solo texto, así que se guardan a la vez. **Si no se
+puede guardar, no se juega.**
+
 ### Errores (`OnlineError`)
 
 Firestore solo contesta «permiso denegado», sin motivo. Tras un rechazo, el repositorio **relee la partida del
@@ -665,6 +736,7 @@ la vez, poder dar la partida por abandonada.
 
 | Estado | De dónde sale | Qué se puede hacer |
 |---|---|---|
+| Cargando | Aún no se ha leído, no se ha podido leer entera o se está releyendo un envío dudoso | Esperar, reintentar, abandonar |
 | Falta el nombre | Sesión sin perfil | Escribirlo |
 | Vista previa | Código válido y partida en `waiting`, antes de unirse ([§9](#9-antes-de-unirse)) | Unirse, volver |
 | No se puede unir | `RoomNotFound`, `RoomFull`, `RoomExpired`, `OwnRoom` o versión distinta | Ver el motivo y volver. Con `OwnRoom`, abrir la sala; con versión mayor, ir a la tienda |
@@ -683,7 +755,7 @@ la vez, poder dar la partida por abandonada.
 | Rival que abandona, o abandono propio | Veredicto 5 o 6 | Ver quién ganó |
 | Partida anulada | Veredicto 1 | Volver |
 | Partida no válida | Veredicto 3, ya cerrada | Ver de quién fue el envío; volver |
-| No se puede comprobar | Veredicto 2, partida cerrada | Volver |
+| No se puede comprobar | Veredicto 2, con la partida cerrada. También en juego, si la versión es la misma pero la app no conoce sus datos | Volver; en juego, abandonar |
 
 ### Avisos
 
@@ -696,8 +768,9 @@ la vez, poder dar la partida por abandonada.
 | Envío pendiente | Al abrir hay un envío a medias en el dispositivo | Se reintenta solo. No se juega hasta resolverlo |
 | Sin conexión | `NoConnection` | Reintentar |
 | Datos sin confirmar | `fromCache` | Se puede mirar, no jugar ni juzgar |
-| Rechazado por plazo | `TurnClaimed` | Lo no enviado se pierde; ver el turno perdido |
-| Turno perdido | El último turno acabó con `lost_turn` | Ver qué se colocó solo y cuándo |
+| Jugada descartada | `TurnClaimed` (rechazada por plazo), otro rechazo, o lo guardado no se puede usar. Dura hasta la jugada siguiente | Lo no enviado se pierde; ver el motivo |
+| Turno perdido | El último turno acabó con `lost_turn` | Ver qué se colocó solo y cuándo. La hora falta si lo reclamó este dispositivo y aún no lo ha releído |
+| Algo falló | Un error automático sin aviso propio | Reintentar |
 | Servicio agotado por hoy | `QuotaExceeded` | Esperar. El plazo sigue corriendo |
 
 «Mis partidas» no hace el replay de todas: enseña el veredicto guardado en el dispositivo y, si no lo hay,
@@ -748,8 +821,10 @@ El uid se queda porque sin autor el rival no podría repetir la partida. Es un i
 ni correo, pero **la política de privacidad tiene que decirlo** antes de publicar, y también que las partidas
 no caducan.
 
-Con la cuenta anónima no hay forma de confirmar la identidad de nuevo, y la documentación no dice si se puede
-borrar pasado un tiempo. Si no se deja, quedan borrados los datos y un identificador vacío.
+Con la cuenta anónima no hay forma de confirmar la identidad de nuevo. En el proyecto de desarrollo se dejó borrar
+67 minutos después de entrar, sin pedirlo; con más tiempo no se ha probado. Con Google sí lo pide, a los pocos
+minutos. `IdentifierKept` sigue haciendo falta: el último paso puede fallar por otros motivos, y entonces quedan
+borrados los datos y un identificador vacío.
 
 **Pedir el borrado desde la web.** El código de cuenta es el propio uid: la app lo enseña en el perfil y deja
 copiarlo. No hay otro código que guardar. El uid no es secreto, porque está en las partidas que lee el rival,
@@ -794,6 +869,11 @@ mejor, así que no se obtiene cruzando los extremos de las otras filas. Con `see
 antes las lecturas; con 52, unas veces las lecturas y otras las escrituras. La última fila suma una lectura por
 envío, porque la transacción lee también la partida.
 
+**Medido en el proyecto de desarrollo, en una sola partida** de 41 envíos, con la consola de facturación: 86
+lecturas, 86 escrituras y 1 borrado, o 2,1 lecturas y 2,1 escrituras por envío. Las consultas de las reglas no se
+cobraron en ella, aunque la tabla las cuenta. Es una muestra: no garantiza que sea siempre así, y la tabla se deja
+como cálculo prudente.
+
 Cada envío son 2 escrituras. Sin contar en la tabla, este contrato añade al prototipo una lectura de
 `config/online` al crear, unirse, empezar o anular, otra antes de cada operación que no sea un envío, para poder repetirla,
 y la lista de partidas: una lectura por partida abierta y hasta 20 por página de acabadas. Cada escritura
@@ -819,20 +899,23 @@ allow update: if signedIn() && (
 - El id de un envío se comprueba con `subId == string(n)`.
 - Un envío hace 3 consultas: la partida, la partida después y el envío después. El coste de arriba cuenta 2
   documentos leídos, la partida y el envío.
-- **Es diseño sin medir.** El margen de cada operación legítima se mide al escribir las reglas.
+- **Margen medido** con las reglas de prueba, sobre el máximo de 1.000 expresiones: enviar una jugada gasta unas
+  255; reclamar, 270; empezar, 285; y unirse, 265, esta última solo en el emulador. El emulador da las mismas cifras
+  que el proyecto real, así que las reglas definitivas se pueden medir en él.
+- Las consultas de documentos se limitan a 10 por documento y 20 por transacción; el proyecto real las aplica. Un
+  envío usa 3.
 
 ## 14. Sin comprobar
 
 | Qué | Dónde se comprueba |
 |---|---|
-| Todo lo que este contrato cambia respecto al prototipo: `op`, `missed`, `config/online`, `nextUid`, `resource == null` en `get`, salas que se vacían y caducan, y el veredicto sin acusaciones | Tests del repositorio en memoria y de las reglas en el emulador |
-| Margen real de las 1.000 expresiones | Emulador y proyecto de desarrollo |
-| Límite de consultas por transacción (el emulador no aplicó el de 20) y facturación | Proyecto de desarrollo |
+| Las reglas definitivas: lo probado son reglas de prueba | Tests en el emulador |
 | Qué pasa exactamente al agotar la cuota diaria | Proyecto de desarrollo; la página de cuotas no lo dice |
-| SDK en Android: transacciones, tiempo que tardan en fallar sin red, escuchas, si distingue los datos de caché y qué recibe el invitado cuando se borra la sala | Proyecto de desarrollo |
-| Índice compuesto de las acabadas (`uids`, `open`, `updatedAt`) y si las abiertas necesitan otro | Proyecto de desarrollo |
-| El turno vencido, con plazos de 24 y 48 horas | **Solo en el emulador**, moviendo `turnStartedAt`. No hay reglas distintas por proyecto con un plazo corto |
-| Borrar un usuario anónimo pasado un tiempo, y borrarlo tras entrar con Google (`switchToGoogle`, paso 5) | Proyecto de desarrollo |
+| Si la facturación por envío se repite en otras partidas | Proyecto de desarrollo |
+| La caducidad real de una sala: solo se ha probado sin vencer | Emulador, moviendo `createdAt` |
+| El turno vencido, con plazos de 24 y 48 horas. Con un plazo de un minuto, en reglas de prueba, se rechaza antes y entra después | **Solo en el emulador**, moviendo `turnStartedAt`. No hay reglas distintas por proyecto con un plazo corto |
+| Borrar un usuario anónimo más de 67 minutos después de entrar, y el orden de `switchToGoogle` de este contrato | Proyecto de desarrollo |
+| iOS y web con su SDK, y un móvil Android real | Dispositivos reales |
 | Envíos, lecturas y escrituras de Francia 1940 y Barbarroja 1941: solo se ha medido Norte de África 1941 | Emulador, con el motor y el repositorio de verdad |
 | Tiempo del replay en un móvil | Dispositivo real |
-| Abuso: con una cuenta anónima se pueden crear partidas hasta agotar la cuota. App Check lo dificulta | Antes de abrir partidas entre desconocidos ([#43](https://github.com/jesuslcorominas/wwii/issues/43)) |
+| Abuso: con una cuenta anónima se pueden crear partidas hasta agotar la cuota. App Check lo dificulta, y no se ha probado | Antes de abrir partidas entre desconocidos ([#43](https://github.com/jesuslcorominas/wwii/issues/43)) |

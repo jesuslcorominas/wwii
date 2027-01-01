@@ -9,6 +9,7 @@ import com.jesuslcorominas.mesademando.online.OnlineGameRepository
 import com.jesuslcorominas.mesademando.online.OnlineGameSetup
 import com.jesuslcorominas.mesademando.online.OnlineResult
 import com.jesuslcorominas.mesademando.online.Submission
+import com.jesuslcorominas.mesademando.online.isOver
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

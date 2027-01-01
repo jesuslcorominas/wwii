@@ -54,9 +54,14 @@ sealed interface CombatSelection {
         val nations: List<NationId>,
     ) : CombatSelection
 
-    /** A combat already played: the dice of [result] are rolling on the screen. */
+    /**
+     * A combat already played: the dice of [result] are rolling on the screen. The engine has already applied it,
+     * so the map shows the game as it was [before] it until the dice stop: no loss, retreat or change of hands is
+     * seen before the roll ends.
+     */
     data class Rolling(
         val result: CombatResult,
+        val before: GameState,
     ) : CombatSelection
 
     /** A combat already played, shown until the player goes on. */
@@ -153,6 +158,26 @@ class CombatInteraction(
     }
 
     /**
+     * Going to [obligation] from the list of the panel: the camera on its counter and the combat of its first
+     * open target the counter alone can attack, with the counter among the attackers, so that the map marks it
+     * and its other open targets. Nothing when the obligation is no longer open.
+     */
+    fun goToObligation(
+        log: PlayLog,
+        obligation: Obligation,
+    ): CombatOutcome {
+        if (!canPlay(log)) return CombatOutcome(CombatSelection.None)
+        val counter = obligation.counter
+        val open = Combat.openObligations(log.context, log.state)[counter] ?: return CombatOutcome(CombatSelection.None)
+        val hex = log.state.hexOf(counter) ?: return CombatOutcome(CombatSelection.None)
+        val target = open.firstOrNull { Combat.canAttackAlone(log.context, log.state, counter, it) }
+        val proposal = target?.let { CombatOptions.proposal(log.context, log.state, listOf(it)) }.orEmpty()
+        val attackers = if (counter in proposal) proposal else listOf(counter)
+        val selection = target?.let { rebuild(log, listOf(it), attackers) } ?: CombatSelection.None
+        return CombatOutcome(selection, CombatEffect.ZoomTo(hex))
+    }
+
+    /**
      * «Roll the dice» or «Advance»: plays the selection, after the dialog if it brings nations into the war.
      * A combat the engine does not accept is not played.
      */
@@ -180,11 +205,21 @@ class CombatInteraction(
             },
         )
 
-    /** [battle] has just been played and gave [events]: the dice roll. */
+    /** [battle] has just been played from [before] and gave [events]: the dice roll. */
     fun rolled(
         battle: Battle,
         events: List<GameEvent>,
-    ): CombatSelection = CombatSelection.Rolling(CombatResult(battle, events))
+        before: GameState,
+    ): CombatSelection = CombatSelection.Rolling(CombatResult(battle, events), before)
+
+    /**
+     * The game the map shows with [selection] on [log]: while the dice roll, the one before the combat; once they
+     * stop (or with anything else selected), the game as it is.
+     */
+    fun boardState(
+        log: PlayLog,
+        selection: CombatSelection,
+    ): GameState = (selection as? CombatSelection.Rolling)?.before ?: log.state
 
     /** The dice stopped: the result shows. */
     fun stopRolling(selection: CombatSelection): CombatSelection =

@@ -20,22 +20,6 @@ class OnlineGameTest {
 
     private fun <T> value(result: OnlineResult<T>): T = assertIs<OnlineResult.Success<T>>(result, "$result").value
 
-    private fun setupOf(
-        ids: Pair<String, String>,
-        engine: GameEngine,
-    ): OnlineGameSetup {
-        val first = engine.start(0).activeSide
-        val sides = engine.context.playingSides
-        // The creator has the last side, so it is not always who starts.
-        val seats = sides.associateWith { if (it == sides.last()) 0 else 1 }
-        return TestWorld.TWO.copy(
-            scenario = ids.first,
-            ruleset = ids.second,
-            sides = seats,
-            firstSeat = seats.getValue(first),
-        )
-    }
-
     @Test
     fun `the seat that starts does not depend on the seed`() {
         assertEquals(6, RealGames.engines.size)
@@ -48,7 +32,7 @@ class OnlineGameTest {
             for (seed in listOf(Long.MIN_VALUE, -1L, 0L, 1939L, Long.MAX_VALUE)) {
                 assertEquals(first, engine.start(seed).activeSide, "$ids")
             }
-            assertTrue(setupOf(ids, engine).fits(engine), "$ids")
+            assertTrue(RealGames.setupOf(ids, engine).fits(engine), "$ids")
         }
     }
 
@@ -66,7 +50,7 @@ class OnlineGameTest {
         val server = InMemoryOnline(clock = { now })
         val devices = List(2) { server.client().also { it.account.playWithoutAccount("Player") } }
         val (creator, guest) = devices
-        val setup = setupOf(ids, engine)
+        val setup = RealGames.setupOf(ids, engine)
         value(creator.repository.create(id, setup, "Creator", Sha256.hex(TestWorld.HALVES[0])))
         value(guest.repository.join(id, "Guest", TestWorld.HALVES[1]))
         value(creator.repository.start(id, TestWorld.HALVES[0]))

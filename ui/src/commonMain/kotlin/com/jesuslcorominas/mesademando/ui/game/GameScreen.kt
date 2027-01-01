@@ -74,6 +74,7 @@ import com.jesuslcorominas.mesademando.ui.game.hud.OtherTurnCard
 import com.jesuslcorominas.mesademando.ui.game.hud.PendingWarning
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseAdvance
 import com.jesuslcorominas.mesademando.ui.game.hud.PhaseButton
+import com.jesuslcorominas.mesademando.ui.game.hud.PhaseRefusal
 import com.jesuslcorominas.mesademando.ui.game.hud.SummaryPanel
 import com.jesuslcorominas.mesademando.ui.navigation.BackInterceptor
 import com.jesuslcorominas.mesademando.ui.newgame.GameSession
@@ -352,10 +353,8 @@ internal fun GameHud(
     val confirm by settings.settings.collectAsState()
     val density = LocalDensity.current.density
     var panel by remember(session) { mutableStateOf(initialPanel) }
-    var refused by remember(log) { mutableStateOf(false) }
+    var refused by remember(log) { mutableStateOf<PhaseRefusal?>(null) }
 
-    val hud = remember(log) { HudModel.of(context, state, session.sides, session.yourSides) }
-    val objectives = remember(log) { ObjectivesSummary.of(context, state, session.sides) }
     val history = remember(log) { GameHistory.of(log) }
     // The line of the history picked to see on the map; a new log (a play, an undo) lets it go.
     var picked by remember(log) { mutableStateOf<HistoryLine?>(null) }
@@ -414,7 +413,9 @@ internal fun GameHud(
         backEnabled = backEnabled,
         overlay = overlay,
         camera = camera,
-        topBar = { compact ->
+        // The bar and the panel tell the game the map shows: while the dice of a combat roll, the one before it.
+        topBar = { compact, shown ->
+            val hud = remember(shown) { HudModel.of(context, shown, session.sides, session.yourSides) }
             HudBar(
                 hud,
                 compact,
@@ -423,7 +424,8 @@ internal fun GameHud(
                 busy = ai != null || replaying != null,
             )
         },
-        idlePanel = {
+        idlePanel = { shown ->
+            val objectives = remember(shown) { ObjectivesSummary.of(context, shown, session.sides) }
             if (aiActivity != null) {
                 Scrolling { AiTurnPanel(context, aiActivity, plays) }
                 return@PlayableBoard
@@ -508,13 +510,15 @@ internal fun GameHud(
                 onAdvance = {
                     when (val outcome = PhaseAdvance.advance(log)) {
                         is PhaseAdvance.Outcome.Advanced -> onLog(outcome.log)
-                        is PhaseAdvance.Outcome.Refused -> refused = true
+                        is PhaseAdvance.Outcome.Refused -> refused = PhaseAdvance.refusalOf(log, outcome.reason)
                     }
                 },
                 // «Do not ask again» turns off only the warning it was asked with.
                 onStopAsking = { settings.update(warning::stopAsking) },
                 pendingText = warning.pendingText,
                 confirmText = warning.confirmText,
+                // The map centres the obliged counter; its open targets show with the dashed border.
+                onObligation = { camera.zoomToPlay(data, it.hex, density) },
             )
         },
         onHexInspect = { panel = HudPanel.Hex(it) },

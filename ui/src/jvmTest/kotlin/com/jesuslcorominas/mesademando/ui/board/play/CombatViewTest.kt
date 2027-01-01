@@ -106,7 +106,8 @@ class CombatViewTest {
     fun theBoardShowsTargetsAttackersAndObligations() {
         val log = RealGames.atCombat(RealGames.CLASSIC)
         val idle = CombatView.of(log.context, log.state, CombatSelection.None)
-        assertEquals(CombatOptions.targets(log.context, log.state), idle.highlights.reach)
+        val owed = idle.highlights.zoneOfControl
+        assertEquals(CombatOptions.targets(log.context, log.state) - owed, idle.highlights.reach)
         assertEquals(
             Combat
                 .openObligations(log.context, log.state)
@@ -115,7 +116,7 @@ class CombatViewTest {
                 .toSet(),
             idle.highlights.zoneOfControl,
         )
-        assertEquals(Combat.openObligations(log.context, log.state).size, idle.panel.obligations)
+        assertEquals(Combat.openObligations(log.context, log.state).size, idle.panel.obligations.size)
 
         val selection = declarations(log).first { it.legal != null }
         val view = CombatView.of(log.context, log.state, selection)
@@ -184,7 +185,7 @@ class CombatViewTest {
                 if (checks.none { !it.held }) continue
                 val result =
                     CombatInteraction(setOf(log.state.activeSide)).stopRolling(
-                        CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events),
+                        CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events, log.state),
                     )
                 val outcome =
                     assertIs<CombatPanelModel.Stage.Played>(
@@ -218,7 +219,10 @@ class CombatViewTest {
             for (selection in declarations(log)) {
                 val legal = selection.legal ?: continue
                 val step = log.apply(selection.action) as PlayLog.Step.Applied
-                val rolling = CombatInteraction(setOf(log.state.activeSide)).rolled(legal.battle, step.events)
+                val rolling =
+                    CombatInteraction(
+                        setOf(log.state.activeSide),
+                    ).rolled(legal.battle, step.events, log.state)
                 val stage =
                     assertIs<CombatPanelModel.Stage.Rolling>(
                         CombatView.of(step.log.context, step.log.state, rolling).panel.stage,

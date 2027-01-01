@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.ui.game.hud
 
+import com.jesuslcorominas.mesademando.core.combat.CombatRejection
 import com.jesuslcorominas.mesademando.core.game.CounterLocation
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameContext
@@ -9,6 +10,7 @@ import com.jesuslcorominas.mesademando.core.game.Rejection
 import com.jesuslcorominas.mesademando.core.game.TurnPosition
 import com.jesuslcorominas.mesademando.core.game.TurnStep
 import com.jesuslcorominas.mesademando.ui.board.play.MoveOptions
+import com.jesuslcorominas.mesademando.ui.board.play.Obligation
 import com.jesuslcorominas.mesademando.ui.board.play.PlacementPhase
 import com.jesuslcorominas.mesademando.ui.board.play.PlayLog
 
@@ -21,6 +23,18 @@ sealed interface NextStop {
 
     /** The turn of the active side ends: the next side, the next turn or the end of the game. */
     data object EndOfTurn : NextStop
+}
+
+/** Why the «next phase» button could not close the phase, as it tells it ([PhaseAdvance.refusalOf]). */
+sealed interface PhaseRefusal {
+    /** Something required is left that the button does not name. */
+    data object Other : PhaseRefusal
+
+    /** Zone of control obligations still open, the one the engine refused with first; [context] names them. */
+    data class Obligations(
+        val context: GameContext,
+        val open: List<Obligation>,
+    ) : PhaseRefusal
 }
 
 /**
@@ -103,6 +117,22 @@ object PhaseAdvance {
                 }
         }
         return Outcome.Advanced(current)
+    }
+
+    /**
+     * What the button says when the engine refused to close the phase with [reason]: the zone of control
+     * obligations still open in [log], the one the engine named first, or only that something is left.
+     */
+    fun refusalOf(
+        log: PlayLog,
+        reason: Rejection,
+    ): PhaseRefusal {
+        if (reason !is CombatRejection.UnfulfilledObligation) return PhaseRefusal.Other
+        val open = Obligation.of(log.context, log.state)
+        if (open.isEmpty()) return PhaseRefusal.Other
+        val first = open.indexOfFirst { it.counter == reason.counter }
+        val ordered = if (first > 0) listOf(open[first]) + (open - open[first]) else open
+        return PhaseRefusal.Obligations(log.context, ordered)
     }
 
     private fun TurnPosition.sameTurnOf(other: TurnPosition): Boolean = turn == other.turn && side == other.side

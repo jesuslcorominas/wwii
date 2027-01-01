@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.HexCoord
 import com.jesuslcorominas.mesademando.core.nation.Side
 import com.jesuslcorominas.mesademando.ui.board.AutoDeployment
@@ -56,7 +57,8 @@ import com.jesuslcorominas.mesademando.ui.settings.LocalAnimationLevel
  * taller than wide, for its compact form); then the map on the left and the panel on the right when it is
  * wider than tall, the panel below otherwise. The panel shows the movement or combat controls while a
  * counter or a combat is selected, and [idlePanel] when not (under the pending obligations, in the combat
- * phase), with the height that is left: it scrolls its own content. [panelFooter] stays at its foot in all
+ * phase), with the height that is left: it scrolls its own content. Both [topBar] and [idlePanel] are told the
+ * game the map shows: while the dice of a combat roll, the one before it, so they do not tell the result early. [panelFooter] stays at its foot in all
  * cases (the main action, under the thumb). Without [idlePanel], the panel only shows while a human side
  * moves or fights. A tap that neither the movement nor the combat uses (an empty hex, a hex out of reach,
  * any hex outside one's own turn) goes to [onHexInspect]. [camera] is the caller's when it moves the map
@@ -74,8 +76,8 @@ fun PlayableBoard(
     backEnabled: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {},
     camera: BoardCamera = rememberBoardCamera(data),
-    topBar: @Composable (compact: Boolean) -> Unit = {},
-    idlePanel: (@Composable ColumnScope.() -> Unit)? = null,
+    topBar: @Composable (compact: Boolean, shown: GameState) -> Unit = { _, _ -> },
+    idlePanel: (@Composable ColumnScope.(shown: GameState) -> Unit)? = null,
     panelFooter: @Composable ColumnScope.() -> Unit = {},
     onHexInspect: (HexCoord) -> Unit = {},
     marks: BoardHighlights = BoardHighlights.NONE,
@@ -110,6 +112,9 @@ fun PlayableBoard(
             if (fighting) CombatView.of(context, log.state, combatSelection) else null
         }
     val animation = LocalAnimationLevel.current
+    // While the dice of a combat roll the map stays as it was before it (the engine has already played it). Only
+    // while this screen fights: the panel that rolls them, and stops them, is not there otherwise.
+    val boardState = if (fighting) combatInteraction.boardState(log, combatSelection) else log.state
 
     fun handle(outcome: Outcome) {
         selection = outcome.selection
@@ -136,7 +141,7 @@ fun PlayableBoard(
                         val battle = effect.battle
                         val next =
                             if (battle != null) {
-                                combatInteraction.rolled(battle, step.events)
+                                combatInteraction.rolled(battle, step.events, log.state)
                             } else {
                                 combatInteraction.next(step.log)
                             }
@@ -217,7 +222,7 @@ fun PlayableBoard(
         Box(boardModifier.clipToBounds().testTag(BOARD_TEST_TAG)) {
             Board(
                 data = data,
-                state = log.state,
+                state = boardState,
                 modifier = Modifier.fillMaxSize(),
                 highlights =
                     if (!marks.isEmpty) {
@@ -261,7 +266,7 @@ fun PlayableBoard(
                         style = data.style,
                         model = combatView.panel,
                         animation = animation,
-                        onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                        onObligation = { handleCombat(combatInteraction.goToObligation(log, it)) },
                         onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
                         onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
                         onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
@@ -293,12 +298,13 @@ fun PlayableBoard(
                     ) {
                         if (combatView != null) {
                             CombatPrompt(
+                                context = context,
                                 style = data.style,
                                 model = combatView.panel,
-                                onObligation = { handleCombat(combatInteraction.pickObligation(log)) },
+                                onObligation = { handleCombat(combatInteraction.goToObligation(log, it)) },
                             )
                         }
-                        idlePanel()
+                        idlePanel(boardState)
                     }
             }
             Column(
@@ -313,7 +319,7 @@ fun PlayableBoard(
         val wrapNations = !wide || maxHeight >= WRAP_FROM_HEIGHT.dp
         val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
         Column(Modifier.fillMaxSize()) {
-            topBar(!wide)
+            topBar(!wide, boardState)
             when {
                 !showPanel -> board(Modifier.weight(1f).fillMaxWidth())
                 wide ->
