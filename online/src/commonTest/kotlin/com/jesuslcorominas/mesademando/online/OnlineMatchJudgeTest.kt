@@ -99,6 +99,24 @@ class OnlineMatchJudgeTest {
         }
 
     @Test
+    fun `it is closed by itself although the connection took several goes to read it`() =
+        desk {
+            val match = bea.open()
+            repeat(3) { bea.probe.readErrors += OnlineError.NoConnection }
+            send(illegal())
+
+            repeat(3) {
+                bea.client.connected = false
+                settle()
+                bea.client.connected = true
+                settle()
+            }
+
+            assertEquals(OnlineStatus.Invalid(ana.me, 1), match.status)
+            assertEquals(listOf(1), bea.probe.invalidated)
+        }
+
+    @Test
     fun `a game already closed for it is not closed again`() =
         desk {
             bea.open()

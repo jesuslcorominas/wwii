@@ -50,9 +50,6 @@ internal class MatchLoop(
     /** As the server had it, plus what this device has done since. */
     private var game: OnlineGame? = null
 
-    /** As the server had it the last time. */
-    private var received: OnlineGame? = null
-
     /** Whether what the server has now is not known. */
     private var unconfirmed = true
     private var gone = false
@@ -81,6 +78,8 @@ internal class MatchLoop(
         when (val play = saved.load()) {
             is SavedPlay.Found -> local = play.play
             SavedPlay.Nothing -> Unit
+            // It is not erased: it may be read the next time.
+            SavedPlay.Failed -> discarded = DiscardReason.Unreadable
             SavedPlay.Unreadable -> {
                 saved.save(LocalPlay())
                 discarded = DiscardReason.Unreadable
@@ -138,7 +137,6 @@ internal class MatchLoop(
                     !isBehind(new) -> {
                         val backOnline = unconfirmed
                         unconfirmed = false
-                        received = new
                         game = new
                         if (doubt == Doubt.READING_GAME) doubt = Doubt.READING_LIST
                         if (gate.opens(new, backOnline)) advance()
@@ -175,7 +173,8 @@ internal class MatchLoop(
     }
 
     private fun failed(error: OnlineError): Boolean {
-        received?.let { gate.failed(error, it) }
+        // With what this device has just sent: its own submission arriving is not a change to try again for.
+        game?.let { gate.failed(error, it) }
         return false
     }
 
@@ -221,6 +220,8 @@ internal class MatchLoop(
             }
             else -> {
                 doubt = Doubt.READING_GAME
+                // This reading went well: what failed before does not hold back the next one.
+                gate.clear()
                 listen()
                 false
             }

@@ -113,9 +113,15 @@ class TestStore(
     private val real: OnlineStore = InMemoryOnlineStore(),
 ) : OnlineStore by real {
     var broken = false
+    var unreadable = false
 
     /** While true, writing never ends, as if the app died halfway. */
     var stuck = false
+
+    override suspend fun read(
+        player: PlayerId,
+        key: String,
+    ): StoredText = if (unreadable) StoredText.Failed else real.read(player, key)
 
     override suspend fun write(
         player: PlayerId,

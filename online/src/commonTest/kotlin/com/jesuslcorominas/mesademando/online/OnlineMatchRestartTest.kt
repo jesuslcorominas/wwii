@@ -259,6 +259,34 @@ class OnlineMatchRestartTest {
         }
 
     @Test
+    fun `if the device cannot read what it saved it says so and does not erase it`() =
+        desk {
+            val process = process()
+            ana.probe.submitErrors += OnlineError.NoConnection
+            play(ana.open(process), script.restOfTurn())
+            process.cancel()
+            ana.store.unreadable = true
+            val second = process()
+
+            val match = ana.open(second)
+
+            val unreadable = OnlineNotice.PlayDiscarded(DiscardReason.Unreadable)
+            assertEquals(setOf<OnlineNotice>(unreadable), match.notices)
+            assertEquals(OnlineStatus.YourTurn, match.status)
+            second.cancel()
+            ana.store.unreadable = false
+
+            ana.open()
+            assertEquals(1, table.game.last)
+            assertEquals(
+                1,
+                ana.probe.submitted
+                    .toSet()
+                    .size,
+            )
+        }
+
+    @Test
     fun `a saved play the engine does not take is never sent`() =
         desk {
             val good = script.write(*script.restOfTurn().toTypedArray())

@@ -1,5 +1,8 @@
 package com.jesuslcorominas.mesademando.online
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,6 +75,63 @@ class OnlineMatchRetryTest {
             }
 
             assertEquals(1, ana.probe.submitted.size)
+        }
+
+    @Test
+    fun `a submission that fails after another of the same play got in is not repeated either`() =
+        runTest {
+            val errors =
+                listOf(
+                    OnlineError.NoConnection,
+                    OnlineError.QuotaExceeded,
+                    OnlineError.NotSignedIn,
+                    OnlineError.Unexpected("x"),
+                )
+            for (error in errors) {
+                with(newDesk()) {
+                    turnElsewhere()
+                    val match = bea.open()
+                    val first = script.restOfTurn()
+                    script.play(*first.toTypedArray())
+                    bea.probe.submitMillis = 100
+                    match.play(match.board.actions + first + script.restOfTurn())
+                    pass(150)
+                    repeat(50) { bea.probe.submitErrors += error }
+                    pass(60_000)
+
+                    assertEquals(listOf(2, 3), bea.probe.submitted.map { it.number }, "$error")
+                    assertTrue(OnlineNotice.PendingSubmission in match.notices, "$error")
+
+                    bea.probe.submitErrors.clear()
+                    match.retry()
+                    pass(100)
+                    assertEquals(3, table.game.last, "$error")
+                }
+            }
+        }
+
+    @Test
+    fun `asking many times does not pile up and leaving waits only for what is being sent`() =
+        desk {
+            deployed()
+            val match = ana.open()
+            ana.probe.submitMillis = 10_000
+            repeat(50) { ana.probe.submitErrors += OnlineError.NoConnection }
+            match.play(match.board.actions + script.endPhase())
+            repeat(10) { match.retry() }
+            pass(10_000)
+            assertEquals(1, ana.probe.submitted.size)
+
+            // All at once, before the first one starts.
+            repeat(10) { match.retry() }
+            settle()
+            repeat(10) { match.retry() }
+            val leaving = scope.async(start = CoroutineStart.UNDISPATCHED) { match.abandon() }
+            pass(10_000)
+
+            assertTrue(leaving.isCompleted)
+            assertEquals(OnlineResult.Success(Unit), leaving.await())
+            assertEquals(2, ana.probe.submitted.size)
         }
 
     @Test

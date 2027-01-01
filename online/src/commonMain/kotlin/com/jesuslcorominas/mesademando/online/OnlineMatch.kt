@@ -76,6 +76,7 @@ class OnlineMatch internal constructor(
     private val orders = Channel<Order>(Channel.UNLIMITED)
     private val shown = MutableStateFlow(OnlineMatchState())
     private val current = MutableStateFlow<Order?>(null)
+    private val retryAsked = MutableStateFlow(false)
     private val job: Job
     private var closed = false
 
@@ -89,6 +90,7 @@ class OnlineMatch internal constructor(
                 match.open()
                 for (order in orders) {
                     current.value = order
+                    if (order == Order.Retry) retryAsked.value = false
                     match.handle(order)
                 }
                 match.end()
@@ -128,9 +130,13 @@ class OnlineMatch internal constructor(
     suspend fun voidOutdated(): OnlineResult<Unit> =
         close({ it.copy(state = OnlineGameState.VOIDED, closedBy = player) }) { it.voidOutdated(id) }
 
-    /** Tries again what failed. Also when the app comes back to the foreground. */
+    /**
+     * Tries again what failed. Also when the app comes back to the foreground. Asking again while it is being tried
+     * does nothing: each attempt may take seconds, and whatever is asked next would wait for all of them.
+     */
     fun retry() {
-        orders.trySend(Order.Retry)
+        if (OnlineNotice.Sending in state.value.notices) return
+        if (retryAsked.compareAndSet(expect = false, update = true)) orders.trySend(Order.Retry)
     }
 
     /** When the screen goes: nothing more is taken, but what is being sent is finished. */

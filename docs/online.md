@@ -296,7 +296,8 @@ envío ilegal que el replay señala.
 | Sin conexión | La transacción falla y no deja nada en cola. El pendiente sigue en el dispositivo y se reintenta con la misma `key` al volver la red o a petición. En Android tardó de 8 a 10 s en fallar: la pantalla enseña «enviando» mientras tanto y no admite otra jugada |
 | Cuota agotada, sin sesión o error desconocido (`Unexpected`) | El pendiente se guarda: puede entrar más tarde, o haber entrado ya |
 | Denegado sin explicación (`Rejected`) | Se descarta y se recarga: repetir lo mismo daría lo mismo |
-| Lo guardado no se puede leer, o el motor no lo acepta | No se envía. Se descarta, se avisa y se sigue con lo del servidor |
+| Lo guardado está roto, o el motor no lo acepta | No se envía. Se descarta, se avisa y se sigue con lo del servidor |
+| El dispositivo no ha podido leer lo guardado (`Failed`) | Se avisa y se sigue con lo del servidor, sin borrarlo: si no se juega otra cosa, se vuelve a mirar al abrir |
 | Se abandona con un envío pendiente | Se puede siempre. Si entra, se borran el pendiente y el borrador |
 | Entró, pero se perdió la respuesta | Al reintentar, `submissions/{n}` existe con la misma `key`: se da por enviado |
 | Mi jugada está pendiente y `n` es un `lost_turn` del rival | Reclamó antes (`TurnClaimed`). Se descarta el pendiente y se enseña el turno perdido |
@@ -631,7 +632,8 @@ cosa de `:online`.
 
 ```kotlin
 interface OnlineStore {
-    suspend fun read(player: PlayerId, key: String): String?
+    /** Found(text), Nothing or Failed. */
+    suspend fun read(player: PlayerId, key: String): StoredText
 
     /** Whether the text is already safe: it has to be there even if the app dies right after. */
     suspend fun write(player: PlayerId, key: String, text: String): Boolean

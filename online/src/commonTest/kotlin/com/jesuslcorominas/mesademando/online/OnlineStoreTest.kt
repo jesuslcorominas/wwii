@@ -6,6 +6,7 @@ import com.jesuslcorominas.mesademando.online.TestWorld.BEA
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -54,7 +55,7 @@ class OnlineStoreTest {
     fun `a damaged text or one of another format is unreadable`() =
         runTest {
             plays.save(play)
-            val good = checkNotNull(store.read(ANA, key))
+            val good = assertIs<StoredText.Found>(store.read(ANA, key)).text
             val bad =
                 listOf(
                     "",

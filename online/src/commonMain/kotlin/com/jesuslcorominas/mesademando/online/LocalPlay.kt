@@ -27,6 +27,10 @@ internal sealed interface SavedPlay {
 
     data object Nothing : SavedPlay
 
+    /** The device could not read it: there may be something. */
+    data object Failed : SavedPlay
+
+    /** What there is cannot be used. */
     data object Unreadable : SavedPlay
 }
 
@@ -38,10 +42,12 @@ internal class LocalPlayStore(
 ) {
     private val key = "play.${id.value}"
 
-    suspend fun load(): SavedPlay {
-        val text = store.read(player, key) ?: return SavedPlay.Nothing
-        return decode(text)?.let(SavedPlay::Found) ?: SavedPlay.Unreadable
-    }
+    suspend fun load(): SavedPlay =
+        when (val stored = store.read(player, key)) {
+            StoredText.Nothing -> SavedPlay.Nothing
+            StoredText.Failed -> SavedPlay.Failed
+            is StoredText.Found -> decode(stored.text)?.let(SavedPlay::Found) ?: SavedPlay.Unreadable
+        }
 
     /** Whether it is saved. */
     suspend fun save(play: LocalPlay): Boolean {

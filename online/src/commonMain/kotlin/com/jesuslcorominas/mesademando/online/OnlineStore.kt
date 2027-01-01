@@ -4,16 +4,27 @@ import com.jesuslcorominas.mesademando.core.game.PlayerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
+/** What [OnlineStore.read] gives. */
+sealed interface StoredText {
+    data class Found(
+        val text: String,
+    ) : StoredText
+
+    data object Nothing : StoredText
+
+    /** It could not be read, so it is not known whether there is something. */
+    data object Failed : StoredText
+}
+
 /**
  * What the online games keep in the device, apart for each player. Each platform implements it; what the texts
  * hold is only the business of this module. It never throws.
  */
 interface OnlineStore {
-    /** The text of [key], or null if there is none or it cannot be read. */
     suspend fun read(
         player: PlayerId,
         key: String,
-    ): String?
+    ): StoredText
 
     /** Whether [text] is already safe: it has to be there even if the app dies right after. */
     suspend fun write(
@@ -38,7 +49,7 @@ class InMemoryOnlineStore : OnlineStore {
     override suspend fun read(
         player: PlayerId,
         key: String,
-    ): String? = texts.value[player to key]
+    ): StoredText = texts.value[player to key]?.let(StoredText::Found) ?: StoredText.Nothing
 
     override suspend fun write(
         player: PlayerId,
