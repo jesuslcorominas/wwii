@@ -1,5 +1,6 @@
 package com.jesuslcorominas.mesademando.online
 
+import com.jesuslcorominas.mesademando.core.game.PlayerId
 import com.jesuslcorominas.mesademando.online.memory.MINUTE
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -177,4 +178,52 @@ class OnlineStatusTest {
 
             assertEquals(OnlineStatus.Left(ana.me, closedLegalGame = true), match.status)
         }
+
+    @Test
+    fun `the status of a room is the first one that applies`() {
+        val me = TestWorld.ANA
+        val waiting =
+            TestWorld.started().copy(
+                state = OnlineGameState.WAITING,
+                seats = listOf(me),
+                turn = null,
+                turnStartedAt = null,
+            )
+        val ready = waiting.copy(state = OnlineGameState.READY, seats = listOf(me, TestWorld.BEA))
+        val late = ready.roomExpiresAt + 1
+
+        fun status(
+            game: OnlineGame,
+            player: PlayerId = me,
+            half: RoomHalf = RoomHalf.GOOD,
+            appCompat: Int = ONLINE_COMPAT,
+            now: Long = ready.roomExpiresAt,
+            tried: RoomTry? = null,
+        ) = roomStatusOf(game, player, half, appCompat, now, tried)
+
+        fun after(error: OnlineError) = RoomTry().also { it.begins(ready, false) }.also { it.failed(error) }
+
+        assertEquals(OnlineStatus.WaitingForRival, status(waiting, half = RoomHalf.MISSING))
+        assertEquals(OnlineStatus.Starting, status(ready))
+        assertEquals(OnlineStatus.Starting, status(ready, half = RoomHalf.UNKNOWN))
+        assertEquals(OnlineStatus.CannotStartHere, status(ready, half = RoomHalf.MISSING))
+        assertEquals(OnlineStatus.Loading, status(ready.copy(fromCache = true), half = RoomHalf.MISSING))
+        assertEquals(OnlineStatus.WaitingForStart, status(ready, TestWorld.BEA))
+        assertEquals(OnlineStatus.UpdateApp, status(ready, TestWorld.BEA, appCompat = 0))
+        assertEquals(OnlineStatus.OlderVersion(false), status(ready, half = RoomHalf.MISSING, appCompat = 2))
+        assertEquals(OnlineStatus.UpdateApp, status(ready, tried = after(OnlineError.UpdateRequired(2))))
+
+        // It rules over the rest, except for not being in it.
+        assertEquals(OnlineStatus.RoomExpired, status(ready, tried = after(OnlineError.RoomExpired)))
+        for (game in listOf(waiting, ready)) {
+            for (half in RoomHalf.entries) {
+                for (appCompat in 0..2) {
+                    assertEquals(OnlineStatus.RoomExpired, status(game, me, half, appCompat, late))
+                }
+            }
+        }
+        assertEquals(OnlineStatus.RoomExpired, status(ready, TestWorld.BEA, now = late))
+        assertEquals(OnlineStatus.RoomClosed, status(waiting, TestWorld.BEA, now = late))
+        assertEquals(OnlineStatus.Loading, status(waiting.copy(fromCache = true), TestWorld.BEA, now = late))
+    }
 }

@@ -3,12 +3,15 @@ package com.jesuslcorominas.mesademando.online
 import com.jesuslcorominas.mesademando.core.game.GameAction
 import com.jesuslcorominas.mesademando.core.game.GameEngine
 import com.jesuslcorominas.mesademando.core.game.PlayerId
+import com.jesuslcorominas.mesademando.online.memory.DAY
 import com.jesuslcorominas.mesademando.online.memory.InMemoryClient
 import com.jesuslcorominas.mesademando.online.memory.MINUTE
 import com.jesuslcorominas.mesademando.online.memory.Table
 import com.jesuslcorominas.mesademando.online.memory.me
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,12 +21,14 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** The repository of a device that counts what it is asked and fails when told. */
 class Probe(
@@ -40,6 +45,22 @@ class Probe(
     var listened = 0
     var listening = 0
     var mostListening = 0
+
+    /** Rooms somebody tried to create, start, leave and close, also when it fails. */
+    val created = mutableListOf<OnlineGameId>()
+    val started = mutableListOf<OnlineGameId>()
+    val left = mutableListOf<OnlineGameId>()
+    val closed = mutableListOf<OnlineGameId>()
+    val startErrors = ArrayDeque<OnlineError>()
+    val leaveErrors = ArrayDeque<OnlineError>()
+
+    /** While there is one, creating or starting a room waits for it. */
+    var createHeld: CompletableDeferred<Unit>? = null
+    var startHeld: CompletableDeferred<Unit>? = null
+
+    /** If true, creating answers `NoConnection` and gets in only when [late] is called. */
+    var createsLate = false
+    var late: suspend () -> Unit = {}
 
     /** Errors of the next operations, without reaching the server. */
     val submitErrors = ArrayDeque<OnlineError>()
@@ -88,6 +109,42 @@ class Probe(
         }
     }
 
+    override suspend fun create(
+        id: OnlineGameId,
+        setup: OnlineGameSetup,
+        name: String,
+        seedHash: String,
+    ): OnlineResult<OnlineGame> {
+        created += id
+        createHeld?.await()
+        if (createsLate) {
+            late = { real.create(id, setup, name, seedHash) }
+            return OnlineResult.Failure(OnlineError.NoConnection)
+        }
+        return real.create(id, setup, name, seedHash)
+    }
+
+    override suspend fun start(
+        id: OnlineGameId,
+        seedHalf: String,
+    ): OnlineResult<Unit> {
+        started += id
+        startHeld?.await()
+        startErrors.removeFirstOrNull()?.let { return OnlineResult.Failure(it) }
+        return real.start(id, seedHalf)
+    }
+
+    override suspend fun leave(id: OnlineGameId): OnlineResult<Unit> {
+        left += id
+        leaveErrors.removeFirstOrNull()?.let { return OnlineResult.Failure(it) }
+        return real.leave(id)
+    }
+
+    override suspend fun closeRoom(id: OnlineGameId): OnlineResult<Unit> {
+        closed += id
+        return real.closeRoom(id)
+    }
+
     override suspend fun submit(
         id: OnlineGameId,
         submission: Submission,
@@ -106,6 +163,16 @@ class Probe(
         invalidateErrors.removeFirstOrNull()?.let { return OnlineResult.Failure(it) }
         return real.invalidate(id, submission)
     }
+}
+
+/** What a list gives while it is looked at. */
+class Listed(
+    private val job: Job,
+    private val seen: List<OnlineResult<List<GameEntry>>>,
+) {
+    val entries: List<GameEntry> get() = assertIs<OnlineResult.Success<List<GameEntry>>>(seen.last()).value
+
+    fun leave() = job.cancel()
 }
 
 /** An [OnlineStore] that can stop working. */
@@ -186,6 +253,33 @@ class Desk(
 
     fun now(): Long = TestWorld.START + scope.testScheduler.currentTime
 
+    /** Looks at the open games of [app]. */
+    fun look(app: OnlineGames): Listed {
+        val seen = mutableListOf<OnlineResult<List<GameEntry>>>()
+        val job = scope.backgroundScope.launch { app.open.collect { seen += it } }
+        settle()
+        return Listed(job, seen)
+    }
+
+    /** [ana] creates the room in her app. */
+    suspend fun createRoom(
+        app: OnlineGames,
+        setup: OnlineGameSetup = TestWorld.TWO,
+    ): OnlineGame =
+        assertIs<OnlineResult.Success<OnlineGame>>(app.create(table.id, setup, "Ana")).value.also { settle() }
+
+    /** [guest] takes a seat without the app. */
+    suspend fun joinElsewhere(
+        guest: Device = bea,
+        seat: Int = 1,
+    ) {
+        val joined = guest.client.repository.join(table.id, "Guest", TestWorld.HALVES[seat])
+        assertEquals(OnlineResult.Success(Unit), joined)
+        settle()
+    }
+
+    fun passRoom() = pass(table.game.setup.roomDays * DAY + 1)
+
     /** Lets everything that can be done now be done. */
     fun settle() = scope.runCurrent()
 
@@ -225,6 +319,19 @@ fun desk(
 ) = runTest { newDesk(setup).test() }
 
 suspend fun TestScope.newDesk(setup: OnlineGameSetup = TestWorld.TWO): Desk {
+    val desk = emptyDesk(setup)
+    val guests = desk.devices.drop(1).map { it.client }
+    desk.start = desk.table.started(desk.ana.client, *guests.toTypedArray(), setup = setup)
+    return desk
+}
+
+/** The devices, and no game yet. */
+fun roomDesk(
+    setup: OnlineGameSetup = TestWorld.TWO,
+    test: suspend Desk.() -> Unit,
+) = runTest { emptyDesk(setup).test() }
+
+suspend fun TestScope.emptyDesk(setup: OnlineGameSetup = TestWorld.TWO): Desk {
     val desk = Desk(this)
     desk.ana = Device(desk.table.device("Ana"), desk)
     desk.bea = Device(desk.table.device("Bea"), desk)
@@ -234,8 +341,6 @@ suspend fun TestScope.newDesk(setup: OnlineGameSetup = TestWorld.TWO): Desk {
             desk.bea,
             if (setup.players == 3) Device(desk.table.device("Carlos"), desk) else null,
         )
-    val guests = desk.devices.drop(1).map { it.client }
-    desk.start = desk.table.started(desk.ana.client, *guests.toTypedArray(), setup = setup)
     return desk
 }
 
