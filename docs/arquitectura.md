@@ -29,7 +29,7 @@ los servicios externos. Las decisiones que justifican cada punto están en el
 | Módulo | Qué contiene | Targets |
 |---|---|---|
 | `core` | Motor del juego: modelo, mapa hexagonal, reglamentos, combate, refuerzos, victoria, IA y serialización de partidas | JVM, Android, iOS (arm64 y simulador), Wasm |
-| `online` | Partida online: interfaces de la partida y de la cuenta, replay y veredicto, la clase que lleva una partida empezada, y un repositorio y una cuenta en memoria para pantallas y tests ([Contrato](online.md)). Todavía no lo usa ningún módulo | JVM, Android, iOS (arm64 y simulador), Wasm |
+| `online` | Partida online: interfaces de la partida y de la cuenta, replay y veredicto, las clases que llevan la lista, la sala y la partida, y un repositorio y una cuenta en memoria para pantallas y tests ([Contrato](online.md)). Todavía no lo usa ningún módulo | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `services` | Interfaces de los servicios externos (errores, analítica y configuración remota) y su implementación local, sin dependencias ([Firebase](firebase.md)) | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `ui` | Tablero, pantallas y menús en Compose Multiplatform. En iOS se compila como el framework estático `MesaDeMandoUi` | JVM, Android, iOS (arm64 y simulador), Wasm |
 | `androidApp` | `Activity` que muestra la interfaz de `ui` | Android |
@@ -295,7 +295,7 @@ Ver [0004. Sin backend propio](decisiones/0004-sin-backend-propio.md),
 - **Partidas completas:** se prueban por replay. Estado inicial, semilla y lista de acciones tienen
   que dar el estado final esperado.
 - **Cobertura:** se mide sobre `core` y `online`, con Kover.
-- **`online`:** tests en `commonTest` del replay, el veredicto, la clase que lleva la partida y el repositorio en
+- **`online`:** tests en `commonTest` del replay, el veredicto, las clases que llevan la sala y la partida, y el repositorio en
   memoria, en JVM, simulador de iOS y Wasm. En JVM, además, partidas enteras de los escenarios reales entre dos
   clientes, con cortes de red, y envíos hostiles.
 - **`ui`:** tests JVM (`:ui:jvmTest`) con los datos reales de `data/` y, donde hace falta, el escenario de
