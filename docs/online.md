@@ -650,8 +650,8 @@ más que la pantalla.
 | `close()` | Al salir de la pantalla. Lo que se está enviando termina |
 
 - **Una sala nueva se abre con `match(id)` después de que `create` dé éxito.** Antes no existe en el servidor y se
-  queda en «Sala cerrada». Si se abrió con `create` en marcha, sale de ahí con `retry()`. Si se abrió antes de llamar a
-  `create`, esa ya no vale: hay que pedir otra con `match(id)`.
+  queda en «Sala cerrada». Si ya lo enseñaba al llamar a `create`, esa no vale: hay que pedir otra con `match(id)`. Si
+  no, sale de ahí con `retry()`.
 - **`play` y `claim` contestan cuando la jugada está guardada**, no cuando ha llegado: `Kept` (borrador),
   `Committed` (guardada y de camino: ya se pueden enseñar los dados) o `Refused` con el motivo. Cómo acaba el envío
   se ve en `state`.
