@@ -57,6 +57,7 @@ se descartaron y sus consecuencias.
 | [0048](0048-como-se-gana-desde-las-condiciones.md) | Cómo se gana y por qué se ha ganado, desde las condiciones de victoria | Aceptada |
 | [0050](0050-nombres-de-los-datos-por-idioma.md) | Nombres de los datos por idioma: un fichero en `data/names/`, aplicado al cargar la biblioteca | Aceptada |
 | [0051](0051-modelo-de-partida-online.md) | Modelo de partida online: envíos numerados que solo se añaden, replay como juez y turno perdido con colocación automática | Aceptada |
+| [0052](0052-dados-online-de-la-semilla.md) | Dados de la primera versión online: de la semilla de los dos (`seed`) | Aceptada |
 
 ## Cómo añadir un ADR
 

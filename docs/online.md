@@ -9,7 +9,8 @@ usa la app. El motor, las reglas de Firestore y las pantallas se escriben a part
 > desarrollo, en el plan gratuito, con reglas y una app de prueba en el emulador de Android. Lo que queda por
 > probar está en [Sin comprobar](#14-sin-comprobar).
 
-Decisión de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md).
+Decisiones de fondo: [0051. Modelo de partida online](decisiones/0051-modelo-de-partida-online.md) y
+[0052. Dados de la primera versión online](decisiones/0052-dados-online-de-la-semilla.md).
 
 ## 1. Alcance y quién comprueba qué
 
@@ -77,7 +78,7 @@ también los que aún no tienen valor; qué se escribe en cada momento está en
 | `maxMissed` | entero, 1 a 9 | crear | Turnos perdidos seguidos con los que el rival puede cerrar la partida. La app pone 2 |
 | `roomDays` | entero, 1 a 30 | crear | Días que la sala espera sin empezar. La app pone 7 |
 | `compat` | entero ≥ 1 | crear | Compatibilidad con la que se juega entera |
-| `dice` | `seed` o `rival_values` | crear | Modelo de dados ([§6](#6-dados)) |
+| `dice` | `seed` o `rival_values` | crear | Modelo de dados. En la primera versión, `seed` ([§6](#6-dados)) |
 | `seedHash` | hex, 64 | crear | SHA-256, en minúsculas, del texto hexadecimal de la mitad de semilla del creador |
 | `createdAt` | hora | crear | Con `roomDays`, da la caducidad de la sala |
 | `uids` | lista de uid, máximo `players` | crear, unirse, salir | Jugadores por asiento. El 0 es el creador |
@@ -341,8 +342,9 @@ No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá
 
 ## 6. Dados
 
-**Sin decidir**, en [#193](https://github.com/jesuslcorominas/wwii/issues/193). El campo `dice` se fija al
-crear, así que las dos opciones pueden convivir y añadir una después no rompe las partidas empezadas.
+**La primera versión usa `seed`** ([0052](decisiones/0052-dados-online-de-la-semilla.md)). `rival_values` queda
+reservado, sin implementar. El campo `dice` se fija al crear, así que los dos modelos pueden convivir y añadir uno
+después no rompe las partidas empezadas.
 
 | | `seed` | `rival_values` |
 |---|---|---|
@@ -351,7 +353,7 @@ crear, así que las dos opciones pueden convivir y añadir una después no rompe
 | Qué añade a este contrato | Nada | La tabla de abajo |
 | Escrituras por partida (medido, [§13](#13-coste)) | 66 a 108 | 138 a 221 |
 
-**Común a las dos:** semilla en dos mitades, solo la última acción de un envío tira dados y un envío por
+**Común a los dos:** semilla en dos mitades, solo la última acción de un envío tira dados y un envío por
 combate. La mezcla de semillas es una función del motor (`SeedMix`), igual en todas las plataformas: se juntan
 los textos de todas las mitades, en orden de asiento, se calcula su SHA-256 y la semilla son los 8 primeros
 bytes, como entero de 64 bits con signo y el más significativo primero.
@@ -368,7 +370,7 @@ bytes, como entero de 64 bits con signo y el más significativo primero.
 | Partida | `op = settle` | Escribir a quién le toca tras `open` |
 | Subcolección | `values/{uid}-{k}` | Los valores secretos |
 
-Si se elige, hay que definir antes de implementarla: cuántos valores se dejan, qué pasa si se agotan y quién
+Si se añade, hay que definir antes de implementarlo: cuántos valores se dejan, qué pasa si se agotan y quién
 resuelve la iniciativa. Condiciones que ya se conocen: agotarse nunca da una tirada sin valor secreto; no
 reponer a tiempo cuesta como mucho el turno, no la partida; y un turno sin resolver no puede quedarse parado
 si uno no vuelve.
@@ -647,6 +649,9 @@ más que la pantalla.
 | `retry()` | Repite lo que falló y vuelve a escuchar si la escucha terminó. También al volver la app a primer plano |
 | `close()` | Al salir de la pantalla. Lo que se está enviando termina |
 
+- **Una sala nueva se abre con `match(id)` después de que `create` dé éxito.** Antes no existe en el servidor y se
+  queda en «Sala cerrada». Si se abrió con `create` en marcha, sale de ahí con `retry()`. Si se abrió antes de llamar a
+  `create`, esa ya no vale: hay que pedir otra con `match(id)`.
 - **`play` y `claim` contestan cuando la jugada está guardada**, no cuando ha llegado: `Kept` (borrador),
   `Committed` (guardada y de camino: ya se pueden enseñar los dados) o `Refused` con el motivo. Cómo acaba el envío
   se ve en `state`.
