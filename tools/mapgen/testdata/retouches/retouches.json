@@ -1,0 +1,52 @@
+{
+  "formatVersion": 1,
+  "map": "test-map",
+  "hexes": {
+    "removed": [
+      [5, 3]
+    ],
+    "added": [
+      {"q": 5, "r": 1, "terrain": "land", "territory": "BB"},
+      {"q": 5, "r": 2, "terrain": "land", "territory": "BB", "mountain": true}
+    ],
+    "changed": [
+      {"q": 1, "r": 1, "mountain": false},
+      {"q": 0, "r": 2, "airport": false},
+      {"q": 1, "r": 2, "territory": "AB"},
+      {"q": 2, "r": 2, "terrain": "lake"},
+      {"q": 3, "r": 2, "airport": true},
+      {"q": 1, "r": 3, "terrain": "sea"},
+      {"q": 3, "r": 3, "territory": "AB", "mountain": false}
+    ]
+  },
+  "cities": {
+    "removed": [
+      "alfa",
+      "gamma"
+    ],
+    "added": [
+      {"q": 0, "r": 1, "id": "alfa", "name": "Alfa Nueva", "kind": "national_capital"},
+      {"q": 5, "r": 1, "id": "echo", "name": "Echo", "kind": "city"},
+      {"q": 1, "r": 1, "id": "foxtrot", "name": "Foxtrot", "kind": "city"}
+    ]
+  },
+  "straits": {
+    "removed": [
+      [2, 1],
+      [4, 2]
+    ],
+    "added": [
+      {"q": 4, "r": 2, "shores": [[4, 1], [5, 2]]},
+      {"q": 1, "r": 3, "shores": [[1, 2], [0, 3]]}
+    ]
+  },
+  "rivers": {
+    "removed": [
+      {"a": [0, 2], "b": [1, 2]},
+      {"a": [1, 2], "b": [2, 2]}
+    ],
+    "added": [
+      {"a": [4, 1], "b": [5, 1]}
+    ]
+  }
+}

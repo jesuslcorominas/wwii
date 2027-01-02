@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:libpng",
+  "artifactVersion": "d5515b5",
+  "name": "libpng",
+  "website": "http://www.libpng.org/",
+  "licenses": [
+    "libpng-2.0"
+  ],
+  "organization": {
+    "name": "The PNG Reference Library Authors"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "formatVersion": 2,
+  "id": "norte-africa-1941",
+  "name": "Norte de África 1941-1942",
+  "description": "Enero de 1941. La ofensiva británica ha hecho retroceder al ejército italiano en Libia, y Alemania envía un cuerpo expedicionario para sostener a su aliado. A lo largo de la costa, entre Trípoli y el canal de Suez, el frente avanza y retrocede al ritmo de los suministros. Quien controle Egipto y el canal domina el Mediterráneo oriental.",
+  "catalog": "europe-1939",
+  "firstTurn": 5,
+  "lastTurn": 10,
+  "calendar": {"startYear": 1939, "startMonth": 9, "monthsPerTurn": 4},
+  "region": ["ITA-LBY", "GBR-EGY"],
+  "nations": ["ITA", "DEU", "GBR"],
+  "nationStatus": [
+    {"nation": "ITA", "side": "axis", "atWar": true},
+    {"nation": "DEU", "side": "axis", "atWar": true},
+    {"nation": "GBR", "side": "western_allies", "atWar": true}
+  ],
+  "victory": [
+    {"type": "hold_all", "cities": ["tripoli", "suez"]},
+    {"type": "hold_at_least_at_end", "cities": ["sirte", "benghazi", "derna", "tobruk", "mersa-matruh", "alexandria", "cairo", "port-said", "suez"], "minimum": 5}
+  ],
+  "deployment": [
+    {"nation": "ITA", "territory": "ITA-LBY", "land": 7, "naval": 1, "air": 1},
+    {"nation": "GBR", "territory": "GBR-EGY", "land": 4, "naval": 1, "air": 1}
+  ],
+  "reinforcements": [
+    {"turn": 5, "nation": "DEU", "land": 2, "air": 1},
+    {"turn": 6, "nation": "GBR", "land": 2},
+    {"turn": 6, "nation": "ITA", "land": 1},
+    {"turn": 7, "nation": "DEU", "land": 1},
+    {"turn": 7, "nation": "GBR", "land": 1, "air": 1},
+    {"turn": 8, "nation": "GBR", "land": 1, "naval": 1, "air": 1},
+    {"turn": 8, "nation": "ITA", "land": 1},
+    {"turn": 9, "nation": "DEU", "land": 1}
+  ],
+  "specials": []
+}

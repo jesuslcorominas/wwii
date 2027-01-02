@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar rival</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px">
+    <a href="MisPartidas.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 28px">Buscar rival</h1>
+  </header>
+  <div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 20px; flex-grow: 1">
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Jugadores</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" aria-pressed="true" style="text-align: left; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 12px; padding: 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-weight: 600; font-size: 15px">1 contra 1</span>
+          <span style="font-size: 12px; color: #c3c8ce">La IA lleva el tercer bando</span>
+        </button>
+        <button type="button" aria-pressed="false" style="text-align: left; background: #1c222b; border: 2px solid #333d4a; color: #e8e4d8; border-radius: 12px; padding: 12px; font-family: inherit; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-weight: 600; font-size: 15px">3 jugadores</span>
+          <span style="font-size: 12px; color: #c3c8ce">Un bando cada uno</span>
+        </button>
+      </div>
+      <div style="font-size: 12px; color: #9aa3ad">La partida de 4 (Occidentales repartidos) solo se crea con código.</div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Prefiero jugar con</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" aria-pressed="true" style="min-height: 48px; background: #262e39; border: 2px solid #d9a441; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px">Me da igual</button>
+        <button type="button" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje</button>
+        <button type="button" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><span style="width: 12px; height: 12px; border-radius: 5px; background: #3a6fb0; display: inline-block"></span>Occidentales</button>
+        <button type="button" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #1c222b; border: 1px solid #333d4a; color: #e8e4d8; border-radius: 10px; font-family: inherit; font-size: 14px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 0H9L12 3V9L9 12H3L0 9V3Z" fill="#ea7550"></path></svg>URSS</button>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Plazo por turno</div>
+      <div role="group" aria-label="Plazo por turno" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #1c222b; border: 1px solid #333d4a; border-radius: 10px; padding: 4px; gap: 4px">
+        <button type="button" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">10 min</button>
+        <button type="button" aria-pressed="true" style="min-height: 44px; background: #d9a441; border: 0; color: #1a1408; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600">24 h</button>
+        <button type="button" style="min-height: 44px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">48 h</button>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Partida</div>
+      <div style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 14px; border-bottom: 1px solid #333d4a; font-size: 14px"><span>Modo</span><span style="color: #c3c8ce">Campaña completa</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 14px; font-size: 14px"><span>Reglamento</span><span style="color: #c3c8ce">Avanzado</span></div>
+      </div>
+    </section>
+  </div>
+  <div style="padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: #c3c8ce">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d9a441" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>
+      Buscando rival · 0:42
+    </div>
+    <button type="button" style="min-height: 56px; background: #262e39; color: #e8e4d8; border: 1px solid #333d4a; border-radius: 12px; font-family: inherit; font-weight: 600; font-size: 16px">Cancelar búsqueda</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

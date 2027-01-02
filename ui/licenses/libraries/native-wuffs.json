@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:wuffs",
+  "artifactVersion": "e3f919c",
+  "name": "Wuffs",
+  "website": "https://github.com/google/wuffs",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "organization": {
+    "name": "The Wuffs Authors"
+  }
+}

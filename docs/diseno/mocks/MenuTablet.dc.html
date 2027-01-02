@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nueva partida en tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 12px; padding: 20px 32px; border-bottom: 1px solid #262e39">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 32px">Nueva partida</h1>
+  </header>
+  <div style="display: flex; flex-grow: 1; min-height: 0; justify-content: center; gap: 24px; padding: 24px 32px">
+    <section aria-label="Vista previa del escenario" style="width: 640px; flex-shrink: 0; background: #1c222b; border: 1px solid #333d4a; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+      <img src="/_blob/4200a6dc6449bf65628af769d8ff6403" alt="Vista previa del escenario Barbarroja 1941" style="width: 640px; flex-grow: 1; min-height: 0; object-fit: cover; display: block; border-bottom: 1px solid #333d4a">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 28px">Barbarroja 1941</h2>
+          <span style="font-size: 13px; color: #9aa3ad">6 turnos · verano 1941 a verano 1942</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #c3c8ce">De Polonia y Rumanía a Leningrado, Moscú y Kiev, con el Báltico. Eje contra URSS.</p>
+      </div>
+    </section>
+    <nav aria-label="Escenarios y opciones" style="width: 420px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Campaña</div>
+      <button type="button" style="text-align: left; min-height: 64px; padding: 0 16px; background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; color: #e8e4d8; font-family: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+        <span style="font-weight: 600; font-size: 16px">Campaña completa 1939–1945</span><span style="font-size: 13px; color: #9aa3ad">18 turnos · Europa y norte de África</span>
+      </button>
+      <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; margin-top: 12px">Escenarios rápidos</div>
+      <button type="button" style="text-align: left; min-height: 64px; padding: 0 16px; background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; color: #e8e4d8; font-family: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+        <span style="font-weight: 600; font-size: 16px">Francia 1940</span><span style="font-size: 13px; color: #9aa3ad">Eje contra Occidentales</span>
+      </button>
+      <button type="button" aria-pressed="true" style="text-align: left; min-height: 64px; padding: 0 16px; background: #262e39; border: 2px solid #d9a441; border-radius: 12px; color: #e8e4d8; font-family: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+        <span style="font-weight: 600; font-size: 16px">Barbarroja 1941</span><span style="font-size: 13px; color: #c3c8ce">Eje contra URSS</span>
+      </button>
+      <button type="button" style="text-align: left; min-height: 64px; padding: 0 16px; background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; color: #e8e4d8; font-family: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+        <span style="font-weight: 600; font-size: 16px">Norte de África</span><span style="font-size: 13px; color: #9aa3ad">Eje contra Occidentales</span>
+      </button>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Reglamento</span>
+          <div role="group" aria-label="Reglamento" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #12161c; border: 1px solid #333d4a; border-radius: 10px; padding: 4px; gap: 4px">
+            <button type="button" style="min-height: 40px; background: transparent; border: 0; color: #c3c8ce; border-radius: 8px; font-family: inherit; font-size: 14px">Clásico</button>
+            <button type="button" aria-pressed="true" style="min-height: 40px; background: #d9a441; border: 0; color: #1a1408; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600">Avanzado</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Bandos</span>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+            <span style="display: flex; justify-content: space-between"><span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #2c3137; outline: 1.5px solid #c3c8ce; display: inline-block"></span>Eje</span><b style="color: #f0c674">Tú</b></span>
+            <span style="display: flex; justify-content: space-between"><span style="display: flex; align-items: center; gap: 8px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 0H9L12 3V9L9 12H3L0 9V3Z" fill="#ea7550"></path></svg>URSS</span><span style="color: #c3c8ce">IA · Normal</span></span>
+          </div>
+        </div>
+      </div>
+      <a href="Tablero.dc.html" style="margin-top: auto; min-height: 52px; display: flex; align-items: center; justify-content: center; background: #d9a441; color: #1a1408; border-radius: 12px; font-weight: 600; font-size: 16px">Empezar partida</a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

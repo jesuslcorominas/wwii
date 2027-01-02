@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:zlib",
+  "artifactVersion": "646b7f5",
+  "name": "zlib (Chromium)",
+  "website": "https://chromium.googlesource.com/chromium/src/third_party/zlib",
+  "licenses": [
+    "Zlib"
+  ],
+  "organization": {
+    "name": "Jean-loup Gailly and Mark Adler"
+  }
+}

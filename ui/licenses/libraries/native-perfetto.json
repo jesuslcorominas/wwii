@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:perfetto",
+  "artifactVersion": "9388550",
+  "name": "Perfetto",
+  "website": "https://perfetto.dev/",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "organization": {
+    "name": "The Android Open Source Project"
+  }
+}

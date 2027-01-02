@@ -1,0 +1,12 @@
+{
+  "uniqueId": "native:freetype",
+  "artifactVersion": "264b5fb",
+  "name": "FreeType",
+  "website": "https://freetype.org/",
+  "licenses": [
+    "FTL"
+  ],
+  "organization": {
+    "name": "The FreeType Project"
+  }
+}

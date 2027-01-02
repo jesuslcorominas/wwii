@@ -1,0 +1,443 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [develop]
+
+# The iOS build runs on a slow macOS runner and a new push must not leave the previous one running.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Read-only by default. Jobs that need more ask for it. Only coverage-comment gets a
+# secret, and it runs no code from the PR: lint, tests and builds do.
+permissions:
+  contents: read
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # Decide whether the PR needs the iOS build and the map generator tests.
+  #
+  # The iOS build is slow, so a PR that only touches docs or templates skips it.
+  # needs_ios_build: anything compiled for iOS (core, online, services, ui, iosApp), the Gradle build,
+  # this workflow or its local actions.
+  # needs_mapgen_tests: the map generator (tools/mapgen) or this workflow.
+  #
+  # The full `./gradlew build` on macOS does not run on PRs: it runs after the merge,
+  # in develop-build.yml, and does not block CI Gate.
+  # ─────────────────────────────────────────────────────────────
+  scope:
+    name: Detect change scope
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      needs_ios_build: ${{ steps.detect.outputs.needs_ios_build }}
+      needs_mapgen_tests: ${{ steps.detect.outputs.needs_mapgen_tests }}
+    steps:
+      - name: List changed files
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # If the API fails (rate limit, 5xx), fall through to the fallback below instead of
+          # failing the job. A partial list on failure is discarded too.
+          FILES=$(gh api \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --paginate --jq '.[].filename') || FILES=""
+          echo "Changed files:"
+          echo "$FILES"
+
+          # Sin lista de ficheros no se puede decidir: se asume que sí hace falta.
+          if [ -z "$FILES" ]; then
+            echo "::warning::No se pudo listar los ficheros de la PR, se ejecutan el build de iOS y los tests del generador por precaución."
+            echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
+            echo "needs_mapgen_tests=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          MAPGEN_PATTERN='^tools/mapgen/|^\.github/workflows/pr-checks\.yml$'
+          if grep -qE "$MAPGEN_PATTERN" <<< "$FILES"; then
+            echo "needs_mapgen_tests=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR toca el generador del mapa, se ejecutan sus tests."
+          else
+            echo "needs_mapgen_tests=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR no toca el generador del mapa, se omiten sus tests."
+          fi
+
+          # The map editor (mapeditor/) is a JVM-only internal tool: on its own it never needs the
+          # iOS build, not even for its build.gradle.kts. Its tests run in test-and-coverage.
+          SCOPED=$(echo "$FILES" | grep -v '^mapeditor/' || true)
+
+          IOS_PATTERN='^(iosApp|core|online|services|ui)/|^gradle/|^gradle\.properties$|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^\.github/workflows/pr-checks\.yml$|^\.github/actions/'
+          if grep -qE "$IOS_PATTERN" <<< "$SCOPED"; then
+            echo "needs_ios_build=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR toca código que se compila para iOS, se ejecuta el job de iOS."
+          else
+            echo "needs_ios_build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::La PR no toca código de iOS, se omite el job de iOS."
+          fi
+
+  lint:
+    name: Lint (ktlint)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Checks gradle-wrapper.jar against the checksums Gradle publishes. The distribution
+      # itself is checked by distributionSha256Sum in gradle-wrapper.properties.
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Run ktlint
+        run: ./gradlew ktlintCheck --no-daemon --stacktrace
+
+      # Design tokens (docs/diseno): DTCG 2025.10 shape, standard library only.
+      - name: Validate design tokens
+        run: |
+          python3 -m unittest discover -s docs/diseno/tools -p 'test_*.py'
+          python3 docs/diseno/tools/validate_tokens.py docs/diseno/tokens/tokens.json
+
+      # tokens.json must be exactly what tools/tokens.py generates from DESIGN.md. Needs PyYAML,
+      # always the pinned, hash-checked wheel in a throwaway venv (never the runner's own), so the
+      # pinned install runs on every PR. pip's download cache is keyed on the requirements file.
+      - name: Cache pip downloads for design tokens
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/pip
+          key: pip-tokens-${{ runner.os }}-${{ hashFiles('docs/diseno/tools/requirements-ci.txt') }}
+
+      - name: Check design tokens are generated from DESIGN.md
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tokens-venv"
+          "$RUNNER_TEMP/tokens-venv/bin/pip" install --quiet --require-hashes --only-binary :all: \
+            -r docs/diseno/tools/requirements-ci.txt
+          "$RUNNER_TEMP/tokens-venv/bin/python" docs/diseno/tools/validate_tokens.py \
+            docs/diseno/tokens/tokens.json --design docs/diseno/DESIGN.md
+
+  test-and-coverage:
+    name: Tests & Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      # core's, online's and services' commonTest run on JVM and Wasm (headless Chrome) here; the iOS
+      # simulator run happens in ios-build. Coverage comes from core's and online's JVM runs only.
+      # mapeditor's and ui's tests are JVM only; they and services do not count towards coverage.
+      - name: Run tests & coverage
+        run: ./gradlew :core:allTests :online:allTests :services:allTests :mapeditor:test :ui:jvmTest koverXmlReport --no-daemon --stacktrace
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-results
+          path: '**/build/test-results/**/*.xml'
+          retention-days: 7
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-report
+          path: build/reports/kover/
+          retention-days: 7
+
+  # ─────────────────────────────────────────────────────────────
+  # Map generator (tools/mapgen): its unittest, standard library only.
+  #
+  # Only when scope says the PR touches it; blocking in ci-gate when it runs.
+  # ─────────────────────────────────────────────────────────────
+  mapgen-tests:
+    name: Map generator tests
+    needs: scope
+    if: needs.scope.outputs.needs_mapgen_tests == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Run map generator tests
+        run: python3 -I -m unittest discover -s tools/mapgen -p 'test_*.py'
+
+  # ─────────────────────────────────────────────────────────────
+  # Coverage comment.
+  #
+  # The only job in this workflow that gets a secret (BOTOMINAS_TOKEN, to comment as
+  # botominas). It is kept apart from test-and-coverage so the token never shares a job
+  # with the PR's code: no checkout, no Gradle, it only downloads the report artifact
+  # and runs a pinned action on it. Not part of ci-gate: coverage is informative. PRs
+  # from forks get no secrets, so there it is skipped.
+  # ─────────────────────────────────────────────────────────────
+  coverage-comment:
+    name: Coverage comment
+    needs: test-and-coverage
+    if: always() && needs.test-and-coverage.result != 'cancelled'
+    runs-on: ubuntu-latest
+    # Comments as botominas, so GITHUB_TOKEN gets nothing. download-artifact reads this
+    # run's artifacts with the runner's own token.
+    permissions: {}
+
+    steps:
+      # Skipped, not failed, while the secret is missing.
+      - name: Check BOTOMINAS_TOKEN
+        id: bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOTOMINAS_TOKEN }}
+        run: |
+          if [ -n "$BOT_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::BOTOMINAS_TOKEN no está configurado, se omite el comentario de cobertura."
+          fi
+
+      - name: Download coverage report
+        if: steps.bot.outputs.available == 'true'
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coverage-report
+          path: coverage
+
+      - name: Post coverage comment on PR
+        if: steps.bot.outputs.available == 'true' && steps.download.outcome == 'success'
+        uses: Madrapps/jacoco-report@7c362aca34caf958e7b1c03464bd8781db9f8da7 # v1.7.1
+        with:
+          paths: ${{ github.workspace }}/coverage/report.xml
+          token: ${{ secrets.BOTOMINAS_TOKEN }}
+          min-coverage-overall: 0
+          min-coverage-changed-files: 80
+          title: '📊 Code Coverage'
+          update-comment: true
+          pass-emoji: '✅'
+          fail-emoji: '❌'
+
+  # ─────────────────────────────────────────────────────────────
+  # Compile the Android, Desktop and Web launchers on Linux.
+  #
+  # Always runs and blocks ci-gate: it is cheap, and it does not depend on scope being
+  # right. The Kotlin/Native targets and the Xcode project are covered by ios-build.
+  # ─────────────────────────────────────────────────────────────
+  build-apps:
+    name: Build apps (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Compile Android, Desktop and Web
+        run: ./gradlew :androidApp:assembleDebug :desktopApp:compileKotlin :desktopApp:checkLicenseCoverage :androidApp:checkLicenseCoverage :webApp:compileKotlinWasmJs --no-daemon --stacktrace
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-apps-reports
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  # ─────────────────────────────────────────────────────────────
+  # iOS: Kotlin/Native tests and an xcodebuild build of iosApp.
+  #
+  # `./gradlew build` compiles the Kotlin iOS targets but never the Xcode project.
+  # This job does, for the simulator and unsigned: the "Compile Kotlin Framework"
+  # build phase calls `:ui:embedAndSignAppleFrameworkForXcode`, so it also builds the
+  # MesaDeMandoUi framework and links it into the app.
+  #
+  # It is blocking in ci-gate: a PR that breaks the iOS build cannot be merged.
+  #
+  # Signing and TestFlight: add the certificate/profile steps and an
+  # `xcodebuild archive` for generic/platform=iOS after "Build iosApp".
+  # ─────────────────────────────────────────────────────────────
+  ios-build:
+    name: iOS build (simulator)
+    needs: scope
+    if: needs.scope.outputs.needs_ios_build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 75
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # Restore and save are split on purpose: actions/cache's post step does not run
+      # when the job is cancelled (a timeout), so a slow cold run would never seed the
+      # cache. The explicit save with `if: always()` writes whatever was downloaded.
+      #
+      # ~/.konan holds the Kotlin/Native toolchain; ~/.gradle holds the wrapper
+      # distribution and the dependency cache. Own key prefix, apart from the full
+      # build's cache in develop-build.yml.
+      - name: Restore Gradle and Kotlin/Native caches
+        id: gradle-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ios-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            ios-build-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-
+            ios-build-
+
+      - name: Restore Xcode DerivedData
+        id: dd-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ios-dd-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}-${{ github.run_id }}
+          restore-keys: |
+            ios-dd-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}-
+
+      - name: Select Xcode version
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      - name: Grant gradlew permission
+        run: chmod +x gradlew
+
+      # Resolves the plugins with retries before the real step (see the action).
+      - name: Resolve Gradle build
+        uses: ./.github/actions/gradle-resolve
+
+      - name: Run Kotlin/Native tests (iosSimulatorArm64)
+        run: ./gradlew iosSimulatorArm64Test --no-daemon --stacktrace
+
+      # ARCHS=arm64: Kotlin only produces iosSimulatorArm64 and the runner is Apple Silicon.
+      - name: Build iosApp (simulator, unsigned)
+        run: |
+          xcodebuild build \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+
+      - name: Save Gradle and Kotlin/Native caches
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
+      - name: Save Xcode DerivedData
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ${{ steps.dd-cache.outputs.cache-primary-key }}
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-build-reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          retention-days: 7
+
+  # ─────────────────────────────────────────────────────────────
+  # CI Gate: the required check on develop.
+  #
+  # The decision lives in .github/scripts/ci-gate.sh; its table test runs first, so a
+  # broken gate fails instead of letting PRs through.
+  # ─────────────────────────────────────────────────────────────
+  ci-gate:
+    name: CI Gate
+    needs: [scope, lint, test-and-coverage, build-apps, ios-build, mapgen-tests]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Test the gate logic
+        run: bash .github/scripts/ci-gate-test.sh
+
+      # The notice of develop-build.yml runs only after a merge: its table test runs here so a
+      # change to the script is checked before it lands.
+      - name: Test the develop-build notice
+        run: bash .github/scripts/develop-build-notify-test.sh
+
+      # The verdict of pr-agent.yml runs its script from develop: its table test runs here so a
+      # change to it is checked before it lands.
+      - name: Test the PR-Agent verdict
+        run: bash .github/scripts/pr-agent-verdict-test.sh
+
+      # Publishing runs only on release branches and after a merge: the table tests of its scripts run
+      # here, against a fake Play and throwaway keys, so a change to them is checked before it lands.
+      - name: Test the Google Play script
+        run: bash .github/scripts/play-release-test.sh
+
+      - name: Test the bundle signature check
+        run: bash .github/scripts/verify-bundle-signature-test.sh
+
+      - name: Check required jobs
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          NEEDS_IOS_BUILD: ${{ needs.scope.outputs.needs_ios_build }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          TESTS_RESULT: ${{ needs.test-and-coverage.result }}
+          BUILD_APPS_RESULT: ${{ needs.build-apps.result }}
+          IOS_RESULT: ${{ needs.ios-build.result }}
+          NEEDS_MAPGEN_TESTS: ${{ needs.scope.outputs.needs_mapgen_tests }}
+          MAPGEN_RESULT: ${{ needs.mapgen-tests.result }}
+        run: bash .github/scripts/ci-gate.sh

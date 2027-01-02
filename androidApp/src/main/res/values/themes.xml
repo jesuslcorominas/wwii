@@ -1,0 +1,12 @@
+<resources>
+    <!-- The system start screen takes its colour from the window background: beige, like the splash that
+         follows. SplashBrand.kt turns the window dark when the splash is over. -->
+    <style name="Base.Theme.App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+        <!-- Before Android 12 the start screen draws the bars with these colours: dark icons over beige. -->
+        <item name="android:statusBarColor">@color/launch_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.App" parent="Base.Theme.App" />
+</resources>

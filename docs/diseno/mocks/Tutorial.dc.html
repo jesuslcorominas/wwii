@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reglamento y tutorial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e8e4d8;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #12161c; color: #e8e4d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8e4d8" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 28px">Reglamento y tutorial</h1>
+  </header>
+  <div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 20px; flex-grow: 1">
+    <a href="Tablero.dc.html" style="background: #1c222b; border: 1px solid #d9a441; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad">Aprender jugando</span>
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 22px">Tutorial guiado · Francia 1940</span>
+      <span style="font-size: 13px; color: #c3c8ce">Partida corta con pasos explicados: mover, combatir, reforzar.</span>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #c3c8ce">
+        <span style="flex-grow: 1; height: 6px; border-radius: 3px; background: #333d4a; display: flex"><span style="width: 40%; background: #d9a441; border-radius: 3px"></span></span>
+        Paso 4 de 10
+      </span>
+    </a>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3ad; font-weight: 500">Reglamento</h2>
+        <div role="group" aria-label="Reglamento" style="display: flex; background: #1c222b; border: 1px solid #333d4a; border-radius: 8px; padding: 3px; gap: 3px">
+          <button type="button" style="min-height: 32px; padding: 0 10px; background: transparent; border: 0; color: #c3c8ce; border-radius: 6px; font-family: inherit; font-size: 12px">Clásico</button>
+          <button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 10px; background: #d9a441; border: 0; color: #1a1408; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 600">Avanzado</button>
+        </div>
+      </div>
+      <nav aria-label="Capítulos" style="background: #1c222b; border: 1px solid #333d4a; border-radius: 12px; display: flex; flex-direction: column">
+        <sc-for list="{{ chapters }}" as="c" hint-placeholder-count="9">
+          <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 14px; border-bottom: 1px solid #262e39; font-size: 15px">
+            <span style="display: flex; align-items: center; gap: 12px"><span style="width: 22px; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; color: #9aa3ad">{{ c.n }}</span>{{ c.t }}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa3ad" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+        </sc-for>
+      </nav>
+    </section>
+  </div>
+  <div style="padding: 0 20px 24px; font-size: 12px; color: #9aa3ad">Las diferencias entre reglamentos se marcan en cada capítulo.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = ['Bandos y naciones', 'El mapa', 'Secuencia del turno', 'Movimiento y zonas de control', 'Combate', 'Transporte', 'Conquista y rendición', 'Refuerzos y entrada en guerra', 'Victoria'];
+    return { chapters: t.map((x, i) => ({ n: i + 1, t: x })) };
+  }
+}
+</script>
+</body>
+</html>

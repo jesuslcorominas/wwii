@@ -6,3 +6,28 @@ local.properties
 .idea/
 *.iml
 xcuserdata/
+kotlin-js-store/
+captures/
+.externalNativeBuild/
+.cxx/
+*.xcworkspace/xcuserdata/
+iosApp/build/
+DerivedData/
+
+# Map editor calibration (local paths to reference images)
+*.editor.json
+
+# Temporary files of an interrupted map editor save (AtomicFiles)
+.*.tmp
+
+# Python bytecode (tools/mapgen)
+__pycache__/
+
+# Firebase configuration: always outside the repo (docs/firebase.md)
+google-services.json
+GoogleService-Info.plist
+firebase-web.json
+
+# Signing keys never go into the repository.
+*.jks
+*.keystore

@@ -1,0 +1,41 @@
+{
+ "cols": 42,
+ "rows": 48,
+ "hex_km": 110.0,
+ "land_hexes_jugables": 1131,
+ "total_hexes": 2016,
+ "px_por_km": 0.5,
+ "size_px": [
+  2338,
+  2302
+ ],
+ "escenarios": {
+  "francia-1940": {
+   "frame_px": [
+    0,
+    897,
+    1616,
+    747
+   ],
+   "hexes": 150
+  },
+  "barbarroja-1941": {
+   "frame_px": [
+    0,
+    516,
+    2338,
+    1080
+   ],
+   "hexes": 326
+  },
+  "norte-de-africa": {
+   "frame_px": [
+    702,
+    1604,
+    1510,
+    698
+   ],
+   "hexes": 253
+  }
+ }
+}

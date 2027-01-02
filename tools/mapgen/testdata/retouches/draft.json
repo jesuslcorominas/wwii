@@ -1,0 +1,216 @@
+{
+  "formatVersion": 1,
+  "id": "test-map",
+  "name": "Mapa de prueba",
+  "territories": [
+    {
+      "id": "AA",
+      "nation": "AA",
+      "kind": "homeland",
+      "name": "Alfa"
+    },
+    {
+      "id": "AB",
+      "nation": "AA",
+      "kind": "colony",
+      "name": "Colonia de Alfa",
+      "discontiguous": true
+    },
+    {
+      "id": "BB",
+      "nation": "BB",
+      "kind": "homeland",
+      "name": "Bravo"
+    }
+  ],
+  "hexes": [
+    {
+      "q": 0,
+      "r": 0,
+      "terrain": "sea"
+    },
+    {
+      "q": 1,
+      "r": 0,
+      "terrain": "sea"
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "terrain": "sea"
+    },
+    {
+      "q": 3,
+      "r": 0,
+      "terrain": "sea"
+    },
+    {
+      "q": 4,
+      "r": 0,
+      "terrain": "sea"
+    },
+    {
+      "q": 0,
+      "r": 1,
+      "terrain": "land",
+      "territory": "AA",
+      "city": {
+        "id": "alfa",
+        "name": "Alfa Nueva",
+        "kind": "national_capital"
+      }
+    },
+    {
+      "q": 1,
+      "r": 1,
+      "terrain": "land",
+      "territory": "AA",
+      "city": {
+        "id": "foxtrot",
+        "name": "Foxtrot"
+      }
+    },
+    {
+      "q": 2,
+      "r": 1,
+      "terrain": "sea"
+    },
+    {
+      "q": 3,
+      "r": 1,
+      "terrain": "land",
+      "territory": "BB"
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "terrain": "land",
+      "territory": "BB",
+      "city": {
+        "id": "bravo",
+        "name": "Bravo",
+        "kind": "national_capital"
+      }
+    },
+    {
+      "q": 5,
+      "r": 1,
+      "terrain": "land",
+      "territory": "BB",
+      "city": {
+        "id": "echo",
+        "name": "Echo"
+      }
+    },
+    {
+      "q": 0,
+      "r": 2,
+      "terrain": "land",
+      "territory": "AA"
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "terrain": "land",
+      "territory": "AB"
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "terrain": "lake"
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "terrain": "land",
+      "territory": "BB",
+      "airport": true
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "terrain": "sea",
+      "strait": [
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          2
+        ]
+      ]
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "terrain": "land",
+      "territory": "BB",
+      "mountain": true
+    },
+    {
+      "q": 0,
+      "r": 3,
+      "terrain": "land",
+      "territory": "AB",
+      "city": {
+        "id": "delta",
+        "name": "Delta",
+        "kind": "territory_capital"
+      }
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "terrain": "sea",
+      "strait": [
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "terrain": "lake"
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "terrain": "land",
+      "territory": "AB"
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "terrain": "sea"
+    }
+  ],
+  "rivers": [
+    {
+      "a": [
+        3,
+        2
+      ],
+      "b": [
+        3,
+        3
+      ]
+    },
+    {
+      "a": [
+        4,
+        1
+      ],
+      "b": [
+        5,
+        1
+      ]
+    }
+  ]
+}

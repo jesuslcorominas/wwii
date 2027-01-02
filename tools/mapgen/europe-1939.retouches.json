@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "map": "europe-1939",
+  "hexes": {
+    "removed": [],
+    "added": [],
+    "changed": []
+  },
+  "cities": {
+    "removed": [],
+    "added": []
+  },
+  "straits": {
+    "removed": [],
+    "added": []
+  },
+  "rivers": {
+    "removed": [],
+    "added": []
+  }
+}
