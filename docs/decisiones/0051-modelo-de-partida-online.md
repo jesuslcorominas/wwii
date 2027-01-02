@@ -37,6 +37,7 @@ El detalle está en [Partida online: contrato](../online.md).
 - **Semilla de los dos.** El creador fija su mitad con un hash y el invitado añade la suya antes de verla.
 - **Los dados no salen de la hora del servidor.** El modelo de dados es un campo de la partida y sigue abierto
   en [#193](https://github.com/jesuslcorominas/wwii/issues/193); el resto vale para las dos opciones.
+  *Nota (2027-01-02): decidido en la [0052](0052-dados-online-de-la-semilla.md).*
 - **Cada operación se comprueba por separado.** Un campo dice qué operación es y las reglas evalúan solo esa.
 - **Módulo `:online`**, sobre `core`, con las interfaces, el veredicto y un repositorio en memoria. La
   implementación con Firebase va en `:online-firebase`, que solo ven los lanzadores, como en
@@ -64,6 +65,7 @@ El detalle está en [Partida online: contrato](../online.md).
   la partida a propósito: queda sin ganador y con su nombre. Con una clasificación habría que revisarlo.
 - Con los dados sacados de la semilla, una app modificada puede calcular las tiradas siguientes y, si creó la
   sala, cerrar salas hasta que le convengan. Cerrarlo depende de lo que se decida en #193.
+  *Nota (2027-01-02): la [0052](0052-dados-online-de-la-semilla.md) lo acepta en la primera versión.*
 - La partida no empieza hasta que el creador vuelve a abrir la app, porque tiene que enseñar su mitad.
 - El formato de `GameJson` cambia por la acción nueva: hay que subir su versión y seguir leyendo las
   anteriores ([0034](0034-formato-de-partida-guardada.md)).
