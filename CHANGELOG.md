@@ -351,6 +351,12 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Novedades de Google Play de la 0.2.0. [Publicación](docs/publicacion.md) explica cómo llegan a Play la
   desofuscación y los símbolos nativos, qué pasa en la primera subida a beta con la ficha sin revisar y cómo dar
   la build a la prueba interna.
+- La tirada de combate propia se ve en grande en un popup sobre el tablero (#203): los dados de cada bando bajo
+  su rótulo, del mayor tamaño que cabe (hasta 96 dp; en el panel siguen a 44/36 dp), el rótulo «Tirando los
+  dados…» o «Empate: se repite» y, al parar, el mismo resultado que el panel. Un toque, «Atrás» o `Esc` durante la
+  tirada saltan al resultado y después lo cierran; el panel sigue mostrándolo. Con «Ninguna» o «Reducir
+  movimiento» sale con los dados quietos. Los combates de la IA y la repetición del turno de los demás no lo
+  abren.
 
 ### Corregido
 
