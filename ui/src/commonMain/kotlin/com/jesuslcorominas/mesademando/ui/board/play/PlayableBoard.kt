@@ -1,6 +1,7 @@
 package com.jesuslcorominas.mesademando.ui.board.play
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.jesuslcorominas.mesademando.core.game.GameState
 import com.jesuslcorominas.mesademando.core.map.HexCoord
@@ -199,6 +202,20 @@ fun PlayableBoard(
         }
     }
 
+    // The popup of the roll: the player's own dice in large, open while they roll and until the player closes
+    // it; the panel underneath keeps the result. Its «Back» wins over the board's while it is open.
+    var dismissed by remember { mutableStateOf<CombatResult?>(null) }
+    val rolled =
+        when (combatSelection) {
+            is CombatSelection.Rolling -> combatSelection.result
+            is CombatSelection.Result -> combatSelection.result
+            else -> null
+        }
+    val popupOpen = combatView != null && rolled != null && rolled !== dismissed
+    val stopRolling = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) }
+    val skipOrClose = { if (combatSelection is CombatSelection.Rolling) stopRolling() else dismissed = rolled }
+    BackInterceptor(enabled = backEnabled && popupOpen) { skipOrClose() }
+
     fun tap(hex: HexCoord) {
         val close = camera.isAtPlayZoom(density)
         val placement = placementView
@@ -269,7 +286,7 @@ fun PlayableBoard(
                         onObligation = { handleCombat(combatInteraction.goToObligation(log, it)) },
                         onCancel = { handleCombat(combatInteraction.cancel(combatSelection)) },
                         onConfirm = { handleCombat(combatInteraction.confirm(combatSelection)) },
-                        onRolled = { combat = CombatHolder(log, combatInteraction.stopRolling(combatSelection)) },
+                        onRolled = stopRolling,
                         onContinue = { combat = CombatHolder(log, combatInteraction.next(log)) },
                         modifier = bodyModifier,
                     )
@@ -318,7 +335,15 @@ fun PlayableBoard(
         val wide = maxWidth > maxHeight
         val wrapNations = !wide || maxHeight >= WRAP_FROM_HEIGHT.dp
         val panelMaxHeight = maxHeight * PORTRAIT_PANEL_SHARE
-        Column(Modifier.fillMaxSize()) {
+        // Under the popup, the board and the panel say nothing (the screen reader hears the roll and its result
+        // once) and the keyboard focus does not go into them.
+        val underPopup =
+            if (popupOpen) {
+                Modifier.clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+            } else {
+                Modifier
+            }
+        Column(Modifier.fillMaxSize().then(underPopup)) {
             topBar(!wide, boardState)
             when {
                 !showPanel -> board(Modifier.weight(1f).fillMaxWidth())
@@ -333,6 +358,14 @@ fun PlayableBoard(
                 }
             }
         }
+        DicePopup(
+            context = context,
+            stage = if (popupOpen) combatView?.panel?.stage else null,
+            animation = animation,
+            wide = wide,
+            onSkip = stopRolling,
+            onClose = skipOrClose,
+        )
     }
 
     val asking = selection as? Selection.ConfirmWar

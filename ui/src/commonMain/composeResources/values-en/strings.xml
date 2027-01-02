@@ -471,6 +471,7 @@
     <string name="combat_cancel">Cancel</string>
     <string name="combat_rolling">Rolling the dice…</string>
     <string name="combat_tie_reroll">Tie: rolling again</string>
+    <string name="combat_tap_to_close">Tap to close</string>
     <string name="combat_dice_description">Attackers: %1$s. Defenders: %2$s</string>
     <string name="combat_round">Roll %1$d</string>
     <string name="combat_face">die %1$d → %2$d</string>

@@ -419,11 +419,13 @@ private fun Totals(
     }
 }
 
+/** The result of a combat in its box, read out when it appears: in the panel and in the popup of the roll. */
 @Composable
-private fun Verdict(
+internal fun Verdict(
     context: GameContext,
     outcome: CombatPanelModel.Outcome,
     content: Color,
+    modifier: Modifier = Modifier,
 ) {
     val verdict =
         when (outcome.winner) {
@@ -435,7 +437,7 @@ private fun Verdict(
     val inView = remember { BringIntoViewRequester() }
     LaunchedEffect(inView) { inView.bringIntoView() }
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(AppColors["primary-container"])
