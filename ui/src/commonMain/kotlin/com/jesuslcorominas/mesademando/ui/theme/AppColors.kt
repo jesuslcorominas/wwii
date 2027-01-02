@@ -37,6 +37,7 @@ internal object AppColors {
             "on-error-container" to Color(0xFFF2B8B5),
             "warning" to Color(0xFFF0C674),
             "scrim" to Color(0xFF000000),
+            "veil" to Color(0xFF0D1116),
             "primary-pressed" to Color(0xFFC08D2F),
             "secondary-pressed" to Color(0xFF2F3845),
             "focus-ring" to Color(0xFFF0C674),
