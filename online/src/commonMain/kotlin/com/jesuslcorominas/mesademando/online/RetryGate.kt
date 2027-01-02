@@ -11,6 +11,8 @@ internal class RetryGate {
         val last: Int,
         val state: OnlineGameState,
         val turn: PlayerId?,
+        /** In a room, one guest may take the place of another between two looks. */
+        val seats: List<PlayerId>,
     )
 
     private var mark: Mark? = null
@@ -51,7 +53,7 @@ internal class RetryGate {
         return true
     }
 
-    private fun OnlineGame.mark() = Mark(last, state, turn)
+    private fun OnlineGame.mark() = Mark(last, state, turn, seats)
 
     private companion object {
         /** A connection that comes and goes does not repeat the same thing for ever. */

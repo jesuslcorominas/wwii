@@ -3,8 +3,8 @@
 Qué se guarda de una partida online, quién puede cambiarlo, qué comprueba cada parte y con qué interfaz lo
 usa la app. El motor, las reglas de Firestore y las pantallas se escriben a partir de este documento.
 
-> Estado: el módulo `:online` tiene las interfaces, el replay, el veredicto, la clase que lleva una partida
-> empezada, y un repositorio y una cuenta en memoria. Faltan la sala y la lista de partidas, las reglas de
+> Estado: el módulo `:online` tiene las interfaces, el replay, el veredicto, las clases que llevan la
+> lista de partidas, la sala y la partida, y un repositorio y una cuenta en memoria. Faltan las reglas de
 > Firestore definitivas, el SDK y las pantallas. El modelo se ha probado en el proyecto de Firebase de
 > desarrollo, en el plan gratuito, con reglas y una app de prueba en el emulador de Android. Lo que queda por
 > probar está en [Sin comprobar](#14-sin-comprobar).
@@ -216,8 +216,15 @@ Si no vuelve ninguno de los dos, los documentos se quedan: el plan gratuito no t
 - **Mitad de semilla del creador.** Se guarda en su dispositivo, con el id de la partida, desde antes de crear
   hasta empezar. Si se pierde (reinstala, cambia de móvil), esa sala no puede empezar: la app lo dice y ofrece
   cerrarla.
-- **Empezar.** Si la app del creador está abierta cuando la sala se llena, empieza sola. Si no, al abrirla.
-  El plazo del primer turno cuenta desde que empieza, no desde que alguien se une.
+- **Cuándo se borra esa mitad.** Solo cuando el servidor dice que ya no hace falta: empezar o cerrar han dado éxito,
+  la partida se ve empezada, o al abrir la app la sala ya no existe. Nunca por un fallo ni con datos de caché. Si la
+  app ha intentado crear la sala desde que se abrió, que no exista no basta: puede entrar tarde.
+- **Empezar.** Empieza sola si el creador tiene abierta la lista o la sala cuando se llena, o al abrirlas. Además, al
+  abrir la app, y **solo si hay una mitad guardada**, se mira una vez esa sala y se empieza si está lista. Con la app
+  abierta en otra pantalla no se sigue: gastaría lecturas también en las partidas locales. El plazo del primer turno
+  cuenta desde que empieza, no desde que alguien se une.
+- **Un solo intento a la vez** por sala, lo pida quien lo pida. Si falla, se repite con las mismas condiciones que un
+  envío ([§4](#reintentos-y-sin-red)); que cambie el invitado cuenta como cambio.
 - **El invitado ve** «Esperando a que ‹nombre› empiece», cuándo caduca la sala y el botón de salir.
 - **Límite aceptado.** El creador ve la mitad del invitado antes de enseñar la suya. No puede cambiarla, pero sí
   no empezar. Con `seed`, una app modificada puede calcular los dados de toda la partida y cerrar salas hasta
@@ -318,7 +325,9 @@ No se usan lotes porque sin conexión se encolan y llegarían más tarde, quizá
 
 - El plazo vence al pasar de `turnStartedAt` más `deadlineMinutes`, no al llegar a ese instante. Igual con la
   caducidad de la sala: `createdAt` más `roomDays`. La app enseña la cuenta con el reloj del móvil,
-  pero deciden las reglas con la hora del servidor.
+  pero deciden las reglas con la hora del servidor. Límite aceptado: con el reloj adelantado varios días, la app de
+  un invitado sale de una sala que aún vale. Hasta que corrija el reloj no puede quedarse: si vuelve con el código, la
+  app sale otra vez al abrir la sala.
 - **Quien llega tarde todavía puede enviar si nadie ha reclamado.** No renueva su plazo: con `same` no cambia,
   y el rival puede reclamar en cualquier momento. Si cierra el turno, vale como a tiempo.
 - Si el que llega tarde y el que reclama escriben a la vez, entra uno solo: los dos quieren el mismo `n`.
@@ -437,8 +446,10 @@ subirlo.** Una app juega solo su número; los cambios se agrupan para que suba p
 | Partida mayor | «Actualiza la app» | «Actualiza la app». No se juzga ni se toca |
 | Partida menor | «Quien la creó tiene que actualizar» | No se puede seguir. Si `config/online` ya es mayor que la partida, se ofrece anularla sin ganador |
 
-- **Acabadas de otra versión.** La app guarda en el dispositivo el veredicto que calculó. Sin él, enseña
-  «Acabada con otra versión del juego».
+- **Acabadas de otra versión.** La app guarda en el dispositivo lo que dio el replay (resultado, envío ilegal o
+  ninguno de los dos) y cuántos envíos había. Lo que enseña sale de eso y del documento de ahora, porque una partida
+  acabada aún se puede marcar como no válida. Si no cuadran, o no hay nada guardado, enseña «Acabada con otra versión
+  del juego».
 - **Subir `config/online` es un paso de la publicación:** se hace a mano en la consola cuando la versión nueva
   ya se puede descargar, nunca antes. Hasta entonces, la versión nueva crea partidas que solo abre ella.
 - **Si se olvida:** las apps antiguas siguen creando partidas entre ellas, y las partidas antiguas no se pueden
@@ -454,6 +465,10 @@ Límite aceptado: tras subir el número, quien va perdiendo una partida antigua 
 Al escribir el código, y antes de aceptar, se enseña: escenario, reglamento, bando o bandos de cada uno y quién
 empieza, plazo por turno, turnos perdidos seguidos permitidos, **modelo de dados con una frase que diga qué
 implica**, y nombre del creador. Si la versión no coincide, se enseña eso en lugar del botón.
+
+Lo da `preview(code)`: se puede unir, ya está dentro, o el motivo de que no. Además de los errores del repositorio, los
+motivos son que la partida sea de una versión mayor o menor, o que la app no conozca sus datos. La sala propia llega
+como `OwnRoom`, sin id: se busca por su código en la lista.
 
 En la primera versión el creador elige su bando y el invitado juega el otro.
 
@@ -603,6 +618,20 @@ interface OnlineGameRepository {
 cancelación de las corrutinas. Las que escriben dan éxito si la operación ya estaba hecha
 ([§3](#repetir-una-operación)).
 
+### Las partidas del jugador (`OnlineGames`)
+
+Hay una por sesión. Es lo que usa `ui` antes de abrir una partida.
+
+| Función | Qué hace |
+|---|---|
+| `open` | Las partidas y salas abiertas, cada una con su estado ([§11](#11-estados-de-pantalla)). **Se recoge solo mientras se ve la lista**, porque gasta lecturas; mientras tanto empieza las salas que están listas |
+| `closed(after)` | Las acabadas, por páginas. Sin estado si este dispositivo no las ha juzgado |
+| `newId()` | Id para una sala. `ui` lo guarda antes de crear y repite con el mismo |
+| `create(id, setup, name)` | Guarda la mitad de semilla y crea la sala. Si no la puede guardar, no crea nada y da `Unexpected` |
+| `preview(code)`, `join(id, name)` | Ver una sala por su código y unirse ([§9](#9-antes-de-unirse)) |
+| `startPendingRooms()` | Al abrir la app con sesión: la comprobación única del [§3](#la-sala-mientras-se-espera). Sin mitades guardadas no usa la red |
+| `match(id)` | Abre una partida o una sala. Da la misma hasta que se cierra, o hasta volver a unirse a una sala de la que se había salido |
+
 ### La partida abierta (`OnlineMatch`)
 
 Es lo que usa `ui`. `OnlineGames` da una por partida, la misma hasta que se cierra, y vive en un ámbito que dura
@@ -614,6 +643,7 @@ más que la pantalla.
 | `play(actions)` | Recibe la partida **entera**, desde la primera acción. Comprueba que empieza por lo ya enviado, toma el resto como borrador y envía lo que toca. Deshacer es pasar una lista más corta |
 | `claim()` | Reclama el turno vencido |
 | `abandon()`, `dismiss(absent)`, `voidOutdated()` | Cierran la partida |
+| `leave()`, `closeRoom()` | Antes de empezar: el invitado sale, o el creador cierra la sala |
 | `retry()` | Repite lo que falló y vuelve a escuchar si la escucha terminó. También al volver la app a primer plano |
 | `close()` | Al salir de la pantalla. Lo que se está enviando termina |
 
@@ -622,7 +652,8 @@ más que la pantalla.
   se ve en `state`.
 - **Por qué la lista entera:** dos toques seguidos, o una lista calculada antes de que el rival reclamara, no juegan
   nada por error.
-- Todo se hace de una cosa en una, en el orden pedido. Cancelar a quien llama no para una jugada.
+- Todo se hace de una cosa en una, en el orden pedido. Cancelar a quien llama no para una jugada. Empezar una sala,
+  salir y cerrarla van aparte: mientras tardan, sigue entrando lo demás.
 - Una partida del servidor leída antes de un envío ya confirmado no hace volver atrás.
 
 ### Lo que se guarda en el dispositivo (`OnlineStore`)
@@ -645,7 +676,9 @@ interface OnlineStore {
 ```
 
 El borrador y los envíos pendientes de una partida van en un solo texto, así que se guardan a la vez. **Si no se
-puede guardar, no se juega.**
+puede guardar, no se juega.** Las mitades de semilla de todas las salas van en otro, y lo que dio el replay de cada
+partida cerrada, en uno por partida. Si el dispositivo no puede leer las mitades, no se crea otra sala: escribir encima
+borraría las demás.
 
 ### Errores (`OnlineError`)
 
@@ -741,21 +774,24 @@ la vez, poder dar la partida por abandonada.
 | Vista previa | Código válido y partida en `waiting`, antes de unirse ([§9](#9-antes-de-unirse)) | Unirse, volver |
 | No se puede unir | `RoomNotFound`, `RoomFull`, `RoomExpired`, `OwnRoom` o versión distinta | Ver el motivo y volver. Con `OwnRoom`, abrir la sala; con versión mayor, ir a la tienda |
 | Esperando rival | `waiting`, soy el creador | Compartir el código, cerrar la sala |
-| Empezando | `ready`, soy el creador y tengo mi mitad de semilla | Nada: empieza sola. Si falla, reintentar o cerrar la sala |
+| Empezando | `ready`, soy el creador y tengo mi mitad de semilla, o el dispositivo no ha podido leerla (con aviso) | Nada: empieza sola. Si falla, reintentar o cerrar la sala |
 | No se puede empezar aquí | `ready`, soy el creador y falta mi mitad de semilla | Cerrar la sala |
-| Esperando a que empiece | `ready`, soy invitado | Salir |
-| Sala cerrada | `RoomNotFound` al seguir la sala | Volver |
+| Esperando a que empiece | `waiting` o `ready`, soy invitado | Salir |
+| Sala cerrada | `RoomNotFound` al seguir la sala, o ya no estoy en ella: he salido, o mi asiento es de otro | Volver |
 | Sala caducada | `waiting` o `ready`, y han pasado los `roomDays` días | El creador, cerrar la sala: mientras no lo haga cuenta como abierta. El invitado, salir; la app lo hace sola al abrirla |
 | Te toca | `playing`, `turn` soy yo | Jugar, abandonar |
 | Turno del rival | `playing`, `turn` es otro | Mirar, abandonar |
 | Envío ilegal, sin cerrar | Veredicto 3 y `invalid` aún sin escribir (por ejemplo, sin red) | Ver de quién es. No se juega; la app reintenta marcarla |
-| Actualiza la app | Partida mayor, o `UpdateRequired` | Ir a la tienda |
-| Partida de una versión anterior | Partida menor, en `playing` | Anular si se puede, abandonar |
+| Actualiza la app | Partida mayor, o `UpdateRequired` | Ir a la tienda. En una sala, también cerrarla o salir |
+| Partida de una versión anterior | Partida menor, en `playing` o en una sala | Anular si se puede, abandonar. En una sala, cerrarla o salir: no se empieza |
 | Partida acabada | Veredicto 4 | Ver el final |
 | Rival que abandona, o abandono propio | Veredicto 5 o 6 | Ver quién ganó |
 | Partida anulada | Veredicto 1 | Volver |
 | Partida no válida | Veredicto 3, ya cerrada | Ver de quién fue el envío; volver |
 | No se puede comprobar | Veredicto 2, con la partida cerrada. También en juego, si la versión es la misma pero la app no conoce sus datos | Volver; en juego, abandonar |
+
+**En una sala** manda el primero que se cumple: sala cerrada, caducada, otra versión, y después los demás. Con datos de
+caché no se empieza, no se sale y no se dice que falta la mitad.
 
 ### Avisos
 
@@ -773,8 +809,9 @@ la vez, poder dar la partida por abandonada.
 | Algo falló | Un error automático sin aviso propio | Reintentar |
 | Servicio agotado por hoy | `QuotaExceeded` | Esperar. El plazo sigue corriendo |
 
-«Mis partidas» no hace el replay de todas: enseña el veredicto guardado en el dispositivo y, si no lo hay,
-«Acabada». Se calcula al abrirla.
+«Mis partidas» no hace el replay de todas. En las acabadas enseña lo que sale de lo guardado en el dispositivo
+([§8](#8-compatibilidad)) y, si no hay nada, «Acabada»: se calcula al abrirla. En las que están en juego, el turno es
+el que dice el documento, sin comprobar.
 
 ## 12. Cuenta
 
@@ -879,6 +916,22 @@ Cada envío son 2 escrituras. Sin contar en la tabla, este contrato añade al pr
 y la lista de partidas: una lectura por partida abierta y hasta 20 por página de acabadas. Cada escritura
 rechazada gasta las lecturas de las reglas y una relectura.
 
+**La sala, calculado** con este contrato y sin contar las lecturas de las reglas:
+
+| Operación | Lecturas | Escrituras | Borrados |
+|---|---|---|---|
+| Crear | 2 | 2 | |
+| Ver una sala por su código | 2 | | |
+| Unirse | 2 | 1 | |
+| Empezar | 2 | 1 | 1 |
+| Salir | 1 | 1 | |
+| Cerrar la sala | 1 | | 2 |
+| Seguir una sala o la lista | 1 por documento y 1 por cambio | | |
+| Abrir la app | 1 por mitad guardada; 0 si no hay | | |
+
+De crear a empezar, entre los dos: unas 13 lecturas, 4 escrituras y 1 borrado. Nada pregunta al servidor cada cierto
+tiempo. Una sala caducada que nadie cierra cuesta a su creador una lectura cada vez que abre la app.
+
 ### Reglas cortas
 
 El prototipo encadenaba todas las operaciones con «o»; muchos rechazos llegaron a las 1.000 expresiones en el
@@ -912,6 +965,7 @@ allow update: if signedIn() && (
 | Las reglas definitivas: lo probado son reglas de prueba | Tests en el emulador |
 | Qué pasa exactamente al agotar la cuota diaria | Proyecto de desarrollo; la página de cuotas no lo dice |
 | Si la facturación por envío se repite en otras partidas | Proyecto de desarrollo |
+| El coste de la sala: está calculado | Proyecto de desarrollo |
 | La caducidad real de una sala: solo se ha probado sin vencer | Emulador, moviendo `createdAt` |
 | El turno vencido, con plazos de 24 y 48 horas. Con un plazo de un minuto, en reglas de prueba, se rechaza antes y entra después | **Solo en el emulador**, moviendo `turnStartedAt`. No hay reglas distintas por proyecto con un plazo corto |
 | Borrar un usuario anónimo más de 67 minutos después de entrar, y el orden de `switchToGoogle` de este contrato | Proyecto de desarrollo |

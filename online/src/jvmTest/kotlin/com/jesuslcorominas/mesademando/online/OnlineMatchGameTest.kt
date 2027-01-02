@@ -22,6 +22,33 @@ class OnlineMatchGameTest {
             }
         }
 
+    @Test
+    fun `a game goes from its code to its end and both lists keep the result`() =
+        runTest {
+            val (ids, engine) = RealGames.engines.entries.first()
+            val setup = RealGames.setupOf(ids, engine)
+            emptyDesk(setup).run {
+                engineFor = { engine }
+                val (mine, theirs) = devices.map { it.app() }
+                val room = createRoom(mine, setup)
+                val list = look(mine)
+                val found = assertIs<RoomPreview.Joinable>(theirs.preview(room.code)).game
+                assertEquals(OnlineResult.Success(Unit), theirs.join(found.id, "Bea"))
+                settle()
+                assertEquals(OnlineGameState.PLAYING, table.game.state)
+                list.leave()
+
+                playAll(ids, engine)
+
+                val ends =
+                    listOf(mine, theirs).map { app ->
+                        assertIs<OnlineResult.Success<List<GameEntry>>>(app.closed()).value.single().status
+                    }
+                assertEquals(1, ends.distinct().size)
+                assertIs<OnlineStatus.Finished>(ends.first())
+            }
+        }
+
     private suspend fun Desk.playAll(
         ids: Pair<String, String>,
         engine: GameEngine,

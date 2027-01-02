@@ -59,6 +59,7 @@ data class OnlineGameSetup(
 internal const val MAX_SUBMISSIONS = 1000
 internal const val MAX_ACTIONS_LENGTH = 50_000
 internal const val MILLIS_PER_MINUTE = 60_000L
+private const val MILLIS_PER_DAY = 24 * 60 * MILLIS_PER_MINUTE
 
 internal val OnlineGameState.isOver: Boolean
     get() =
@@ -69,6 +70,24 @@ internal val OnlineGameState.isOver: Boolean
 
 internal val OnlineGameState.isRoom: Boolean
     get() = this == OnlineGameState.WAITING || this == OnlineGameState.READY
+
+/** When the room expires, in epoch milliseconds: from then on it cannot start. */
+val OnlineGame.roomExpiresAt: Long
+    get() = createdAt + setup.roomDays * MILLIS_PER_DAY
+
+/** A limit is over once it is passed, not when it is reached. */
+internal fun OnlineGame.isExpired(now: Long): Boolean = now > roomExpiresAt
+
+/** Whether it is a room that only the half of the seed of [player] is missing from. */
+internal fun OnlineGame.needsHalfOf(player: PlayerId): Boolean =
+    state == OnlineGameState.READY && seats.first() == player
+
+/** Whether the app of [player] may start it, if it has the half of the seed. */
+internal fun OnlineGame.isStartableBy(
+    player: PlayerId,
+    appCompat: Int,
+    now: Long,
+): Boolean = needsHalfOf(player) && !fromCache && setup.compat == appCompat && !isExpired(now)
 
 /** When the turn runs out, or null while that is not known. It is over once it is passed, not when it is reached. */
 internal val OnlineGame.deadlineAt: Long?
