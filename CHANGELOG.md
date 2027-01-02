@@ -8,6 +8,34 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 
 ## [Sin publicar]
 
+## [0.3.1] - 2027-01-02
+
+### Añadido
+
+- Obligaciones de zona de control a la vista: el panel de combate las lista una a una (ficha, nación, dónde está y
+  qué puede atacar) y tocar una lleva el mapa a la ficha y propone su combate. Si no se puede pasar de fase por
+  ellas, el aviso dice cuántas quedan y cuál es la primera. En el tablero, sus objetivos llevan el borde
+  discontinuo, aparte del resto de objetivos.
+
+### Cambiado
+
+- La tirada de combate propia se ve en grande en un popup sobre el tablero (#203): los dados de cada bando bajo
+  su rótulo, del mayor tamaño que cabe (hasta 96 dp; en el panel siguen a 44/36 dp), el rótulo «Tirando los
+  dados…» o «Empate: se repite» y, al parar, el mismo resultado que el panel. Un toque, «Atrás» o `Esc` durante la
+  tirada saltan al resultado y después lo cierran; el panel sigue mostrándolo. Con «Ninguna» o «Reducir
+  movimiento» sale con los dados quietos. Los combates de la IA y la repetición del turno de los demás no lo
+  abren.
+
+### Corregido
+
+- Tirada de combate: el mapa ya no enseña el resultado mientras ruedan los dados. Antes, la ficha eliminada
+  desaparecía del mapa en cuanto empezaba la tirada; ahora las bajas, las retiradas y los cambios de dueño se ven en
+  el mapa cuando los dados se paran.
+- Tirada de combate: la barra superior tampoco enseña ya el resultado mientras ruedan los dados. Los contadores de
+  fichas de cada bando y el resumen de objetivos cambian cuando los dados se paran, a la vez que el mapa.
+
+## [0.3.0] - 2027-01-01
+
 ### Añadido
 
 - Esqueleto del proyecto Kotlin Multiplatform: motor `core` en Kotlin puro, interfaz `ui` en Compose
@@ -277,10 +305,6 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Repetición sobre el mapa del último turno de los demás desde su tarjeta, con pausa, «Siguiente», ritmo y
   cerrar. Enseña las líneas del historial de cada jugada y no toca la partida. Es igual si el otro bando es la IA
   u otra persona en el dispositivo.
-- Obligaciones de zona de control a la vista: el panel de combate las lista una a una (ficha, nación, dónde está y
-  qué puede atacar) y tocar una lleva el mapa a la ficha y propone su combate. Si no se puede pasar de fase por
-  ellas, el aviso dice cuántas quedan y cuál es la primera. En el tablero, sus objetivos llevan el borde
-  discontinuo, aparte del resto de objetivos.
 
 ### Cambiado
 
@@ -351,12 +375,6 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Novedades de Google Play de la 0.2.0. [Publicación](docs/publicacion.md) explica cómo llegan a Play la
   desofuscación y los símbolos nativos, qué pasa en la primera subida a beta con la ficha sin revisar y cómo dar
   la build a la prueba interna.
-- La tirada de combate propia se ve en grande en un popup sobre el tablero (#203): los dados de cada bando bajo
-  su rótulo, del mayor tamaño que cabe (hasta 96 dp; en el panel siguen a 44/36 dp), el rótulo «Tirando los
-  dados…» o «Empate: se repite» y, al parar, el mismo resultado que el panel. Un toque, «Atrás» o `Esc` durante la
-  tirada saltan al resultado y después lo cierran; el panel sigue mostrándolo. Con «Ninguna» o «Reducir
-  movimiento» sale con los dados quietos. Los combates de la IA y la repetición del turno de los demás no lo
-  abren.
 
 ### Corregido
 
@@ -448,11 +466,6 @@ de `gradle.properties`, y cada release se publica como GitHub Release con la eti
 - Cabecera de la partida en vertical: en un móvil estrecho el bando activo y quién lo juega ya no se cortan
   («Aliados occidentales · tu…»): si no caben a su lado, los contadores de fichas bajan a una línea propia.
 - El pie del menú principal y Ajustes muestran solo el número de versión, sin «prototipo».
-- Tirada de combate: el mapa ya no enseña el resultado mientras ruedan los dados. Antes, la ficha eliminada
-  desaparecía del mapa en cuanto empezaba la tirada; ahora las bajas, las retiradas y los cambios de dueño se ven en
-  el mapa cuando los dados se paran.
-- Tirada de combate: la barra superior tampoco enseña ya el resultado mientras ruedan los dados. Los contadores de
-  fichas de cada bando y el resumen de objetivos cambian cuando los dados se paran, a la vez que el mapa.
 
 ### Seguridad
 
