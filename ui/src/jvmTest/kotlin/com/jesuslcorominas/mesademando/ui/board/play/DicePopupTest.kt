@@ -1,11 +1,13 @@
 package com.jesuslcorominas.mesademando.ui.board.play
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import com.jesuslcorominas.mesademando.core.catalog.CounterId
@@ -32,7 +34,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The popup of the roll (#203): what it says while the dice roll and at the end, how it closes and how it fits. */
+/** The popup of the roll: what it says while the dice roll and at the end, how it closes and how it fits. */
 class DicePopupTest {
     @AfterTest
     fun restoreLanguage() = applyAppLocale("es")
@@ -63,7 +65,7 @@ class DicePopupTest {
     private fun <T> scene(
         width: Int,
         height: Int,
-        content: @androidx.compose.runtime.Composable () -> Unit,
+        content: @Composable () -> Unit,
         body: suspend (ImageComposeScene) -> T,
     ): T {
         applyAppLocale("es")
@@ -192,9 +194,7 @@ class DicePopupTest {
                         )
                     }) { scene ->
                         scene.cutTexts().forEach { wrong += "$look: cut «$it»" }
-                        val screen =
-                            androidx.compose.ui.geometry
-                                .Rect(0f, 0f, width * 2f, height * 2f)
+                        val screen = Rect(0f, 0f, width * 2f, height * 2f)
                         val dice =
                             scene.nodes().single {
                                 it.labels.any { label ->
